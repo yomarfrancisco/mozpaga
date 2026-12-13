@@ -470,7 +470,9 @@ export default function AuthEntrySheet() {
           Choose your country
         </h2>
         <input
-          type="search"
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
           value={countryQuery}
           onChange={(e) => setCountryQuery(e.target.value)}
           placeholder="Search countries"
@@ -478,6 +480,7 @@ export default function AuthEntrySheet() {
           aria-label="Search countries"
           autoComplete="off"
           autoCorrect="off"
+          autoCapitalize="none"
           spellCheck={false}
         />
         <div className={styles.countryList}>
