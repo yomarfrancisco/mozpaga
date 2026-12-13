@@ -8,6 +8,7 @@
 const AUTH_IMAGES = [
   '/assets/sign up_first contact091120264.png',
   '/assets/sign_up - phone2.png',
+  '/assets/signup-tile-poster.jpg',
 ] as const
 
 // Idempotency: check both module scope and sessionStorage

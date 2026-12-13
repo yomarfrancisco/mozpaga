@@ -64,6 +64,57 @@ const TEAR_FOOTER_LINKS = [
   },
 ] as const
 
+const SIGNUP_TILE_VIDEO = '/assets/signup-tile.mp4'
+const SIGNUP_TILE_POSTER = '/assets/signup-tile-poster.jpg'
+
+function SignupTileVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [playVideo, setPlayVideo] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setPlayVideo(!mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    if (!playVideo) return
+    const el = videoRef.current
+    if (!el) return
+    el.muted = true
+    const attempt = () => {
+      void el.play().catch(() => {})
+    }
+    attempt()
+  }, [playVideo])
+
+  if (!playVideo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- poster still; next/image is unnecessary here
+      <img src={SIGNUP_TILE_POSTER} alt="" className={styles.signupTileMedia} />
+    )
+  }
+
+  return (
+    <video
+      ref={videoRef}
+      className={styles.signupTileMedia}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      poster={SIGNUP_TILE_POSTER}
+      disablePictureInPicture
+      aria-hidden
+    >
+      <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
+    </video>
+  )
+}
+
 function WhatsAppLineIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -342,34 +393,189 @@ export default function AuthEntrySheet() {
     )
   }
 
+  const phoneField = (
+    <form className={styles.landingPhoneField} onSubmit={handleLandingPhoneSubmit}>
+      <button
+        type="button"
+        className={styles.landingPhonePrefix}
+        onClick={openCountrySheet}
+        aria-label={`Country ${landingPhone.label}. Choose your country`}
+        aria-haspopup="dialog"
+        aria-expanded={countrySheetOpen}
+      >
+        <Image
+          src={landingPhone.flag}
+          alt=""
+          width={20}
+          height={20}
+          sizes="20px"
+          quality={92}
+          className={styles.landingPhoneFlag}
+        />
+        <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
+        <ChevronDown
+          className={styles.landingPhoneChevron}
+          strokeWidth={2.4}
+          aria-hidden
+        />
+      </button>
+      <span className={styles.landingPhoneDivider} aria-hidden />
+      <input
+        ref={phoneInputRef}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        name="phoneNational"
+        className={clsx(
+          styles.landingPhoneInput,
+          phoneCountry === 'US' && styles.landingPhoneInputWide
+        )}
+        value={formatLandingNationalDigits(phoneCountry, phoneNumber)}
+        onChange={(e) => handlePhoneDigitsChange(e.target.value)}
+        onPaste={handlePhonePaste}
+        placeholder={landingPhone.placeholder}
+        aria-label={`${landingPhone.label} mobile number`}
+      />
+      {phoneNumber.length >= landingPhone.minDigits && (
+        <button
+          type="submit"
+          className={styles.landingPhoneSubmit}
+          aria-label={isResolving ? 'Sending code' : 'Continue'}
+          disabled={!canSendLandingOtp}
+          aria-busy={isResolving}
+        >
+          <ArrowUp className={styles.landingPhoneSubmitIcon} />
+        </button>
+      )}
+    </form>
+  )
+
+  const countryPicker = countrySheetOpen ? (
+    <div
+      className={styles.countrySheetScrim}
+      role="presentation"
+      onClick={closeCountrySheet}
+    >
+      <div
+        className={styles.countrySheet}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="choose-country-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className={styles.countrySheetGrab} aria-hidden>
+          <span className={styles.countrySheetGrabBar} />
+        </div>
+        <h2 id="choose-country-title" className={styles.countrySheetTitle}>
+          Choose your country
+        </h2>
+        <input
+          type="search"
+          value={countryQuery}
+          onChange={(e) => setCountryQuery(e.target.value)}
+          placeholder="Search countries"
+          className={styles.countrySearch}
+          aria-label="Search countries"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+        <div className={styles.countryList}>
+          {corridorCountries.map(renderCountryRow)}
+          {corridorCountries.length > 0 && restCountries.length > 0 ? (
+            <div className={styles.countryListDivider} role="separator" />
+          ) : null}
+          {restCountries.map(renderCountryRow)}
+        </div>
+      </div>
+    </div>
+  ) : null
+
   return (
     <ActionSheet
       open={authEntryOpen}
       onClose={handleSheetClose}
       title=""
       size="tall"
-      className="handAuthSheet"
+      className={clsx('handAuthSheet', authMode === 'signup' && 'handAuthSheetDesk')}
       ariaLabelledBy={authMode === 'signup' ? headlineId : undefined}
     >
-      <div className={styles.handAuthWrapper}>
-        <div className={styles.handAuthRoot}>
-          <Image
-            src="/assets/sign up_first contact091120264.png"
-            alt=""
-            fill
-            quality={92}
-            sizes="100vw"
-            style={{ objectFit: 'cover', objectPosition: 'center 50%' }}
-          />
+      {authMode === 'signup' ? (
+        <div className={styles.deskSignup}>
+          <div className={styles.signupTile}>
+            <SignupTileVideo />
+            <div className={styles.signupTint} aria-hidden />
+            <div className={styles.signupTileContent}>
+              <h1 id={headlineId} className={styles.landingHeadline}>
+                {landingPhone.headlineIn} in.
+                <br />
+                {landingPhone.headlineOut ?? 'Rand'} out.
+              </h1>
+              <p className={styles.landingSignupCopy}>
+                <strong className={styles.landingSignupCopyLead}>
+                  Payments where banks and stablecoins can&apos;t reach.
+                </strong>{' '}
+                Each payment lands within 24 hours.
+              </p>
+              {phoneField}
+            </div>
+          </div>
+          <div className={styles.landingTearFooter}>
+            <p className={clsx(styles.landingTerms, styles.landingTearFooterCopy)}>
+              Licensed Financial Services Provider (FSP 52815).{' '}
+              <a
+                href={DOCS_URL}
+                className={styles.landingTearFooterDocs}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className={styles.landingTearFooterDocsText}>Read the paper</span>
+                {'\u00A0'}
+                <span className={styles.landingTearFooterDocsArrow} aria-hidden>
+                  ↗
+                </span>
+              </a>
+            </p>
+            <div className={styles.landingTearFooterIcons}>
+              {TEAR_FOOTER_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={styles.landingTearFooterIcon}
+                  target={item.icon === 'email' ? undefined : '_blank'}
+                  rel={item.icon === 'email' ? undefined : 'noopener noreferrer'}
+                  aria-label={item.label}
+                >
+                  {item.icon === 'whatsapp' ? (
+                    <WhatsAppLineIcon />
+                  ) : item.icon === 'telegram' ? (
+                    <TelegramLineIcon />
+                  ) : item.icon === 'github' ? (
+                    <Github size={20} strokeWidth={1.7} aria-hidden />
+                  ) : item.icon === 'email' ? (
+                    <Mail size={20} strokeWidth={1.7} aria-hidden />
+                  ) : (
+                    <BookOpen size={20} strokeWidth={1.7} aria-hidden />
+                  )}
+                </a>
+              ))}
+            </div>
+          </div>
+          {countryPicker}
         </div>
-        <div
-          className={clsx(
-            styles.content,
-            styles.authEntryContent,
-            authMode === 'signup' && styles.authEntryContentSignup
-          )}
-        >
-          {authMode === 'loginEntry' ? (
+      ) : (
+        <div className={styles.handAuthWrapper}>
+          <div className={styles.handAuthRoot}>
+            <Image
+              src="/assets/sign up_first contact091120264.png"
+              alt=""
+              fill
+              quality={92}
+              sizes="100vw"
+              style={{ objectFit: 'cover', objectPosition: 'center 50%' }}
+            />
+          </div>
+          <div className={clsx(styles.content, styles.authEntryContent)}>
             <form className={clsx(styles.form, styles.authEntryForm)} onSubmit={handleSubmit}>
               <button
                 type="button"
@@ -434,165 +640,9 @@ export default function AuthEntrySheet() {
                 </button>
               </p>
             </form>
-          ) : (
-            <div className={styles.landingSignIn}>
-              <h1 id={headlineId} className={styles.landingHeadline}>
-                {landingPhone.headlineIn} in.
-                <br />
-                {landingPhone.headlineOut ?? 'Rand'} out.
-              </h1>
-              <form
-                className={styles.landingPhoneField}
-                onSubmit={handleLandingPhoneSubmit}
-              >
-                <button
-                  type="button"
-                  className={styles.landingPhonePrefix}
-                  onClick={openCountrySheet}
-                  aria-label={`Country ${landingPhone.label}. Choose your country`}
-                  aria-haspopup="dialog"
-                  aria-expanded={countrySheetOpen}
-                >
-                  <Image
-                    src={landingPhone.flag}
-                    alt=""
-                    width={20}
-                    height={20}
-                    sizes="20px"
-                    quality={92}
-                    className={styles.landingPhoneFlag}
-                  />
-                  <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
-                  <ChevronDown
-                    className={styles.landingPhoneChevron}
-                    strokeWidth={2.4}
-                    aria-hidden
-                  />
-                </button>
-                <span className={styles.landingPhoneDivider} aria-hidden />
-                <input
-                  ref={phoneInputRef}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  name="phoneNational"
-                  className={clsx(
-                    styles.landingPhoneInput,
-                    phoneCountry === 'US' && styles.landingPhoneInputWide
-                  )}
-                  value={formatLandingNationalDigits(phoneCountry, phoneNumber)}
-                  onChange={(e) => handlePhoneDigitsChange(e.target.value)}
-                  onPaste={handlePhonePaste}
-                  placeholder={landingPhone.placeholder}
-                  aria-label={`${landingPhone.label} mobile number`}
-                />
-                {phoneNumber.length >= landingPhone.minDigits && (
-                  <button
-                    type="submit"
-                    className={styles.landingPhoneSubmit}
-                    aria-label={isResolving ? 'Sending code' : 'Continue'}
-                    disabled={!canSendLandingOtp}
-                    aria-busy={isResolving}
-                  >
-                    <ArrowUp className={styles.landingPhoneSubmitIcon} />
-                  </button>
-                )}
-              </form>
-              <p className={styles.landingTerms}>
-                <strong className={styles.landingTermsLead}>
-                  AI that delivers dollars where banks and stablecoins can&apos;t.
-                </strong>{' '}
-                Each payment lands within 24 hours.
-              </p>
-            </div>
-          )}
+          </div>
         </div>
-
-        {authMode === 'signup' ? (
-          <div className={styles.landingTearFooter}>
-            <p className={clsx(styles.landingTerms, styles.landingTearFooterCopy)}>
-              Licensed Financial Services Provider (FSP 52815).{' '}
-              <a
-                href={DOCS_URL}
-                className={styles.landingTearFooterDocs}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className={styles.landingTearFooterDocsText}>Read the paper</span>
-                {'\u00A0'}
-                <span className={styles.landingTearFooterDocsArrow} aria-hidden>
-                  ↗
-                </span>
-              </a>
-            </p>
-            <div className={styles.landingTearFooterIcons}>
-              {TEAR_FOOTER_LINKS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className={styles.landingTearFooterIcon}
-                  target={item.icon === 'email' ? undefined : '_blank'}
-                  rel={item.icon === 'email' ? undefined : 'noopener noreferrer'}
-                  aria-label={item.label}
-                >
-                  {item.icon === 'whatsapp' ? (
-                    <WhatsAppLineIcon />
-                  ) : item.icon === 'telegram' ? (
-                    <TelegramLineIcon />
-                  ) : item.icon === 'github' ? (
-                    <Github size={20} strokeWidth={1.7} aria-hidden />
-                  ) : item.icon === 'email' ? (
-                    <Mail size={20} strokeWidth={1.7} aria-hidden />
-                  ) : (
-                    <BookOpen size={20} strokeWidth={1.7} aria-hidden />
-                  )}
-                </a>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {countrySheetOpen ? (
-          <div
-            className={styles.countrySheetScrim}
-            role="presentation"
-            onClick={closeCountrySheet}
-          >
-            <div
-              className={styles.countrySheet}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="choose-country-title"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className={styles.countrySheetGrab} aria-hidden>
-                <span className={styles.countrySheetGrabBar} />
-              </div>
-              <h2 id="choose-country-title" className={styles.countrySheetTitle}>
-                Choose your country
-              </h2>
-              <input
-                type="search"
-                value={countryQuery}
-                onChange={(e) => setCountryQuery(e.target.value)}
-                placeholder="Search countries"
-                className={styles.countrySearch}
-                aria-label="Search countries"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-              <div className={styles.countryList}>
-                {corridorCountries.map(renderCountryRow)}
-                {corridorCountries.length > 0 && restCountries.length > 0 ? (
-                  <div className={styles.countryListDivider} role="separator" />
-                ) : null}
-                {restCountries.map(renderCountryRow)}
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      )}
     </ActionSheet>
   )
 }

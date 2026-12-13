@@ -183,6 +183,12 @@
   padding-bottom: 0;
 }
 
+/* Design 76.5 — flat lavender desk behind the signup video tile. */
+.as-sheet.handAuthSheetDesk,
+.as-sheet.handAuthSheetDesk.as-sheet-tall {
+  background: #f4f2fb;
+}
+
 /* Cash Transactions sheet - faster slide-up + fade-in animation */
 .as-sheet.cash-keypad,
 .as-sheet.pink-keypad {
