@@ -406,9 +406,9 @@ export default function AuthEntrySheet() {
         <Image
           src={landingPhone.flag}
           alt=""
-          width={20}
-          height={20}
-          sizes="20px"
+          width={28}
+          height={28}
+          sizes="28px"
           quality={92}
           className={styles.landingPhoneFlag}
         />
