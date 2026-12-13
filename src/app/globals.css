@@ -252,6 +252,14 @@ body {
   z-index: 2;
 }
 
+/* Home: keep the G logo; hide top glass shard + spray on phones/tablets. */
+@media (max-width: 1023px) {
+  .overlay-glass--home .glass-shard-small,
+  .overlay-glass--home .spraypaint-effect {
+    display: none;
+  }
+}
+
 .icons {
   position: absolute;
   background: transparent !important;

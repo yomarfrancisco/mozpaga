@@ -655,7 +655,7 @@ function HomeContent() {
           />
 
           {/* Overlay: Glass bars only */}
-          <div className="overlay-glass">
+          <div className="overlay-glass overlay-glass--home">
             <div className="overlay-glass-inner">
               <TopGlassBar />
               <BottomGlassBar currentPath="/" />
