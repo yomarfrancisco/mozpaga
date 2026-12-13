@@ -187,6 +187,7 @@
 .as-sheet.handAuthSheetDesk,
 .as-sheet.handAuthSheetDesk.as-sheet-tall {
   background: #f4f2fb;
+  overflow: hidden; /* Clip the desk fill to the 32px top corners */
 }
 
 /* Cash Transactions sheet - faster slide-up + fade-in animation */
