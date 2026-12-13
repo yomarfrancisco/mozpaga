@@ -64,8 +64,8 @@ const TEAR_FOOTER_LINKS = [
   },
 ] as const
 
-const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
-const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
+const SIGNUP_TILE_VIDEO = '/assets/signup-tile-nyfog.mp4'
+const SIGNUP_TILE_POSTER = '/assets/signup-tile-nyfog-poster.jpg'
 
 function SignupTileVideo() {
   const videoRef = useRef<HTMLVideoElement>(null)
