@@ -453,10 +453,13 @@
 .signupTileContent .landingHeadline {
   color: #ffffff;
   margin: 0 0 54px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 50px;
-  line-height: 1.02;
+  line-height: 1;
   letter-spacing: -1.8px;
+  /* Variable DM Sans thins at display opsz; Figma's static Bold stays heavy. */
+  font-optical-sizing: none;
+  font-synthesis: none;
 }
 
 .landingSignupCopy {
