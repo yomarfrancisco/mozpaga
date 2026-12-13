@@ -521,16 +521,249 @@ META = {
     "ZW": ("Zimbabwe", "263", 9, 9, True),
 }
 
+# Signup tile: "{headlineIn} in. {headlineOut} out."
+# Named corridor currencies keep the copy already chosen. Dollar-vs-dollar
+# collisions qualify both sides. Everything else uses the local unit name
+# and "Dollars" on the way out.
 HEADLINES = {
-    "MZ": ("Meticais", None),
-    "ZA": ("Meticais", None),
-    "LS": ("Maloti", None),
-    "MW": ("Kwacha", None),
-    "MU": ("Rupees", None),
-    "NA": ("Dollars", None),
-    "US": ("Meticais", "Dollars"),
-    "ZM": ("Kwacha", None),
-    "ZW": ("ZiG", None),
+    # Provided
+    "MZ": ("Meticais", "Dollars"),
+    "ZA": ("Rand", "Dollars"),
+    "LS": ("Maloti", "Dollars"),
+    "MW": ("Kwacha", "Dollars"),
+    "MU": ("Rupees", "Dollars"),
+    "ZM": ("Kwacha", "Dollars"),
+    "ZW": ("ZiG", "Dollars"),
+    # USD is already the local unit — no corridor to spell out
+    "US": ("Dollars", "Dollars"),
+    "AS": ("Dollars", "Dollars"),
+    "GU": ("Dollars", "Dollars"),
+    "MP": ("Dollars", "Dollars"),
+    "PR": ("Dollars", "Dollars"),
+    "VI": ("Dollars", "Dollars"),
+    "VG": ("Dollars", "Dollars"),
+    "TC": ("Dollars", "Dollars"),
+    "EC": ("Dollars", "Dollars"),
+    "SV": ("Dollars", "Dollars"),
+    "TL": ("Dollars", "Dollars"),
+    "MH": ("Dollars", "Dollars"),
+    "FM": ("Dollars", "Dollars"),
+    "PW": ("Dollars", "Dollars"),
+    "BQ": ("Dollars", "Dollars"),
+    "PA": ("Dollars", "Dollars"),
+    "IO": ("Dollars", "Dollars"),
+    # Local dollar is not USD — qualify both sides
+    "NA": ("Nam Dollars", "US Dollars"),
+    "AU": ("Aus Dollars", "US Dollars"),
+    "CC": ("Aus Dollars", "US Dollars"),
+    "NF": ("Aus Dollars", "US Dollars"),
+    "KI": ("Aus Dollars", "US Dollars"),
+    "NR": ("Aus Dollars", "US Dollars"),
+    "TV": ("Aus Dollars", "US Dollars"),
+    "NZ": ("NZ Dollars", "US Dollars"),
+    "CK": ("NZ Dollars", "US Dollars"),
+    "NU": ("NZ Dollars", "US Dollars"),
+    "PN": ("NZ Dollars", "US Dollars"),
+    "TK": ("NZ Dollars", "US Dollars"),
+    "CA": ("Can Dollars", "US Dollars"),
+    "SG": ("SG Dollars", "US Dollars"),
+    "HK": ("HK Dollars", "US Dollars"),
+    "TW": ("NT Dollars", "US Dollars"),
+    "BB": ("Bajan Dollars", "US Dollars"),
+    "TT": ("TT Dollars", "US Dollars"),
+    "FJ": ("Fiji Dollars", "US Dollars"),
+    "AG": ("EC Dollars", "US Dollars"),
+    "AI": ("EC Dollars", "US Dollars"),
+    "DM": ("EC Dollars", "US Dollars"),
+    "GD": ("EC Dollars", "US Dollars"),
+    "LC": ("EC Dollars", "US Dollars"),
+    "MS": ("EC Dollars", "US Dollars"),
+    "VC": ("EC Dollars", "US Dollars"),
+    # Longer dollar names — ISO so the 44px line still fits
+    "BN": ("BND", "US Dollars"),
+    "BS": ("BSD", "US Dollars"),
+    "BZ": ("BZD", "US Dollars"),
+    "BM": ("BMD", "US Dollars"),
+    "GY": ("GYD", "US Dollars"),
+    "JM": ("JMD", "US Dollars"),
+    "KY": ("KYD", "US Dollars"),
+    "LR": ("LRD", "US Dollars"),
+    "SB": ("SBD", "US Dollars"),
+    "SR": ("SRD", "US Dollars"),
+    # Local unit, dollars out
+    "AD": ("Euros", "Dollars"),
+    "AE": ("Dirhams", "Dollars"),
+    "AF": ("Afghanis", "Dollars"),
+    "AL": ("Lek", "Dollars"),
+    "AM": ("Dram", "Dollars"),
+    "AO": ("Kwanzas", "Dollars"),
+    "AR": ("Pesos", "Dollars"),
+    "AT": ("Euros", "Dollars"),
+    "AW": ("Florins", "Dollars"),
+    "AX": ("Euros", "Dollars"),
+    "AZ": ("Manat", "Dollars"),
+    "BA": ("Marks", "Dollars"),
+    "BD": ("Taka", "Dollars"),
+    "BE": ("Euros", "Dollars"),
+    "BF": ("Francs", "Dollars"),
+    "BG": ("Leva", "Dollars"),
+    "BH": ("Dinars", "Dollars"),
+    "BI": ("Francs", "Dollars"),
+    "BJ": ("Francs", "Dollars"),
+    "BL": ("Euros", "Dollars"),
+    "BO": ("Bolivianos", "Dollars"),
+    "BR": ("Reais", "Dollars"),
+    "BT": ("Ngultrum", "Dollars"),
+    "BW": ("Pula", "Dollars"),
+    "BY": ("Rubles", "Dollars"),
+    "CD": ("Francs", "Dollars"),
+    "CF": ("Francs", "Dollars"),
+    "CG": ("Francs", "Dollars"),
+    "CH": ("Francs", "Dollars"),
+    "CI": ("Francs", "Dollars"),
+    "CL": ("Pesos", "Dollars"),
+    "CM": ("Francs", "Dollars"),
+    "CN": ("Yuan", "Dollars"),
+    "CO": ("Pesos", "Dollars"),
+    "CR": ("Colones", "Dollars"),
+    "CU": ("Pesos", "Dollars"),
+    "CV": ("Escudos", "Dollars"),
+    "CW": ("Guilders", "Dollars"),
+    "CY": ("Euros", "Dollars"),
+    "CZ": ("Koruna", "Dollars"),
+    "DE": ("Euros", "Dollars"),
+    "DJ": ("Francs", "Dollars"),
+    "DK": ("Kroner", "Dollars"),
+    "DO": ("Pesos", "Dollars"),
+    "DZ": ("Dinars", "Dollars"),
+    "EE": ("Euros", "Dollars"),
+    "EG": ("Pounds", "Dollars"),
+    "ER": ("Nakfa", "Dollars"),
+    "ES": ("Euros", "Dollars"),
+    "ET": ("Birr", "Dollars"),
+    "FI": ("Euros", "Dollars"),
+    "FK": ("Pounds", "Dollars"),
+    "FO": ("Kroner", "Dollars"),
+    "FR": ("Euros", "Dollars"),
+    "GA": ("Francs", "Dollars"),
+    "GB": ("Pounds", "Dollars"),
+    "GE": ("Lari", "Dollars"),
+    "GG": ("Pounds", "Dollars"),
+    "GH": ("Cedis", "Dollars"),
+    "GI": ("Pounds", "Dollars"),
+    "GL": ("Kroner", "Dollars"),
+    "GM": ("Dalasi", "Dollars"),
+    "GN": ("Francs", "Dollars"),
+    "GQ": ("Francs", "Dollars"),
+    "GR": ("Euros", "Dollars"),
+    "GT": ("Quetzales", "Dollars"),
+    "GW": ("Francs", "Dollars"),
+    "HN": ("Lempiras", "Dollars"),
+    "HR": ("Euros", "Dollars"),
+    "HT": ("Gourdes", "Dollars"),
+    "HU": ("Forints", "Dollars"),
+    "ID": ("Rupiah", "Dollars"),
+    "IE": ("Euros", "Dollars"),
+    "IL": ("Shekels", "Dollars"),
+    "IM": ("Pounds", "Dollars"),
+    "IN": ("Rupees", "Dollars"),
+    "IQ": ("Dinars", "Dollars"),
+    "IR": ("Rials", "Dollars"),
+    "IS": ("Kroner", "Dollars"),
+    "IT": ("Euros", "Dollars"),
+    "JE": ("Pounds", "Dollars"),
+    "JO": ("Dinars", "Dollars"),
+    "JP": ("Yen", "Dollars"),
+    "KE": ("Shillings", "Dollars"),
+    "KG": ("Som", "Dollars"),
+    "KH": ("Riel", "Dollars"),
+    "KM": ("Francs", "Dollars"),
+    "KP": ("Won", "Dollars"),
+    "KR": ("Won", "Dollars"),
+    "KW": ("Dinars", "Dollars"),
+    "KZ": ("Tenge", "Dollars"),
+    "LA": ("Kip", "Dollars"),
+    "LB": ("Pounds", "Dollars"),
+    "LI": ("Francs", "Dollars"),
+    "LK": ("Rupees", "Dollars"),
+    "LT": ("Euros", "Dollars"),
+    "LU": ("Euros", "Dollars"),
+    "LV": ("Euros", "Dollars"),
+    "LY": ("Dinars", "Dollars"),
+    "MA": ("Dirhams", "Dollars"),
+    "MC": ("Euros", "Dollars"),
+    "MD": ("Lei", "Dollars"),
+    "ME": ("Euros", "Dollars"),
+    "MG": ("Ariary", "Dollars"),
+    "MK": ("Denars", "Dollars"),
+    "ML": ("Francs", "Dollars"),
+    "MM": ("Kyat", "Dollars"),
+    "MN": ("Tugrik", "Dollars"),
+    "MO": ("Patacas", "Dollars"),
+    "MQ": ("Euros", "Dollars"),
+    "MR": ("Ouguiya", "Dollars"),
+    "MT": ("Euros", "Dollars"),
+    "MV": ("Rufiyaa", "Dollars"),
+    "MX": ("Pesos", "Dollars"),
+    "MY": ("Ringgit", "Dollars"),
+    "NC": ("Francs", "Dollars"),
+    "NE": ("Francs", "Dollars"),
+    "NG": ("Naira", "Dollars"),
+    "NI": ("Cordobas", "Dollars"),
+    "NL": ("Euros", "Dollars"),
+    "NO": ("Kroner", "Dollars"),
+    "NP": ("Rupees", "Dollars"),
+    "OM": ("Rials", "Dollars"),
+    "PE": ("Soles", "Dollars"),
+    "PF": ("Francs", "Dollars"),
+    "PG": ("Kina", "Dollars"),
+    "PH": ("Pesos", "Dollars"),
+    "PK": ("Rupees", "Dollars"),
+    "PL": ("Zloty", "Dollars"),
+    "PS": ("Shekels", "Dollars"),
+    "PT": ("Euros", "Dollars"),
+    "PY": ("Guarani", "Dollars"),
+    "QA": ("Riyals", "Dollars"),
+    "RO": ("Lei", "Dollars"),
+    "RS": ("Dinars", "Dollars"),
+    "RU": ("Rubles", "Dollars"),
+    "RW": ("Francs", "Dollars"),
+    "SA": ("Riyals", "Dollars"),
+    "SC": ("Rupees", "Dollars"),
+    "SD": ("Pounds", "Dollars"),
+    "SE": ("Kronor", "Dollars"),
+    "SI": ("Euros", "Dollars"),
+    "SK": ("Euros", "Dollars"),
+    "SL": ("Leones", "Dollars"),
+    "SM": ("Euros", "Dollars"),
+    "SN": ("Francs", "Dollars"),
+    "SO": ("Shillings", "Dollars"),
+    "SS": ("Pounds", "Dollars"),
+    "ST": ("Dobras", "Dollars"),
+    "SX": ("Guilders", "Dollars"),
+    "SY": ("Pounds", "Dollars"),
+    "SZ": ("Emalangeni", "Dollars"),
+    "TD": ("Francs", "Dollars"),
+    "TG": ("Francs", "Dollars"),
+    "TH": ("Baht", "Dollars"),
+    "TJ": ("Somoni", "Dollars"),
+    "TM": ("Manat", "Dollars"),
+    "TN": ("Dinars", "Dollars"),
+    "TO": ("Paanga", "Dollars"),
+    "TR": ("Lira", "Dollars"),
+    "TZ": ("Shillings", "Dollars"),
+    "UA": ("Hryvnia", "Dollars"),
+    "UG": ("Shillings", "Dollars"),
+    "UY": ("Pesos", "Dollars"),
+    "UZ": ("Som", "Dollars"),
+    "VA": ("Euros", "Dollars"),
+    "VE": ("Bolivares", "Dollars"),
+    "VN": ("Dong", "Dollars"),
+    "VU": ("Vatu", "Dollars"),
+    "WF": ("Francs", "Dollars"),
+    "WS": ("Tala", "Dollars"),
+    "XK": ("Euros", "Dollars"),
+    "YE": ("Rials", "Dollars"),
 }
 
 PLACEHOLDERS = {
@@ -576,6 +809,49 @@ def ts_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("'", "\\'")
 
 
+def rewrite_generated_headlines() -> None:
+    """Patch headlineIn/headlineOut on the existing generated table (no flag zip)."""
+    text = FRONT_TS.read_text()
+    missing: list[str] = []
+    found: set[str] = set()
+
+    def repl(match: re.Match[str]) -> str:
+        iso = match.group(1)
+        body = match.group(2)
+        found.add(iso)
+        pair = HEADLINES.get(iso)
+        if pair is None:
+            missing.append(iso)
+            return match.group(0)
+        hin, hout = pair
+        body = re.sub(r"\n    headlineOut: [^\n]*", "", body)
+        body = re.sub(
+            r"headlineIn: [^\n]*",
+            f"headlineIn: '{ts_escape(hin)}',",
+            body,
+            count=1,
+        )
+        if "headlineOut:" not in body:
+            if re.search(r"headlineIn: [^\n]*\n", body):
+                body = re.sub(
+                    r"(headlineIn: [^\n]*\n)",
+                    rf"\1    headlineOut: '{ts_escape(hout)}',\n",
+                    body,
+                    count=1,
+                )
+            else:
+                body = body.rstrip() + f"\n    headlineOut: '{ts_escape(hout)}',"
+        return f"  {iso}: {{{body.rstrip()}\n  }},"
+
+    updated, n = re.subn(r"  ([A-Z]{2}): \{([^}]+)\},", repl, text)
+    if n == 0:
+        raise SystemExit("no country blocks found in generated phone table")
+    if missing:
+        raise SystemExit(f"no headline for {', '.join(missing)}")
+    FRONT_TS.write_text(updated)
+    print(f"updated headlines for {n} countries in {FRONT_TS.relative_to(ROOT)}")
+
+
 def main() -> None:
     if not ZIP_PATH.exists():
         raise SystemExit(f"Missing zip: {ZIP_PATH}")
@@ -610,7 +886,7 @@ def main() -> None:
         if iso2 not in META:
             continue
         label, dial, min_d, max_d, strip0 = META[iso2]
-        headline_in, headline_out = HEADLINES.get(iso2, ("Meticais", None))
+        headline_in, headline_out = HEADLINES[iso2]
         countries.append(
             {
                 "iso2": iso2,
@@ -659,8 +935,7 @@ def main() -> None:
         extras = []
         if c["stripLeadingZero"]:
             extras.append("    stripLeadingZero: true,")
-        if c["headlineOut"]:
-            extras.append(f"    headlineOut: '{ts_escape(c['headlineOut'])}',")
+        extras.append(f"    headlineOut: '{ts_escape(c['headlineOut'])}',")
         extra = ("\n" + "\n".join(extras) + "\n") if extras else "\n"
         front_lines.append(
             "  "
@@ -709,4 +984,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--headlines-only" in sys.argv or not ZIP_PATH.exists():
+        rewrite_generated_headlines()
+    else:
+        main()

@@ -23,6 +23,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/mz.png',
     placeholder: '84 123 4567',
     headlineIn: 'Meticais',
+    headlineOut: 'Dollars',
   },
   ZA: {
     iso2: 'ZA',
@@ -32,7 +33,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/za.png',
     placeholder: '82 123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rand',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AF: {
@@ -43,7 +45,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/af.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Afghanis',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AL: {
@@ -54,7 +57,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/al.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lek',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   DZ: {
@@ -65,7 +69,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/dz.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AS: {
@@ -76,7 +81,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/as.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   AD: {
     iso2: 'AD',
@@ -86,7 +92,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ad.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AO: {
@@ -97,7 +104,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ao.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kwanzas',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AI: {
@@ -108,7 +116,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ai.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   AG: {
     iso2: 'AG',
@@ -118,7 +127,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ag.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   AR: {
     iso2: 'AR',
@@ -128,7 +138,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/ar.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AM: {
@@ -139,7 +150,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/am.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dram',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AW: {
@@ -150,7 +162,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/aw.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Florins',
+    headlineOut: 'Dollars',
   },
   AU: {
     iso2: 'AU',
@@ -160,7 +173,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/au.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   AT: {
@@ -171,7 +185,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 13,
     flag: '/assets/flags/at.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AZ: {
@@ -182,7 +197,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/az.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Manat',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BS: {
@@ -193,7 +209,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/bs.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'BSD',
+    headlineOut: 'US Dollars',
   },
   BH: {
     iso2: 'BH',
@@ -203,7 +220,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bh.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
   },
   BD: {
     iso2: 'BD',
@@ -213,7 +231,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/bd.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Taka',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BB: {
@@ -224,7 +243,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/bb.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Bajan Dollars',
+    headlineOut: 'US Dollars',
   },
   BY: {
     iso2: 'BY',
@@ -234,7 +254,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/by.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rubles',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BE: {
@@ -245,7 +266,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/be.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BZ: {
@@ -256,7 +278,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/bz.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'BZD',
+    headlineOut: 'US Dollars',
   },
   BJ: {
     iso2: 'BJ',
@@ -266,7 +289,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bj.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BM: {
@@ -277,7 +301,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/bm.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'BMD',
+    headlineOut: 'US Dollars',
   },
   BT: {
     iso2: 'BT',
@@ -287,7 +312,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bt.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Ngultrum',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BO: {
@@ -298,7 +324,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bo.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Bolivianos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BQ: {
@@ -309,7 +336,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/bq.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   BA: {
     iso2: 'BA',
@@ -319,7 +347,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ba.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Marks',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BW: {
@@ -330,7 +359,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bw.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pula',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BR: {
@@ -341,7 +371,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/br.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Reais',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IO: {
@@ -352,7 +383,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/io.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   VG: {
     iso2: 'VG',
@@ -362,7 +394,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/vg.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   BN: {
     iso2: 'BN',
@@ -372,7 +405,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/bn.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'BND',
+    headlineOut: 'US Dollars',
   },
   BG: {
     iso2: 'BG',
@@ -382,7 +416,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/bg.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Leva',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BF: {
@@ -393,7 +428,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bf.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BI: {
@@ -404,7 +440,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/bi.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KH: {
@@ -415,7 +452,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/kh.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Riel',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CM: {
@@ -426,7 +464,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cm.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CA: {
@@ -437,7 +476,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ca.png',
     placeholder: '(416) 555-0123',
-    headlineIn: 'Meticais',
+    headlineIn: 'Can Dollars',
+    headlineOut: 'US Dollars',
   },
   CV: {
     iso2: 'CV',
@@ -447,7 +487,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/cv.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Escudos',
+    headlineOut: 'Dollars',
   },
   KY: {
     iso2: 'KY',
@@ -457,7 +498,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ky.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'KYD',
+    headlineOut: 'US Dollars',
   },
   CF: {
     iso2: 'CF',
@@ -467,7 +509,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/cf.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TD: {
@@ -478,7 +521,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/td.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CL: {
@@ -489,7 +533,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cl.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CN: {
@@ -500,7 +545,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/cn.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Yuan',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CC: {
@@ -511,7 +557,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cc.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   CO: {
@@ -522,7 +569,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/co.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KM: {
@@ -533,7 +581,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/km.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
   },
   CK: {
     iso2: 'CK',
@@ -543,7 +592,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 5,
     flag: '/assets/flags/ck.png',
     placeholder: '123 45',
-    headlineIn: 'Meticais',
+    headlineIn: 'NZ Dollars',
+    headlineOut: 'US Dollars',
   },
   CR: {
     iso2: 'CR',
@@ -553,7 +603,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/cr.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Colones',
+    headlineOut: 'Dollars',
   },
   HR: {
     iso2: 'HR',
@@ -563,7 +614,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/hr.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CU: {
@@ -574,7 +626,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/cu.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CW: {
@@ -585,7 +638,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/cw.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Guilders',
+    headlineOut: 'Dollars',
   },
   CY: {
     iso2: 'CY',
@@ -595,7 +649,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/cy.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CZ: {
@@ -606,7 +661,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cz.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Koruna',
+    headlineOut: 'Dollars',
   },
   CI: {
     iso2: 'CI',
@@ -616,7 +672,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ci.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CD: {
@@ -627,7 +684,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cd.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   DK: {
@@ -638,7 +696,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/dk.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kroner',
+    headlineOut: 'Dollars',
   },
   DJ: {
     iso2: 'DJ',
@@ -648,7 +707,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/dj.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   DM: {
@@ -659,7 +719,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/dm.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   DO: {
     iso2: 'DO',
@@ -669,7 +730,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/do.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
   },
   EC: {
     iso2: 'EC',
@@ -679,7 +741,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ec.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   EG: {
@@ -690,7 +753,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/eg.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SV: {
@@ -701,7 +765,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/sv.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   GQ: {
     iso2: 'GQ',
@@ -711,7 +776,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/gq.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ER: {
@@ -722,7 +788,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/er.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Nakfa',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   EE: {
@@ -733,7 +800,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ee.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SZ: {
@@ -744,7 +812,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/sz.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Emalangeni',
+    headlineOut: 'Dollars',
   },
   ET: {
     iso2: 'ET',
@@ -754,7 +823,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/et.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Birr',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   FK: {
@@ -765,7 +835,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 5,
     flag: '/assets/flags/fk.png',
     placeholder: '123 45',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
   },
   FO: {
     iso2: 'FO',
@@ -775,7 +846,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 6,
     flag: '/assets/flags/fo.png',
     placeholder: '123 456',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kroner',
+    headlineOut: 'Dollars',
   },
   FJ: {
     iso2: 'FJ',
@@ -785,7 +857,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/fj.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Fiji Dollars',
+    headlineOut: 'US Dollars',
   },
   FI: {
     iso2: 'FI',
@@ -795,7 +868,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/fi.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   FR: {
@@ -806,7 +880,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/fr.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PF: {
@@ -817,7 +892,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/pf.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
   },
   GA: {
     iso2: 'GA',
@@ -827,7 +903,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ga.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GM: {
@@ -838,7 +915,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/gm.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dalasi',
+    headlineOut: 'Dollars',
   },
   GE: {
     iso2: 'GE',
@@ -848,7 +926,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ge.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lari',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   DE: {
@@ -859,7 +938,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/de.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GH: {
@@ -870,7 +950,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/gh.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Cedis',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GI: {
@@ -881,7 +962,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/gi.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
   },
   GR: {
     iso2: 'GR',
@@ -891,7 +973,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/gr.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GL: {
@@ -902,7 +985,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 6,
     flag: '/assets/flags/gl.png',
     placeholder: '123 456',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kroner',
+    headlineOut: 'Dollars',
   },
   GD: {
     iso2: 'GD',
@@ -912,7 +996,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/gd.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   GU: {
     iso2: 'GU',
@@ -922,7 +1007,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/gu.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   GT: {
     iso2: 'GT',
@@ -932,7 +1018,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/gt.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Quetzales',
+    headlineOut: 'Dollars',
   },
   GG: {
     iso2: 'GG',
@@ -942,7 +1029,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/gg.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GN: {
@@ -953,7 +1041,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/gn.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GW: {
@@ -964,7 +1053,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/gw.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GY: {
@@ -975,7 +1065,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/gy.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'GYD',
+    headlineOut: 'US Dollars',
   },
   HT: {
     iso2: 'HT',
@@ -985,7 +1076,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ht.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Gourdes',
+    headlineOut: 'Dollars',
   },
   HN: {
     iso2: 'HN',
@@ -995,7 +1087,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/hn.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lempiras',
+    headlineOut: 'Dollars',
   },
   HK: {
     iso2: 'HK',
@@ -1005,7 +1098,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/hk.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'HK Dollars',
+    headlineOut: 'US Dollars',
   },
   HU: {
     iso2: 'HU',
@@ -1015,7 +1109,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/hu.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Forints',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IS: {
@@ -1026,7 +1121,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/is.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kroner',
+    headlineOut: 'Dollars',
   },
   IN: {
     iso2: 'IN',
@@ -1036,7 +1132,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/in.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ID: {
@@ -1047,7 +1144,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 12,
     flag: '/assets/flags/id.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupiah',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IR: {
@@ -1058,7 +1156,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ir.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rials',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IQ: {
@@ -1069,7 +1168,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/iq.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IE: {
@@ -1080,7 +1180,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ie.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IM: {
@@ -1091,7 +1192,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/im.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IL: {
@@ -1102,7 +1204,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/il.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shekels',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   IT: {
@@ -1113,7 +1216,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/it.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   JM: {
@@ -1124,7 +1228,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/jm.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'JMD',
+    headlineOut: 'US Dollars',
   },
   JP: {
     iso2: 'JP',
@@ -1134,7 +1239,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/jp.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Yen',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   JE: {
@@ -1145,7 +1251,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/je.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   JO: {
@@ -1156,7 +1263,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/jo.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KZ: {
@@ -1167,7 +1275,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/kz.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Tenge',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KE: {
@@ -1178,7 +1287,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ke.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shillings',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KI: {
@@ -1189,7 +1299,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ki.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
   },
   XK: {
     iso2: 'XK',
@@ -1199,7 +1310,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/xk.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KW: {
@@ -1210,7 +1322,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/kw.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
   },
   KG: {
     iso2: 'KG',
@@ -1220,7 +1333,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/kg.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Som',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LA: {
@@ -1231,7 +1345,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/la.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kip',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LV: {
@@ -1242,7 +1357,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/lv.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
   },
   LB: {
     iso2: 'LB',
@@ -1252,7 +1368,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/lb.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LS: {
@@ -1264,6 +1381,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/ls.png',
     placeholder: '58 123 456',
     headlineIn: 'Maloti',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LR: {
@@ -1274,7 +1392,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/lr.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'LRD',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   LY: {
@@ -1285,7 +1404,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ly.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LI: {
@@ -1296,7 +1416,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/li.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LT: {
@@ -1307,7 +1428,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/lt.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LU: {
@@ -1318,7 +1440,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/lu.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MO: {
@@ -1329,7 +1452,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/mo.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Patacas',
+    headlineOut: 'Dollars',
   },
   MG: {
     iso2: 'MG',
@@ -1339,7 +1463,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/mg.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Ariary',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MW: {
@@ -1351,6 +1476,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/mw.png',
     placeholder: '99 123 4567',
     headlineIn: 'Kwacha',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MY: {
@@ -1361,7 +1487,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/my.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Ringgit',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MV: {
@@ -1372,7 +1499,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/mv.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rufiyaa',
+    headlineOut: 'Dollars',
   },
   ML: {
     iso2: 'ML',
@@ -1382,7 +1510,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ml.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MT: {
@@ -1393,7 +1522,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/mt.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
   },
   MH: {
     iso2: 'MH',
@@ -1403,7 +1533,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/mh.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   MQ: {
     iso2: 'MQ',
@@ -1413,7 +1544,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/mq.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MR: {
@@ -1424,7 +1556,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/mr.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Ouguiya',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MU: {
@@ -1436,6 +1569,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/mu.png',
     placeholder: '5 123 4567',
     headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
   },
   MX: {
     iso2: 'MX',
@@ -1445,7 +1579,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/mx.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   FM: {
@@ -1456,7 +1591,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/fm.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   MD: {
     iso2: 'MD',
@@ -1466,7 +1602,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/md.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lei',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MC: {
@@ -1477,7 +1614,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/mc.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MN: {
@@ -1488,7 +1626,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/mn.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Tugrik',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ME: {
@@ -1499,7 +1638,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/me.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MS: {
@@ -1510,7 +1650,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ms.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   MA: {
     iso2: 'MA',
@@ -1520,7 +1661,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ma.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dirhams',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MM: {
@@ -1531,7 +1673,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/mm.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kyat',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   NA: {
@@ -1542,7 +1685,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/na.png',
     placeholder: '81 123 4567',
-    headlineIn: 'Dollars',
+    headlineIn: 'Nam Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   NR: {
@@ -1553,7 +1697,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/nr.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
   },
   NP: {
     iso2: 'NP',
@@ -1563,7 +1708,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/np.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   NL: {
@@ -1574,7 +1720,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/nl.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   NZ: {
@@ -1585,7 +1732,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/nz.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'NZ Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   NI: {
@@ -1596,7 +1744,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ni.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Cordobas',
+    headlineOut: 'Dollars',
   },
   NE: {
     iso2: 'NE',
@@ -1606,7 +1755,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/ne.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   NG: {
@@ -1617,7 +1767,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ng.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Naira',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   NU: {
@@ -1628,7 +1779,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 4,
     flag: '/assets/flags/nu.png',
     placeholder: '123 4',
-    headlineIn: 'Meticais',
+    headlineIn: 'NZ Dollars',
+    headlineOut: 'US Dollars',
   },
   NF: {
     iso2: 'NF',
@@ -1638,7 +1790,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 6,
     flag: '/assets/flags/nf.png',
     placeholder: '123 456',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
   },
   KP: {
     iso2: 'KP',
@@ -1648,7 +1801,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/kp.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Won',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MK: {
@@ -1659,7 +1813,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/mk.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Denars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   MP: {
@@ -1670,7 +1825,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/mp.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   NO: {
     iso2: 'NO',
@@ -1680,7 +1836,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/no.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kroner',
+    headlineOut: 'Dollars',
   },
   OM: {
     iso2: 'OM',
@@ -1690,7 +1847,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/om.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rials',
+    headlineOut: 'Dollars',
   },
   PK: {
     iso2: 'PK',
@@ -1700,7 +1858,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/pk.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PW: {
@@ -1711,7 +1870,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/pw.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   PS: {
     iso2: 'PS',
@@ -1721,7 +1881,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ps.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shekels',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PA: {
@@ -1732,7 +1893,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/pa.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   PG: {
     iso2: 'PG',
@@ -1742,7 +1904,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/pg.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kina',
+    headlineOut: 'Dollars',
   },
   PY: {
     iso2: 'PY',
@@ -1752,7 +1915,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/py.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Guarani',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PE: {
@@ -1763,7 +1927,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/pe.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Soles',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PH: {
@@ -1774,7 +1939,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ph.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PN: {
@@ -1785,7 +1951,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/pn.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'NZ Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   PL: {
@@ -1796,7 +1963,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/pl.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Zloty',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PT: {
@@ -1807,7 +1975,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/pt.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   PR: {
@@ -1818,7 +1987,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/pr.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   QA: {
     iso2: 'QA',
@@ -1828,7 +1998,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/qa.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Riyals',
+    headlineOut: 'Dollars',
   },
   CG: {
     iso2: 'CG',
@@ -1838,7 +2009,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/cg.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   RO: {
@@ -1849,7 +2021,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ro.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lei',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   RU: {
@@ -1860,7 +2033,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ru.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rubles',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   RW: {
@@ -1871,7 +2045,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/rw.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   BL: {
@@ -1882,7 +2057,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/bl.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   LC: {
@@ -1893,7 +2069,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/lc.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   VC: {
     iso2: 'VC',
@@ -1903,7 +2080,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/vc.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'EC Dollars',
+    headlineOut: 'US Dollars',
   },
   WS: {
     iso2: 'WS',
@@ -1913,7 +2091,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/ws.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Tala',
+    headlineOut: 'Dollars',
   },
   SM: {
     iso2: 'SM',
@@ -1923,7 +2102,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/sm.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SA: {
@@ -1934,7 +2114,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/sa.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Riyals',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SN: {
@@ -1945,7 +2126,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/sn.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   RS: {
@@ -1956,7 +2138,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/rs.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SC: {
@@ -1967,7 +2150,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/sc.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
   },
   SL: {
     iso2: 'SL',
@@ -1977,7 +2161,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/sl.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Leones',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SG: {
@@ -1988,7 +2173,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/sg.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'SG Dollars',
+    headlineOut: 'US Dollars',
   },
   SX: {
     iso2: 'SX',
@@ -1998,7 +2184,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/sx.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Guilders',
+    headlineOut: 'Dollars',
   },
   SK: {
     iso2: 'SK',
@@ -2008,7 +2195,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/sk.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SI: {
@@ -2019,7 +2207,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/si.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SB: {
@@ -2030,7 +2219,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/sb.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'SBD',
+    headlineOut: 'US Dollars',
   },
   SO: {
     iso2: 'SO',
@@ -2040,7 +2230,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/so.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shillings',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   KR: {
@@ -2051,7 +2242,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/kr.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Won',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SS: {
@@ -2062,7 +2254,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ss.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ES: {
@@ -2073,7 +2266,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/es.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
   },
   LK: {
     iso2: 'LK',
@@ -2083,7 +2277,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/lk.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rupees',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SD: {
@@ -2094,7 +2289,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/sd.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SR: {
@@ -2105,7 +2301,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/sr.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'SRD',
+    headlineOut: 'US Dollars',
   },
   SE: {
     iso2: 'SE',
@@ -2115,7 +2312,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/se.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Kronor',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   CH: {
@@ -2126,7 +2324,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ch.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   SY: {
@@ -2137,7 +2336,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/sy.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ST: {
@@ -2148,7 +2348,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/st.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dobras',
+    headlineOut: 'Dollars',
   },
   TW: {
     iso2: 'TW',
@@ -2158,7 +2359,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/tw.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'NT Dollars',
+    headlineOut: 'US Dollars',
     stripLeadingZero: true,
   },
   TJ: {
@@ -2169,7 +2371,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/tj.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Somoni',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TZ: {
@@ -2180,7 +2383,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/tz.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shillings',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TH: {
@@ -2191,7 +2395,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/th.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Baht',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TL: {
@@ -2202,7 +2407,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/tl.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   TG: {
     iso2: 'TG',
@@ -2212,7 +2418,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/tg.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Francs',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TK: {
@@ -2223,7 +2430,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 5,
     flag: '/assets/flags/tk.png',
     placeholder: '123 45',
-    headlineIn: 'Meticais',
+    headlineIn: 'NZ Dollars',
+    headlineOut: 'US Dollars',
   },
   TO: {
     iso2: 'TO',
@@ -2233,7 +2441,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/to.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Paanga',
+    headlineOut: 'Dollars',
   },
   TT: {
     iso2: 'TT',
@@ -2243,7 +2452,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/tt.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'TT Dollars',
+    headlineOut: 'US Dollars',
   },
   TN: {
     iso2: 'TN',
@@ -2253,7 +2463,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/tn.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dinars',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TM: {
@@ -2264,7 +2475,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/tm.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Manat',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   TC: {
@@ -2275,7 +2487,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/tc.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   TV: {
     iso2: 'TV',
@@ -2285,7 +2498,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 6,
     flag: '/assets/flags/tv.png',
     placeholder: '123 456',
-    headlineIn: 'Meticais',
+    headlineIn: 'Aus Dollars',
+    headlineOut: 'US Dollars',
   },
   TR: {
     iso2: 'TR',
@@ -2295,7 +2509,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/tr.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Lira',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   VI: {
@@ -2306,7 +2521,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/vi.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
+    headlineOut: 'Dollars',
   },
   UG: {
     iso2: 'UG',
@@ -2316,7 +2532,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ug.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Shillings',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   UA: {
@@ -2327,7 +2544,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ua.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Hryvnia',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AE: {
@@ -2338,7 +2556,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ae.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dirhams',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   GB: {
@@ -2349,7 +2568,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/gb.png',
     placeholder: '7700 900123',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pounds',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   US: {
@@ -2360,7 +2580,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/us.png',
     placeholder: '(201) 555-0123',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dollars',
     headlineOut: 'Dollars',
   },
   UY: {
@@ -2371,7 +2591,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 8,
     flag: '/assets/flags/uy.png',
     placeholder: '12 345 678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Pesos',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   UZ: {
@@ -2382,7 +2603,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/uz.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Som',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   VU: {
@@ -2393,7 +2615,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 7,
     flag: '/assets/flags/vu.png',
     placeholder: '123 4567',
-    headlineIn: 'Meticais',
+    headlineIn: 'Vatu',
+    headlineOut: 'Dollars',
   },
   VA: {
     iso2: 'VA',
@@ -2403,7 +2626,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 11,
     flag: '/assets/flags/va.png',
     placeholder: '81 234 567 890',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   VE: {
@@ -2414,7 +2638,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ve.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Bolivares',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   VN: {
@@ -2425,7 +2650,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/vn.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Dong',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   YE: {
@@ -2436,7 +2662,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 9,
     flag: '/assets/flags/ye.png',
     placeholder: '81 234 5678',
-    headlineIn: 'Meticais',
+    headlineIn: 'Rials',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ZM: {
@@ -2448,6 +2675,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/zm.png',
     placeholder: '97 123 4567',
     headlineIn: 'Kwacha',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   ZW: {
@@ -2459,6 +2687,7 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     flag: '/assets/flags/zw.png',
     placeholder: '77 123 4567',
     headlineIn: 'ZiG',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
   AX: {
@@ -2469,7 +2698,8 @@ export const WORLD_PHONE_COUNTRIES: Record<string, WorldPhoneCountry> = {
     maxDigits: 10,
     flag: '/assets/flags/ax.png',
     placeholder: '81 2345 6789',
-    headlineIn: 'Meticais',
+    headlineIn: 'Euros',
+    headlineOut: 'Dollars',
     stripLeadingZero: true,
   },
 }

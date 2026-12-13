@@ -509,7 +509,7 @@ export default function AuthEntrySheet() {
               <h1 id={headlineId} className={styles.landingHeadline}>
                 {landingPhone.headlineIn} in.
                 <br />
-                {landingPhone.headlineOut ?? 'Rand'} out.
+                {landingPhone.headlineOut ?? 'Dollars'} out.
               </h1>
               <p className={styles.landingSignupCopy}>
                 <strong className={styles.landingSignupCopyLead}>
