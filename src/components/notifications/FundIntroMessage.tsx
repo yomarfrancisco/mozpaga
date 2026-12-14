@@ -44,8 +44,8 @@ const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
 /** Reveal with poster if video still isn't playable. */
 const VIDEO_READY_FALLBACK_MS = 3000
 const SKELETON_FADE_MS = 300
-/** Delay after tile reveal before the second (bubble) dots appear. */
-const BUBBLE_DOTS_DELAY_MS = 250
+/** Quiet beat after the tile lands so the user can take it in before the ref. */
+const BUBBLE_DOTS_DELAY_MS = 2500
 /** How long the bubble dots wave before the bubble pops in. */
 const BUBBLE_TYPING_MS = 1000
 
