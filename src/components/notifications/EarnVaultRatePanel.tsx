@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { getFirebaseApp } from '@/lib/firebase'
 import {
@@ -15,13 +15,34 @@ import {
   formatCycleDuration,
   formatRiskPct,
   type CycleRiskModel,
+  type RawCycleHint,
 } from '@/lib/vault/cycleRisk'
-import { useCycleRisk } from '@/hooks/useCycleRisk'
+import {
+  mapCapitalMetricsToCycleHints,
+  useCycleRisk,
+} from '@/hooks/useCycleRisk'
 import { useVaultStore } from '@/store/vault'
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import styles from './EarnVaultRatePanel.module.css'
 
 type Tab = 'today' | '30d' | 'cycle'
+
+export type PhantomRateCacheDisplay = {
+  dailyReturnPct: number
+  usdcSharePct: number
+  bankSharePct: number
+  riskLevelLabel: string
+  onTimeLabel: string
+  delayed: boolean
+}
+
+export type EarnVaultRatePanelProps = {
+  numbersReady: boolean
+  stale?: boolean
+  cached?: PhantomRateCacheDisplay
+  onFresh?: (patch: PhantomRateCacheDisplay) => void
+  skelPulse?: boolean
+}
 
 type MetricsCycle = {
   cycleDay?: string
@@ -588,13 +609,44 @@ function ArrowIcon() {
   )
 }
 
-function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
+function RiskDetailPlaceholder({ pulse }: { pulse: boolean }) {
+  return (
+    <div className={styles.riskDetail} aria-hidden>
+      <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
+      <ul className={styles.outcomeList}>
+        {[0, 1, 2].map((i) => (
+          <li key={i} className={styles.outcomeRow}>
+            <span className={skelClass(styles.skelBarDot, pulse)} />
+            <span className={skelClass(styles.skelBarName, pulse)} />
+            <span className={skelClass(styles.skelBarHint, pulse)} />
+            <span className={skelClass(styles.skelBarPct, pulse)} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function DeliveryRiskBlock({
+  cycle,
+  numbersReady,
+  metricsReady,
+  onTimeLine,
+  skelPulse,
+  onExpand,
+}: {
+  cycle: CycleRiskModel
+  numbersReady: boolean
+  metricsReady: boolean
+  onTimeLine: string
+  skelPulse: boolean
+  onExpand?: () => void
+}) {
   const [open, setOpen] = useState(false)
   const summaryRef = useRef<HTMLDivElement>(null)
   const prevScrollRef = useRef<number | null>(null)
   const stopScrollRef = useRef<(() => void) | null>(null)
   const outcomes = useMemo(() => displayRiskOutcomes(cycle.risk), [cycle.risk])
-  const onTimeTotal = cycle.onTimeTotal || 30
   const reduced = prefersReducedMotion()
 
   const toggle = () => {
@@ -612,6 +664,7 @@ function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
           ? prevScrollRef.current ?? feed.scrollTop
           : null
     setOpen(next)
+    if (next) onExpand?.()
     if (!feed || target == null) return
     const ms = reduced ? 0 : 300
     stopScrollRef.current = animateFeedScroll(feed, target, ms)
@@ -622,7 +675,11 @@ function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
       <div className={styles.riskSummary} ref={summaryRef}>
         <div className={styles.riskSummaryCopy}>
           <span className={styles.riskKicker}>Delivery risk</span>
-          <span className={styles.riskLevel}>{cycle.levelLabel}</span>
+          {numbersReady ? (
+            <span className={styles.riskLevel}>{cycle.levelLabel}</span>
+          ) : (
+            <span className={skelClass(styles.skelBarRisk, skelPulse)} aria-hidden />
+          )}
         </div>
         <button
           type="button"
@@ -645,72 +702,97 @@ function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
             />
           ))}
       </div>
-      <p className={styles.riskOnTime}>
-        On time {cycle.onTimeCount} of {onTimeTotal} days
-      </p>
+      {numbersReady ? (
+        <p className={styles.riskOnTime}>{onTimeLine}</p>
+      ) : (
+        <span className={skelClass(styles.skelBarOnTime, skelPulse)} aria-hidden />
+      )}
 
       <div
         className={[styles.riskReveal, open ? styles.riskRevealOpen : ''].filter(Boolean).join(' ')}
       >
         <div className={styles.riskRevealInner} aria-hidden={!open}>
           <div className={styles.riskOpened}>
-            <div className={styles.riskDetail}>
-              <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
-              <ul className={styles.outcomeList}>
-                {outcomes.map((o) => (
-                  <li key={o.key} className={styles.outcomeRow}>
-                    <span
-                      className={styles.outcomeDot}
-                      style={{ background: o.color }}
-                      aria-hidden
-                    />
-                    <span className={styles.outcomeName}>{o.label}</span>
-                    <span className={styles.outcomeHint}>{o.window}</span>
-                    <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {metricsReady ? (
+              <>
+                <div className={styles.riskDetail}>
+                  <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
+                  <ul className={styles.outcomeList}>
+                    {outcomes.map((o) => (
+                      <li key={o.key} className={styles.outcomeRow}>
+                        <span
+                          className={styles.outcomeDot}
+                          style={{ background: o.color }}
+                          aria-hidden
+                        />
+                        <span className={styles.outcomeName}>{o.label}</span>
+                        <span className={styles.outcomeHint}>{o.window}</span>
+                        <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-            <div className={styles.bufferNote} role="note">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" />
-              </svg>
-              <span>
-                A buffer covers the first{' '}
-                <strong>{formatBufferUsdc(cycle.buffer.amount)}</strong> of any loss.
-              </span>
-            </div>
+                <div className={styles.bufferNote} role="note">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" />
+                  </svg>
+                  <span>
+                    A buffer covers the first{' '}
+                    <strong>{formatBufferUsdc(cycle.buffer.amount)}</strong> of any loss.
+                  </span>
+                </div>
 
-            <div className={styles.riskDetail}>
-              <p className={styles.riskDetailKicker}>What drives it</p>
-              <div className={styles.driverList}>
-                {cycle.drivers.map((d) => (
-                  <div key={d.key} className={styles.driverRow}>
-                    <span className={styles.driverName}>{d.name}</span>
-                    <span className={styles.driverHint}>{d.hint || d.description}</span>
-                    <span
-                      className={[
-                        styles.driverChip,
-                        d.ok ? styles.driverChipOk : styles.driverChipWarn,
-                      ].join(' ')}
-                    >
-                      {d.status}
-                    </span>
+                <div className={styles.riskDetail}>
+                  <p className={styles.riskDetailKicker}>What drives it</p>
+                  <div className={styles.driverList}>
+                    {cycle.drivers.map((d) => (
+                      <div key={d.key} className={styles.driverRow}>
+                        <span className={styles.driverName}>{d.name}</span>
+                        <span className={styles.driverHint}>{d.hint || d.description}</span>
+                        <span
+                          className={[
+                            styles.driverChip,
+                            d.ok ? styles.driverChipOk : styles.driverChipWarn,
+                          ].join(' ')}
+                        >
+                          {d.status}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <RiskDetailPlaceholder pulse={skelPulse} />
+                <div className={styles.bufferNote} role="note" aria-busy="true">
+                  <span className={skelClass(styles.skelBarBuffer, skelPulse)} />
+                </div>
+                <div className={styles.riskDetail} aria-hidden>
+                  <p className={styles.riskDetailKicker}>What drives it</p>
+                  <div className={styles.driverList}>
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className={styles.driverRow}>
+                        <span className={skelClass(styles.skelBarName, skelPulse)} />
+                        <span className={skelClass(styles.skelBarHint, skelPulse)} />
+                        <span className={skelClass(styles.skelBarChip, skelPulse)} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
 
             <p className={styles.riskFoot}>
               Higher risk, higher return. Your agent sees the full detail.
@@ -722,41 +804,104 @@ function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
   )
 }
 
-export function EarnVaultRatePanel() {
+function ChartReveal({
+  ready,
+  children,
+}: {
+  ready: boolean
+  children: ReactNode
+}) {
+  const reduced = prefersReducedMotion()
+  if (!ready) {
+    return <div className={styles.chartPlaceholder} aria-hidden />
+  }
+  return (
+    <div
+      className={[
+        styles.chartReveal,
+        reduced ? styles.chartRevealInstant : styles.chartRevealIn,
+      ].join(' ')}
+    >
+      {children}
+    </div>
+  )
+}
+
+function skelClass(extra: string, pulse: boolean) {
+  return [styles.skelBar, extra, pulse ? '' : styles.skelPaused].filter(Boolean).join(' ')
+}
+
+function StatValueSkeleton({ pulse }: { pulse: boolean }) {
+  return <span className={skelClass(styles.skelBarStat, pulse)} aria-hidden />
+}
+
+function LegendSkeleton({ pulse }: { pulse: boolean }) {
+  return (
+    <div className={styles.chartLegendToday} aria-hidden>
+      <span className={skelClass(styles.skelBarLegend, pulse)} />
+      <span className={skelClass(styles.skelBarLegend, pulse)} />
+      <span className={skelClass(styles.skelBarLegend, pulse)} />
+    </div>
+  )
+}
+
+export function EarnVaultRatePanel({
+  numbersReady,
+  stale = false,
+  cached,
+  onFresh,
+  skelPulse = true,
+}: EarnVaultRatePanelProps) {
   const position = useVaultStore((s) => s.position)
+  const hydrated = useVaultStore((s) => s.hydrated)
   const [tab, setTab] = useState<Tab>('today')
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [history, setHistory] = useState<RawHistoryDay[]>([])
   const [deskCycles, setDeskCycles] = useState<MetricsCycle[]>([])
   const [liveUseSamples, setLiveUseSamples] = useState<FloatSample[]>([])
+  const [cycleHints, setCycleHints] = useState<RawCycleHint[]>([])
+  const [metricsReady, setMetricsReady] = useState(false)
+  const metricsFetchRef = useRef(false)
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
+  const loadCapitalMetrics = useMemo(
+    () => async () => {
+      if (metricsFetchRef.current) return
+      metricsFetchRef.current = true
       try {
         const fn = httpsCallable(
           getFunctions(getFirebaseApp(), 'us-central1'),
           'vault_capitalMetrics'
         )
         const res = await fn({})
-        if (cancelled) return
         const mapped = mapHistory(res.data)
         setHistory(mapped.history)
         setDeskCycles(mapped.deskCycles)
         setLiveUseSamples(mapped.liveUseSamples)
+        setCycleHints(mapCapitalMetricsToCycleHints(res.data))
+        setMetricsReady(true)
       } catch {
-        // Hide history-dependent rows when metrics aren't available.
+        metricsFetchRef.current = false
       }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    },
+    []
+  )
+
+  useEffect(() => {
+    if (!numbersReady) return
+    const id = window.setTimeout(() => {
+      void loadCapitalMetrics()
+    }, 1500)
+    return () => window.clearTimeout(id)
+  }, [numbersReady, loadCapitalMetrics])
+
+  useEffect(() => {
+    if (tab === '30d' || tab === 'cycle') void loadCapitalMetrics()
+  }, [tab, loadCapitalMetrics])
 
   const model = useMemo(
     () =>
@@ -772,9 +917,51 @@ export function EarnVaultRatePanel() {
   const cycle = useCycleRisk(nowMs, {
     delayed: model.delayed,
     hoursLate: model.hoursLate,
+    cycleHints,
+    fetchEnabled: false,
   })
   const lastCycleLabel =
     cycle.lastCycleHours != null ? formatCycleDuration(cycle.lastCycleHours) : '—'
+
+  const liveDailyPct = model.dailyReturnPct
+  const liveUsdcShare = model.usdcSharePct
+  const liveBankShare = model.bankSharePct
+  const showCached = numbersReady && stale && cached
+  const dailyReturnPct = showCached ? cached.dailyReturnPct : liveDailyPct
+  const usdcSharePct = showCached ? cached.usdcSharePct : liveUsdcShare
+  const bankSharePct = showCached ? cached.bankSharePct : liveBankShare
+  const riskLevelLabel = showCached ? cached.riskLevelLabel : cycle.levelLabel
+  const onTimeLine = showCached ? cached.onTimeLabel : `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal || 30} days`
+  const pillDelayed = showCached ? cached.delayed : model.delayed
+
+  useEffect(() => {
+    if (!hydrated || stale || !metricsReady || !onFresh) return
+    onFresh({
+      dailyReturnPct: liveDailyPct,
+      usdcSharePct: liveUsdcShare,
+      bankSharePct: liveBankShare,
+      riskLevelLabel: cycle.levelLabel,
+      onTimeLabel: `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal || 30} days`,
+      delayed: model.delayed,
+    })
+  }, [
+    hydrated,
+    stale,
+    metricsReady,
+    onFresh,
+    liveDailyPct,
+    liveUsdcShare,
+    liveBankShare,
+    cycle.levelLabel,
+    cycle.onTimeCount,
+    cycle.onTimeTotal,
+    model.delayed,
+  ])
+
+  const pickTab = (next: Tab) => {
+    setTab(next)
+    if (next === '30d' || next === 'cycle') void loadCapitalMetrics()
+  }
 
   return (
     <div className={styles.wrap}>
@@ -786,7 +973,7 @@ export function EarnVaultRatePanel() {
               role="tab"
               aria-selected={tab === 'today'}
               className={[styles.tab, tab === 'today' ? styles.tabActive : ''].filter(Boolean).join(' ')}
-              onClick={() => setTab('today')}
+              onClick={() => pickTab('today')}
             >
               Today
             </button>
@@ -795,7 +982,7 @@ export function EarnVaultRatePanel() {
               role="tab"
               aria-selected={tab === '30d'}
               className={[styles.tab, tab === '30d' ? styles.tabActive : ''].filter(Boolean).join(' ')}
-              onClick={() => setTab('30d')}
+              onClick={() => pickTab('30d')}
             >
               30 days
             </button>
@@ -804,19 +991,25 @@ export function EarnVaultRatePanel() {
               role="tab"
               aria-selected={tab === 'cycle'}
               className={[styles.tab, tab === 'cycle' ? styles.tabActive : ''].filter(Boolean).join(' ')}
-              onClick={() => setTab('cycle')}
+              onClick={() => pickTab('cycle')}
             >
               Cycle
             </button>
           </div>
           <button
             type="button"
-            className={[styles.pill, model.delayed ? styles.pillLate : styles.pillOk].join(' ')}
-            onClick={() => setTab('cycle')}
-            aria-label={model.delayed ? 'Delayed — view Cycle' : 'On time — view Cycle'}
+            className={[styles.pill, pillDelayed ? styles.pillLate : styles.pillOk].join(' ')}
+            onClick={() => pickTab('cycle')}
+            aria-label={pillDelayed ? 'Delayed — view Cycle' : 'On time — view Cycle'}
           >
             <span className={styles.pillDot} aria-hidden />
-            {model.delayed ? 'Delayed' : 'On time'}
+            {!numbersReady ? (
+              <span className={skelClass(styles.skelBarPill, skelPulse)} aria-hidden />
+            ) : pillDelayed ? (
+              'Delayed'
+            ) : (
+              'On time'
+            )}
           </button>
         </div>
 
@@ -826,19 +1019,26 @@ export function EarnVaultRatePanel() {
               <div className={styles.statBlock}>
                 <p className={styles.statLabel}>Daily return</p>
                 <div className={styles.statValueRow}>
-                  <p className={styles.statValue}>{formatRatePct(model.dailyReturnPct)}</p>
+                  {numbersReady ? (
+                    <p className={styles.statValue}>{formatRatePct(dailyReturnPct)}</p>
+                  ) : (
+                    <StatValueSkeleton pulse={skelPulse} />
+                  )}
                 </div>
-                <LayersLegend
-                  usdcSharePct={model.usdcSharePct}
-                  bankSharePct={model.bankSharePct}
-                />
-                {model.delayed ? (
+                {numbersReady ? (
+                  <LayersLegend usdcSharePct={usdcSharePct} bankSharePct={bankSharePct} />
+                ) : (
+                  <LegendSkeleton pulse={skelPulse} />
+                )}
+                {numbersReady && pillDelayed ? (
                   <p className={styles.lateLine}>
                     Up from {formatRatePct(model.onTimeRatePct)}. Deliveries are running late.
                   </p>
                 ) : null}
               </div>
-              <TodayChart model={model} delayed={model.delayed} />
+              <ChartReveal ready={numbersReady}>
+                <TodayChart model={model} delayed={pillDelayed} />
+              </ChartReveal>
             </div>
           ) : null}
 
@@ -847,18 +1047,26 @@ export function EarnVaultRatePanel() {
               <div className={styles.statBlock}>
                 <p className={styles.statLabel}>Last 30 days</p>
                 <div className={styles.statValueRow}>
-                  <p className={styles.statValue}>
-                    {model.total30dPct != null ? formatRatePct(model.total30dPct) : '—'}
-                  </p>
+                  {numbersReady ? (
+                    <p className={styles.statValue}>
+                      {model.total30dPct != null ? formatRatePct(model.total30dPct) : '—'}
+                    </p>
+                  ) : (
+                    <StatValueSkeleton pulse={skelPulse} />
+                  )}
                 </div>
-                {model.avgUsdcSharePct30d != null && model.avgBankSharePct30d != null ? (
+                {numbersReady && model.avgUsdcSharePct30d != null && model.avgBankSharePct30d != null ? (
                   <LayersLegend
                     usdcSharePct={model.avgUsdcSharePct30d}
                     bankSharePct={model.avgBankSharePct30d}
                   />
+                ) : !numbersReady ? (
+                  <LegendSkeleton pulse={skelPulse} />
                 ) : null}
               </div>
-              <Days30Chart model={model} />
+              <ChartReveal ready={numbersReady}>
+                <Days30Chart model={model} />
+              </ChartReveal>
             </div>
           ) : null}
 
@@ -866,15 +1074,32 @@ export function EarnVaultRatePanel() {
             <div className={styles.tabPane}>
               <div className={styles.statBlock}>
                 <p className={styles.statLabel}>Last cycle</p>
-                <p className={styles.statValue}>{lastCycleLabel}</p>
-                <p className={styles.statSub}>{cycle.subtitle}</p>
+                {numbersReady ? (
+                  <p className={styles.statValue}>{lastCycleLabel}</p>
+                ) : (
+                  <StatValueSkeleton pulse={skelPulse} />
+                )}
+                {numbersReady ? (
+                  <p className={styles.statSub}>{cycle.subtitle}</p>
+                ) : (
+                  <span className={skelClass(styles.skelBarSub, skelPulse)} aria-hidden />
+                )}
               </div>
-              <CycleChart cycle={cycle} />
+              <ChartReveal ready={numbersReady}>
+                <CycleChart cycle={cycle} />
+              </ChartReveal>
             </div>
           ) : null}
         </div>
 
-        <DeliveryRiskBlock cycle={cycle} />
+        <DeliveryRiskBlock
+          cycle={{ ...cycle, levelLabel: riskLevelLabel }}
+          numbersReady={numbersReady}
+          metricsReady={metricsReady}
+          onTimeLine={onTimeLine}
+          skelPulse={skelPulse}
+          onExpand={() => void loadCapitalMetrics()}
+        />
       </section>
     </div>
   )

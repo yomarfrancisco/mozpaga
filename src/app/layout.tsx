@@ -147,6 +147,12 @@ export default function RootLayout({
           as="image"
           type="image/jpeg"
         />
+        <link
+          rel="preload"
+          href="/assets/vault-tile-skyline-poster.jpg"
+          as="image"
+          type="image/jpeg"
+        />
         {/* Structured data (JSON-LD) */}
         <script
           type="application/ld+json"

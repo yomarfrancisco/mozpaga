@@ -244,14 +244,53 @@
   animation: rewardsFlashDown 1400ms ease-in-out 1;
 }
 
+.lilacSlot {
+  margin-top: 14px;
+  min-height: 118px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.lilacTyping {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 118px;
+  box-sizing: border-box;
+  padding: 28px 20px 22px;
+  border-radius: 28px;
+  background: #cdc6f8;
+}
+
 .gotItCard {
   width: 100%;
   box-sizing: border-box;
-  margin-top: 14px;
   border-radius: 28px;
   background: #cdc6f8;
   color: #18181b;
   padding: 24px 20px 20px;
+}
+
+.gotItCardPop {
+  transform-origin: left bottom;
+  animation: lilacCardPop 220ms cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+@keyframes lilacCardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-3deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 .gotItText {
@@ -272,6 +311,96 @@
   opacity: 0.6;
 }
 
+.tileSkel {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.tileSkel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: tileSkelShimmer 1.4s ease-in-out infinite;
+}
+
+.tileSkelHead {
+  width: 240px;
+  max-width: 270px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.tileSkelSub {
+  width: 196px;
+  height: 14px;
+  margin-top: 10px;
+  border-radius: 7px;
+}
+
+.tileSkelRewards {
+  width: 152px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.tileSkelPaused::after {
+  animation: none;
+  background: none;
+}
+
+@keyframes tileSkelShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.phantomNumFresh {
+  animation: phantomNumIn 300ms ease;
+}
+
+@keyframes phantomNumIn {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.offlinePill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  margin: 0 0 10px;
+  border-radius: 999px;
+  background: #f1f1f3;
+  color: #8a8a92;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: -0.15px;
+  white-space: nowrap;
+}
+
+.offlineDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8a8a92;
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .videoPoster,
   .videoEl {
@@ -282,6 +411,14 @@
   }
   .rewardsFlashUp,
   .rewardsFlashDown {
+    animation: none;
+  }
+  .tileSkel::after {
+    animation: none;
+    background: none;
+  }
+  .phantomNumFresh,
+  .gotItCardPop {
     animation: none;
   }
 }

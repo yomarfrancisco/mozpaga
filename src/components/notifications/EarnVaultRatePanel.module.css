@@ -744,9 +744,148 @@
   opacity: 0.6;
 }
 
+.chartPlaceholder {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: rgba(24, 24, 27, 0.08);
+}
+
+.chartReveal {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chartRevealIn {
+  animation: vaultChartReveal 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  clip-path: inset(0 100% 0 0);
+}
+
+.chartRevealInstant {
+  clip-path: inset(0 0 0 0);
+}
+
+@keyframes vaultChartReveal {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.skelBar {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(24, 24, 27, 0.1);
+}
+
+.skelBar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: panelSkelShimmer 1.4s ease-in-out infinite;
+}
+
+.skelBarStat {
+  width: 120px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.skelBarLegend {
+  width: 72px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.skelBarSub {
+  width: 180px;
+  height: 14px;
+  margin-top: 8px;
+}
+
+.skelBarPill {
+  width: 52px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.skelBarRisk {
+  width: 100px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.skelBarOnTime {
+  width: 168px;
+  height: 14px;
+  border-radius: 7px;
+}
+
+.skelBarDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.skelBarName {
+  width: 64px;
+  height: 16px;
+}
+
+.skelBarHint {
+  flex: 1 1 auto;
+  min-width: 40px;
+  max-width: 100px;
+  height: 14px;
+}
+
+.skelBarPct {
+  width: 36px;
+  height: 16px;
+  margin-left: auto;
+}
+
+.skelBarChip {
+  width: 56px;
+  height: 26px;
+  border-radius: 999px;
+  margin-left: auto;
+}
+
+.skelBarBuffer {
+  width: 100%;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.skelPaused::after {
+  animation: none;
+  background: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .riskReveal,
   .riskArrowSvg {
     transition: none;
+  }
+  .chartRevealIn {
+    animation: none;
+    clip-path: inset(0 0 0 0);
+  }
+  .skelBar::after {
+    animation: none;
+    background: none;
   }
 }

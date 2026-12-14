@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { formatCardTopline } from '@/lib/formatCurrency'
 import { checkUsdcSupplyRequest } from '@/lib/vault/supplyUsdcClient'
 import { useVaultStore, type VaultPosition } from '@/store/vault'
@@ -12,8 +12,19 @@ import { usdToZar } from '@/lib/mznZar'
 import { usePhantomSaLocale } from '@/lib/vault/phantomSaLocale'
 import { useEarnAgentStore } from '@/store/earnAgent'
 import { isVaultCardAgentMode } from '@/lib/vault/vaultCardAgentMode'
+import { getFirebaseAuth } from '@/lib/firebase'
+import {
+  formatPhantomUpdatedClock,
+  readLastKnownPhantom,
+  writeLastKnownPhantom,
+  type LastKnownPhantomSnapshot,
+} from '@/lib/vault/lastKnownPhantom'
 import { ManageAgent } from './ManageAgent'
-import { EarnVaultRatePanel } from './EarnVaultRatePanel'
+import {
+  EarnVaultRatePanel,
+  type PhantomRateCacheDisplay,
+} from './EarnVaultRatePanel'
+import { DeskTypingDots } from './DeskTypingDots'
 import { SpeakerAvatar } from './SpeakerAvatar'
 import {
   CountryFlag,
@@ -38,7 +49,8 @@ import styles from './EarnVaultVisual.module.css'
 
 const VAULT_TILE_VIDEO = '/assets/vault-tile-skyline.mp4'
 const VAULT_TILE_POSTER = '/assets/vault-tile-skyline-poster.jpg'
-const VAULT_TILE_BASE = '#818681'
+const VAULT_TILE_BASE = '#82867F'
+const PHANTOM_WAIT_MS = 8000
 const SIGNUP_READY_SKIP_MS = 150
 const REWARDS_FLASH_BASELINE_KEY = 'earnRewardsFlashBaseline'
 
@@ -88,7 +100,11 @@ function canPlaySkylineVideo(online: boolean): boolean {
   return true
 }
 
-function SkylineVaultVideo() {
+function SkylineVaultVideo({
+  intersectRoot,
+}: {
+  intersectRoot: RefObject<HTMLElement | null>
+}) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
@@ -96,6 +112,8 @@ function SkylineVaultVideo() {
   const [posterReady, setPosterReady] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [instant, setInstant] = useState(false)
+  const [inView, setInView] = useState(true)
+  const mountVideo = wantVideo && posterReady
 
   useEffect(() => {
     const sync = () => setWantVideo(canPlaySkylineVideo(online))
@@ -119,7 +137,18 @@ function SkylineVaultVideo() {
   }, [])
 
   useEffect(() => {
-    if (!wantVideo) {
+    const root = intersectRoot.current
+    if (!root) return
+    const obs = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
+      { threshold: 0.12 }
+    )
+    obs.observe(root)
+    return () => obs.disconnect()
+  }, [intersectRoot])
+
+  useEffect(() => {
+    if (!mountVideo) {
       setVideoReady(false)
       return
     }
@@ -143,25 +172,23 @@ function SkylineVaultVideo() {
       cancelled = true
       el.removeEventListener('canplaythrough', markReady)
     }
-  }, [wantVideo])
+  }, [mountVideo])
 
   useEffect(() => {
-    if (!wantVideo || !videoReady) return
+    if (!mountVideo || !videoReady) return
     const el = videoRef.current
     if (!el) return
     el.muted = true
-    const attempt = () => {
-      if (!el.paused) return
+    if (inView && online) {
       void el.play().catch(() => {})
+    } else {
+      el.pause()
     }
-    attempt()
-    const id = window.setInterval(attempt, 400)
-    return () => window.clearInterval(id)
-  }, [wantVideo, videoReady])
+  }, [mountVideo, videoReady, inView, online])
 
   const showShimmer = !posterReady && online && !instant
   const posterVisible = posterReady || instant
-  const videoVisible = wantVideo && videoReady
+  const videoVisible = mountVideo && videoReady
 
   return (
     <>
@@ -185,7 +212,7 @@ function SkylineVaultVideo() {
           .join(' ')}
         draggable={false}
       />
-      {wantVideo ? (
+      {mountVideo ? (
         <video
           ref={videoRef}
           className={[
@@ -196,15 +223,14 @@ function SkylineVaultVideo() {
           ]
             .filter(Boolean)
             .join(' ')}
+          src={VAULT_TILE_VIDEO}
           muted
           loop
           playsInline
           preload="auto"
           disablePictureInPicture
           aria-hidden
-        >
-          <source src={VAULT_TILE_VIDEO} type="video/mp4" />
-        </video>
+        />
       ) : null}
     </>
   )
@@ -228,12 +254,37 @@ export function earnVaultSentence(position: VaultPosition): string {
     : 'Your agent deposits USDC to fund deliveries.'
 }
 
+function pickPhantomPosition(
+  position: VaultPosition
+): LastKnownPhantomSnapshot['position'] {
+  return {
+    suppliedUsdc: position.suppliedUsdc,
+    usedUsdc: position.usedUsdc,
+    withdrawableNowUsd: position.withdrawableNowUsd,
+    committedUsdc: position.committedUsdc,
+    expectedEarnedUsd: position.expectedEarnedUsd,
+    earnedUsdToday: position.earnedUsdToday,
+    lockedRatePct: position.lockedRatePct,
+    notePhase: position.notePhase,
+  }
+}
+
 export function EarnVaultVisual(_props?: {
   onSupply?: () => Promise<void> | void
   onWithdraw?: () => void
 }) {
   const position = useVaultStore((s) => s.position)
+  const hydrated = useVaultStore((s) => s.hydrated)
   const setPendingSupply = useVaultStore((s) => s.setPendingSupply)
+  const online = useConnectivityStore((s) => s.online)
+  const tileRef = useRef<HTMLDivElement>(null)
+  const [uid, setUid] = useState<string | null>(null)
+  const [phantomCache, setPhantomCache] = useState<LastKnownPhantomSnapshot | null>(null)
+  const [waitExpired, setWaitExpired] = useState(false)
+  const [messagePop, setMessagePop] = useState(false)
+  const [freshCrossfade, setFreshCrossfade] = useState(false)
+  const hadStaleRef = useRef(false)
+  const wroteHydratedRef = useRef(false)
   const closeSupplySheet = useSupplyUsdcSheet((s) => s.close)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [rewardsFlash, setRewardsFlash] = useState<'up' | 'down' | null>(null)
@@ -251,6 +302,45 @@ export function EarnVaultVisual(_props?: {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  useEffect(() => {
+    const auth = getFirebaseAuth()
+    const syncUid = () => setUid(auth.currentUser?.uid ?? null)
+    syncUid()
+    return auth.onAuthStateChanged(() => syncUid())
+  }, [])
+
+  useEffect(() => {
+    wroteHydratedRef.current = false
+    if (!uid) {
+      setPhantomCache(null)
+      return
+    }
+    setPhantomCache(readLastKnownPhantom(uid))
+  }, [uid])
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setWaitExpired(true), PHANTOM_WAIT_MS)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  const hasCache = Boolean(phantomCache)
+  const staleFromCache = hasCache && !hydrated
+  const numbersReady = hydrated || hasCache
+  const showTilePlaceholders = !hydrated && !hasCache
+  const skelPulse =
+    showTilePlaceholders && !waitExpired && online && !prefersReducedMotion()
+  const messageReady = numbersReady
+
+  useEffect(() => {
+    if (staleFromCache) hadStaleRef.current = true
+    if (hydrated && hadStaleRef.current) setFreshCrossfade(true)
+  }, [hydrated, staleFromCache])
+
+  useEffect(() => {
+    if (hasCache) setMessagePop(true)
+    else if (messageReady) setMessagePop(true)
+  }, [hasCache, messageReady])
 
   useEffect(() => {
     if (!position.pendingSupply?.id) return
@@ -364,18 +454,101 @@ export function EarnVaultVisual(_props?: {
     }
   }, [showRewards, rewardsMetric])
 
-  if (manageOpen) {
-    return <ManageAgent onBack={() => setManageOpen(false)} />
-  }
-
   const messageHeadline = !hasSupply
     ? `Deposit ${depositLabel} to earn ${earn24Label} a day.`
     : !showRewards
       ? `Your first ${earn24Label} lands tomorrow.`
       : `You earn ${earn24Label} by tomorrow.`
 
+  const showingStale = staleFromCache && phantomCache != null
+  const tileHeadline = showingStale
+    ? `${phantomCache.display.vaultMajorLabel} in your vault.`
+    : `${vaultMajorLabel} in your vault.`
+  const tileSubLine = showingStale
+    ? `${phantomCache.display.subLine} · updated ${formatPhantomUpdatedClock(phantomCache.updatedAt)}`
+    : subLine
+  const tileShowRewards = showingStale ? phantomCache.display.showRewards : showRewards
+  const tileRewardsMajor = showingStale
+    ? phantomCache.display.rewardsMajorLabel
+    : rewardsMajorLabel
+  const tileMessageHeadline = showingStale
+    ? phantomCache.display.messageHeadline
+    : messageHeadline
+  const tileMessageIsMin = showingStale
+    ? phantomCache.display.messageSubKind === 'min'
+    : !hasSupply
+
+  const numberAnimClass = freshCrossfade && hydrated ? styles.phantomNumFresh : ''
+
+  const persistPhantom = useCallback(
+    (ratePatch: PhantomRateCacheDisplay) => {
+      if (!uid || !hydrated) return
+      writeLastKnownPhantom({
+        uid,
+        updatedAt: Date.now(),
+        position: pickPhantomPosition(position),
+        display: {
+          vaultMajorLabel,
+          subLine,
+          rewardsMajorLabel: showRewards ? rewardsMajorLabel : null,
+          showRewards,
+          messageHeadline,
+          messageSubKind: hasSupply ? 'corridor' : 'min',
+          ...ratePatch,
+        },
+      })
+      setPhantomCache(readLastKnownPhantom(uid))
+    },
+    [
+      uid,
+      hydrated,
+      position,
+      vaultMajorLabel,
+      subLine,
+      showRewards,
+      rewardsMajorLabel,
+      messageHeadline,
+      hasSupply,
+    ]
+  )
+
+  useEffect(() => {
+    if (!uid || !hydrated || wroteHydratedRef.current) return
+    wroteHydratedRef.current = true
+    persistPhantom({
+      dailyReturnPct: rateModel.dailyReturnPct,
+      usdcSharePct: rateModel.usdcSharePct,
+      bankSharePct: rateModel.bankSharePct,
+      riskLevelLabel: phantomCache?.display.riskLevelLabel ?? 'Moderate',
+      onTimeLabel: phantomCache?.display.onTimeLabel ?? 'On time — of 30 days',
+      delayed: rateModel.delayed,
+    })
+  }, [
+    uid,
+    hydrated,
+    persistPhantom,
+    rateModel.dailyReturnPct,
+    rateModel.usdcSharePct,
+    rateModel.bankSharePct,
+    rateModel.delayed,
+    phantomCache?.display.riskLevelLabel,
+    phantomCache?.display.onTimeLabel,
+  ])
+
+  if (manageOpen) {
+    return <ManageAgent onBack={() => setManageOpen(false)} />
+  }
+
+  const typingPaused = !online || waitExpired || prefersReducedMotion()
+
   return (
     <section className={styles.root} aria-label="Earn vault">
+      {!online ? (
+        <div className={styles.offlinePill} role="status">
+          <span className={styles.offlineDot} aria-hidden />
+          <span>Offline</span>
+        </div>
+      ) : null}
       <div className={styles.message}>
         <div className={styles.speakerPill}>
           <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
@@ -383,22 +556,65 @@ export function EarnVaultVisual(_props?: {
         </div>
 
         <div className={styles.tileWrap}>
-          <div className={styles.tile}>
-            <SkylineVaultVideo />
+          <div className={styles.tile} ref={tileRef}>
+            <SkylineVaultVideo intersectRoot={tileRef} />
             <div className={styles.tint} aria-hidden />
             <div className={styles.tileContent}>
               <div className={styles.copyBlock}>
-                <h1 className={styles.headline}>{vaultMajorLabel} in your vault.</h1>
-                <p className={styles.subLine}>{subLine}</p>
+                {showTilePlaceholders ? (
+                  <>
+                    <span
+                      className={[
+                        styles.tileSkel,
+                        styles.tileSkelHead,
+                        skelPulse ? '' : styles.tileSkelPaused,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-hidden
+                    />
+                    <span
+                      className={[
+                        styles.tileSkel,
+                        styles.tileSkelSub,
+                        skelPulse ? '' : styles.tileSkelPaused,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-hidden
+                    />
+                  </>
+                ) : (
+                  <>
+                    <h1 className={[styles.headline, numberAnimClass].filter(Boolean).join(' ')}>
+                      {tileHeadline}
+                    </h1>
+                    <p className={[styles.subLine, numberAnimClass].filter(Boolean).join(' ')}>
+                      {tileSubLine}
+                    </p>
+                  </>
+                )}
               </div>
               <div className={styles.videoGap} aria-hidden />
               <div className={styles.rewardsSlot}>
-                {showRewards ? (
+                {showTilePlaceholders ? (
+                  <span
+                    className={[
+                      styles.tileSkel,
+                      styles.tileSkelRewards,
+                      skelPulse ? '' : styles.tileSkelPaused,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-hidden
+                  />
+                ) : tileShowRewards && tileRewardsMajor ? (
                   <>
                     <div
                       key={`rewards-flash-${rewardsFlashNonce}-${rewardsFlash || 'idle'}`}
                       className={[
                         styles.rewardsValue,
+                        numberAnimClass,
                         rewardsFlash === 'up' ? styles.rewardsFlashUp : '',
                         rewardsFlash === 'down' ? styles.rewardsFlashDown : '',
                       ]
@@ -406,7 +622,7 @@ export function EarnVaultVisual(_props?: {
                         .join(' ')}
                       onAnimationEnd={() => setRewardsFlash(null)}
                     >
-                      {rewardsMajorLabel}
+                      {tileRewardsMajor}
                     </div>
                     <div className={styles.rewardsLabel}>earned so far</div>
                   </>
@@ -416,23 +632,46 @@ export function EarnVaultVisual(_props?: {
           </div>
         </div>
 
-        <div className={styles.gotItCard}>
-          <p className={styles.gotItText}>{messageHeadline}</p>
-          {!hasSupply ? (
-            <p className={styles.gotItSub}>
-              Minimum {formatSpacedInt(RATE_PANEL_MIN_USDC)} USDC, paid back in USDC.
-            </p>
+        <div className={styles.lilacSlot}>
+          {!messageReady ? (
+            <div className={styles.lilacTyping} aria-hidden>
+              <DeskTypingDots tone="onLavender" paused={typingPaused} />
+            </div>
           ) : (
-            <p className={styles.gotItSub}>
-              Your <CountryFlag src={ICON_USDC} label="USDC" size={16} /> settles payments
-              from <CountryFlag src={FLAG_MZ} label="Mozambique" size={16} /> to{' '}
-              <CountryFlag src={FLAG_ZA} label="South Africa" size={16} />.
-            </p>
+            <div
+              className={[
+                styles.gotItCard,
+                messagePop && !hasCache ? styles.gotItCardPop : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <p className={[styles.gotItText, numberAnimClass].filter(Boolean).join(' ')}>
+                {tileMessageHeadline}
+              </p>
+              {tileMessageIsMin ? (
+                <p className={styles.gotItSub}>
+                  Minimum {formatSpacedInt(RATE_PANEL_MIN_USDC)} USDC, paid back in USDC.
+                </p>
+              ) : (
+                <p className={styles.gotItSub}>
+                  Your <CountryFlag src={ICON_USDC} label="USDC" size={16} /> settles payments
+                  from <CountryFlag src={FLAG_MZ} label="Mozambique" size={16} /> to{' '}
+                  <CountryFlag src={FLAG_ZA} label="South Africa" size={16} />.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
 
-      <EarnVaultRatePanel />
+      <EarnVaultRatePanel
+        numbersReady={numbersReady}
+        stale={staleFromCache}
+        cached={phantomCache?.display}
+        onFresh={persistPhantom}
+        skelPulse={showTilePlaceholders && skelPulse}
+      />
     </section>
   )
 }

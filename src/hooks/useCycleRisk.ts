@@ -9,7 +9,7 @@ import {
   type RawCycleHint,
 } from '@/lib/vault/cycleRisk'
 
-function mapHints(raw: unknown): RawCycleHint[] {
+export function mapCapitalMetricsToCycleHints(raw: unknown): RawCycleHint[] {
   const obj = (raw || {}) as {
     recentCycles?: RawCycleHint[]
     opportunity?: RawCycleHint
@@ -22,19 +22,28 @@ function mapHints(raw: unknown): RawCycleHint[] {
   return out
 }
 
+export type UseCycleRiskOptions = {
+  delayed?: boolean
+  hoursLate?: number | null
+  /** When provided, internal metrics fetch is skipped. */
+  cycleHints?: RawCycleHint[]
+  /** When false, never fetch metrics inside the hook. Default true. */
+  fetchEnabled?: boolean
+}
+
 /**
  * Desk cycle + delivery-risk model. Refreshes every second for the live bar;
- * metrics fetch once on mount.
+ * metrics fetch once on mount unless disabled or hints are supplied.
  */
-export function useCycleRisk(
-  nowMs: number,
-  opts?: { delayed?: boolean; hoursLate?: number | null }
-): CycleRiskModel {
-  const [hints, setHints] = useState<RawCycleHint[]>([])
+export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRiskModel {
+  const [internalHints, setInternalHints] = useState<RawCycleHint[]>([])
   const delayed = Boolean(opts?.delayed)
   const hoursLate = opts?.hoursLate ?? null
+  const externalHints = opts?.cycleHints
+  const fetchEnabled = opts?.fetchEnabled !== false && externalHints === undefined
 
   useEffect(() => {
+    if (!fetchEnabled) return
     let cancelled = false
     ;(async () => {
       try {
@@ -44,7 +53,7 @@ export function useCycleRisk(
         )
         const res = await fn({})
         if (cancelled) return
-        setHints(mapHints(res.data))
+        setInternalHints(mapCapitalMetricsToCycleHints(res.data))
       } catch {
         // Placeholders cover missing metrics.
       }
@@ -52,7 +61,9 @@ export function useCycleRisk(
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [fetchEnabled])
+
+  const hints = externalHints ?? internalHints
 
   return useMemo(
     () =>

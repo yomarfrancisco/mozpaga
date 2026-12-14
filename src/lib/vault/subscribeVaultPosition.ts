@@ -134,11 +134,15 @@ export function subscribeVaultPosition(): () => void {
     unsubDoc = onSnapshot(
       doc(getFirestoreDb(), 'users', uid, 'vault', 'position'),
       (snap) => {
-        if (!snap.exists()) return
+        if (!snap.exists()) {
+          useVaultStore.getState().replacePosition(mapPosition(undefined))
+          return
+        }
         useVaultStore.getState().replacePosition(mapPosition(snap.data() as Record<string, unknown>))
       },
       (err) => {
         console.warn('[Vault] position subscribe failed', err)
+        useVaultStore.getState().markHydrated()
       }
     )
   }

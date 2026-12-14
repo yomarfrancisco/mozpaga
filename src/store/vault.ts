@@ -160,8 +160,11 @@ const DEMO_FUNDED: VaultPosition = {
 
 type VaultState = {
   position: VaultPosition
+  /** First Firestore snapshot (or empty doc) received for the signed-in user. */
+  hydrated: boolean
   setPosition: (next: Partial<VaultPosition>) => void
   replacePosition: (next: VaultPosition) => void
+  markHydrated: () => void
   /** UI-only: Part 19 funded snapshot (or custom USDC with live lock). */
   applyDemoSupply: (usdc?: number) => void
   setPendingSupply: (pending: VaultPendingSupply | null) => void
@@ -191,11 +194,13 @@ export function vaultCommittedUsdc(position: VaultPosition): number {
 
 export const useVaultStore = create<VaultState>((set) => ({
   position: EMPTY,
+  hydrated: false,
   setPosition: (next) =>
     set((s) => ({
       position: { ...s.position, ...next },
     })),
-  replacePosition: (next) => set({ position: next }),
+  replacePosition: (next) => set({ position: next, hydrated: true }),
+  markHydrated: () => set({ hydrated: true }),
   applyDemoSupply: (usdc = 5000) => {
     const at = Date.now()
     const rate = liveNoteRatePct(at)
@@ -272,5 +277,5 @@ export const useVaultStore = create<VaultState>((set) => ({
     set((s) => ({
       position: { ...s.position, pendingSupply: pending },
     })),
-  clearSupply: () => set({ position: { ...EMPTY } }),
+  clearSupply: () => set({ position: { ...EMPTY }, hydrated: false }),
 }))
