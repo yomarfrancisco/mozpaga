@@ -69,21 +69,102 @@ const TEAR_FOOTER_LINKS = [
 
 const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
 const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
+/** Average colour of the skyline clip — base fill before poster/video (76.7.1). */
+const SIGNUP_TILE_BASE = '#82867F'
+const SIGNUP_READY_SKIP_MS = 150
 
+function canPlaySignupMotionVideo(): boolean {
+  if (typeof window === 'undefined') return false
+  if (!navigator.onLine) return false
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  const nav = navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  }
+  if (nav.connection?.saveData) return false
+  const et = nav.connection?.effectiveType
+  if (et === 'slow-2g' || et === '2g') return false
+  return true
+}
+
+/**
+ * Signup tile media layers (76.7.1): base colour → poster fade → video fade.
+ * Text sits above in signupTileContent and never waits on this.
+ */
 function SignupTileVideo() {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [playVideo, setPlayVideo] = useState(false)
+  const mountAtRef = useRef(Date.now())
+  const [wantVideo, setWantVideo] = useState(false)
+  const [posterReady, setPosterReady] = useState(false)
+  const [videoReady, setVideoReady] = useState(false)
+  const [offlineKnown, setOfflineKnown] = useState(false)
+  const [instant, setInstant] = useState(false)
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setPlayVideo(!mq.matches)
+    const sync = () => {
+      setWantVideo(canPlaySignupMotionVideo())
+      setOfflineKnown(!navigator.onLine)
+    }
     sync()
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+      mq.removeEventListener('change', sync)
+    }
   }, [])
 
+  // Poster: preload + fade in (~300ms) once decoded. On failure, keep base only.
   useEffect(() => {
-    if (!playVideo) return
+    let cancelled = false
+    const img = new window.Image()
+    img.onload = () => {
+      if (!cancelled) setPosterReady(true)
+    }
+    img.onerror = () => {
+      /* leave posterReady false — base colour stays (76.7.1) */
+    }
+    img.src = SIGNUP_TILE_POSTER
+    if (img.complete && img.naturalWidth > 0) {
+      setPosterReady(true)
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Video: fade in (~400ms) once it can play without stalling (canplaythrough).
+  useEffect(() => {
+    if (!wantVideo) {
+      setVideoReady(false)
+      return
+    }
+    const el = videoRef.current
+    if (!el) return
+    let cancelled = false
+    const markReady = () => {
+      if (cancelled) return
+      const elapsed = Date.now() - mountAtRef.current
+      setVideoReady(true)
+      if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
+      el.muted = true
+      void el.play().catch(() => {})
+    }
+    if (el.readyState >= 4) {
+      markReady()
+      return
+    }
+    el.addEventListener('canplaythrough', markReady)
+    return () => {
+      cancelled = true
+      el.removeEventListener('canplaythrough', markReady)
+    }
+  }, [wantVideo])
+
+  useEffect(() => {
+    if (!wantVideo || !videoReady) return
     const el = videoRef.current
     if (!el) return
     el.muted = true
@@ -94,30 +175,80 @@ function SignupTileVideo() {
     attempt()
     const id = window.setInterval(attempt, 400)
     return () => window.clearInterval(id)
-  }, [playVideo])
+  }, [wantVideo, videoReady])
 
-  if (!playVideo) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- poster still; next/image is unnecessary here
-      <img src={SIGNUP_TILE_POSTER} alt="" className={styles.signupTileMedia} />
-    )
-  }
+  const showShimmer = !posterReady && !offlineKnown && !instant
+  const posterVisible = posterReady || instant
+  const videoVisible = wantVideo && videoReady
 
   return (
-    <video
-      ref={videoRef}
-      className={styles.signupTileMedia}
-      autoPlay
-      muted
-      loop
-      playsInline
-      preload="auto"
-      poster={SIGNUP_TILE_POSTER}
-      disablePictureInPicture
-      aria-hidden
-    >
-      <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
-    </video>
+    <>
+      <div
+        className={styles.signupTileBase}
+        style={{ background: SIGNUP_TILE_BASE }}
+        aria-hidden
+      />
+      {showShimmer ? <div className={styles.signupTileShimmer} aria-hidden /> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={SIGNUP_TILE_POSTER}
+        alt=""
+        className={clsx(
+          styles.signupTileMedia,
+          styles.signupTilePoster,
+          posterVisible && styles.signupTileLayerIn,
+          instant && styles.signupTileLayerInstant
+        )}
+        draggable={false}
+      />
+      {wantVideo ? (
+        <video
+          ref={videoRef}
+          className={clsx(
+            styles.signupTileMedia,
+            styles.signupTileVideo,
+            videoVisible && styles.signupTileLayerIn,
+            instant && styles.signupTileLayerInstant
+          )}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden
+        >
+          <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
+        </video>
+      ) : null}
+    </>
+  )
+}
+
+function LandingPhoneFlag({ src, alt = '' }: { src: string; alt?: string }) {
+  const [ready, setReady] = useState(false)
+  const imgRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    setReady(false)
+    const el = imgRef.current
+    if (el?.complete && el.naturalWidth > 0) setReady(true)
+  }, [src])
+
+  return (
+    <span className={styles.landingPhoneFlagWrap}>
+      <span className={styles.landingPhoneFlagSlot} aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element -- need onLoad for fade-in */}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        width={28}
+        height={28}
+        className={clsx(styles.landingPhoneFlag, ready && styles.landingPhoneFlagIn)}
+        draggable={false}
+        onLoad={() => setReady(true)}
+      />
+    </span>
   )
 }
 
@@ -477,15 +608,7 @@ export default function AuthEntrySheet() {
         aria-haspopup="dialog"
         aria-expanded={countrySheetOpen}
       >
-        <Image
-          src={landingPhone.flag}
-          alt=""
-          width={28}
-          height={28}
-          sizes="28px"
-          quality={92}
-          className={styles.landingPhoneFlag}
-        />
+        <LandingPhoneFlag src={landingPhone.flag} />
         <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
         <ChevronDown
           className={styles.landingPhoneChevron}

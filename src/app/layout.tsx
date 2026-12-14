@@ -140,6 +140,13 @@ export default function RootLayout({
         />
         {/* Preload ActionSheet icons for immediate display */}
         <link rel="preload" href="/assets/Tether.png" as="image" type="image/png" />
+        {/* Signup tile poster — usually ready before the pop-up opens (76.7.1) */}
+        <link
+          rel="preload"
+          href="/assets/signup-tile-skyline-poster.jpg"
+          as="image"
+          type="image/jpeg"
+        />
         {/* Structured data (JSON-LD) */}
         <script
           type="application/ld+json"

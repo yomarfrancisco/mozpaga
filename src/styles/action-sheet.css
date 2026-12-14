@@ -369,6 +369,7 @@
   height: 32px;
   border-radius: 27px;
   background: #E9E9EB;
+  color: #8e8e93;
   display: grid;
   place-items: center;
   border: 0;
@@ -385,9 +386,11 @@
   background: #C7C7CC;
 }
 
-.as-close img {
+.as-close img,
+.as-close svg {
   width: 18px;
   height: 18px;
+  display: block;
 }
 
 .as-grab {
@@ -417,6 +420,7 @@
   right: 16px;
   z-index: 80; /* Above profile preview icons (z:60) and glass (z:50) */
   background: rgba(255, 255, 255, 0.9);
+  color: #8e8e93;
   border: none;
   border-radius: 50%;
   width: 32px;
@@ -434,18 +438,22 @@
   background: rgba(255, 255, 255, 1);
 }
 
-.as-close-only img {
+.as-close-only img,
+.as-close-only svg {
   width: 18px;
   height: 18px;
+  display: block;
+  flex-shrink: 0;
 }
 
-/* Signup / OTP desk: 76.5 and 85.1 use a 44px close. */
+/* Signup / OTP desk: 76.5 and 85.1 use a 44px close. X is inline SVG — always painted. */
 .as-sheet.handAuthSheet .as-close-only {
   width: 44px;
   height: 44px;
 }
 
-.as-sheet.handAuthSheet .as-close-only img {
+.as-sheet.handAuthSheet .as-close-only img,
+.as-sheet.handAuthSheet .as-close-only svg {
   width: 24px;
   height: 24px;
 }

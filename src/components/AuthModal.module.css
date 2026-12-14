@@ -422,7 +422,8 @@
   inset: 0;
   border-radius: 28px;
   overflow: hidden;
-  background: #0e0c0a;
+  /* Skyline average — first paint under tint (76.7.1), not black. */
+  background: #82867f;
   transform: translate3d(0, 0, 0);
   transition: transform var(--desk-snap-duration) var(--desk-snap-ease);
   will-change: transform;
@@ -463,6 +464,42 @@
   transform: translate3d(0, calc(-100% - 120px), 0);
 }
 
+.signupTileBase {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Home card shimmer language (86.3): faint slow light sweep until poster is in. */
+.signupTileShimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.signupTileShimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: signupTileShimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes signupTileShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 .signupTileMedia {
   position: absolute;
   inset: 0;
@@ -471,6 +508,26 @@
   object-fit: cover;
   object-position: center;
   pointer-events: none;
+  opacity: 0;
+}
+
+.signupTilePoster {
+  z-index: 0;
+  transition: opacity 300ms ease;
+}
+
+.signupTileVideo {
+  z-index: 0;
+  transition: opacity 400ms ease;
+}
+
+.signupTileLayerIn {
+  opacity: 1;
+}
+
+.signupTileLayerInstant {
+  transition: none;
+  opacity: 1;
 }
 
 .signupTint {
@@ -499,6 +556,16 @@
   .signupSnapTile,
   .signupVideoPin {
     transition: none;
+  }
+
+  .signupTilePoster,
+  .signupTileVideo {
+    transition: none;
+  }
+
+  .signupTileShimmer::after {
+    animation: none;
+    background: none;
   }
 }
 
@@ -926,12 +993,40 @@
   opacity: 0.7;
 }
 
+.landingPhoneFlagWrap {
+  position: relative;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.landingPhoneFlagSlot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #e9e7f0;
+}
+
 .landingPhoneFlag {
-  width: 20px;
-  height: 20px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.landingPhoneFlagIn {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landingPhoneFlag {
+    transition: none;
+  }
 }
 
 .landingPhoneCode {
