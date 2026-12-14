@@ -14,8 +14,10 @@
   --sheet-header-offset: 64px;
   /* Home G logo top — desk / signup / FX calculator sheets rise to cover it. */
   --gob-logo-top: 38px;
+  /* Desk sheet: peek home above; sit flush on the bottom (no home glass band). */
   --sheet-cover-logo-h: calc(100vh - var(--gob-logo-top));
   --sheet-cover-logo-h-dvh: calc(100dvh - var(--gob-logo-top));
+  --sheet-cover-logo-h-svh: calc(100svh - var(--gob-logo-top));
   --font-dm-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   /* Desk snap: signup tile swap, and later desk message-to-message. */
   --desk-snap-duration: 400ms;

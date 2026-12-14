@@ -7,6 +7,9 @@
   height: var(--sheet-cover-logo-h-dvh) !important;
   max-height: var(--sheet-cover-logo-h-dvh) !important;
   min-height: var(--sheet-cover-logo-h-dvh) !important;
+  height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
+  max-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
+  min-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
 }
 
 /* Desk uses its own close control; hide ActionSheet default. */
@@ -562,11 +565,14 @@
 }
 
 .activityContent .conversationList {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  /*
+   * Flex scroller (not absolute inset) so the feed can use the full sheet and
+   * scroll the reference bubble clear — absolute + overflow was clipping mid-tile.
+   */
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   z-index: 1;
   /*
    * True CSS pixels (same rule as signup). Do not zoom the desk feed — that

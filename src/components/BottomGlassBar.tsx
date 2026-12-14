@@ -37,6 +37,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
   const isHome = currentPath === '/'
   const { isAuthed, requireAuth } = useAuthStore()
   const openNotifications = useNotificationsStore((state) => state.openNotifications)
+  const isNotificationsOpen = useNotificationsStore((state) => state.isNotificationsOpen)
   const deskMode = useDeskChromeStore((s) => s.mode)
   const homeSide = useDeskChromeStore((s) => s.homeSide)
   const homeSideMotion = useDeskChromeStore((s) => s.homeSideMotion)
@@ -171,6 +172,11 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <div className="nav-label" aria-hidden="true" />
     </div>
   )
+
+  // Desk sheet owns the lower screen — home glass/FAB must not cut the feed.
+  if (isNotificationsOpen) {
+    return null
+  }
 
   return (
     <div className="bottom-menu">

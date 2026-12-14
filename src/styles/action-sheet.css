@@ -129,6 +129,10 @@
   height: var(--sheet-cover-logo-h-dvh); /* Use dynamic viewport height for mobile */
   max-height: var(--sheet-cover-logo-h-dvh);
   min-height: var(--sheet-cover-logo-h-dvh);
+  /* Prefer small viewport so the sheet ends above mobile browser chrome. */
+  height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
+  max-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
+  min-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
   overflow: hidden; /* Prevent square background from showing */
   /* Match routing desk lavender — avoid a solid white/lavender dead band at the bottom. */
   background: #f4f2fb;
