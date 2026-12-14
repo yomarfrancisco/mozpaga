@@ -224,15 +224,118 @@ function weekdayClock(ms: number): string {
   return `${WD[p.weekday]} ${clockHm(ms)}`
 }
 
-function resolvePlan(item: ActivityItem, feed: ActivityItem[]): NonNullable<ActivityItem['routingPlan']> | null {
+function resolvePlan(
+  item: ActivityItem,
+  feed: ActivityItem[]
+): NonNullable<ActivityItem['routingPlan']> | null {
   if (item.routingPlan?.legs?.length) return item.routingPlan
+
   const payIn = resolvePayInShortId(item, feed)
-  const fromFeed = feed.find((row) => {
-    if (!row.routingPlan?.legs?.length) return false
-    if (payIn && resolvePayInShortId(row, feed) === payIn) return true
-    return false
+  const itemMs = typeof item.createdAt === 'number' ? item.createdAt : 0
+  const withLegs = feed
+    .filter((row) => Boolean(row.routingPlan?.legs?.length))
+    .sort(
+      (a, b) =>
+        Math.abs((a.createdAt || 0) - itemMs) - Math.abs((b.createdAt || 0) - itemMs)
+    )
+
+  // Prefer same pay-in, then any nearby residual / live plan with legs.
+  if (payIn) {
+    const matched = withLegs.find((row) => resolvePayInShortId(row, feed) === payIn)
+    if (matched?.routingPlan?.legs?.length) return matched.routingPlan
+  }
+
+  const nearby = withLegs.find((row) => {
+    const ms = typeof row.createdAt === 'number' ? row.createdAt : 0
+    // Plans often land just before/after part 1.
+    return Math.abs(ms - itemMs) < 6 * 60 * 60_000
   })
-  return fromFeed?.routingPlan || null
+  if (nearby?.routingPlan?.legs?.length) return nearby.routingPlan
+
+  // Last resort: newest multi-leg plan in the feed.
+  const newest = [...withLegs].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]
+  return newest?.routingPlan?.legs?.length ? newest.routingPlan : null
+}
+
+/** Minimal plan so the stream still shows "Routing the rest." when legs aren't on the paid row. */
+function synthesizePlanFromPart1(
+  part1: ActivityItem,
+  siblings: ActivityItem[]
+): NonNullable<ActivityItem['routingPlan']> {
+  const zarPaid = resolvePartPaidZar(part1)
+  const zarTotal =
+    Number(part1.routingPlan?.zarTotal) ||
+    Number(part1.payoutCumulativeZar) ||
+    zarPaid * 2 ||
+    zarPaid
+  const start = paidAtMs(part1)
+  const fullLiquidAtMs =
+    (typeof part1.routingPlan?.fullLiquidAtMs === 'number' && part1.routingPlan.fullLiquidAtMs > 0
+      ? part1.routingPlan.fullLiquidAtMs
+      : null) || start + 23 * 60 * 60_000
+  const remaining = Math.max(0, zarTotal - zarPaid)
+  const nextZar = remaining > 0.005 ? Math.min(remaining, Math.max(zarPaid, remaining / 3)) : 0
+  const thirdZar = Math.max(0, remaining - nextZar)
+  const legs: NonNullable<ActivityItem['routingPlan']>['legs'] = [
+    {
+      whenLabel: clockHm(start),
+      subLabel: 'Paid',
+      amountZar: zarPaid,
+      confidence: 'now',
+      chip: 'Paid',
+      landsAtMs: start,
+      channel: 'instant',
+    },
+  ]
+  if (nextZar > 0.005) {
+    legs.push({
+      whenLabel: clockHm(start + 2 * 60 * 60_000),
+      subLabel: 'Next',
+      amountZar: nextZar,
+      confidence: 'estimated',
+      chip: 'Next',
+      landsAtMs: start + 2 * 60 * 60_000,
+      channel: 'card',
+    })
+  }
+  if (thirdZar > 0.005) {
+    legs.push({
+      whenLabel: clockHm(start + 5 * 60 * 60_000),
+      subLabel: 'Later',
+      amountZar: thirdZar,
+      confidence: 'estimated',
+      chip: 'Later',
+      landsAtMs: start + 5 * 60 * 60_000,
+      channel: 'card',
+    })
+  }
+  // Ensure at least two legs for multi-part chrome.
+  if (legs.length < 2) {
+    legs.push({
+      whenLabel: clockHm(start + 2 * 60 * 60_000),
+      subLabel: 'Next',
+      amountZar: Math.max(zarPaid, 1),
+      confidence: 'estimated',
+      chip: 'Next',
+      landsAtMs: start + 2 * 60 * 60_000,
+      channel: 'card',
+    })
+  }
+  void siblings
+  return {
+    sentence: '',
+    fundedMzn: Number(part1.routingPlan?.fundedMzn) || 0,
+    zarTotal,
+    zarLiquid: zarPaid,
+    mznResidual: Number(part1.mznResidual) || 0,
+    rate: Number(part1.routingPlan?.rate) || 0,
+    liquidPct: zarTotal > 0 ? zarPaid / zarTotal : 0,
+    legs,
+    fullLiquidAtMs,
+    fullLiquidLabel: '',
+    payoutBankTag: part1.payoutBankTag || part1.routingPlan?.payoutBankTag || null,
+    note: '',
+  }
 }
 
 function payoutBankSrc(item: ActivityItem): string {
@@ -402,17 +505,18 @@ export function buildMultipartStreamCards(
   feed: ActivityItem[],
   nowMs: number = Date.now()
 ): MultipartStreamCard[] {
-  const plan = resolvePlan(part1, feed)
   const siblings = siblingPaidPartsForPayIn(part1, feed)
+  // Always have a plan for the stream — board 87.16 adds the plan card with part 1.
+  const plan = resolvePlan(part1, feed) || synthesizePlanFromPart1(part1, siblings)
   const total = resolvePartTotal(part1, feed, plan)
   const startMs = paidAtMs(part1)
-  const fullAt = plan?.fullLiquidAtMs ?? null
+  const fullAt = plan.fullLiquidAtMs ?? null
   const cards: MultipartStreamCard[] = []
 
   const paidCountAt = (n: number) => Math.min(n, siblings.length)
 
-  // 1) Plan card with part 1
-  if (plan) {
+  // 1) Plan card — always, full width when it's the only card.
+  {
     const t = timerForJourney(startMs, fullAt, nowMs, false)
     const more = Math.max(0, total - 1)
     cards.push({
@@ -429,7 +533,6 @@ export function buildMultipartStreamCards(
 
   // 2) Progress cards for each landed count >= 2 (snapshot when that part landed)
   for (let landed = 2; landed <= siblings.length; landed++) {
-    if (!plan) break
     if (landed >= total && !feed.some((r) => r.routingAction === 'payout_complete')) {
       // last part without complete event still gets a progress snapshot before all-paid
     }
