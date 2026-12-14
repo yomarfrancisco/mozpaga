@@ -11,6 +11,7 @@ import { paidOutHasResidualQueued } from '@/lib/notifications/payoutCelebration'
 
 const NBSP = '\u00a0'
 
+/** Order-wide ZAR (plan total / liquid) — Got it copy for large orders. */
 export function resolvePayoutZarAmount(item: ActivityItem): number {
   const planTotal = item.routingPlan?.zarTotal
   if (typeof planTotal === 'number' && planTotal > 0) return planTotal
@@ -23,6 +24,17 @@ export function resolvePayoutZarAmount(item: ActivityItem): number {
   const liquid = parseDeskMoneyToken(rows.find((row) => /liquid\s*zar/i.test(row.label))?.value)
   if (liquid && liquid > 0) return liquid
   return 0
+}
+
+/** This payout slice's ZAR (part amount on multi-part paid posts). */
+export function resolvePartPaidZar(item: ActivityItem): number {
+  if (typeof item.amount?.value === 'number' && item.amount.value > 0) {
+    return Math.abs(item.amount.value)
+  }
+  const rows = item.deskLedgerRows || []
+  const paid = parseDeskMoneyToken(rows.find((row) => /^paid$/i.test(row.label))?.value)
+  if (paid && paid > 0) return paid
+  return resolvePayoutZarAmount(item)
 }
 
 /** True when this order pays out in one payment (87.14 scope). */
@@ -133,7 +145,7 @@ export function resolveSinglePaidFigures(item: ActivityItem): {
   elapsedLabel: string
   paidClock: string
 } {
-  const zarPaid = resolvePayoutZarAmount(item)
+  const zarPaid = resolvePartPaidZar(item)
   const parsed = parsePayoutReply(item)
   const bankShort = shortBankLabel(
     (parsed.bankLabel.split(/\s+/)[0] || 'Bank').trim()

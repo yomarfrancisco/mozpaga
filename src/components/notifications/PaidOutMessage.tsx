@@ -14,9 +14,11 @@ import {
 } from '@/lib/notifications/payoutCelebration'
 import { markFirstPayoutRoutingDone } from '@/lib/notifications/firstPayoutRoutingGate'
 import { getFirebaseAuth } from '@/lib/firebase'
-import { resolveSinglePaidFigures } from '@/lib/notifications/singlePaymentPayout'
+import { isSinglePaymentPayout, resolveSinglePaidFigures } from '@/lib/notifications/singlePaymentPayout'
+import { multipartCelebrationFigures } from '@/lib/notifications/multipartPayoutStream'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import { MultipartPayoutStream } from '@/components/notifications/MultipartPayoutStream'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './PaidOutMessage.module.css'
 
@@ -55,29 +57,45 @@ function scrollPillUnderHeader(root: HTMLElement, smooth: boolean) {
 }
 
 /**
- * Board 87.14 / 87.15 — single-payment paid post (video tile + Proof).
- * Starts the once-per-payout celebration when the user is watching (or next open).
+ * Board 87.14 / 87.15 / 87.16 — paid video tile + Proof.
+ * Multi-part part 1 also mounts the growing stream underneath (no second speaker pill).
+ * Celebration once per part-1 / single payout when the user is watching (or next open).
  */
 export function PaidOutMessage({
   item,
   onReady,
   liveArrival = false,
   deskFeed,
+  multipart = false,
 }: {
   item: ActivityItem
   onReady?: () => void
   liveArrival?: boolean
   deskFeed?: ActivityItem[] | null
+  /** Board 87.16 — part 1 of a multi-part order. */
+  multipart?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
   const agentKey = deskAgentFor(item)
   const agent = DESK_TEAM[agentKey]
-  const figs = resolveSinglePaidFigures(item)
-  const zarNbsp = figs.zarLabel.replace(/ /g, '\u00a0')
-  const headline = `Paid. ${zarNbsp} is in your ${figs.bankShort} account.`
-  const metaLine = figs.elapsedLabel
-    ? `${figs.elapsedLabel} · ${figs.paidClock}`
-    : figs.paidClock
+  const feed = deskFeed || []
+  const multi = multipart || !isSinglePaymentPayout(item)
+  const multiFigs = multi ? multipartCelebrationFigures(item, feed) : null
+  const singleFigs = multi ? null : resolveSinglePaidFigures(item)
+  const zarLabel = multiFigs?.amountLabel || singleFigs?.zarLabel || 'Paid'
+  const bankShort = multiFigs?.bankShort || singleFigs?.bankShort || 'Bank'
+  const accountMask = multiFigs?.accountMask || singleFigs?.accountMask || ''
+  const bankLogoSrc = multiFigs?.bankLogoSrc || singleFigs?.bankLogoSrc || ''
+  const celebrationLine =
+    multiFigs?.elapsedLabel || singleFigs?.elapsedLabel || ''
+  const headline =
+    multiFigs?.headline ||
+    `Paid. ${zarLabel.replace(/ /g, '\u00a0')} is in your ${bankShort} account.`
+  const metaLine =
+    multiFigs?.metaLine ||
+    (singleFigs?.elapsedLabel
+      ? `${singleFigs.elapsedLabel} · ${singleFigs.paidClock}`
+      : singleFigs?.paidClock || '')
 
   const rootRef = useRef<HTMLElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -125,11 +143,11 @@ export function PaidOutMessage({
     }
     const started = startPayoutCelebration({
       payoutId: item.id,
-      amountLabel: figs.zarLabel,
-      bankShort: figs.bankShort,
-      accountMask: figs.accountMask,
-      bankLogoSrc: figs.bankLogoSrc,
-      elapsedLabel: figs.elapsedLabel,
+      amountLabel: zarLabel,
+      bankShort,
+      accountMask,
+      bankLogoSrc,
+      elapsedLabel: celebrationLine,
       uid: getFirebaseAuth().currentUser?.uid ?? null,
     })
     if (!started) markPayoutCelebrationFinished(item.id)
@@ -430,6 +448,8 @@ export function PaidOutMessage({
           </div>
         </div>
       </div>
+
+      {multi ? <MultipartPayoutStream part1={item} deskFeed={feed} /> : null}
     </article>
   )
 }

@@ -147,6 +147,10 @@ import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessag
 import { PaidOutMessage } from '@/components/notifications/PaidOutMessage'
 import { DeskPayoutStepsMessage } from '@/components/notifications/DeskPayoutStepsMessage'
 import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
+import {
+  isAbsorbedIntoMultipartStream,
+  isMultiPartPart1PaidOut,
+} from '@/lib/notifications/multipartPayoutStream'
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
@@ -1270,11 +1274,23 @@ function ActivityItemCard({
   }
 
   // Board 87.14 / 87.15 — single-payment paid video tile (≤ R100k).
+  // Board 87.16+ — part 1 of a multi-part order (+ stream under the tile).
   if (isPaidOut && isSinglePaymentPayout(item)) {
     return (
       <PaidOutMessage
         item={item}
         deskFeed={deskFeed || paidOutItems || null}
+        onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
+      />
+    )
+  }
+  if (isPaidOut && isMultiPartPart1PaidOut(item, deskFeed || paidOutItems || null)) {
+    return (
+      <PaidOutMessage
+        item={item}
+        deskFeed={deskFeed || paidOutItems || null}
+        multipart
         onReady={() => onEntranceComplete?.(item.id)}
         liveArrival={animateEntrance === true}
       />
@@ -2098,6 +2114,8 @@ export function NotificationsList({
       // Liquidity open is transitory until Paid out for that cycle.
       if (isSupersededLiquidityOpen(item, allItems)) return false
       if (shouldDeferDeskItemForPayoutSequence(item, allItems)) return false
+      // Board 87.16 — later parts / residual plan / reroute / complete live in the part-1 stream.
+      if (isAbsorbedIntoMultipartStream(item, allItems)) return false
       if (item.thinking) return !normalizedQuery || searchableText(item).includes(normalizedQuery)
       if (!isPaymentActivity(item)) return false
       return !normalizedQuery || searchableText(item).includes(normalizedQuery)

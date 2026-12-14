@@ -1,0 +1,302 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Download, RotateCcw } from 'lucide-react'
+import type { ActivityItem } from '@/store/activity'
+import { DESK_TEAM } from '@/lib/desk/threadModel'
+import { prefersReducedMotion } from '@/lib/deskSnap'
+import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
+import {
+  buildMultipartStreamCards,
+  siblingPaidPartsForPayIn,
+  type MultipartStreamCard,
+  type MultipartStreamRow,
+} from '@/lib/notifications/multipartPayoutStream'
+import styles from './MultipartPayoutStream.module.css'
+
+const CARD_W = 322
+const GAP = 10
+const PEEK = 40
+
+function StatusIcon({ status }: { status: MultipartStreamRow['status'] }) {
+  if (status === 'paid') {
+    return (
+      <span className={[styles.statusIcon, styles.statusPaid].join(' ')} aria-hidden>
+        <Check size={12} strokeWidth={3.6} color="#fff" />
+      </span>
+    )
+  }
+  if (status === 'active') {
+    return <span className={[styles.statusIcon, styles.statusActive].join(' ')} aria-hidden />
+  }
+  if (status === 'moved') {
+    return (
+      <span className={[styles.statusIcon, styles.statusMoved].join(' ')} aria-hidden>
+        <RotateCcw size={11} strokeWidth={2.6} />
+      </span>
+    )
+  }
+  return <span className={[styles.statusIcon, styles.statusPending].join(' ')} aria-hidden />
+}
+
+function PartsList({ card }: { card: MultipartStreamCard }) {
+  if (!card.groups.length) return null
+  return (
+    <div className={styles.partsBox}>
+      {card.groups.map((group) => (
+        <div key={group.label}>
+          <p className={styles.groupLabel}>{group.label}</p>
+          {group.rows.map((row, i) => (
+            <div key={`${group.label}-${row.timeLabel}-${i}`} className={styles.row}>
+              <StatusIcon status={row.status} />
+              <span
+                className={[
+                  styles.time,
+                  row.status === 'moved' || row.struckTimeLabel ? styles.timeStruck : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {row.struckTimeLabel || row.timeLabel}
+              </span>
+              <span className={styles.logos}>
+                {row.bankLogos.map((src, li) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={`${src}-${li}`}
+                    className={styles.logo}
+                    src={src}
+                    alt=""
+                    width={24}
+                    height={24}
+                    draggable={false}
+                    style={{ zIndex: 9 - li }}
+                  />
+                ))}
+              </span>
+              <span className={styles.amount}>{row.amountLabel}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function AllPaidProofs({
+  card,
+  part1,
+  deskFeed,
+}: {
+  card: MultipartStreamCard
+  part1: ActivityItem
+  deskFeed: ActivityItem[]
+}) {
+  const [accepted, setAccepted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const avatar = DESK_TEAM.sam.avatar
+  const n = card.proofsTotal || 0
+
+  const onDownload = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const siblings = siblingPaidPartsForPayIn(part1, deskFeed)
+      for (const row of siblings) {
+        await downloadPayoutProofPdf(row, deskFeed)
+      }
+    } catch (error) {
+      console.error('[MultipartPayoutStream] proofs download failed:', error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.proofs}>
+      <div className={styles.askRow}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.askAvatar} src={avatar} alt="" width={28} height={28} />
+        <div className={styles.askBubble}>Want all {n} proofs?</div>
+      </div>
+      {accepted ? (
+        <>
+          <div className={styles.yesRow}>
+            <div className={styles.yesBubble}>Yes please</div>
+          </div>
+          <div className={styles.downloadRow}>
+            <button
+              type="button"
+              className={styles.downloadBtn}
+              onClick={() => void onDownload()}
+              disabled={busy}
+            >
+              <Download size={17} strokeWidth={2.6} aria-hidden />
+              {busy ? 'Preparing…' : 'Download'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className={styles.yesRow}>
+          <button type="button" className={styles.yesBtn} onClick={() => setAccepted(true)}>
+            Yes please
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StreamCardView({
+  card,
+  single,
+  part1,
+  deskFeed,
+}: {
+  card: MultipartStreamCard
+  single: boolean
+  part1: ActivityItem
+  deskFeed: ActivityItem[]
+}) {
+  const tone =
+    card.kind === 'plan'
+      ? styles.cardPlan
+      : card.kind === 'progress'
+        ? styles.cardProgress
+        : card.kind === 'reroute'
+          ? styles.cardReroute
+          : styles.cardAllPaid
+  return (
+    <article
+      className={[styles.card, tone, single ? styles.cardSingle : ''].filter(Boolean).join(' ')}
+      data-stream-card={card.kind}
+      aria-label={card.title}
+    >
+      <div className={styles.copyBlock}>
+        <h3 className={styles.title}>{card.title}</h3>
+        <p className={styles.subtitle}>{card.subtitle}</p>
+      </div>
+      <div className={styles.timerBlock}>
+        <p className={styles.timerLabel}>{card.timerLabel}</p>
+        <p className={styles.timerValue}>{card.timerValue}</p>
+        <div className={styles.barTrack} aria-hidden>
+          <div className={styles.barFill} style={{ width: `${card.progressPct}%` }} />
+        </div>
+      </div>
+      {card.kind === 'all_paid' ? (
+        <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
+      ) : (
+        <PartsList card={card} />
+      )}
+    </article>
+  )
+}
+
+/**
+ * Growing horizontal card stream under the part-1 paid video tile (87.16–87.22).
+ */
+export function MultipartPayoutStream({
+  part1,
+  deskFeed,
+}: {
+  part1: ActivityItem
+  deskFeed: ActivityItem[]
+}) {
+  const cards = useMemo(
+    () => buildMultipartStreamCards(part1, deskFeed),
+    [part1, deskFeed]
+  )
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const [active, setActive] = useState(() => Math.max(0, cards.length - 1))
+  const userBrowsingRef = useRef(false)
+  const lastCountRef = useRef(cards.length)
+  const reduced = prefersReducedMotion()
+  const single = cards.length <= 1
+
+  const scrollToIndex = useCallback(
+    (index: number, smooth: boolean) => {
+      const el = scrollerRef.current
+      if (!el || single) return
+      const max = Math.max(0, cards.length - 1)
+      const i = Math.max(0, Math.min(max, index))
+      // Newest sits at the right edge; previous peeks ~40px from the left.
+      const left = Math.max(0, i * (CARD_W + GAP) - PEEK)
+      el.scrollTo({ left, behavior: smooth && !reduced ? 'smooth' : 'auto' })
+      setActive(i)
+    },
+    [cards.length, reduced, single]
+  )
+
+  // Open / remount: sit on the latest card.
+  useEffect(() => {
+    if (!cards.length) return
+    const latest = cards.length - 1
+    userBrowsingRef.current = false
+    requestAnimationFrame(() => scrollToIndex(latest, false))
+    lastCountRef.current = cards.length
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part1.id])
+
+  // New card while on latest → slide to it; if user swiped back, only add the dot.
+  useEffect(() => {
+    if (cards.length <= lastCountRef.current) {
+      lastCountRef.current = cards.length
+      return
+    }
+    const wasOnLatest = active >= lastCountRef.current - 1
+    lastCountRef.current = cards.length
+    if (wasOnLatest && !userBrowsingRef.current) {
+      scrollToIndex(cards.length - 1, true)
+    }
+  }, [active, cards.length, scrollToIndex])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || single) return
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        ticking = false
+        const i = Math.round((el.scrollLeft + PEEK) / (CARD_W + GAP))
+        const next = Math.max(0, Math.min(cards.length - 1, i))
+        setActive(next)
+        userBrowsingRef.current = next < cards.length - 1
+      })
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [cards.length, single])
+
+  if (!cards.length) return null
+
+  return (
+    <div className={styles.stream} data-multipart-stream>
+      <div
+        ref={scrollerRef}
+        className={[styles.scroller, single ? styles.scrollerSingle : ''].filter(Boolean).join(' ')}
+      >
+        {cards.map((card) => (
+          <StreamCardView
+            key={card.id}
+            card={card}
+            single={single}
+            part1={part1}
+            deskFeed={deskFeed}
+          />
+        ))}
+      </div>
+      {!single ? (
+        <div className={styles.dots} aria-hidden>
+          {cards.map((card, i) => (
+            <span
+              key={card.id}
+              className={[styles.dot, i === active ? styles.dotActive : ''].filter(Boolean).join(' ')}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}

@@ -27,6 +27,7 @@ import {
 } from './ScheduledPayoutVisual'
 import { BankEmailRoundBlock, BankExpectedRepliesBlock } from './BankEmailRoundBlock'
 import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
+import { isMultiPartPart1PaidOut } from '@/lib/notifications/multipartPayoutStream'
 
 const SERIES_COLOR = ['#111111', '#8aa31a', '#8a8a8a']
 
@@ -285,12 +286,12 @@ export function DeskCardVisuals({
     )
   }
   if (item.routingAction === 'payout_confirmed' || isPaidLiquidPayout(item)) {
-    // Board 87.14 — single-payment paid post renders via PaidOutMessage in the list.
-    if (isSinglePaymentPayout(item)) {
+    // Board 87.14 / 87.16 — PaidOutMessage owns single-pay and multi-part part 1.
+    if (isSinglePaymentPayout(item) || isMultiPartPart1PaidOut(item)) {
       return null
     }
-    // Board 52.5 → 52.6: same SA Bank Liaison post morphs Paying → paid out.
-    // Only animate freshly created posts — never replay history on reopen.
+    // Later multi-part siblings are absorbed into the part-1 stream (list filter).
+    // Board 52.5 → 52.6 fallback for edge cases without pay-in grouping.
     const fresh =
       typeof item.createdAt === 'number' && Date.now() - item.createdAt < 2 * 60_000
     if (!isFirstPayoutRoutingDone(item.id) && fresh) {
