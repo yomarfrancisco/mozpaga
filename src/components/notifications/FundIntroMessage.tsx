@@ -394,40 +394,25 @@ export function FundIntroMessage({
   }, [revealed, inView, allowVideo, online])
 
   /*
-   * Fill once: article = feed content box. Tile wrap flexes into leftover space
-   * after the speaker pill and the reserved bubble slot (14px gap + bubble height).
-   * Feed padding already holds 24px under the bubble. Do not remeasure when the
-   * bubble fills the slot — height stays fixed.
+   * Lock fill height once on first appearance. Later messages only lengthen the
+   * feed and scroll — this tile never resizes. (Snap scrolling comes later.)
    */
+  const fillLockedRef = useRef(false)
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    if (!fillViewport) {
-      root.style.removeProperty('height')
-      root.style.removeProperty('min-height')
-      return
-    }
+    if (fillLockedRef.current) return
+    if (!fillViewport) return
     const feed = root.closest('[data-desk-feed]') as HTMLElement | null
     if (!feed) return
 
-    const apply = () => {
-      const cs = getComputedStyle(feed)
-      const padT = parseFloat(cs.paddingTop) || 0
-      const padB = parseFloat(cs.paddingBottom) || 0
-      const available = Math.max(0, feed.clientHeight - padT - padB)
-      root.style.height = `${available}px`
-      root.style.minHeight = `${available}px`
-    }
-    apply()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null
-    ro?.observe(feed)
-    window.addEventListener('resize', apply)
-    return () => {
-      ro?.disconnect()
-      window.removeEventListener('resize', apply)
-      root.style.removeProperty('height')
-      root.style.removeProperty('min-height')
-    }
+    const cs = getComputedStyle(feed)
+    const padT = parseFloat(cs.paddingTop) || 0
+    const padB = parseFloat(cs.paddingBottom) || 0
+    const available = Math.max(0, feed.clientHeight - padT - padB)
+    root.style.height = `${available}px`
+    root.style.minHeight = `${available}px`
+    fillLockedRef.current = true
   }, [fillViewport])
 
   const cycleAccount = useCallback(() => {

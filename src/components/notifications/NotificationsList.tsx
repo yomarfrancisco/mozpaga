@@ -143,6 +143,7 @@ import {
   type FundIntroLocale,
 } from '@/components/notifications/FundMznIntroCard'
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
+import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessage'
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
@@ -1252,6 +1253,18 @@ function ActivityItemCard({
         item={item}
         liveSellMznPerZar={liveSellMznPerZar}
         deskFeed={deskFeed}
+        onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
+      />
+    )
+  }
+
+  // Redesigned Mt received — Moz Bank Liaison pill + fixed video tile.
+  if (isMznReceived) {
+    return (
+      <MznReceivedMessage
+        item={item}
+        sellMznPerZar={liveSellMznPerZar}
         onReady={() => onEntranceComplete?.(item.id)}
         liveArrival={animateEntrance === true}
       />

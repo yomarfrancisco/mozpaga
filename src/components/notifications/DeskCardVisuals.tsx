@@ -7,7 +7,7 @@ import { FundMznIntroCard, type FundIntroLocale } from './FundMznIntroCard'
 import { DeskPayoutAccountForm } from './DeskPayoutAccountForm'
 import { LiquidNowConvertVisual } from './LiquidNowConvertVisual'
 import { FirstPayoutPayingVisual } from './FirstPayoutPayingVisual'
-import { isMznReceivedNotice, MznReceivedVisual } from './MznReceivedVisual'
+import { isMznReceivedNotice } from './MznReceivedVisual'
 import { PaidOutStackVisual } from './PaidOutStackVisual'
 import {
   PartEstimateVisual,
@@ -273,8 +273,9 @@ export function DeskCardVisuals({
       </>
     )
   }
+  // mzn received renders via MznReceivedMessage in NotificationsList (board 87.9).
   if (isMznReceivedNotice(item)) {
-    return <MznReceivedVisual item={item} sellMznPerZar={liveSellMznPerZar} />
+    return null
   }
   if (isScheduledLiquidPayout(item)) {
     return (

@@ -69,6 +69,10 @@ describe('FX Desk thread', () => {
     assert.equal(deskAgentFor({ title: 'Step 3 · ZAR booked', deskSpeaker: 'sam' }), 'leo')
   })
 
+  it('maps bank_notice (Mt received) to Moz Bank Liaison', () => {
+    assert.equal(deskAgentFor({ routingAction: 'bank_notice', title: 'Mt 10 000 received.' }), 'amina')
+  })
+
   it('puts the clock on the next-step card and leaves yes for writes', () => {
     const awaiting = item({
       id: 'open',

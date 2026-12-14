@@ -76,6 +76,7 @@ export function deskAgentFor(item: {
   if (item.thinking) return 'sam'
   if (item.routingAction === 'deploy') return 'leo'
   if (item.routingAction === 'replenish') return 'amina'
+  if (item.routingAction === 'bank_notice') return 'amina'
   if (item.routingAction === 'en_route_clear') return 'leo'
   if (/^Sell ZAR\b/i.test(title)) return 'leo'
   if (/^Restock\b/i.test(title)) return 'amina'
