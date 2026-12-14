@@ -573,7 +573,8 @@
    * Zoom stays on the scroller so width math matches screen (inner 125% blew out iOS).
    * Mask stays off — top fade is deskContent::before (mask + zoom was the scroll hitch).
    */
-  padding: var(--desk-header-h, 116px) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  /* ~40px bottom pad so the last message never sits against the screen edge. */
+  padding: var(--desk-header-h, 116px) 16px calc(40px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   background: var(--desk-bg-page, #ffffff);
   zoom: 0.8;

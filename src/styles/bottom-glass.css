@@ -2,10 +2,15 @@
 .fab-dollar {
   background: #ab9ff2 !important;
   color: #ffffff;
-  transition: background-color 240ms linear;
+  transition: background-color 240ms linear, transform 140ms ease;
   will-change: auto;
   position: relative;
   overflow: hidden;
+}
+
+/* Lamp press — slight scale down/back when opening the desk. */
+.fab-dollar:active {
+  transform: scale(0.92);
 }
 
 /* FAB double-tap side flip — match the 500ms card slide. */

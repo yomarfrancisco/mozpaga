@@ -237,7 +237,8 @@ export function DeskCardVisuals({
   if (item.routingAction === 'liquidity_open') {
     return <LiquidityOpenVisual item={item} />
   }
-  if (item.routingAction === 'fund_intro' || item.routingAction === 'fund_wire') {
+  // fund_intro renders via FundIntroMessage in NotificationsList (redesigned post).
+  if (item.routingAction === 'fund_wire') {
     return (
       <FundMznIntroCard
         item={item}

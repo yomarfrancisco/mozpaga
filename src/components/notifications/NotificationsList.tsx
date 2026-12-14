@@ -142,6 +142,7 @@ import {
   fundIntroTitle,
   type FundIntroLocale,
 } from '@/components/notifications/FundMznIntroCard'
+import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
 import {
   FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
@@ -1208,6 +1209,17 @@ function ActivityItemCard({
         planBusy={planBusy}
         showRealtime={showRealtime}
         onRealtime={onRealtime}
+      />
+    )
+  }
+
+  // Redesigned funding message — own layout (speaker pill + video tile + ref bubble).
+  if (isFundIntro) {
+    return (
+      <FundIntroMessage
+        item={item}
+        sellMznPerZar={liveSellMznPerZar}
+        onReady={() => onEntranceComplete?.(item.id)}
       />
     )
   }
