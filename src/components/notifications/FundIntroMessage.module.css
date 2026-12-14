@@ -1,9 +1,15 @@
 /*
- * Funding message at true design size (390-wide CSS px). Never scale type down;
- * the open video gap stretches on first open so the post fills the desk.
+ * Funding message at true design size (390-wide CSS px). Never scale type down.
+ * Tile height comes from svh only (one message ≈ one screen), not from neighbours.
  */
 .message {
   --fund-ref-slot-h: 72px; /* avatar 40 + bubble padding — reserved even while empty */
+  /* Bubble under the tile: 14px gap + reserved slot. */
+  --desk-video-bubble-reserve: calc(var(--desk-video-bubble-gap, 14px) + var(--fund-ref-slot-h));
+  --desk-video-tile-h: calc(
+    var(--desk-video-visible-h) - var(--desk-video-chrome-top) - var(--desk-video-pill-h) -
+      var(--desk-video-pill-gap) - var(--desk-video-bubble-reserve) - var(--desk-video-bottom)
+  );
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -16,13 +22,6 @@
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
-}
-
-/* Sole post: fill the feed viewport; feed padding owns the 24px under the bubble. */
-.messageFill {
-  margin-bottom: 0;
-  height: 100%;
-  min-height: 0;
 }
 
 .speakerPill {
@@ -53,9 +52,9 @@
 .tileWrap {
   position: relative;
   width: 100%;
-  /* Stretches into leftover space only — ref slot below is reserved and never collapses. */
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
+  /* Screen-sized tile; grows past the target if the 160px min gap can't fit. */
+  min-height: var(--desk-video-tile-h);
   display: flex;
   flex-direction: column;
 }
@@ -90,7 +89,7 @@
   position: relative;
   width: 100%;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: var(--desk-video-tile-h);
   display: flex;
   flex-direction: column;
   border-radius: 28px;
@@ -213,12 +212,7 @@
 }
 
 .videoGap {
-  flex: 0 0 auto;
-  height: 160px;
-  min-height: 160px;
-}
-
-.messageFill .videoGap {
+  /* Absorbs leftover height inside the screen-sized tile; never below 160. */
   flex: 1 1 auto;
   height: auto;
   min-height: 160px;

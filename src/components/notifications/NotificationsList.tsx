@@ -667,7 +667,6 @@ function isSupersededLiquidityOpen(item: ActivityItem, allItems: ActivityItem[])
 function FundIntroFillGate({
   item,
   liveSellMznPerZar,
-  deskFeed,
   onReady,
   liveArrival = false,
 }: {
@@ -678,16 +677,12 @@ function FundIntroFillGate({
   /** Progressive-reveal entrance while the desk is already open. */
   liveArrival?: boolean
 }) {
-  const online = useConnectivityStore((s) => s.online)
-  // Offline post sits below as newest — don't stretch the funding tile over it.
-  const fillViewport =
-    online && (deskFeed || []).filter((row) => row.thinking !== true).length <= 1
+  // Tile height is svh-only (one message ≈ one screen); neighbours never resize it.
   return (
     <FundIntroMessage
       item={item}
       sellMznPerZar={liveSellMznPerZar}
       onReady={onReady}
-      fillViewport={fillViewport}
       liveArrival={liveArrival}
     />
   )

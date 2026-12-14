@@ -1,8 +1,13 @@
 /*
- * Mt received desk message — fixed-height video tile (board 87.9).
- * Does not stretch to fill the viewport; open video gap stays ~230px.
+ * Mt received — video tile sized from svh only (one message ≈ one screen).
+ * No bubble under the tile, so the tile runs to the 24px bottom margin.
  */
 .message {
+  --desk-video-bubble-reserve: 0px;
+  --desk-video-tile-h: calc(
+    var(--desk-video-visible-h) - var(--desk-video-chrome-top) - var(--desk-video-pill-h) -
+      var(--desk-video-pill-gap) - var(--desk-video-bubble-reserve) - var(--desk-video-bottom)
+  );
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -10,7 +15,7 @@
   max-width: 100%;
   min-width: 0;
   padding: 0;
-  margin: 0 0 40px;
+  margin: 0 0 44px;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
@@ -45,6 +50,7 @@
   position: relative;
   width: 100%;
   flex: 0 0 auto;
+  min-height: var(--desk-video-tile-h);
   display: flex;
   flex-direction: column;
 }
@@ -78,6 +84,8 @@
 .tile {
   position: relative;
   width: 100%;
+  flex: 1 1 auto;
+  min-height: var(--desk-video-tile-h);
   display: flex;
   flex-direction: column;
   border-radius: 28px;
@@ -193,8 +201,9 @@
 }
 
 .videoGap {
-  flex: 0 0 auto;
-  height: 230px;
+  /* Absorbs leftover height; never below 230. Short screens grow the message. */
+  flex: 1 1 auto;
+  height: auto;
   min-height: 230px;
 }
 

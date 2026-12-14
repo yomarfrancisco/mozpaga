@@ -15,6 +15,7 @@ import { prefersReducedMotion } from '@/lib/deskSnap'
 import { useConnectivityStore } from '@/store/connectivity'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import '@/lib/desk/deskVideoTile.css'
 import styles from './MznReceivedMessage.module.css'
 
 const VIDEO_SRC = '/assets/desk/desk-received.mp4'

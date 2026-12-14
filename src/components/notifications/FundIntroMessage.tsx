@@ -30,6 +30,7 @@ import { useConnectivityStore } from '@/store/connectivity'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import '@/lib/desk/deskVideoTile.css'
 import styles from './FundIntroMessage.module.css'
 
 const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
@@ -89,14 +90,11 @@ export function FundIntroMessage({
   item,
   sellMznPerZar: sellProp = null,
   onReady,
-  fillViewport = false,
   liveArrival = false,
 }: {
   item: ActivityItem
   sellMznPerZar?: number | null
   onReady?: () => void
-  /** Sole desk post: stretch the video gap so the bubble sits on the feed floor. */
-  fillViewport?: boolean
   /**
    * New message arriving while the desk is open (progressive reveal).
    * Always show the lavender placeholder ~800ms even if assets are warm.
@@ -393,28 +391,6 @@ export function FundIntroMessage({
     }
   }, [revealed, inView, allowVideo, online])
 
-  /*
-   * Lock fill height once on first appearance. Later messages only lengthen the
-   * feed and scroll — this tile never resizes. (Snap scrolling comes later.)
-   */
-  const fillLockedRef = useRef(false)
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    if (fillLockedRef.current) return
-    if (!fillViewport) return
-    const feed = root.closest('[data-desk-feed]') as HTMLElement | null
-    if (!feed) return
-
-    const cs = getComputedStyle(feed)
-    const padT = parseFloat(cs.paddingTop) || 0
-    const padB = parseFloat(cs.paddingBottom) || 0
-    const available = Math.max(0, feed.clientHeight - padT - padB)
-    root.style.height = `${available}px`
-    root.style.minHeight = `${available}px`
-    fillLockedRef.current = true
-  }, [fillViewport])
-
   const cycleAccount = useCallback(() => {
     if (FUND_MZN_ACCOUNTS.length < 2) return
     setAccountIdx((idx) => (idx + 1) % FUND_MZN_ACCOUNTS.length)
@@ -437,7 +413,7 @@ export function FundIntroMessage({
   return (
     <article
       ref={rootRef}
-      className={[styles.message, fillViewport ? styles.messageFill : ''].filter(Boolean).join(' ')}
+      className={styles.message}
       data-desk-item-at={item.createdAt}
       data-routing-action="fund_intro"
       data-desk-speaker="sam"

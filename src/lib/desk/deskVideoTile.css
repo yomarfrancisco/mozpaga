@@ -1,0 +1,16 @@
+/*
+ * One message, one screen — shared tokens for video-tile height.
+ * Each message sets --desk-video-bubble-reserve and --desk-video-tile-h locally
+ * so neighbouring posts never affect sizing. Base unit is svh (stable).
+ */
+:root {
+  --desk-video-chrome-top: var(--desk-header-h, 96px);
+  --desk-video-pill-h: 44px;
+  --desk-video-pill-gap: 12px;
+  --desk-video-bottom: 24px;
+  --desk-video-bubble-gap: 14px;
+  --desk-video-visible-h: var(
+    --sheet-cover-logo-h-svh,
+    calc(100svh - var(--gob-logo-top, 38px))
+  );
+}
