@@ -415,15 +415,26 @@
   flex: 1 1 auto;
   min-height: 0;
   z-index: 3;
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+.signupStageMedia {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .signupSnapTile {
   position: absolute;
   inset: 0;
+  z-index: 2;
   border-radius: 28px;
   overflow: hidden;
-  /* Signup clip average — first paint under tint (76.7.1), not black. */
-  background: #9a9393;
+  background: transparent;
   transform: translate3d(0, 0, 0);
   transition: transform var(--desk-snap-duration) var(--desk-snap-ease);
   will-change: transform;
@@ -445,23 +456,6 @@
 .signupSnapTileDown {
   transform: translate3d(0, calc(100% + 120px), 0);
   pointer-events: none;
-}
-
-.signupVideoPin {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transform: translate3d(0, 0, 0);
-  transition: transform var(--desk-snap-duration) var(--desk-snap-ease);
-  will-change: transform;
-}
-
-.signupSnapTileUp .signupVideoPin {
-  transform: translate3d(0, calc(100% + 80px), 0);
-}
-
-.signupSnapTileDown .signupVideoPin {
-  transform: translate3d(0, calc(-100% - 120px), 0);
 }
 
 .signupTileBase {
@@ -553,8 +547,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signupSnapTile,
-  .signupVideoPin {
+  .signupSnapTile {
     transition: none;
   }
 

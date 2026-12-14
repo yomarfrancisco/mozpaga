@@ -5,6 +5,10 @@ import { Check, Download } from 'lucide-react'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM, deskAgentFor } from '@/lib/desk/threadModel'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import {
+  useAllowDeskMotionVideo,
+  useDeskMotionVideo,
+} from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
 import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
 import {
@@ -29,19 +33,6 @@ const PLACEHOLDER_MIN_MS = 600
 const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
 const VIDEO_READY_FALLBACK_MS = 3000
 const SKELETON_FADE_MS = 300
-
-function canPlayMotionVideo(online: boolean): boolean {
-  if (typeof window === 'undefined') return false
-  if (!online) return false
-  if (prefersReducedMotion()) return false
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string }
-  }
-  if (nav.connection?.saveData) return false
-  const et = nav.connection?.effectiveType
-  if (et === 'slow-2g' || et === '2g') return false
-  return true
-}
 
 function scrollPillUnderHeader(root: HTMLElement, smooth: boolean) {
   const feed = root.closest('[data-desk-feed]') as HTMLElement | null
@@ -98,7 +89,6 @@ export function PaidOutMessage({
       : singleFigs?.paidClock || '')
 
   const rootRef = useRef<HTMLElement | null>(null)
-  const videoRef = useRef<HTMLVideoElement | null>(null)
   const readySentRef = useRef(false)
   const mountAtRef = useRef(Date.now())
   const contentReadyAtRef = useRef<number | null>(null)
@@ -108,8 +98,7 @@ export function PaidOutMessage({
   const celebrationTriedRef = useRef(false)
 
   const reduced = prefersReducedMotion()
-  const [inView, setInView] = useState(false)
-  const [allowVideo, setAllowVideo] = useState(false)
+  const allowVideo = useAllowDeskMotionVideo(online)
   const [contentReady, setContentReady] = useState(false)
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
   const [revealed, setRevealed] = useState(false)
@@ -154,9 +143,11 @@ export function PaidOutMessage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id])
 
-  useEffect(() => {
-    setAllowVideo(canPlayMotionVideo(online))
-  }, [online])
+  const { videoRef, hasFrames } = useDeskMotionVideo({
+    src: VIDEO_SRC,
+    enabled: allowVideo && revealed,
+    rootRef,
+  })
 
   useEffect(() => {
     if (!liveArrival || arrivalScrolledRef.current) return
@@ -172,66 +163,20 @@ export function PaidOutMessage({
 
   useEffect(() => {
     let cancelled = false
-    let fallbackTimer: number | undefined
-    let pollTimer: number | undefined
-
     const done = () => {
       if (!cancelled) markContentReady()
     }
-
-    const wantVideo = canPlayMotionVideo(online)
-
-    if (!wantVideo) {
-      const img = new window.Image()
-      img.onload = done
-      img.onerror = done
-      img.src = POSTER_SRC
-      fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
-      return () => {
-        cancelled = true
-        if (fallbackTimer) window.clearTimeout(fallbackTimer)
-      }
-    }
-
     const img = new window.Image()
+    img.onload = done
+    img.onerror = done
     img.src = POSTER_SRC
-
-    const attach = (video: HTMLVideoElement): (() => void) => {
-      if (video.readyState >= 3) {
-        done()
-        return () => {}
-      }
-      const onCanPlay = () => done()
-      video.addEventListener('canplay', onCanPlay)
-      video.addEventListener('loadeddata', onCanPlay)
-      return () => {
-        video.removeEventListener('canplay', onCanPlay)
-        video.removeEventListener('loadeddata', onCanPlay)
-      }
-    }
-
-    let detach: () => void = () => {}
-    const video = videoRef.current
-    if (video) {
-      detach = attach(video)
-    } else {
-      pollTimer = window.setInterval(() => {
-        const el = videoRef.current
-        if (!el || cancelled) return
-        if (pollTimer) window.clearInterval(pollTimer)
-        pollTimer = undefined
-        detach = attach(el)
-      }, 50)
-    }
-
-    fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
+    if (img.complete && img.naturalWidth > 0) done()
+    const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
-      detach()
-      if (fallbackTimer) window.clearTimeout(fallbackTimer)
-      if (pollTimer) window.clearInterval(pollTimer)
+      window.clearTimeout(fallbackTimer)
     }
-  }, [online, allowVideo, markContentReady])
+  }, [markContentReady])
 
   useEffect(() => {
     if (revealedRef.current) return
@@ -331,31 +276,6 @@ export function PaidOutMessage({
     }
   }, [contentReady, liveArrival, markReady, reduced])
 
-  useEffect(() => {
-    const el = rootRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setInView(true)
-      return
-    }
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { threshold: 0.35 }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [])
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    if (revealed && inView && allowVideo && online) {
-      const play = video.play()
-      if (play && typeof play.catch === 'function') play.catch(() => undefined)
-    } else {
-      video.pause()
-    }
-  }, [revealed, inView, allowVideo, online])
-
   const handleProof = async (event: React.MouseEvent) => {
     event.stopPropagation()
     if (downloadState !== 'idle') return
@@ -407,22 +327,21 @@ export function PaidOutMessage({
         <div
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
           {allowVideo ? (
             <video
               ref={videoRef}
               className={styles.video}
-              src={VIDEO_SRC}
-              poster={POSTER_SRC}
+              style={hasFrames ? undefined : { opacity: 0 }}
               muted
               loop
               playsInline
-              preload="auto"
+              preload="metadata"
+              disablePictureInPicture
               aria-hidden
             />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
-          )}
+          ) : null}
           <div className={styles.tint} aria-hidden />
           <div className={styles.tileContent}>
             <div className={styles.copyBlock}>

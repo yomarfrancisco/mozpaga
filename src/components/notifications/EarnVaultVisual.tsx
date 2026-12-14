@@ -43,6 +43,10 @@ import {
   formatRatePct,
 } from '@/lib/vault/ratePanel'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import {
+  useAllowDeskMotionVideo,
+  useDeskMotionVideo,
+} from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './EarnVaultVisual.module.css'
@@ -87,41 +91,23 @@ function formatHomeRewardsMajor(amount: number, asZar: boolean): string {
   return `+${dollars}`
 }
 
-function canPlaySkylineVideo(online: boolean): boolean {
-  if (typeof window === 'undefined') return false
-  if (!online) return false
-  if (prefersReducedMotion()) return false
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string }
-  }
-  if (nav.connection?.saveData) return false
-  const et = nav.connection?.effectiveType
-  if (et === 'slow-2g' || et === '2g') return false
-  return true
-}
-
 function SkylineVaultVideo({
   intersectRoot,
 }: {
   intersectRoot: RefObject<HTMLElement | null>
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null)
   const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
-  const [wantVideo, setWantVideo] = useState(false)
+  const wantVideo = useAllowDeskMotionVideo(online)
   const [posterReady, setPosterReady] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [instant, setInstant] = useState(false)
-  const [inView, setInView] = useState(true)
-  const mountVideo = wantVideo && posterReady
-
-  useEffect(() => {
-    const sync = () => setWantVideo(canPlaySkylineVideo(online))
-    sync()
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  }, [online])
+  const enabled = wantVideo && posterReady
+  const { videoRef } = useDeskMotionVideo({
+    src: VAULT_TILE_VIDEO,
+    enabled,
+    rootRef: intersectRoot,
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -137,58 +123,30 @@ function SkylineVaultVideo({
   }, [])
 
   useEffect(() => {
-    const root = intersectRoot.current
-    if (!root) return
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { threshold: 0.12 }
-    )
-    obs.observe(root)
-    return () => obs.disconnect()
-  }, [intersectRoot])
-
-  useEffect(() => {
-    if (!mountVideo) {
+    if (!enabled) {
       setVideoReady(false)
       return
     }
     const el = videoRef.current
     if (!el) return
-    let cancelled = false
     const markReady = () => {
-      if (cancelled) return
       const elapsed = Date.now() - mountAtRef.current
       setVideoReady(true)
       if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
-      el.muted = true
-      void el.play().catch(() => {})
     }
-    if (el.readyState >= 4) {
-      markReady()
-      return
-    }
-    el.addEventListener('canplaythrough', markReady)
+    const markEmpty = () => setVideoReady(false)
+    el.addEventListener('canplay', markReady)
+    el.addEventListener('emptied', markEmpty)
+    if (el.readyState >= 3) markReady()
     return () => {
-      cancelled = true
-      el.removeEventListener('canplaythrough', markReady)
+      el.removeEventListener('canplay', markReady)
+      el.removeEventListener('emptied', markEmpty)
     }
-  }, [mountVideo])
-
-  useEffect(() => {
-    if (!mountVideo || !videoReady) return
-    const el = videoRef.current
-    if (!el) return
-    el.muted = true
-    if (inView && online) {
-      void el.play().catch(() => {})
-    } else {
-      el.pause()
-    }
-  }, [mountVideo, videoReady, inView, online])
+  }, [enabled, videoRef])
 
   const showShimmer = !posterReady && online && !instant
   const posterVisible = posterReady || instant
-  const videoVisible = mountVideo && videoReady
+  const videoVisible = enabled && videoReady
 
   return (
     <>
@@ -212,7 +170,7 @@ function SkylineVaultVideo({
           .join(' ')}
         draggable={false}
       />
-      {mountVideo ? (
+      {enabled ? (
         <video
           ref={videoRef}
           className={[
@@ -223,11 +181,10 @@ function SkylineVaultVideo({
           ]
             .filter(Boolean)
             .join(' ')}
-          src={VAULT_TILE_VIDEO}
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           disablePictureInPicture
           aria-hidden
         />
@@ -286,7 +243,6 @@ export function EarnVaultVisual(_props?: {
   const hadStaleRef = useRef(false)
   const wroteHydratedRef = useRef(false)
   const closeSupplySheet = useSupplyUsdcSheet((s) => s.close)
-  const [nowMs, setNowMs] = useState(() => Date.now())
   const [rewardsFlash, setRewardsFlash] = useState<'up' | 'down' | null>(null)
   const [rewardsFlashNonce, setRewardsFlashNonce] = useState(0)
   const rewardsMetricRef = useRef(0)
@@ -297,11 +253,6 @@ export function EarnVaultVisual(_props?: {
   const setManageOpen = useEarnAgentStore((s) => s.setManageOpen)
   const agent = useEarnAgentStore((s) => s.agent)
   const agentMode = isVaultCardAgentMode({ earnAgent: agent })
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   useEffect(() => {
     const auth = getFirebaseAuth()
@@ -394,12 +345,12 @@ export function EarnVaultVisual(_props?: {
     () =>
       buildRatePanelModel({
         position,
-        nowMs,
+        nowMs: Date.now(),
         history: [],
         deskCycles: [],
         liveUseSamples: [],
       }),
-    [position, nowMs]
+    [position]
   )
   const earn24 = earnOnBase(rateModel.estimateBaseUsdc, rateModel.dailyReturnPct)
   const minZar = usdToZar(RATE_PANEL_MIN_USDC, liveUsdPerZar)

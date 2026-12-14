@@ -29,6 +29,11 @@ import {
   storeLandingPhoneCountry,
 } from '@/lib/phone/landingPhoneCountries'
 import { deskSnapMs } from '@/lib/deskSnap'
+import {
+  useAllowDeskMotionVideo,
+  useDeskMotionVideo,
+} from '@/lib/desk/useDeskMotionVideo'
+import { useConnectivityStore } from '@/store/connectivity'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
@@ -73,50 +78,28 @@ const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
 const SIGNUP_TILE_BASE = '#9A9393'
 const SIGNUP_READY_SKIP_MS = 150
 
-function canPlaySignupMotionVideo(): boolean {
-  if (typeof window === 'undefined') return false
-  if (!navigator.onLine) return false
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string }
-  }
-  if (nav.connection?.saveData) return false
-  const et = nav.connection?.effectiveType
-  if (et === 'slow-2g' || et === '2g') return false
-  return true
-}
-
 /**
- * Signup tile media layers (76.7.1): base colour → poster fade → video fade.
- * Text sits above in signupTileContent and never waits on this.
+ * One shared skyline for phone + OTP snap (76.7.1): base → poster → video.
+ * Playback is owned by the desk motion director — no play() retry timers.
  */
-function SignupTileVideo() {
-  const videoRef = useRef<HTMLVideoElement>(null)
+function SignupTileVideo({
+  rootRef,
+}: {
+  rootRef: { current: HTMLElement | null }
+}) {
   const mountAtRef = useRef(Date.now())
-  const [wantVideo, setWantVideo] = useState(false)
+  const online = useConnectivityStore((s) => s.online)
+  const wantVideo = useAllowDeskMotionVideo(online)
   const [posterReady, setPosterReady] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
-  const [offlineKnown, setOfflineKnown] = useState(false)
   const [instant, setInstant] = useState(false)
+  const enabled = wantVideo && posterReady
+  const { videoRef } = useDeskMotionVideo({
+    src: SIGNUP_TILE_VIDEO,
+    enabled,
+    rootRef,
+  })
 
-  useEffect(() => {
-    const sync = () => {
-      setWantVideo(canPlaySignupMotionVideo())
-      setOfflineKnown(!navigator.onLine)
-    }
-    sync()
-    window.addEventListener('online', sync)
-    window.addEventListener('offline', sync)
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    mq.addEventListener('change', sync)
-    return () => {
-      window.removeEventListener('online', sync)
-      window.removeEventListener('offline', sync)
-      mq.removeEventListener('change', sync)
-    }
-  }, [])
-
-  // Poster: preload + fade in (~300ms) once decoded. On failure, keep base only.
   useEffect(() => {
     let cancelled = false
     const img = new window.Image()
@@ -135,51 +118,31 @@ function SignupTileVideo() {
     }
   }, [])
 
-  // Video: fade in (~400ms) once it can play without stalling (canplaythrough).
   useEffect(() => {
-    if (!wantVideo) {
+    if (!enabled) {
       setVideoReady(false)
       return
     }
     const el = videoRef.current
     if (!el) return
-    let cancelled = false
     const markReady = () => {
-      if (cancelled) return
       const elapsed = Date.now() - mountAtRef.current
       setVideoReady(true)
       if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
-      el.muted = true
-      void el.play().catch(() => {})
     }
-    if (el.readyState >= 4) {
-      markReady()
-      return
-    }
-    el.addEventListener('canplaythrough', markReady)
+    const markEmpty = () => setVideoReady(false)
+    el.addEventListener('canplay', markReady)
+    el.addEventListener('emptied', markEmpty)
+    if (el.readyState >= 3) markReady()
     return () => {
-      cancelled = true
-      el.removeEventListener('canplaythrough', markReady)
+      el.removeEventListener('canplay', markReady)
+      el.removeEventListener('emptied', markEmpty)
     }
-  }, [wantVideo])
+  }, [enabled, videoRef])
 
-  useEffect(() => {
-    if (!wantVideo || !videoReady) return
-    const el = videoRef.current
-    if (!el) return
-    el.muted = true
-    const attempt = () => {
-      if (!el.paused) return
-      void el.play().catch(() => {})
-    }
-    attempt()
-    const id = window.setInterval(attempt, 400)
-    return () => window.clearInterval(id)
-  }, [wantVideo, videoReady])
-
-  const showShimmer = !posterReady && !offlineKnown && !instant
+  const showShimmer = !posterReady && online && !instant
   const posterVisible = posterReady || instant
-  const videoVisible = wantVideo && videoReady
+  const videoVisible = enabled && videoReady
 
   return (
     <>
@@ -201,7 +164,7 @@ function SignupTileVideo() {
         )}
         draggable={false}
       />
-      {wantVideo ? (
+      {enabled ? (
         <video
           ref={videoRef}
           className={clsx(
@@ -213,12 +176,10 @@ function SignupTileVideo() {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           disablePictureInPicture
           aria-hidden
-        >
-          <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
-        </video>
+        />
       ) : null}
     </>
   )
@@ -318,6 +279,7 @@ export default function AuthEntrySheet() {
   const [keypadReady, setKeypadReady] = useState(false)
   const [sheetAlive, setSheetAlive] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement>(null)
+  const signupStageRef = useRef<HTMLDivElement>(null)
   const otpRequestGen = useRef(0)
   const keypadTimerRef = useRef<number | null>(null)
 
@@ -710,7 +672,11 @@ export default function AuthEntrySheet() {
     >
       {authMode === 'signup' ? (
         <div className={styles.deskSignup}>
-          <div className={styles.signupStage}>
+          <div className={styles.signupStage} ref={signupStageRef}>
+            <div className={styles.signupStageMedia} aria-hidden>
+              <SignupTileVideo rootRef={signupStageRef} />
+              <div className={styles.signupTint} aria-hidden />
+            </div>
             <div
               className={clsx(
                 styles.signupSnapTile,
@@ -719,10 +685,6 @@ export default function AuthEntrySheet() {
               )}
               aria-hidden={signupStep !== 'phone'}
             >
-              <div className={styles.signupVideoPin}>
-                <SignupTileVideo />
-                <div className={styles.signupTint} aria-hidden />
-              </div>
               <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
                 <h1 id={headlineId} className={styles.landingHeadline}>
                   {landingPhone.headlineIn} in.
@@ -746,10 +708,6 @@ export default function AuthEntrySheet() {
               )}
               aria-hidden={signupStep !== 'code'}
             >
-              <div className={styles.signupVideoPin}>
-                <SignupTileVideo />
-                <div className={styles.signupTint} aria-hidden />
-              </div>
               <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
                 <SignupCodeStep
                   active={signupStep === 'code'}

@@ -855,18 +855,12 @@ export function EarnVaultRatePanel({
   const position = useVaultStore((s) => s.position)
   const hydrated = useVaultStore((s) => s.hydrated)
   const [tab, setTab] = useState<Tab>('today')
-  const [nowMs, setNowMs] = useState(() => Date.now())
   const [history, setHistory] = useState<RawHistoryDay[]>([])
   const [deskCycles, setDeskCycles] = useState<MetricsCycle[]>([])
   const [liveUseSamples, setLiveUseSamples] = useState<FloatSample[]>([])
   const [cycleHints, setCycleHints] = useState<RawCycleHint[]>([])
   const [metricsReady, setMetricsReady] = useState(false)
   const metricsFetchRef = useRef(false)
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   const loadCapitalMetrics = useMemo(
     () => async () => {
@@ -907,14 +901,14 @@ export function EarnVaultRatePanel({
     () =>
       buildRatePanelModel({
         position,
-        nowMs,
+        nowMs: Date.now(),
         history,
         deskCycles,
         liveUseSamples,
       }),
-    [position, nowMs, history, deskCycles, liveUseSamples]
+    [position, history, deskCycles, liveUseSamples]
   )
-  const cycle = useCycleRisk(nowMs, {
+  const cycle = useCycleRisk(Date.now(), {
     delayed: model.delayed,
     hoursLate: model.hoursLate,
     cycleHints,

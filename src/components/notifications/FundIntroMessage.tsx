@@ -26,6 +26,10 @@ import {
   formatShortNib,
 } from '@/lib/notifications/fundIntroDisplay'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import {
+  useAllowDeskMotionVideo,
+  useDeskMotionVideo,
+} from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
@@ -56,19 +60,6 @@ async function copyText(value: string): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-function canPlayMotionVideo(online: boolean): boolean {
-  if (typeof window === 'undefined') return false
-  if (!online) return false
-  if (prefersReducedMotion()) return false
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string }
-  }
-  if (nav.connection?.saveData) return false
-  const et = nav.connection?.effectiveType
-  if (et === 'slow-2g' || et === '2g') return false
-  return true
 }
 
 function formatRateTime(createdAt?: number): string {
@@ -134,7 +125,6 @@ export function FundIntroMessage({
   const agent = DESK_TEAM.sam
 
   const rootRef = useRef<HTMLElement | null>(null)
-  const videoRef = useRef<HTMLVideoElement | null>(null)
   const readySentRef = useRef(false)
   const mountAtRef = useRef(Date.now())
   const contentReadyAtRef = useRef<number | null>(null)
@@ -142,8 +132,7 @@ export function FundIntroMessage({
   const revealedRef = useRef(false)
 
   const reduced = prefersReducedMotion()
-  const [inView, setInView] = useState(false)
-  const [allowVideo, setAllowVideo] = useState(false)
+  const allowVideo = useAllowDeskMotionVideo(online)
   const [contentReady, setContentReady] = useState(false)
   /** null = undecided (waiting up to 150ms); true = show lavender; false = skipped */
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
@@ -171,77 +160,28 @@ export function FundIntroMessage({
     setContentReady(true)
   }, [])
 
-  useEffect(() => {
-    setAllowVideo(canPlayMotionVideo(online))
-  }, [online])
+  const { videoRef, hasFrames } = useDeskMotionVideo({
+    src: VIDEO_SRC,
+    enabled: allowVideo && revealed,
+    rootRef,
+  })
 
-  // Track when media is ready:
-  // - video tile: canplay, or poster after the 3s fallback
-  // - poster-only (offline / data-saver / reduced motion): poster decode
   useEffect(() => {
     let cancelled = false
-    let fallbackTimer: number | undefined
-    let pollTimer: number | undefined
-
     const done = () => {
       if (!cancelled) markContentReady()
     }
-
-    const wantVideo = canPlayMotionVideo(online)
-
-    if (!wantVideo) {
-      const img = new window.Image()
-      img.onload = done
-      img.onerror = done
-      img.src = POSTER_SRC
-      fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
-      return () => {
-        cancelled = true
-        if (fallbackTimer) window.clearTimeout(fallbackTimer)
-      }
-    }
-
-    // Warm poster in parallel; readiness still waits for canplay or 3s.
     const img = new window.Image()
+    img.onload = done
+    img.onerror = done
     img.src = POSTER_SRC
-
-    const attach = (video: HTMLVideoElement): (() => void) => {
-      if (video.readyState >= 3) {
-        done()
-        return () => {}
-      }
-      const onCanPlay = () => done()
-      video.addEventListener('canplay', onCanPlay)
-      video.addEventListener('loadeddata', onCanPlay)
-      return () => {
-        video.removeEventListener('canplay', onCanPlay)
-        video.removeEventListener('loadeddata', onCanPlay)
-      }
-    }
-
-    let detach: () => void = () => {}
-    const video = videoRef.current
-    if (video) {
-      detach = attach(video)
-    } else {
-      // Video mounts after allowVideo flips — poll briefly for the element.
-      pollTimer = window.setInterval(() => {
-        const el = videoRef.current
-        if (!el || cancelled) return
-        if (pollTimer) window.clearInterval(pollTimer)
-        pollTimer = undefined
-        detach = attach(el)
-      }, 50)
-    }
-
-    fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
+    if (img.complete && img.naturalWidth > 0) done()
+    const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
-      detach()
-      if (fallbackTimer) window.clearTimeout(fallbackTimer)
-      if (pollTimer) window.clearInterval(pollTimer)
+      window.clearTimeout(fallbackTimer)
     }
-  }, [online, allowVideo, markContentReady])
+  }, [markContentReady])
 
   // Decide placeholder vs skip, then reveal tile with min holds.
   // Bubble timing is separate — never cancelled by this effect's cleanup.
@@ -385,31 +325,6 @@ export function FundIntroMessage({
     }
   }, [liveArrival, revealed, reduced])
 
-  useEffect(() => {
-    const el = rootRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setInView(true)
-      return
-    }
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { threshold: 0.35 }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [])
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    if (revealed && inView && allowVideo && online) {
-      const play = video.play()
-      if (play && typeof play.catch === 'function') play.catch(() => undefined)
-    } else {
-      video.pause()
-    }
-  }, [revealed, inView, allowVideo, online])
-
   const cycleAccount = useCallback(() => {
     if (FUND_MZN_ACCOUNTS.length < 2) return
     setAccountIdx((idx) => (idx + 1) % FUND_MZN_ACCOUNTS.length)
@@ -467,22 +382,21 @@ export function FundIntroMessage({
             }
           }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
           {allowVideo ? (
             <video
               ref={videoRef}
               className={styles.video}
-              src={VIDEO_SRC}
-              poster={POSTER_SRC}
+              style={hasFrames ? undefined : { opacity: 0 }}
               muted
               loop
               playsInline
-              preload="auto"
+              preload="metadata"
+              disablePictureInPicture
               aria-hidden
             />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
-          )}
+          ) : null}
           <div className={styles.tint} aria-hidden />
           <div className={styles.tileContent}>
             <div className={styles.copyBlock}>

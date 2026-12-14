@@ -32,7 +32,7 @@ export type UseCycleRiskOptions = {
 }
 
 /**
- * Desk cycle + delivery-risk model. Refreshes every second for the live bar;
+ * Desk cycle + delivery-risk model. Rebuilds when `nowMs` or hints change;
  * metrics fetch once on mount unless disabled or hints are supplied.
  */
 export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRiskModel {
