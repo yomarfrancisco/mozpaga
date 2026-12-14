@@ -166,7 +166,8 @@ body {
 .overlay-glass .dollar-sign-contained,
 .overlay-glass .nav-item,
 .overlay-glass .header-calculator-btn,
-.overlay-glass .gobankless-logo {
+.overlay-glass .gobankless-logo,
+.overlay-glass .home-offline-pill {
   pointer-events: auto;
 }
 
@@ -222,9 +223,41 @@ body {
 /* Signup-code → home / launch splash: hide the parked G until the flying G lands. */
 html[data-home-arrival='cover'] .gobankless-logo,
 html[data-home-arrival='pulse'] .gobankless-logo,
-html[data-home-arrival='arrive'] .gobankless-logo {
+html[data-home-arrival='arrive'] .gobankless-logo,
+html[data-home-arrival='cover'] .home-offline-pill,
+html[data-home-arrival='pulse'] .home-offline-pill,
+html[data-home-arrival='arrive'] .home-offline-pill {
   opacity: 0 !important;
   pointer-events: none;
+}
+
+.home-offline-pill {
+  position: absolute;
+  top: calc(var(--gob-logo-top) + 16px);
+  left: 88px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: #f1f1f3;
+  color: #8a8a92;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: -0.15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.home-offline-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8a8a92;
+  flex-shrink: 0;
 }
 
 html[data-home-arrival='cover'] .home-card-sides-wrap,

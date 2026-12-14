@@ -427,3 +427,76 @@
   letter-spacing: -0.09px;
 }
 
+.card-value-skel {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.card-value-skel--amount {
+  width: 196px;
+  height: 44px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+}
+
+.card-value-skel--minor {
+  width: 132px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.card-value-skel--pill {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  width: 92px;
+  height: 28px;
+  border-radius: 6px;
+  z-index: 3;
+}
+
+.card-value-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: cardValueShimmer 1.4s ease-in-out infinite;
+}
+
+.card-value-live {
+  animation: cardValueIn 280ms ease;
+}
+
+@keyframes cardValueShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes cardValueIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-value-skel::after {
+    animation: none;
+    background: none;
+  }
+  .card-value-live {
+    animation: none;
+  }
+}
+

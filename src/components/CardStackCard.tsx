@@ -18,6 +18,7 @@ import { useWalletAlloc } from '@/state/walletAlloc'
 import { useWalletStore } from '@/store/wallets'
 import { useAuthStore } from '@/store/auth'
 import { useAppModeStore } from '@/store/appMode'
+import { useConnectivityStore } from '@/store/connectivity'
 import { usePortfolioStore } from '@/store/portfolio'
 import { useTweenNumber } from '@/lib/animations/useTweenNumber'
 import { useTwoStageTween } from '@/lib/animations/useTwoStageTween'
@@ -41,6 +42,10 @@ import {
 } from '@/lib/desk/deskMoneyFormat'
 
 const FX_USD_ZAR_DEFAULT = 18.1
+
+function CardValueSkeleton({ kind }: { kind: 'amount' | 'minor' | 'pill' }) {
+  return <span className={`card-value-skel card-value-skel--${kind}`} aria-hidden />
+}
 
 type CardType =
   | 'zwd'
@@ -181,6 +186,7 @@ export default function CardStackCard({
   const isAuthed = useAuthStore((state) => state.isAuthed)
   const { wallets, demoMode, walletsHydrated } = useWalletStore()
   const isBalanceReady = useAppModeStore((state) => state.isBalanceReady())
+  const homeOffline = !useConnectivityStore((state) => state.online)
   
   const allocKey = CARD_TO_ALLOC_KEY[card.type]
   
@@ -199,11 +205,16 @@ export default function CardStackCard({
   // Cards must show 0/skeleton until isBalanceReady === true
   // This prevents any demo/animated balances from showing post-auth
   let cents: number
-  let showPlaceholder = false
+  const showAmountSkeleton =
+    authState === 'loading' || (authState === 'authed' && !isBalanceReady)
+  const wasAmountSkeleton = useRef(true)
+  const skipAmountCount = wasAmountSkeleton.current && !showAmountSkeleton
+  useEffect(() => {
+    wasAmountSkeleton.current = showAmountSkeleton
+  }, [showAmountSkeleton])
+  const amountCountMs = skipAmountCount ? 0 : isBalanceReady ? 700 : 0
   
   if (authState === 'loading') {
-    // Loading: show placeholder/skeleton, do not start demo balance animations
-    showPlaceholder = true
     cents = 0
   } else if (authState === 'authed') {
     // Authed: Only show real balances if isBalanceReady (authState === 'authed' && walletsHydrated === true)
@@ -251,6 +262,10 @@ export default function CardStackCard({
     typeof fxRates?.rates?.USD === 'number' && fxRates.rates.USD > 0
       ? fxRates.rates.USD
       : 1 / FX_USD_ZAR_DEFAULT
+  const fxReady =
+    liveMzn > 0 ||
+    (typeof fxRates?.rates?.USD === 'number' && fxRates.rates.USD > 0)
+  const showPillSkeleton = showAmountSkeleton || !fxReady
   // ZAR inventory + TRANSIT quote SELL; Moz inventory quotes COST (rate pills).
   const quotedMznPerZar =
     card.type === 'savings' || isTransitZar ? sellRate : costRate
@@ -645,7 +660,12 @@ export default function CardStackCard({
       {/* Earn: same DM Sans topline structure as ZAR/MZN cards (incl. $0.00). */}
       {showEarnAmounts ? (
         <div className="card-amounts card-amounts--earn card-amounts--shifted" suppressHydrationWarning>
-          {(() => {
+          {showAmountSkeleton ? (
+            <>
+              <CardValueSkeleton kind="amount" />
+              <CardValueSkeleton kind="minor" />
+            </>
+          ) : (() => {
             // Default: $ earn + ZAR out. SA phone: R earn + USDC out. Pill stays R/USDC.
             const earnUsd = homeEarnExpectedUsdRaw(vaultPosition)
             const zarOut = usdToZar(earnUsd, liveUsdPerZar)
@@ -656,7 +676,7 @@ export default function CardStackCard({
               : formatDeskZarFlowMinor(zarOut, 'out')
             const prefix = saPhantomFlip ? 'R ' : '$ '
             return (
-              <>
+              <div className="card-value-live">
                 <div
                   className="card-amounts__zar amount-headline amount-topline"
                   aria-label={
@@ -693,7 +713,7 @@ export default function CardStackCard({
                     <span>{minorLabel}</span>
                   </div>
                 ) : null}
-              </>
+              </div>
             )
           })()}
         </div>
@@ -702,7 +722,12 @@ export default function CardStackCard({
       {/* Vault: default $ + ZAR in; SA phone R + USDC in. Pill stays R/USDC. */}
       {showVaultAmounts ? (
         <div className="card-amounts card-amounts--earn card-amounts--shifted" suppressHydrationWarning>
-          {(() => {
+          {showAmountSkeleton ? (
+            <>
+              <CardValueSkeleton kind="amount" />
+              <CardValueSkeleton kind="minor" />
+            </>
+          ) : (() => {
             const supplied = Math.max(0, Number(vaultPosition.suppliedUsdc) || 0)
             const zarIn = usdToZar(supplied, liveUsdPerZar)
             const majorAmount = saPhantomFlip ? zarIn : supplied
@@ -712,7 +737,7 @@ export default function CardStackCard({
               : formatDeskZarFlowMinor(zarIn, 'in')
             const prefix = saPhantomFlip ? 'R ' : '$ '
             return (
-              <>
+              <div className="card-value-live">
                 <div
                   className="card-amounts__zar amount-headline amount-topline"
                   aria-label={
@@ -749,7 +774,7 @@ export default function CardStackCard({
                     <span>{minorLabel}</span>
                   </div>
                 ) : null}
-              </>
+              </div>
             )
           })()}
         </div>
@@ -758,28 +783,13 @@ export default function CardStackCard({
       {/* Amount display with SlotCounter (shifted down) - only show for top card */}
       {depth === 0 && !isEarnCard && !isVaultCard && (
         <div className={`card-amounts card-amounts--${card.type} card-amounts--shifted`} suppressHydrationWarning>
-          {showPlaceholder ? (
-            // Placeholder/skeleton while auth state is loading
+          {showAmountSkeleton ? (
             <>
-              <div className="card-amounts__zar amount-headline" style={{ opacity: 0.5 }} suppressHydrationWarning>
-                <span className="amt-int card-amounts__whole">
-                  {isMeticalAmount ? 'Mt 0' : 'R 0'}
-                </span>
-                <span className="amt-dot card-amounts__dot">.</span>
-                <span className="amt-cents card-amounts__cents">00</span>
-              </div>
-              <div className="card-amounts__usdt" style={{ opacity: 0.5 }} suppressHydrationWarning>
-                <span>
-                  {showUsdMinor
-                    ? isMeticalAmount
-                      ? '≈ 0 USD in'
-                      : '≈ 0 USD out'
-                    : '≈ 0 MZN'}
-                </span>
-              </div>
+              <CardValueSkeleton kind="amount" />
+              <CardValueSkeleton kind="minor" />
             </>
           ) : (
-            <>
+            <div className="card-value-live">
               <div
                 className={clsx('card-amounts__zar amount-headline amount-topline', {
                   'flash-up': flashDirection === 'up',
@@ -796,7 +806,7 @@ export default function CardStackCard({
                   key={balanceKey}
                   value={displayMajor}
                   format={formatCardTopline}
-                  durationMs={isBalanceReady ? 700 : 0}
+                  durationMs={amountCountMs}
                   className="card-amounts__zar-value"
                   onStart={() => {
                     // Flash direction is already computed and set
@@ -828,23 +838,29 @@ export default function CardStackCard({
                   key={`${balanceKey}-converted-${minorCurrencyLabel}`}
                   value={convertedAmount}
                   format={formatEquivalenceAmount}
-                  durationMs={isBalanceReady ? 700 : 0}
+                  durationMs={amountCountMs}
                   className="card-amounts__usdt-value"
                 />
                 <span style={{ marginLeft: '4px' }}>{minorCurrencyLabel}</span>
               </div>
-            </>
+            </div>
           )}
         </div>
       )}
 
-      {showRatePill && (
+      {showRatePill && showPillSkeleton ? (
+        <CardValueSkeleton kind="pill" />
+      ) : showRatePill ? (
       <div
         className={pillClassName}
         onClick={handlePillClick}
         onTouchStart={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}
-        style={{ cursor: pillInteractive ? 'pointer' : 'default' }}
+        style={{
+          cursor: pillInteractive ? 'pointer' : 'default',
+          opacity: homeOffline ? 0.5 : 1,
+          transition: 'opacity 280ms ease',
+        }}
         aria-label={
           card.type === 'yieldSurprise' && routeTimer && routeTimer.state !== 'idle'
             ? routeTimer.ariaLabel
@@ -865,7 +881,7 @@ export default function CardStackCard({
           ) : null}
         </span>
       </div>
-      )}
+      ) : null}
 
       <div className="card-health-group">
         <div className="card-health-bar-container">

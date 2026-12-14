@@ -8,6 +8,8 @@ export const SHEET_DONE_EASE = 'cubic-bezier(0.7, 0, 1, 1)'
 
 export const VERIFIED_HOLD_MS = 900
 export const SPLASH_MIN_MS = 500
+export const SPLASH_STILL_MS = 3000
+export const SPLASH_OFFLINE_MS = 10000
 export const HOME_ARRIVE_MS = 600
 export const HOME_ARRIVE_FAB_DELAY_MS = 90
 export const CROSSFADE_MS = 220

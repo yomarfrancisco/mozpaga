@@ -21,6 +21,8 @@ import {
   clearSignInFabCelebration,
 } from '@/lib/animations/celebrateSignInFab'
 import { useAiFabHighlightStore } from '@/state/aiFabHighlight'
+import { readLastKnownHome } from '@/lib/lastKnownHome'
+import { useConnectivityStore } from '@/store/connectivity'
 
 /**
  * Client component that sets up Firebase Auth state listener
@@ -133,6 +135,19 @@ export default function FirebaseAuthListener() {
         unsubscribeWalletsRef.current()
         unsubscribeWalletsRef.current = null
       }
+
+      if (user) {
+        const walletStore = useWalletStore.getState()
+        walletStore.setDemoMode(false)
+        const cachedHome = readLastKnownHome(user.uid)
+        if (cachedHome && Object.keys(cachedHome.wallets || {}).length > 0) {
+          walletStore.setWallets(cachedHome.wallets as WalletMap)
+          if (!useWalletStore.getState().walletsHydrated) {
+            walletStore.setWalletsHydrated(true)
+          }
+          useConnectivityStore.getState().hydrateFromCache(user.uid)
+        }
+      }
       
       // Sync profile store from Firebase user data
       if (user) {
@@ -190,19 +205,13 @@ export default function FirebaseAuthListener() {
 
         })
 
-        // HARD RESET on auth transition: Clear demo wallets and set loading state immediately on sign-in
-        // This prevents cards from showing demo values during the race condition
-        // NOTE: This is CLIENT STATE ONLY - no Firestore writes occur here
-        // Firestore balances are preserved, only client state is cleared to prevent demo leaks
+        // If last-known home wasn't restored above, freeze until Firestore arrives.
         const walletStore = useWalletStore.getState()
-        walletStore.setDemoMode(false) // Explicitly disable demo mode
-        walletStore.setWalletsStatus('loading') // Mark as loading until Firestore returns data
-        // CRITICAL: Clear wallets immediately to prevent demo values from showing
-        // Set to empty object so cards show $0 while loading
-        // This is client state only - Firestore balances are preserved
-        walletStore.setWallets({} as WalletMap)
-        // Reset hydration state - will be set to true on first Firestore snapshot
-        walletStore.setWalletsHydrated(false)
+        if (!useWalletStore.getState().walletsHydrated) {
+          walletStore.setWalletsStatus('loading')
+          walletStore.setWallets({} as WalletMap)
+          walletStore.setWalletsHydrated(false)
+        }
         // Note: walletAlloc state will be reset to ZERO by its own useEffect when isAuthed changes
         
         // Log balance readiness state
@@ -210,7 +219,7 @@ export default function FirebaseAuthListener() {
         console.log('[BALANCE_READY] authed, waiting for wallets snapshot', {
           uid: user.uid,
           authState,
-          walletsHydrated: false,
+          walletsHydrated: useWalletStore.getState().walletsHydrated,
           timestamp: new Date().toISOString(),
         })
         
@@ -243,6 +252,11 @@ export default function FirebaseAuthListener() {
               })
             }
             walletStore.setWallets(wallets)
+            useConnectivityStore.getState().rememberLive({
+              uid: user.uid,
+              wallets,
+              at: Date.now(),
+            })
             
             // Log when balance becomes ready
             const { isBalanceReady } = useAppModeStore.getState()

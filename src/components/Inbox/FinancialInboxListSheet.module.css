@@ -86,6 +86,21 @@
   content: none;
 }
 
+.deskOfflineNote {
+  position: relative;
+  z-index: 4;
+  margin: 72px 20px 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f1f1f3;
+  color: #8a8a92;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.15px;
+  line-height: 1.35;
+}
+
 /* Soft top fade as a fixed overlay — keeps mask/zoom off the scrolling layer. */
 .deskContent::before {
   content: '';

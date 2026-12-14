@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { logout } from '@/lib/logout'
 import { useAuthStore } from '@/store/auth'
+import HomeOfflinePill from '@/components/HomeOfflinePill'
 
 type TopGlassBarProps = {
   hideLogo?: boolean // Hide logo for third-party profiles
@@ -90,6 +91,7 @@ export default function TopGlassBar({
             />
           </button>
         ))}
+      {!hideLogo && pathname === '/' ? <HomeOfflinePill /> : null}
     </div>
   )
 }

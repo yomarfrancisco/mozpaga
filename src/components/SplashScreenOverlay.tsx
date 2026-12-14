@@ -11,8 +11,11 @@ const G_SRC = '/assets/core/Distressed_Charcoal_G_Logo.png'
 
 export default function SplashScreenOverlay() {
   const phase = useHomeArrivalStore((s) => s.phase)
+  const bootHint = useHomeArrivalStore((s) => s.bootHint)
   const wrapRef = useRef<HTMLDivElement>(null)
   const logoRef = useRef<HTMLDivElement>(null)
+  const offline = bootHint === 'offline'
+  const still = bootHint === 'still'
 
   useLayoutEffect(() => {
     if (phase === 'idle' || phase === 'done') {
@@ -69,15 +72,20 @@ export default function SplashScreenOverlay() {
   return (
     <div
       ref={wrapRef}
-      className={clsx(styles.wrap, phase === 'cover' && styles.wrapCover)}
-      aria-hidden
+      className={clsx(
+        styles.wrap,
+        phase === 'cover' && styles.wrapCover,
+        offline && styles.wrapInteractive
+      )}
+      aria-hidden={!offline}
     >
       <div
         ref={logoRef}
         className={clsx(
           styles.logoWrapper,
-          phase === 'pulse' && styles.logoPulse,
-          phase === 'arrive' && styles.logoFly
+          phase === 'pulse' && !offline && styles.logoPulse,
+          phase === 'arrive' && styles.logoFly,
+          offline && styles.logoDim
         )}
       >
         <Image
@@ -89,6 +97,25 @@ export default function SplashScreenOverlay() {
           sizes="108px"
         />
       </div>
+      {still || offline ? (
+        <div className={styles.copyDock}>
+          {still ? (
+            <p className={styles.stillLine}>Still connecting…</p>
+          ) : (
+            <>
+              <p className={styles.offlineTitle}>No connection.</p>
+              <p className={styles.offlineBody}>Check your signal or Wi-Fi.</p>
+              <button
+                type="button"
+                className={styles.tryAgain}
+                onClick={() => useHomeArrivalStore.getState().retrySplash()}
+              >
+                Try again
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }

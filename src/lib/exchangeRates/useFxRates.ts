@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useConnectivityStore } from '@/store/connectivity'
 
 export type FxRates = {
   ok: boolean
@@ -27,8 +28,11 @@ type UseFxRatesOptions = {
  * @returns Object with rates, loading state, and error
  */
 export function useFxRates(symbols: string[], options?: UseFxRatesOptions): UseFxRatesResult {
-  const [rates, setRates] = useState<FxRates | null>(null)
-  const [loading, setLoading] = useState(true)
+  const lastFx = useConnectivityStore((s) => s.lastFx)
+  const [rates, setRates] = useState<FxRates | null>(
+    () => useConnectivityStore.getState().lastFx
+  )
+  const [loading, setLoading] = useState(!useConnectivityStore.getState().lastFx)
   const [error, setError] = useState<Error | null>(null)
   const refreshMs = options?.refreshMs && options.refreshMs > 0 ? options.refreshMs : 0
   const symbolsKey = symbols.join(',')
@@ -67,6 +71,12 @@ export function useFxRates(symbols: string[], options?: UseFxRatesOptions): UseF
         // Always set rates (even if ok=false, rates may have null values)
         setRates(data)
         setError(data.ok === false ? new Error(data.error || 'Failed to fetch rates') : null)
+        if (data.ok !== false) {
+          useConnectivityStore.getState().rememberLive({
+            fx: data,
+            at: Date.now(),
+          })
+        }
       } catch (err) {
         if (cancelled) return
         console.error('[useFxRates] Failed to fetch rates:', err)
@@ -93,5 +103,5 @@ export function useFxRates(symbols: string[], options?: UseFxRatesOptions): UseF
     }
   }, [symbolsKey, refreshMs, symbols.length])
 
-  return { rates, loading, error }
+  return { rates: rates ?? lastFx, loading: !rates && !lastFx && loading, error }
 }

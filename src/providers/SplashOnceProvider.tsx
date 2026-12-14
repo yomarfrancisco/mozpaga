@@ -5,29 +5,63 @@ import SplashScreenOverlay from '@/components/SplashScreenOverlay'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import { useAuthStore } from '@/store/auth'
 import { useWalletStore } from '@/store/wallets'
-import { homeArriveMs, splashMinMs } from '@/lib/deskSnap'
+import {
+  bindConnectivityListeners,
+  useConnectivityStore,
+} from '@/store/connectivity'
+import {
+  homeArriveMs,
+  splashMinMs,
+  SPLASH_OFFLINE_MS,
+  SPLASH_STILL_MS,
+} from '@/lib/deskSnap'
+
+function splashCanArrive(): boolean {
+  const auth = useAuthStore.getState()
+  if (!auth.authReady) return false
+  if (useConnectivityStore.getState().online) return true
+  if (!auth.isAuthed) return true
+  return useWalletStore.getState().walletsHydrated
+}
 
 function HomeArrivalController() {
   const phase = useHomeArrivalStore((s) => s.phase)
+  const bootEpoch = useHomeArrivalStore((s) => s.bootEpoch)
+  const bootHint = useHomeArrivalStore((s) => s.bootHint)
   const authReady = useAuthStore((s) => s.authReady)
-  const isAuthed = useAuthStore((s) => s.isAuthed)
+  const online = useConnectivityStore((s) => s.online)
   const walletsHydrated = useWalletStore((s) => s.walletsHydrated)
+
+  useEffect(() => bindConnectivityListeners(), [])
 
   useEffect(() => {
     if (phase !== 'pulse') return
     const started = Date.now()
     const minMs = splashMinMs()
     const tick = () => {
-      const auth = useAuthStore.getState()
-      const homeReady = auth.authReady && (!auth.isAuthed || useWalletStore.getState().walletsHydrated)
-      if (homeReady && Date.now() - started >= minMs) {
-        useHomeArrivalStore.getState().beginArrive()
+      const elapsed = Date.now() - started
+      const arrival = useHomeArrivalStore.getState()
+      if (splashCanArrive() && elapsed >= minMs) {
+        arrival.beginArrive()
+        return
+      }
+      if (elapsed >= SPLASH_OFFLINE_MS) {
+        if (arrival.bootHint !== 'offline') arrival.setBootHint('offline')
+      } else if (elapsed >= SPLASH_STILL_MS) {
+        if (arrival.bootHint !== 'still') arrival.setBootHint('still')
       }
     }
     tick()
     const id = window.setInterval(tick, 50)
     return () => window.clearInterval(id)
-  }, [phase, authReady, isAuthed, walletsHydrated])
+  }, [phase, bootEpoch, authReady, online, walletsHydrated])
+
+  useEffect(() => {
+    if (phase !== 'pulse') return
+    if (bootHint !== 'offline') return
+    if (!splashCanArrive()) return
+    useHomeArrivalStore.getState().beginArrive()
+  }, [phase, bootHint, online, authReady, walletsHydrated])
 
   useEffect(() => {
     if (phase !== 'arrive') return

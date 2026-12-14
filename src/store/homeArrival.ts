@@ -4,10 +4,13 @@ import { create } from 'zustand'
 
 export type HomeArrivalPhase = 'idle' | 'cover' | 'pulse' | 'arrive' | 'done'
 export type HomeArrivalSource = 'launch' | 'signup' | null
+export type SplashBootHint = 'none' | 'still' | 'offline'
 
 type HomeArrivalState = {
   phase: HomeArrivalPhase
   source: HomeArrivalSource
+  bootHint: SplashBootHint
+  bootEpoch: number
   /** First paint: splash G as the launch loading state. */
   beginLaunch: () => void
   /** White splash under the signup sheet, before it drops. */
@@ -16,17 +19,21 @@ type HomeArrivalState = {
   beginPulse: () => void
   /** G flies to the home mark; cards and lamp enter. */
   beginArrive: () => void
+  setBootHint: (hint: SplashBootHint) => void
+  retrySplash: () => void
   complete: () => void
 }
 
 export const useHomeArrivalStore = create<HomeArrivalState>((set, get) => ({
   phase: 'pulse',
   source: 'launch',
+  bootHint: 'none',
+  bootEpoch: 0,
   beginLaunch: () => {
     if (get().phase === 'pulse' && get().source === 'launch') return
-    set({ phase: 'pulse', source: 'launch' })
+    set({ phase: 'pulse', source: 'launch', bootHint: 'none' })
   },
-  beginSignupCover: () => set({ phase: 'cover', source: 'signup' }),
+  beginSignupCover: () => set({ phase: 'cover', source: 'signup', bootHint: 'none' }),
   beginPulse: () => {
     const { phase } = get()
     if (phase === 'arrive' || phase === 'done') return
@@ -34,7 +41,18 @@ export const useHomeArrivalStore = create<HomeArrivalState>((set, get) => ({
   },
   beginArrive: () => {
     if (get().phase !== 'pulse') return
-    set({ phase: 'arrive' })
+    set({ phase: 'arrive', bootHint: 'none' })
   },
-  complete: () => set({ phase: 'done', source: get().source }),
+  setBootHint: (bootHint) => {
+    if (get().phase !== 'pulse') return
+    set({ bootHint })
+  },
+  retrySplash: () => {
+    set((s) => ({
+      phase: 'pulse',
+      bootHint: 'none',
+      bootEpoch: s.bootEpoch + 1,
+    }))
+  },
+  complete: () => set({ phase: 'done', source: get().source, bootHint: 'none' }),
 }))
