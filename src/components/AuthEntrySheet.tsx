@@ -28,6 +28,7 @@ import {
   resolveDefaultLandingPhoneCountry,
   storeLandingPhoneCountry,
 } from '@/lib/phone/landingPhoneCountries'
+import { deskSnapMs } from '@/lib/deskSnap'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
 import styles from './AuthModal.module.css'
@@ -86,9 +87,12 @@ function SignupTileVideo() {
     if (!el) return
     el.muted = true
     const attempt = () => {
+      if (!el.paused) return
       void el.play().catch(() => {})
     }
     attempt()
+    const id = window.setInterval(attempt, 400)
+    return () => window.clearInterval(id)
   }, [playVideo])
 
   if (!playVideo) {
@@ -177,8 +181,26 @@ export default function AuthEntrySheet() {
   const [countryTouched, setCountryTouched] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
   const [signupStep, setSignupStep] = useState<'phone' | 'code'>('phone')
+  const [keypadReady, setKeypadReady] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement>(null)
   const otpRequestGen = useRef(0)
+  const keypadTimerRef = useRef<number | null>(null)
+
+  const clearKeypadTimer = () => {
+    if (keypadTimerRef.current != null) {
+      window.clearTimeout(keypadTimerRef.current)
+      keypadTimerRef.current = null
+    }
+  }
+
+  const armKeypadAfterSnap = () => {
+    clearKeypadTimer()
+    setKeypadReady(false)
+    keypadTimerRef.current = window.setTimeout(() => {
+      setKeypadReady(true)
+      keypadTimerRef.current = null
+    }, deskSnapMs())
+  }
 
   // Throttle: max 3 OTP attempts per 60 seconds
   const [otpAttempts, setOtpAttempts] = useState<number[]>([])
@@ -235,7 +257,9 @@ export default function AuthEntrySheet() {
 
     const requestId = ++otpRequestGen.current
     setCountrySheetOpen(false)
+    phoneInputRef.current?.blur()
     setSignupStep('code')
+    armKeypadAfterSnap()
 
     try {
       await twilioSendOtp(e164)
@@ -246,6 +270,8 @@ export default function AuthEntrySheet() {
       if (otpRequestGen.current !== requestId) return
       setIsResolving(false)
       setOtpAttempts([...recentAttempts, now])
+      setKeypadReady(false)
+      clearKeypadTimer()
       setSignupStep('phone')
       pushNotification({
         kind: 'payment_failed',
@@ -253,7 +279,7 @@ export default function AuthEntrySheet() {
         body: mapTwilioCallableError(error),
         actor: { type: 'system' },
       })
-      setTimeout(() => phoneInputRef.current?.focus(), 0)
+      window.setTimeout(() => phoneInputRef.current?.focus(), deskSnapMs())
     }
   }
 
@@ -270,11 +296,15 @@ export default function AuthEntrySheet() {
       setCountryQuery('')
       setIsResolving(false)
       setSignupStep('phone')
+      setKeypadReady(false)
+      clearKeypadTimer()
       otpRequestGen.current += 1
     }
     // ipCountry is applied by the effect below if it arrives after open.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when the sheet opens
   }, [authEntryOpen])
+
+  useEffect(() => () => clearKeypadTimer(), [])
 
   // IP country often arrives after first paint — apply it unless they already chose or typed.
   useEffect(() => {
@@ -320,8 +350,10 @@ export default function AuthEntrySheet() {
   const handleChangeNumber = () => {
     otpRequestGen.current += 1
     setIsResolving(false)
+    setKeypadReady(false)
+    clearKeypadTimer()
     setSignupStep('phone')
-    setTimeout(() => phoneInputRef.current?.focus(), 0)
+    window.setTimeout(() => phoneInputRef.current?.focus(), deskSnapMs())
   }
 
   const handleResendCode = async () => {
@@ -533,17 +565,20 @@ export default function AuthEntrySheet() {
     >
       {authMode === 'signup' ? (
         <div className={styles.deskSignup}>
-          <div className={styles.signupTile}>
-            <SignupTileVideo />
-            <div className={styles.signupTint} aria-hidden />
-            <div className={styles.signupTileContent}>
-              <div
-                className={clsx(
-                  styles.signupStep,
-                  signupStep === 'phone' && styles.signupStepActive
-                )}
-                aria-hidden={signupStep !== 'phone'}
-              >
+          <div className={styles.signupStage}>
+            <div
+              className={clsx(
+                styles.signupSnapTile,
+                styles.signupSnapTilePhone,
+                signupStep === 'code' && styles.signupSnapTileUp
+              )}
+              aria-hidden={signupStep !== 'phone'}
+            >
+              <div className={styles.signupVideoPin}>
+                <SignupTileVideo />
+                <div className={styles.signupTint} aria-hidden />
+              </div>
+              <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
                 <h1 id={headlineId} className={styles.landingHeadline}>
                   {landingPhone.headlineIn} in.
                   <br />
@@ -557,15 +592,23 @@ export default function AuthEntrySheet() {
                 </p>
                 {phoneField}
               </div>
-              <div
-                className={clsx(
-                  styles.signupStep,
-                  signupStep === 'code' && styles.signupStepActive
-                )}
-                aria-hidden={signupStep !== 'code'}
-              >
+            </div>
+            <div
+              className={clsx(
+                styles.signupSnapTile,
+                styles.signupSnapTileCode,
+                signupStep !== 'code' && styles.signupSnapTileDown
+              )}
+              aria-hidden={signupStep !== 'code'}
+            >
+              <div className={styles.signupVideoPin}>
+                <SignupTileVideo />
+                <div className={styles.signupTint} aria-hidden />
+              </div>
+              <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
                 <SignupCodeStep
                   active={signupStep === 'code'}
+                  keypadReady={keypadReady}
                   phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
                   phoneE164={buildLandingE164()}
                   onChangeNumber={handleChangeNumber}

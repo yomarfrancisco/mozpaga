@@ -11,6 +11,7 @@ const RESEND_SECONDS = 24
 
 type Props = {
   active: boolean
+  keypadReady: boolean
   phoneDisplay: string
   phoneE164: string
   onChangeNumber: () => void
@@ -29,6 +30,7 @@ function formatCountdown(seconds: number) {
 
 export default function SignupCodeStep({
   active,
+  keypadReady,
   phoneDisplay,
   phoneE164,
   onChangeNumber,
@@ -68,14 +70,13 @@ export default function SignupCodeStep({
     setError(false)
     setResending(false)
     restartCountdown()
-    focusInput()
   }, [active])
 
   useEffect(() => {
-    if (!active) return
-    const id = window.setTimeout(focusInput, 40)
+    if (!active || !keypadReady) return
+    const id = window.setTimeout(focusInput, 0)
     return () => window.clearTimeout(id)
-  }, [active])
+  }, [active, keypadReady])
 
   useEffect(() => {
     if (!active) return
