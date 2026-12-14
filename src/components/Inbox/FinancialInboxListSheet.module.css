@@ -44,9 +44,10 @@
 }
 
 .deskContent {
-  --desk-bg-page: #ffffff;
+  /* Design sizes are CSS px on a 390-wide screen — same rule as signup. */
+  --desk-bg-page: #f4f2fb;
   --desk-bg-card: #ffffff;
-  --desk-bg-subtle: #f2efe6;
+  --desk-bg-subtle: #ebe7f6;
   --desk-border: #e2ded3;
   --desk-row-rule: #ece8dd;
   --desk-ink: #18181b;
@@ -63,12 +64,8 @@
   --desk-meta: 13px;
   --desk-chip: 12px;
   --desk-eyebrow: 11px;
-  /*
-   * Floating lamp/piggy row is 16px + 57px = 73px on screen (+10% vs original 52),
-   * plus a small buffer so feed does not hug the buttons.
-   * .conversationList uses zoom: 0.8, so pad in local coords: ~93 / 0.8 ≈ 116.
-   */
-  --desk-header-h: 116px;
+  /* Feed starts 96px below the sheet top so the first speaker pill clears the header. */
+  --desk-header-h: 96px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -101,21 +98,23 @@
   line-height: 1.35;
 }
 
-/* Soft top fade as a fixed overlay — keeps mask/zoom off the scrolling layer. */
+/*
+ * Short soft fade behind the header buttons only. At rest it must not cover
+ * the speaker pill (content starts at --desk-header-h: 96px).
+ */
 .deskContent::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 148px;
+  height: 90px;
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    var(--desk-bg-page, #ffffff) 0,
-    var(--desk-bg-page, #ffffff) 72px,
-    rgba(255, 255, 255, 0) 148px
+    rgba(244, 242, 251, 0.55) 0%,
+    rgba(244, 242, 251, 0) 100%
   );
 }
 
@@ -143,7 +142,7 @@
     180deg,
     var(--desk-bg-page) 0%,
     var(--desk-bg-page) 68%,
-    rgba(255, 255, 255, 0) 100%
+    rgba(244, 242, 251, 0) 100%
   );
 }
 
@@ -559,7 +558,7 @@
 
 /* Extra top clear when the slim AI connected bar is pinned under the docks. */
 .activityContent .conversationList[data-ai-bar='true'] {
-  padding-top: calc(var(--desk-header-h, 116px) + 48px);
+  padding-top: calc(var(--desk-header-h, 96px) + 48px);
 }
 
 .activityContent .conversationList {
@@ -570,14 +569,14 @@
   bottom: 0;
   z-index: 1;
   /*
-   * Zoom stays on the scroller so width math matches screen (inner 125% blew out iOS).
-   * Mask stays off — top fade is deskContent::before (mask + zoom was the scroll hitch).
+   * True CSS pixels (same rule as signup). Do not zoom the desk feed — that
+   * painted the funding message at ~⅔ design size.
+   * Top fade is deskContent::before.
    */
-  /* ~40px bottom pad so the last message never sits against the screen edge. */
-  padding: var(--desk-header-h, 116px) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+  padding: var(--desk-header-h, 96px) 16px calc(40px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
-  background: var(--desk-bg-page, #ffffff);
-  zoom: 0.8;
+  background: var(--desk-bg-page, #f4f2fb);
+  zoom: 1;
   overflow-x: hidden;
   overflow-y: auto;
   max-width: 100%;

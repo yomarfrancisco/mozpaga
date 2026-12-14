@@ -223,8 +223,8 @@ export function FundIntroMessage({
                 className={styles.bankLogo}
                 src={logoSrc}
                 alt=""
-                width={32}
-                height={32}
+                width={30}
+                height={30}
                 draggable={false}
               />
               <span className={styles.nibValue}>{shortNib}</span>

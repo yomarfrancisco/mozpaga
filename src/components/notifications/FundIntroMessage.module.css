@@ -1,34 +1,19 @@
 /*
- * Fund intro must fit one desk screen (pill + tile + ref bubble), same idea as
- * the signup video tile. conversationList uses zoom: 0.8, so svh budgets are
- * divided by 0.8 so the painted size matches the visible sheet.
+ * Funding message at true design size (390-wide CSS px). Never scale type down;
+ * if space runs short the tile grows taller.
  */
 .message {
-  /*
-   * One-screen post under the floating desk chrome.
-   * /0.8 counters .conversationList zoom so painted height matches the sheet.
-   * Subtract list padding (--desk-header-h + bottom) already reserved above/below.
-   */
   display: flex;
   flex-direction: column;
   align-items: stretch;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: min(
-    640px,
-    calc((100svh - 96px) / 0.8 - var(--desk-header-h, 116px) - 56px)
-  );
-  max-height: min(
-    640px,
-    calc((100svh - 96px) / 0.8 - var(--desk-header-h, 116px) - 56px)
-  );
   padding: 0;
   margin: 0 0 44px;
   box-sizing: border-box;
-  overflow: hidden;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
-  color: var(--desk-ink, #18181b);
+  color: #18181b;
 }
 
 .speakerPill {
@@ -41,8 +26,8 @@
   margin: 0 0 12px;
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.06);
-  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
+  border: 0;
+  box-shadow: none;
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -52,14 +37,15 @@
   font-weight: 600;
   line-height: 1;
   color: #18181b;
+  opacity: 1;
   white-space: nowrap;
 }
 
 .tileWrap {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
   width: 100%;
+  /* ~510px: headline block + 214px open video + NIB strip + tile padding. */
+  min-height: 510px;
 }
 
 .skeleton {
@@ -110,13 +96,14 @@
 }
 
 .tile {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: 510px;
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
   box-sizing: border-box;
-  border: 1px solid rgba(14, 12, 10, 0.22);
+  border: 0;
   transition: opacity 420ms ease;
 }
 
@@ -157,8 +144,8 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding: 22px 18px 16px;
+  min-height: 510px;
+  padding: 24px 20px 20px;
   box-sizing: border-box;
 }
 
@@ -168,18 +155,18 @@
   gap: 8px;
   width: 100%;
   max-width: 100%;
-  padding-right: 6%;
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
 .headline {
   margin: 0;
-  font-size: clamp(28px, 7.2vw, 44px);
+  font-size: 44px;
   font-weight: 600;
-  line-height: 1.02;
+  line-height: 1.08;
   letter-spacing: -1.5px;
   color: #ffffff;
+  /* Three-line wrap at true 44px is intended. */
   text-wrap: pretty;
 }
 
@@ -192,8 +179,9 @@
 }
 
 .videoGap {
-  flex: 1 1 auto;
-  min-height: 24px;
+  flex: 0 0 auto;
+  height: 214px;
+  min-height: 214px;
 }
 
 .nibStrip {
@@ -202,7 +190,7 @@
   margin: 0;
   width: 100%;
   height: 54px;
-  padding: 0 14px 0 10px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -214,6 +202,7 @@
   -webkit-tap-highlight-color: transparent;
   text-align: left;
   flex-shrink: 0;
+  box-shadow: none;
 }
 
 .nibStrip:active {
@@ -221,8 +210,8 @@
 }
 
 .bankLogo {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
@@ -266,14 +255,15 @@
 }
 
 .refBubble {
-  flex: 1;
-  min-width: 0;
-  padding: 14px 16px;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: calc(100% - 50px);
+  padding: 12px 16px;
   background: #ffffff;
   border-radius: 22px;
   border-bottom-left-radius: 6px;
-  border: 1px solid rgba(24, 24, 27, 0.06);
-  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.05);
+  border: 0;
+  box-shadow: none;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.35;
