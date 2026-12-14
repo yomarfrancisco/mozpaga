@@ -48,7 +48,8 @@
 }
 
 .deskFeed .activitySection:last-of-type {
-  margin-bottom: 8px;
+  /* List padding (40px + safe-area) clears the last bubble; don't eat into it. */
+  margin-bottom: 0;
 }
 
 .deskFeed .sectionTitle {

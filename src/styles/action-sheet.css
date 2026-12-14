@@ -130,7 +130,9 @@
   max-height: var(--sheet-cover-logo-h-dvh);
   min-height: var(--sheet-cover-logo-h-dvh);
   overflow: hidden; /* Prevent square background from showing */
-  background: #fff;
+  /* Match routing desk lavender — avoid a solid white/lavender dead band at the bottom. */
+  background: #f4f2fb;
+  padding-bottom: 0;
 }
 
 /* Override the tall class max-height when combined with financialInboxSheet */

@@ -10,7 +10,7 @@
   max-width: 100%;
   min-width: 0;
   padding: 0;
-  margin: 0 0 44px;
+  margin: 0 0 40px;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
@@ -44,8 +44,6 @@
 .tileWrap {
   position: relative;
   width: 100%;
-  /* ~510px: headline block + 214px open video + NIB strip + tile padding. */
-  min-height: 510px;
 }
 
 .skeleton {
@@ -98,7 +96,7 @@
 .tile {
   position: relative;
   width: 100%;
-  min-height: 510px;
+  /* Height comes from content: copy + 214px gap + NIB + padding. */
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
@@ -144,7 +142,7 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  min-height: 510px;
+  /* Top copy, bottom NIB; 20px under the strip — nothing below it. */
   padding: 24px 20px 20px;
   box-sizing: border-box;
 }
@@ -164,9 +162,9 @@
   font-size: 44px;
   font-weight: 600;
   line-height: 1.08;
-  letter-spacing: -1.5px;
+  /* −0.02em ≈ −0.88px at 44px — keeps letters from touching in DM Sans. */
+  letter-spacing: -0.02em;
   color: #ffffff;
-  /* Three-line wrap at true 44px is intended. */
   text-wrap: pretty;
 }
 

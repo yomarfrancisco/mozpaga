@@ -571,7 +571,8 @@
   /*
    * True CSS pixels (same rule as signup). Do not zoom the desk feed — that
    * painted the funding message at ~⅔ design size.
-   * Top fade is deskContent::before.
+   * Top fade is deskContent::before. No bottom fade — last bubble must scroll clear.
+   * 40px under the last message + device safe area for the browser bar.
    */
   padding: var(--desk-header-h, 96px) 16px calc(40px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
@@ -579,6 +580,7 @@
   zoom: 1;
   overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   max-width: 100%;
 }
 
