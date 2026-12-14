@@ -64,41 +64,63 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  padding: 32px 26px 26px;
+  padding: 24px;
   box-sizing: border-box;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+
+.skeletonFade {
+  opacity: 0;
 }
 
 .skeletonDots {
   display: inline-flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 
 .skeletonDots span {
-  width: 8px;
-  height: 8px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: #ab9ff2;
-  animation: fundSkeletonDot 900ms ease-in-out infinite;
+  animation: fundSkeletonDot 1200ms ease-in-out infinite;
 }
 
 .skeletonDots span:nth-child(2) {
-  animation-delay: 120ms;
+  animation-delay: 200ms;
 }
 
 .skeletonDots span:nth-child(3) {
-  animation-delay: 240ms;
+  animation-delay: 400ms;
+}
+
+.skeletonPaused .skeletonDots span,
+.skeletonStill .skeletonDots span {
+  animation: none;
+  transform: none;
+  opacity: 1;
 }
 
 @keyframes fundSkeletonDot {
   0%,
   100% {
     transform: translateY(0);
-    opacity: 0.55;
   }
   50% {
-    transform: translateY(-7px);
-    opacity: 1;
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    transition: opacity 220ms ease;
+  }
+  .skeletonDots span {
+    animation: none;
+    transform: none;
   }
 }
 
@@ -114,9 +136,15 @@
   isolation: isolate;
   box-sizing: border-box;
   border: 0;
-  transition: opacity 420ms ease;
+  transition: opacity 300ms ease;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: opacity 220ms ease;
+  }
 }
 
 .tile:focus-visible {

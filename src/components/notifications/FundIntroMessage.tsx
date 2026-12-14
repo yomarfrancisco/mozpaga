@@ -26,13 +26,17 @@ import {
   formatShortNib,
 } from '@/lib/notifications/fundIntroDisplay'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { useConnectivityStore } from '@/store/connectivity'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './FundIntroMessage.module.css'
 
 const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
 const POSTER_SRC = '/assets/desk/desk-fund-poster.jpg'
-const SKELETON_MIN_MS = 520
+/** Reveal with poster if video isn't playable yet. */
+const VIDEO_READY_FALLBACK_MS = 3000
+const BUBBLE_IN_MS = 120
+const SKELETON_FADE_MS = 300
 
 async function copyText(value: string): Promise<boolean> {
   try {
@@ -43,14 +47,14 @@ async function copyText(value: string): Promise<boolean> {
   }
 }
 
-function canPlayMotionVideo(): boolean {
+function canPlayMotionVideo(online: boolean): boolean {
   if (typeof window === 'undefined') return false
+  if (!online) return false
   if (prefersReducedMotion()) return false
   const nav = navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string }
   }
   if (nav.connection?.saveData) return false
-  if (typeof nav.onLine === 'boolean' && !nav.onLine) return false
   const et = nav.connection?.effectiveType
   if (et === 'slow-2g' || et === '2g') return false
   return true
@@ -83,6 +87,7 @@ export function FundIntroMessage({
   /** Sole desk post: stretch the video gap so the bubble sits on the feed floor. */
   fillViewport?: boolean
 }) {
+  const online = useConnectivityStore((s) => s.online)
   const [accountIdx, setAccountIdx] = useState(() =>
     indexForFundAccountNumber(item.fundAccountNumber)
   )
@@ -122,9 +127,11 @@ export function FundIntroMessage({
     (typeof item.createdAt === 'number' && Date.now() - item.createdAt > 15_000)
   const [inView, setInView] = useState(false)
   const [revealed, setRevealed] = useState(skipSkeleton)
+  const [skeletonGone, setSkeletonGone] = useState(skipSkeleton)
   const [bubbleIn, setBubbleIn] = useState(skipSkeleton)
   const [confirmVisible, setConfirmVisible] = useState(false)
   const [allowVideo, setAllowVideo] = useState(false)
+  const reduced = prefersReducedMotion()
 
   const markReady = useCallback(() => {
     if (readySentRef.current) return
@@ -133,39 +140,79 @@ export function FundIntroMessage({
   }, [onReady])
 
   useEffect(() => {
-    setAllowVideo(canPlayMotionVideo())
-  }, [])
+    setAllowVideo(canPlayMotionVideo(online))
+  }, [online])
 
+  // Reveal when video can play, or after 3s with poster. Pause while offline.
   useEffect(() => {
     if (revealed) {
       markReady()
       return
     }
-    const reduced = prefersReducedMotion()
-    const started = Date.now()
+    if (!online) return
+
     let cancelled = false
-    const finish = () => {
-      if (cancelled) return
-      const wait = Math.max(0, SKELETON_MIN_MS - (Date.now() - started))
-      window.setTimeout(() => {
-        if (cancelled) return
-        setRevealed(true)
-        window.setTimeout(() => {
-          if (!cancelled) setBubbleIn(true)
-        }, reduced ? 0 : 120)
-        markReady()
-      }, reduced ? 0 : wait)
+    let fallbackTimer: number | undefined
+    let bubbleTimer: number | undefined
+    let fadeTimer: number | undefined
+
+    const reveal = () => {
+      if (cancelled || revealed) return
+      setRevealed(true)
+      markReady()
+      fadeTimer = window.setTimeout(() => {
+        if (!cancelled) setSkeletonGone(true)
+      }, reduced ? 0 : SKELETON_FADE_MS)
+      bubbleTimer = window.setTimeout(() => {
+        if (!cancelled) setBubbleIn(true)
+      }, reduced ? 0 : SKELETON_FADE_MS + BUBBLE_IN_MS)
     }
+
+    const video = videoRef.current
+    const tryVideoReady = () => {
+      if (!video) return false
+      if (video.readyState >= 3) {
+        reveal()
+        return true
+      }
+      return false
+    }
+
+    if (allowVideo && video) {
+      if (!tryVideoReady()) {
+        const onCanPlay = () => reveal()
+        video.addEventListener('canplay', onCanPlay)
+        video.addEventListener('loadeddata', onCanPlay)
+        fallbackTimer = window.setTimeout(reveal, VIDEO_READY_FALLBACK_MS)
+        return () => {
+          cancelled = true
+          video.removeEventListener('canplay', onCanPlay)
+          video.removeEventListener('loadeddata', onCanPlay)
+          if (fallbackTimer) window.clearTimeout(fallbackTimer)
+          if (bubbleTimer) window.clearTimeout(bubbleTimer)
+          if (fadeTimer) window.clearTimeout(fadeTimer)
+        }
+      }
+      return () => {
+        cancelled = true
+        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+        if (fadeTimer) window.clearTimeout(fadeTimer)
+      }
+    }
+
+    // Poster-only path (offline/data-saver/reduced motion after coming online).
     const img = new window.Image()
-    img.onload = finish
-    img.onerror = finish
+    img.onload = reveal
+    img.onerror = reveal
     img.src = POSTER_SRC
-    const fallback = window.setTimeout(finish, 1800)
+    fallbackTimer = window.setTimeout(reveal, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
-      window.clearTimeout(fallback)
+      if (fallbackTimer) window.clearTimeout(fallbackTimer)
+      if (bubbleTimer) window.clearTimeout(bubbleTimer)
+      if (fadeTimer) window.clearTimeout(fadeTimer)
     }
-  }, [revealed, markReady])
+  }, [revealed, online, allowVideo, markReady, reduced])
 
   useEffect(() => {
     const el = rootRef.current
@@ -184,13 +231,13 @@ export function FundIntroMessage({
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    if (revealed && inView && allowVideo) {
+    if (revealed && inView && allowVideo && online) {
       const play = video.play()
       if (play && typeof play.catch === 'function') play.catch(() => undefined)
     } else {
       video.pause()
     }
-  }, [revealed, inView, allowVideo])
+  }, [revealed, inView, allowVideo, online])
 
   // Stretch the post to the feed content box so the open gap absorbs leftover height.
   useEffect(() => {
@@ -237,6 +284,9 @@ export function FundIntroMessage({
     [nib]
   )
 
+  const showSkeleton = !skeletonGone
+  const skeletonPaused = !online || reduced
+
   return (
     <article
       ref={rootRef}
@@ -251,8 +301,18 @@ export function FundIntroMessage({
       </div>
 
       <div className={styles.tileWrap}>
-        {!revealed ? (
-          <div className={styles.skeleton} aria-hidden>
+        {showSkeleton ? (
+          <div
+            className={[
+              styles.skeleton,
+              revealed ? styles.skeletonFade : '',
+              skeletonPaused ? styles.skeletonPaused : '',
+              reduced ? styles.skeletonStill : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            aria-hidden
+          >
             <div className={styles.skeletonDots}>
               <span />
               <span />
@@ -283,7 +343,7 @@ export function FundIntroMessage({
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="auto"
               aria-hidden
             />
           ) : (
@@ -321,14 +381,18 @@ export function FundIntroMessage({
         </div>
       </div>
 
-      <div
-        className={[styles.refRow, bubbleIn ? styles.refRowVisible : styles.refRowHidden].join(' ')}
-      >
-        <SpeakerAvatar agent="sam" size={40} shape="circle" />
-        <div className={styles.refBubble}>
-          Use the reference <strong>{shortRef}</strong> so we can match your payment.
+      {revealed ? (
+        <div
+          className={[styles.refRow, bubbleIn ? styles.refRowVisible : styles.refRowHidden].join(
+            ' '
+          )}
+        >
+          <SpeakerAvatar agent="sam" size={40} shape="circle" />
+          <div className={styles.refBubble}>
+            Use the reference <strong>{shortRef}</strong> so we can match your payment.
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <DeskConfirmPill
         message="NIB copied · all 21 digits"

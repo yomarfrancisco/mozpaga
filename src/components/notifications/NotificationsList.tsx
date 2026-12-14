@@ -143,10 +143,12 @@ import {
   type FundIntroLocale,
 } from '@/components/notifications/FundMznIntroCard'
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
+import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import {
   FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
 } from '@/lib/notifications/fundMznAccounts'
+import { useConnectivityStore } from '@/store/connectivity'
 import { DAILY_LIQUID_ZAR_CAP } from '@/lib/fx/transitDayClock'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { TypewriterText } from '@/components/desk/TypewriterText'
@@ -658,6 +660,31 @@ function isSupersededLiquidityOpen(item: ActivityItem, allItems: ActivityItem[])
     const paidKey = deskLiquidCycleKey(row)
     return paidKey === openKey
   })
+}
+
+function FundIntroFillGate({
+  item,
+  liveSellMznPerZar,
+  deskFeed,
+  onReady,
+}: {
+  item: ActivityItem
+  liveSellMznPerZar?: number | null
+  deskFeed?: ActivityItem[]
+  onReady: () => void
+}) {
+  const online = useConnectivityStore((s) => s.online)
+  // Offline post sits below as newest — don't stretch the funding tile over it.
+  const fillViewport =
+    online && (deskFeed || []).filter((row) => row.thinking !== true).length <= 1
+  return (
+    <FundIntroMessage
+      item={item}
+      sellMznPerZar={liveSellMznPerZar}
+      onReady={onReady}
+      fillViewport={fillViewport}
+    />
+  )
 }
 
 function ActivityItemCard({
@@ -1215,14 +1242,12 @@ function ActivityItemCard({
 
   // Redesigned funding message — own layout (speaker pill + video tile + ref bubble).
   if (isFundIntro) {
-    const fillViewport =
-      (deskFeed || []).filter((row) => row.thinking !== true).length <= 1
     return (
-      <FundIntroMessage
+      <FundIntroFillGate
         item={item}
-        sellMznPerZar={liveSellMznPerZar}
+        liveSellMznPerZar={liveSellMznPerZar}
+        deskFeed={deskFeed}
         onReady={() => onEntranceComplete?.(item.id)}
-        fillViewport={fillViewport}
       />
     )
   }
@@ -1933,6 +1958,7 @@ export function NotificationsList({
   const liveSellMznPerZar =
     typeof fxRates?.rates?.MZN === 'number' && fxRates.rates.MZN > 0 ? fxRates.rates.MZN : null
   const { deskBlocked, kycCta } = useSignedInKycAccess()
+  const online = useConnectivityStore((s) => s.online)
   const isRoutingAdmin = useIsAdminUser()
   const [subscribedItems, setSubscribedItems] = useState<ActivityItem[]>([])
   const remoteItems = prefetchedItems ?? subscribedItems
@@ -2428,7 +2454,7 @@ export function NotificationsList({
     onRoutingAsk: handleRoutingAsk,
     onAcceptProposal: handleAcceptProposal,
     onDiscardProposal: handleDiscardProposal,
-    lockDeskActions: deskBlocked,
+    lockDeskActions: deskBlocked || !online,
     visibleIds: reveal.visibleIds,
     typingId: reveal.typingId,
     isSettled: reveal.isSettled,
@@ -2490,12 +2516,13 @@ export function NotificationsList({
               {routingAiState === 'connected' && DESK_AI_HOLD_CONVERT_ENABLED ? (
                 <RoutingAiConnectedFeed />
               ) : null}
-              {reveal.showDots && !thinkingItem ? (
+              {reveal.showDots && !thinkingItem && online ? (
                 <div className={styles.activityList}>
                   <ThinkingPlaceholder speaker={nextRevealSpeaker} />
                 </div>
               ) : null}
-              {feedItems.length === 0 && routingAiState !== 'connected' && (
+              {!online ? <DeskOfflineMessage /> : null}
+              {feedItems.length === 0 && online && routingAiState !== 'connected' && (
                 <p className={styles.emptyState}>
                   {searchQuery.trim()
                     ? 'No matching payment activity.'

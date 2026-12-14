@@ -17,7 +17,6 @@ import { useDeskPlanStore } from '@/store/deskPlan'
 import { resetDeskRevealForLiveRestore } from '@/lib/desk/useProgressiveReveal'
 import { isDeskRevealHeld } from '@/lib/desk/deskRevealGate'
 import { useAuthStore } from '@/store/auth'
-import { useConnectivityStore } from '@/store/connectivity'
 import listStyles from '../Inbox/FinancialInboxListSheet.module.css'
 
 /** One Planned→live restore per page load; mid-session Next 24h must survive desk close/open. */
@@ -26,7 +25,6 @@ let plannedExitOnPageLoadDone = false
 export default function NotificationsSheet() {
   const { isNotificationsOpen, closeNotifications } = useNotificationsStore()
   const isAuthed = useAuthStore((s) => s.isAuthed)
-  const online = useConnectivityStore((s) => s.online)
   const applyPlanSummary = useDeskPlanStore((s) => s.applySummary)
   const setLive = useDeskPlanStore((s) => s.setLive)
   const [remoteItems, setRemoteItems] = useState<ActivityItem[]>([])
@@ -129,11 +127,6 @@ export default function NotificationsSheet() {
       className={`${listStyles.financialInboxSheet} financialInboxSheet ${listStyles.deskSheet} inboxTallSheet`}
     >
       <div className={`${listStyles.content} ${listStyles.activityContent} ${listStyles.deskContent}`}>
-        {isAuthed && !online ? (
-          <p className={listStyles.deskOfflineNote} role="status">
-            Sending is paused until you&apos;re back online.
-          </p>
-        ) : null}
         {isAuthed ? (
           <NotificationsList key={deskSessionKey} prefetchedItems={remoteItems} />
         ) : null}
