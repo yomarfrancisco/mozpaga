@@ -32,7 +32,7 @@ export const FUND_MZN_ACCOUNTS: FundMznAccount[] = [
   {
     id: 'FNB',
     bankShort: 'FNB',
-    bankFull: 'FNB Mozambique',
+    bankFull: 'FNB Moz',
     tileKey: 'fnb',
     recipient: 'BRICS AI, EI',
     nib: '001400004829002310141',

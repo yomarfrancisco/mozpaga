@@ -30,7 +30,7 @@ export const DESK_PAYIN_ACCOUNTS = [
   {
     id: 'FNB',
     bankShort: 'FNB',
-    bankFull: 'FNB Mozambique',
+    bankFull: 'FNB Moz',
     recipient: 'BRICS AI, EI',
     nib: '001400004829002310141',
   },

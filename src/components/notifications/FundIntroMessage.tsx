@@ -16,6 +16,7 @@ import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import {
   buildFundPaymentReference,
+  fundAccountBrandTileSrc,
   FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
   type FundMznAccount,
@@ -89,7 +90,7 @@ export function FundIntroMessage({
     FUND_MZN_ACCOUNTS[accountIdx] || FUND_MZN_ACCOUNTS[0]
   const nib = account.nib
   const shortNib = formatShortNib(nib)
-  const logoSrc = `/assets/banks/bank-${account.tileKey}-56.png`
+  const logoSrc = fundAccountBrandTileSrc(account)
 
   const referencesById = useMemo(() => {
     const map: Record<string, string> = {}
