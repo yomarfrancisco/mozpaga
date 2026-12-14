@@ -144,7 +144,9 @@ import {
 } from '@/components/notifications/FundMznIntroCard'
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
 import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessage'
+import { PaidOutMessage } from '@/components/notifications/PaidOutMessage'
 import { DeskPayoutStepsMessage } from '@/components/notifications/DeskPayoutStepsMessage'
+import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
@@ -1261,6 +1263,18 @@ function ActivityItemCard({
       <MznReceivedMessage
         item={item}
         sellMznPerZar={liveSellMznPerZar}
+        onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
+      />
+    )
+  }
+
+  // Board 87.14 / 87.15 — single-payment paid video tile (≤ R100k).
+  if (isPaidOut && isSinglePaymentPayout(item)) {
+    return (
+      <PaidOutMessage
+        item={item}
+        deskFeed={deskFeed || paidOutItems || null}
         onReady={() => onEntranceComplete?.(item.id)}
         liveArrival={animateEntrance === true}
       />

@@ -26,6 +26,7 @@ import {
   ScheduledPayoutVisual,
 } from './ScheduledPayoutVisual'
 import { BankEmailRoundBlock, BankExpectedRepliesBlock } from './BankEmailRoundBlock'
+import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
 
 const SERIES_COLOR = ['#111111', '#8aa31a', '#8a8a8a']
 
@@ -284,6 +285,10 @@ export function DeskCardVisuals({
     )
   }
   if (item.routingAction === 'payout_confirmed' || isPaidLiquidPayout(item)) {
+    // Board 87.14 — single-payment paid post renders via PaidOutMessage in the list.
+    if (isSinglePaymentPayout(item)) {
+      return null
+    }
     // Board 52.5 → 52.6: same SA Bank Liaison post morphs Paying → paid out.
     // Only animate freshly created posts — never replay history on reopen.
     const fresh =

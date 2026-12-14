@@ -1,5 +1,6 @@
 /**
- * Payout celebration — white takeover on every payout (large or small).
+ * Payout celebration — lilac-grey takeover (board 52.9 / 87.15).
+ * Plays once per payout id (persisted). If confirmed while away, plays on next desk open.
  * Holds desk progressive reveal until the celebration + short beat finish.
  */
 
@@ -9,6 +10,7 @@ import { isFirstPayoutRoutingDone } from '@/lib/notifications/firstPayoutRouting
 import { prefersReducedMotion } from '@/lib/notifications/mznReceivedRowStates'
 
 const STORAGE_KEY = 'gob-first-payout-celebration-v1'
+const SEEN_STORAGE_KEY = 'gob-payout-celebration-seen-v1'
 
 export type PayoutCelebrationMode = 'takeover'
 
@@ -19,6 +21,7 @@ export type PayoutCelebrationState = {
   amountLabel: string
   bankShort: string
   accountMask: string
+  bankLogoSrc: string
   elapsedLabel: string
   reduced: boolean
 }
@@ -39,6 +42,7 @@ let state: PayoutCelebrationState = {
   amountLabel: '',
   bankShort: '',
   accountMask: '',
+  bankLogoSrc: '',
   elapsedLabel: '',
   reduced: false,
 }
@@ -78,6 +82,45 @@ function writeFirstDoneMap(map: Record<string, true>): void {
 function userKey(uid?: string | null): string {
   const trimmed = typeof uid === 'string' ? uid.trim() : ''
   return trimmed || 'local'
+}
+
+function readSeenMap(): Record<string, true> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(SEEN_STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object') return {}
+    return parsed as Record<string, true>
+  } catch {
+    return {}
+  }
+}
+
+function writeSeenMap(map: Record<string, true>): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(map))
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+export function hasSeenPayoutCelebration(payoutId: string): boolean {
+  const id = String(payoutId || '').trim()
+  if (!id) return false
+  if (celebratedIds.has(id) || finishedIds.has(id)) return true
+  return readSeenMap()[id] === true
+}
+
+export function markPayoutCelebrationSeen(payoutId: string): void {
+  const id = String(payoutId || '').trim()
+  if (!id) return
+  celebratedIds.add(id)
+  const map = readSeenMap()
+  if (map[id]) return
+  map[id] = true
+  writeSeenMap(map)
 }
 
 export function hasCompletedFirstPayoutCelebration(uid?: string | null): boolean {
@@ -158,8 +201,9 @@ export function shouldHoldAiOfferAfterPaidOut(item: ActivityItem): boolean {
   return false
 }
 
-const TAKEOVER_MS = 2_900
-const BEAT_MS = 420
+/** ~2s hold then fade (board 87.15). */
+const TAKEOVER_MS = 2_200
+const BEAT_MS = 280
 const REDUCED_MS = 700
 
 export type StartPayoutCelebrationInput = {
@@ -167,18 +211,23 @@ export type StartPayoutCelebrationInput = {
   amountLabel: string
   bankShort: string
   accountMask: string
+  bankLogoSrc?: string
   elapsedLabel: string
   uid?: string | null
 }
 
 /**
- * White paid-out takeover for every payout. Holds desk reveal through the beat.
+ * Lilac paid-out takeover once per payout id. Holds desk reveal through the beat.
  */
 export function startPayoutCelebration(input: StartPayoutCelebrationInput): boolean {
   if (typeof window === 'undefined') return false
   const id = String(input.payoutId || '').trim()
-  if (!id || celebratedIds.has(id) || state.active) return false
-  celebratedIds.add(id)
+  if (!id || state.active) return false
+  if (hasSeenPayoutCelebration(id)) {
+    markPayoutCelebrationFinished(id)
+    return false
+  }
+  markPayoutCelebrationSeen(id)
 
   const reduced = prefersReducedMotion()
   const mode: PayoutCelebrationMode = 'takeover'
@@ -192,6 +241,7 @@ export function startPayoutCelebration(input: StartPayoutCelebrationInput): bool
     amountLabel: input.amountLabel,
     bankShort: input.bankShort,
     accountMask: input.accountMask,
+    bankLogoSrc: String(input.bankLogoSrc || '').trim(),
     elapsedLabel: input.elapsedLabel,
     reduced,
   }
@@ -210,6 +260,7 @@ export function startPayoutCelebration(input: StartPayoutCelebrationInput): bool
       amountLabel: '',
       bankShort: '',
       accountMask: '',
+      bankLogoSrc: '',
       elapsedLabel: '',
       reduced: false,
     }

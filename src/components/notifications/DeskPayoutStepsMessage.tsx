@@ -10,6 +10,11 @@ import { getPayoutBanks } from '@/config/payoutBanks'
 import { bankTileForBankName } from '@/lib/activity/bankTiles'
 import { desk_savePayoutAccountAndPay } from '@/lib/transactions/clientFunctions'
 import { useConnectivityStore } from '@/store/connectivity'
+import {
+  formatClockHm,
+  isSinglePaymentPayout,
+  parsePayoutReply,
+} from '@/lib/notifications/singlePaymentPayout'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './DeskPayoutStepsMessage.module.css'
@@ -250,12 +255,27 @@ export function DeskPayoutStepsMessage({
   const showStep1Card = !saved && phase === 'card' && step === 1
   const showStep2Typing = !saved && step === 2 && step2Phase === 'typing'
   const showStep2Card = !saved && step === 2 && step2Phase === 'card'
-  const showUserBubble = saved || step === 2
+  const showUserBubble = !saved && step === 2
   const showEntryTyping = !saved && phase === 'typing'
   const skeletonPaused = !online || reduced
+  const singlePay = isSinglePaymentPayout(item)
 
-  // Saved reply text from the item when available.
-  const savedReply = String(item.userReply || item.payoutBankTag || replyLabel).trim()
+  // Saved answers (87.14): bank bubble + name bubble + Got it.
+  const parsed = parsePayoutReply(item)
+  const savedBankLabel =
+    parsed.bankLabel ||
+    shortAccountLabel(bankName, accountNumber) ||
+    String(item.payoutBankTag || '').trim()
+  const savedHolder =
+    parsed.holderName ||
+    accountHolderName.trim() ||
+    ''
+  const savedBankShort = (savedBankLabel.split(/\s+/)[0] || bankName.split(/\s+/)[0] || 'Bank').trim()
+  const savedBankTile =
+    bankTileForBankName(savedBankShort) || bankTileForBankName(bankName) || bankTile
+  const gotItClock = formatClockHm(item.userRepliedAt || item.createdAt)
+  // Keep amount on one line (board: non-breaking spaces in R 2 366).
+  const gotItZar = zarLabel.replace(/ /g, '\u00a0')
 
   return (
     <article
@@ -265,43 +285,45 @@ export function DeskPayoutStepsMessage({
       data-routing-action={item.routingAction || 'liquid_now'}
       data-desk-speaker="sam"
     >
-      <div className={styles.pillRow}>
-        <div className={styles.speakerPill}>
-          <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
-          <span className={styles.speakerName}>{agent.name}</span>
-        </div>
-        {!saved ? (
-          <div className={styles.stepArrows} aria-label={`Step ${step} of 2`}>
-            <button
-              type="button"
-              className={[styles.stepBtn, step === 2 ? styles.stepBtnActive : '']
-                .filter(Boolean)
-                .join(' ')}
-              aria-label="Previous step"
-              disabled={step === 1}
-              onClick={goStep1}
-            >
-              <ChevronLeft size={16} strokeWidth={2.4} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={[
-                styles.stepBtn,
-                step === 1 && step1Valid ? styles.stepBtnActive : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              aria-label="Next step"
-              disabled={step === 1 ? !step1Valid : true}
-              onClick={() => {
-                if (step === 1) goStep2()
-              }}
-            >
-              <ChevronRight size={16} strokeWidth={2.4} aria-hidden />
-            </button>
+      {!saved || !singlePay ? (
+        <div className={styles.pillRow}>
+          <div className={styles.speakerPill}>
+            <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
+            <span className={styles.speakerName}>{agent.name}</span>
           </div>
-        ) : null}
-      </div>
+          {!saved ? (
+            <div className={styles.stepArrows} aria-label={`Step ${step} of 2`}>
+              <button
+                type="button"
+                className={[styles.stepBtn, step === 2 ? styles.stepBtnActive : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-label="Previous step"
+                disabled={step === 1}
+                onClick={goStep1}
+              >
+                <ChevronLeft size={16} strokeWidth={2.4} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={[
+                  styles.stepBtn,
+                  step === 1 && step1Valid ? styles.stepBtnActive : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-label="Next step"
+                disabled={step === 1 ? !step1Valid : true}
+                onClick={() => {
+                  if (step === 1) goStep2()
+                }}
+              >
+                <ChevronRight size={16} strokeWidth={2.4} aria-hidden />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {showEntryTyping ? (
         <div className={styles.typingSlot}>
@@ -309,20 +331,64 @@ export function DeskPayoutStepsMessage({
         </div>
       ) : null}
 
+      {saved && singlePay ? (
+        <>
+          <div className={[styles.userBubble, styles.userBubbleStatic, styles.userBubbleIn].join(' ')}>
+            {savedBankTile ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className={styles.userBankLogo}
+                src={savedBankTile.src}
+                alt=""
+                width={22}
+                height={22}
+                draggable={false}
+              />
+            ) : null}
+            <span>{savedBankLabel}</span>
+          </div>
+          {savedHolder ? (
+            <div className={[styles.userBubble, styles.userBubbleStatic, styles.userBubbleIn].join(' ')}>
+              <span>{savedHolder}</span>
+            </div>
+          ) : null}
+          <div className={styles.gotItCard}>
+            <p className={styles.gotItText}>
+              Got it. Paying out {gotItZar} to {savedBankShort}.
+            </p>
+            <p className={styles.gotItTime}>{gotItClock}</p>
+          </div>
+        </>
+      ) : null}
+
+      {saved && !singlePay ? (
+        <div
+          className={[styles.userBubble, styles.userBubbleStatic, styles.userBubbleIn].join(' ')}
+          aria-label={savedBankLabel}
+        >
+          {savedBankTile ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              className={styles.userBankLogo}
+              src={savedBankTile.src}
+              alt=""
+              width={22}
+              height={22}
+              draggable={false}
+            />
+          ) : null}
+          <span>
+            {String(item.userReply || item.payoutBankTag || savedBankLabel).trim()}
+          </span>
+        </div>
+      ) : null}
+
       {showUserBubble ? (
         <button
           type="button"
-          className={[
-            styles.userBubble,
-            styles.userBubbleIn,
-            saved ? styles.userBubbleStatic : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          onClick={() => {
-            if (!saved) goStep1()
-          }}
-          aria-label={saved ? savedReply : 'Edit bank and account'}
+          className={[styles.userBubble, styles.userBubbleIn].filter(Boolean).join(' ')}
+          onClick={goStep1}
+          aria-label="Edit bank and account"
         >
           {bankTile ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -335,7 +401,7 @@ export function DeskPayoutStepsMessage({
               draggable={false}
             />
           ) : null}
-          <span>{saved ? savedReply : replyLabel}</span>
+          <span>{replyLabel}</span>
         </button>
       ) : null}
 

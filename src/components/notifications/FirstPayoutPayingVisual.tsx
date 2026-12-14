@@ -102,12 +102,18 @@ export function FirstPayoutPayingVisual({
         setPhase('done')
         markFirstPayoutRoutingDone(key)
         const copy = paidOutCelebrationCopy(item)
+        const logo = bankTileForBankName(copy.bankShort)?.src || ''
         const started = startPayoutCelebration({
           payoutId: item.id,
           amountLabel: copy.amountLabel,
           bankShort: copy.bankShort,
           accountMask: copy.accountMask || payoutMask(item),
-          elapsedLabel: copy.elapsedLabel,
+          bankLogoSrc: logo,
+          elapsedLabel: copy.elapsedLabel
+            ? copy.elapsedLabel.includes('after')
+              ? copy.elapsedLabel
+              : `${copy.elapsedLabel} after it arrived`
+            : '',
           uid: getFirebaseAuth().currentUser?.uid ?? null,
         })
         if (!started) {

@@ -139,6 +139,36 @@
   display: block;
 }
 
+/* Board 87.14 — Routing Manager lilac confirm after Pay out. */
+.gotItCard {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: #cdc6f8;
+  color: #18181b;
+  padding: 24px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.gotItText {
+  margin: 0;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+  text-wrap: pretty;
+}
+
+.gotItTime {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0.6;
+}
+
 .card {
   width: 100%;
   box-sizing: border-box;

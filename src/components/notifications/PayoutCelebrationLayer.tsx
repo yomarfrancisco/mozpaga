@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CountryFlag, FLAG_ZA } from '@/components/notifications/DeskCorridorFlags'
 import {
   getPayoutCelebrationState,
   onPayoutCelebrationChange,
@@ -9,14 +8,14 @@ import {
 } from '@/lib/notifications/payoutCelebration'
 import styles from './PayoutCelebrationLayer.module.css'
 
-function TickSvg({ size = 44, className }: { size?: number; className?: string }) {
+function TickSvg({ size = 52, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         className={className}
         d="M5 12l5 5 9-10"
         stroke="currentColor"
-        strokeWidth="3"
+        strokeWidth="2.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -25,7 +24,7 @@ function TickSvg({ size = 44, className }: { size?: number; className?: string }
 }
 
 /**
- * Full-sheet white paid-out takeover. Mount inside the desk sheet.
+ * Full-sheet lilac celebration (board 52.9 / 87.15). Mount inside the desk sheet.
  */
 export function PayoutCelebrationLayer() {
   const [snap, setSnap] = useState<PayoutCelebrationState>(() => getPayoutCelebrationState())
@@ -35,39 +34,46 @@ export function PayoutCelebrationLayer() {
   if (!snap.active || snap.mode !== 'takeover') return null
 
   const mask = snap.accountMask ? ` ${snap.accountMask}` : ''
+  const amount = String(snap.amountLabel || '').replace(/ /g, '\u00a0')
+
   return (
     <div className={styles.layer} aria-live="polite" aria-label="Paid out">
       <div
-        className={[styles.takeover, snap.reduced ? styles.takeoverReduced : ''].filter(Boolean).join(' ')}
+        className={[styles.takeover, snap.reduced ? styles.takeoverReduced : '']
+          .filter(Boolean)
+          .join(' ')}
       >
-        <div className={styles.halo}>
-          <div className={styles.circle}>
-            <span style={{ color: '#fff', display: 'flex' }}>
-              <TickSvg className={styles.tickPath} />
-            </span>
-          </div>
+        <div className={styles.circle}>
+          <span className={styles.tickWrap}>
+            <TickSvg className={styles.tickPath} />
+          </span>
         </div>
         <div className={styles.copy}>
           <p className={styles.headline}>Paid out</p>
-          <p className={styles.detail}>
-            <span>{snap.amountLabel}</span>
-            <span className={styles.dot} aria-hidden>
-              ·
+          <div className={styles.pill}>
+            <span className={styles.pillAmount}>{amount || 'Paid'}</span>
+            <span className={styles.pillChevron} aria-hidden>
+              ›
             </span>
-            <CountryFlag src={FLAG_ZA} label="South Africa" size={20} />
-            <span>
+            {snap.bankLogoSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className={styles.pillLogo}
+                src={snap.bankLogoSrc}
+                alt=""
+                width={22}
+                height={22}
+                draggable={false}
+              />
+            ) : null}
+            <span className={styles.pillBank}>
               {snap.bankShort}
               {mask}
             </span>
-            {snap.elapsedLabel ? (
-              <>
-                <span className={styles.dot} aria-hidden>
-                  ·
-                </span>
-                <span>{snap.elapsedLabel}</span>
-              </>
-            ) : null}
-          </p>
+          </div>
+          {snap.elapsedLabel ? (
+            <p className={styles.elapsed}>{snap.elapsedLabel}</p>
+          ) : null}
         </div>
       </div>
     </div>
