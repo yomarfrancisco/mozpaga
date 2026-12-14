@@ -70,7 +70,7 @@ const TEAR_FOOTER_LINKS = [
 const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
 const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
 /** Average colour of the signup clip — base fill before poster/video (76.7.1). */
-const SIGNUP_TILE_BASE = '#505E64'
+const SIGNUP_TILE_BASE = '#63707E'
 const SIGNUP_READY_SKIP_MS = 150
 
 function canPlaySignupMotionVideo(): boolean {
