@@ -55,6 +55,38 @@ export function formatDeskMajorZar(amount: number): string {
   return cents != null ? `${sign}R ${major}.${cents}` : `${sign}R ${major}`
 }
 
+/**
+ * Board 87.13 — large desk amounts as "Mt 50 million" / "R 11.8 million".
+ * Under R1m / Mt1m keep the full major figure.
+ */
+function formatDeskMillionBody(abs: number): string {
+  const millions = abs / 1_000_000
+  const rounded = Math.round(millions * 10) / 10
+  if (Math.abs(rounded - Math.round(rounded)) < 0.05) {
+    return `${Math.round(rounded)} million`
+  }
+  return `${rounded.toFixed(1)} million`
+}
+
+/** Received / payout headlines for large orders (87.13). */
+export function formatDeskBoardMzn(amount: number): string {
+  const n = Number(amount) || 0
+  if (Math.abs(n) >= 1_000_000) {
+    const sign = n < 0 ? '-' : ''
+    return `${sign}Mt ${formatDeskMillionBody(Math.abs(n))}`
+  }
+  return formatDeskMajorMzn(n)
+}
+
+export function formatDeskBoardZar(amount: number): string {
+  const n = Number(amount) || 0
+  if (Math.abs(n) >= 1_000_000) {
+    const sign = n < 0 ? '-' : ''
+    return `${sign}R ${formatDeskMillionBody(Math.abs(n))}`
+  }
+  return formatDeskMajorZar(n)
+}
+
 /** Smaller desk line for meticais: en-US decimals + MZN suffix. */
 export function formatDeskMinorMzn(amount: number): string {
   const n = Number(amount) || 0

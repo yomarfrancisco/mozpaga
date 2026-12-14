@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM } from '@/lib/desk/threadModel'
-import { formatDeskMajorZar, parseDeskMoneyToken } from '@/lib/desk/deskMoneyFormat'
+import { formatDeskBoardZar, parseDeskMoneyToken } from '@/lib/desk/deskMoneyFormat'
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import { getPayoutBanks } from '@/config/payoutBanks'
 import { bankTileForBankName } from '@/lib/activity/bankTiles'
@@ -17,8 +17,20 @@ import styles from './DeskPayoutStepsMessage.module.css'
 const STEP2_TYPING_MS = 700
 const LIVE_DOTS_MS = 600
 
+/** Whole payout amount for the CTA (87.13 — one confirm for the full order). */
 function resolveZarAmount(item: ActivityItem): number {
+  const planTotal = item.routingPlan?.zarTotal
+  if (typeof planTotal === 'number' && planTotal > 0) return planTotal
+
   const rows = item.deskLedgerRows || []
+  const received = parseDeskMoneyToken(
+    rows.find((row) => /^received$/i.test(row.label))?.value
+  )
+  const rate = parseDeskMoneyToken(rows.find((row) => /^rate$/i.test(row.label))?.value)
+  if (received && received > 0 && rate && rate > 0) {
+    return Math.round((received / rate) * 100) / 100
+  }
+
   const fromRow = parseDeskMoneyToken(
     rows.find((row) => /liquid\s*zar/i.test(row.label))?.value
   )
@@ -84,7 +96,7 @@ export function DeskPayoutStepsMessage({
   const online = useConnectivityStore((s) => s.online)
   const agent = DESK_TEAM.sam
   const zarAmount = resolveZarAmount(item)
-  const zarLabel = formatDeskMajorZar(zarAmount)
+  const zarLabel = formatDeskBoardZar(zarAmount)
   const saBanks = useMemo(() => getPayoutBanks('South Africa'), [])
 
   const [bankName, setBankName] = useState(

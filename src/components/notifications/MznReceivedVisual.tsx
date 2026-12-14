@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ActivityItem } from '@/store/activity'
 import { MZN_PER_ZAR, mznToZar, sellMznPerZar } from '@/lib/mznZar'
 import {
+  formatDeskBoardMzn,
   formatDeskMajorMzn,
   formatDeskMajorZar,
   formatDeskRateMtPerZar,
@@ -29,7 +30,7 @@ export function isMznReceivedNotice(item: ActivityItem): boolean {
 
 export function mznReceivedDisplayTitle(item: ActivityItem): string {
   const totalMzn = resolveTotalMzn(item)
-  if (totalMzn > 0) return `${formatDeskMajorMzn(totalMzn)} received.`
+  if (totalMzn > 0) return `${formatDeskBoardMzn(totalMzn)} received.`
   const t = String(item.title || '').trim()
   return t || 'MZN received'
 }

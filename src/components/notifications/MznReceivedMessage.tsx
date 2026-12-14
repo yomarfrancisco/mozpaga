@@ -5,11 +5,12 @@ import { Check } from 'lucide-react'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM, deskAgentFor } from '@/lib/desk/threadModel'
 import {
-  formatDeskMajorMzn,
-  formatDeskMajorZar,
+  formatDeskBoardMzn,
+  formatDeskBoardZar,
   formatDeskRateMtPerZar,
   parseDeskMoneyToken,
 } from '@/lib/desk/deskMoneyFormat'
+import { DAILY_LIQUID_ZAR_CAP } from '@/lib/fx/transitDayClock'
 import { MZN_PER_ZAR, mznToZar, sellMznPerZar } from '@/lib/mznZar'
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import { useConnectivityStore } from '@/store/connectivity'
@@ -96,10 +97,13 @@ export function MznReceivedMessage({
       ? sellMznPerZar(sellProp)
       : sellMznPerZar(MZN_PER_ZAR)
   const totalZar = mznToZar(totalMzn, liveSell)
+  /** Over the daily liquid cap → pays out in parts (logic unchanged; copy only). */
+  const paysOutInParts = totalZar > DAILY_LIQUID_ZAR_CAP + 0.005
   const headline =
-    totalMzn > 0 ? `${formatDeskMajorMzn(totalMzn)} received.` : 'Mt received.'
+    totalMzn > 0 ? `${formatDeskBoardMzn(totalMzn)} received.` : 'Mt received.'
   const metaLine = `At Moza Banco · ${formatDeskRateMtPerZar(liveSell)} · ${formatRateTime(item.createdAt)}`
-  const zarLine = formatDeskMajorZar(totalZar)
+  const zarLine = formatDeskBoardZar(totalZar)
+  const zarLabel = paysOutInParts ? 'ready · pays out in parts' : 'ready to pay out'
 
   const rootRef = useRef<HTMLElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -389,7 +393,7 @@ export function MznReceivedMessage({
             <div className={styles.videoGap} aria-hidden />
             <div className={styles.bottomBlock}>
               <p className={styles.zarAmount}>{zarLine}</p>
-              <p className={styles.zarLabel}>ready to pay out</p>
+              <p className={styles.zarLabel}>{zarLabel}</p>
             </div>
           </div>
           <div className={styles.tick} aria-hidden>
