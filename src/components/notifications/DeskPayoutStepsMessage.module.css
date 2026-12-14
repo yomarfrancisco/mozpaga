@@ -9,7 +9,8 @@
   max-width: 100%;
   min-width: 0;
   padding: 0;
-  margin: 0 0 44px;
+  /* Inter-message 44px is owned by .activityList gap. */
+  margin: 0;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
@@ -18,10 +19,12 @@
 .pillRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  align-self: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
   margin: 0 0 12px;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .speakerPill {
@@ -35,6 +38,7 @@
   border: 0;
   box-shadow: none;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .speakerName {
@@ -45,16 +49,19 @@
   white-space: nowrap;
 }
 
+/* Right edge aligns with the card (feed already has 16px side padding). */
 .stepArrows {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 36px;
-  padding: 0 6px;
+  gap: 4px;
+  height: 44px;
+  padding: 4px;
   border-radius: 999px;
   background: #ffffff;
   border: 0;
   box-sizing: border-box;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .stepBtn {
@@ -62,31 +69,27 @@
   border: 0;
   margin: 0;
   padding: 0;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  color: #c4c4cc;
+  color: #c9c5bc;
   cursor: default;
   -webkit-tap-highlight-color: transparent;
 }
 
 .stepBtnActive {
+  background: #e4defb;
   color: #18181b;
   cursor: pointer;
 }
 
-.stepBtnForward {
-  background: #ab9ff2;
-  color: #18181b;
-  cursor: pointer;
-}
-
-.stepBtnForward:disabled {
-  opacity: 0.45;
+.stepBtn:disabled {
+  background: transparent;
+  color: #c9c5bc;
   cursor: default;
 }
 
@@ -269,10 +272,12 @@
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  opacity: 1;
+  transition: opacity 150ms ease;
 }
 
 .cta:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: default;
 }
 

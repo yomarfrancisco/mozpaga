@@ -269,13 +269,13 @@ export function DeskPayoutStepsMessage({
               disabled={step === 1}
               onClick={goStep1}
             >
-              <ChevronLeft size={18} strokeWidth={2.5} aria-hidden />
+              <ChevronLeft size={16} strokeWidth={2.4} aria-hidden />
             </button>
             <button
               type="button"
               className={[
                 styles.stepBtn,
-                step === 1 ? styles.stepBtnForward : styles.stepBtnActive,
+                step === 1 && step1Valid ? styles.stepBtnActive : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -285,7 +285,7 @@ export function DeskPayoutStepsMessage({
                 if (step === 1) goStep2()
               }}
             >
-              <ChevronRight size={18} strokeWidth={2.5} aria-hidden />
+              <ChevronRight size={16} strokeWidth={2.4} aria-hidden />
             </button>
           </div>
         ) : null}

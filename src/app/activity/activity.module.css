@@ -104,6 +104,8 @@
 .activityList {
   display: flex;
   flex-direction: column;
+  /* Exactly 44px from one message's bottom to the next speaker pill. */
+  gap: 44px;
   overflow: visible;
   border-radius: 0;
   background: transparent;
@@ -113,7 +115,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 20px 0;
+  padding: 0;
   background: transparent;
   border: 0;
   animation: deskBubbleIn 220ms ease-out;

@@ -6,7 +6,8 @@
   max-width: 100%;
   min-width: 0;
   padding: 0;
-  margin: 0 0 24px;
+  /* Inter-message 44px is owned by .activityList gap. */
+  margin: 0;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
