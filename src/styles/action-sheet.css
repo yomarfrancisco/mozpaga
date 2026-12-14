@@ -412,6 +412,17 @@
   height: 18px;
 }
 
+/* Signup / OTP desk: 76.5 and 85.1 use a 44px close. */
+.as-sheet.handAuthSheet .as-close-only {
+  width: 44px;
+  height: 44px;
+}
+
+.as-sheet.handAuthSheet .as-close-only img {
+  width: 24px;
+  height: 24px;
+}
+
 .as-body {
   overflow: hidden;
   padding: 0 24px;

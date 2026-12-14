@@ -10,7 +10,7 @@ import { verifiedHoldMs } from '@/lib/deskSnap'
 import styles from './AuthModal.module.css'
 
 const OTP_LENGTH = 6
-const RESEND_SECONDS = 24
+const RESEND_SECONDS = 45
 
 type Props = {
   active: boolean

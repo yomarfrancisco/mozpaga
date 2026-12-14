@@ -404,8 +404,8 @@
   height: 100%;
   box-sizing: border-box;
   background: #f4f2fb;
-  /* Close sits at 16px; 32px control + 22px gap to the tile. */
-  padding: calc(16px + 32px + 22px) 16px 0;
+  /* Close sits at 16px; 44px control + 22px gap to the tile. */
+  padding: calc(16px + 44px + 22px) 16px 0;
   border-radius: 32px 32px 0 0;
   overflow: hidden;
 }
