@@ -1,0 +1,81 @@
+/*
+ * Phantom-style typing dots: squash & stretch wave (~0.4s cycle).
+ * tone="onLavender" → deeper purple on #CDC6F8 tiles
+ * tone="default" → #AB9FF2 on desk / bubble area
+ */
+.dots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 18px;
+  animation: deskDotsPop 120ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ab9ff2;
+  transform-origin: center bottom;
+  /* Wave ~0.2s across three dots + ~0.2s rest = 0.4s cycle */
+  animation: deskDotWave 400ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.onLavender .dot {
+  background: #8f80ec;
+}
+
+.dot:nth-child(1) {
+  animation-delay: 0ms;
+}
+.dot:nth-child(2) {
+  animation-delay: 70ms;
+}
+.dot:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.paused .dot {
+  animation: none;
+  transform: none;
+}
+
+@keyframes deskDotsPop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/*
+ * Per-dot: lift 6px + stretch to ~1.5× tall capsule, then settle.
+ * Active window ~0–50% of 400ms (~200ms wave), rest 50–100%.
+ */
+@keyframes deskDotWave {
+  0% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  20% {
+    transform: translateY(-6px) scaleX(0.85) scaleY(1.5);
+  }
+  40% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots {
+    animation: none;
+  }
+  .dot {
+    animation: none;
+    transform: none;
+  }
+}

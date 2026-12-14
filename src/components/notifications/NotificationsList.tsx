@@ -144,6 +144,7 @@ import {
 } from '@/components/notifications/FundMznIntroCard'
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
+import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
   FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
@@ -1331,11 +1332,7 @@ function ActivityItemCard({
         </div>
         {isFundIntro && (!typing || titleDone) ? <CorridorMzToZa /> : null}
         {item.thinking ? (
-          <div className={styles.thinkingDots} aria-label="Thinking" aria-live="polite">
-            <span />
-            <span />
-            <span />
-          </div>
+          <DeskTypingDots label="Thinking" />
         ) : (
           <>
             {(() => {
@@ -1833,11 +1830,7 @@ function ThinkingPlaceholder({ speaker }: { speaker?: DeskAgent | null }) {
         <div className={styles.msgHeaderText}>
           <div className={styles.activitySpeaker}>{who.name}</div>
         </div>
-        <div className={styles.thinkingDots} aria-label="Writing">
-          <span />
-          <span />
-          <span />
-        </div>
+        <DeskTypingDots />
       </div>
     </article>
   )

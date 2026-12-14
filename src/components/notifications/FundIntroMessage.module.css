@@ -68,59 +68,16 @@
   box-sizing: border-box;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 300ms ease;
+  transition: opacity 250ms ease;
 }
 
 .skeletonFade {
   opacity: 0;
 }
 
-.skeletonDots {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.skeletonDots span {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: #ab9ff2;
-  animation: fundSkeletonDot 1200ms ease-in-out infinite;
-}
-
-.skeletonDots span:nth-child(2) {
-  animation-delay: 200ms;
-}
-
-.skeletonDots span:nth-child(3) {
-  animation-delay: 400ms;
-}
-
-.skeletonPaused .skeletonDots span,
-.skeletonStill .skeletonDots span {
-  animation: none;
-  transform: none;
-  opacity: 1;
-}
-
-@keyframes fundSkeletonDot {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .skeleton {
     transition: opacity 220ms ease;
-  }
-  .skeletonDots span {
-    animation: none;
-    transform: none;
   }
 }
 
@@ -136,15 +93,11 @@
   isolation: isolate;
   box-sizing: border-box;
   border: 0;
-  transition: opacity 300ms ease;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tile {
-    transition: opacity 220ms ease;
-  }
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center center;
 }
 
 .tile:focus-visible {
@@ -154,10 +107,38 @@
 
 .tileHidden {
   opacity: 0;
+  transform: scale(0.96);
 }
 
 .tileVisible {
-  opacity: 1;
+  animation: fundTileSpring 250ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+@keyframes fundTileSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileVisible {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: opacity 220ms ease;
+  }
+  .tileHidden {
+    transform: none;
+  }
 }
 
 .video {
@@ -288,24 +269,55 @@
   color: #71717a;
 }
 
+.refSlot {
+  margin-top: 14px;
+  flex-shrink: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.refTyping {
+  padding-left: 50px; /* align with bubble text (40px avatar + 10px gap) */
+  display: flex;
+  align-items: flex-end;
+  min-height: 44px;
+}
+
 .refRow {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  margin-top: 14px;
-  flex-shrink: 0;
-  transition: opacity 360ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  transform-origin: left bottom;
 }
 
-.refRowHidden {
-  opacity: 0;
-  transform: translateY(12px);
-  pointer-events: none;
+.refRowIn {
+  animation: fundBubblePop 180ms cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
 }
 
-.refRowVisible {
-  opacity: 1;
-  transform: translateY(0);
+@keyframes fundBubblePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refRowIn {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: opacity 220ms ease;
+  }
 }
 
 .refBubble {
@@ -326,4 +338,15 @@
 
 .refBubble strong {
   font-weight: 700;
+}
+
+/* Live arrival: make room for the bubble before dots appear. */
+.tileWrapSlide {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileWrapSlide {
+    transition: none;
+  }
 }

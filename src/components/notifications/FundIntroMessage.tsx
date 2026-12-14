@@ -28,6 +28,7 @@ import {
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import { useConnectivityStore } from '@/store/connectivity'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
+import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './FundIntroMessage.module.css'
 
@@ -41,8 +42,10 @@ const PLACEHOLDER_MIN_MS = 600
 const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
 /** Reveal with poster if video still isn't playable. */
 const VIDEO_READY_FALLBACK_MS = 3000
-const BUBBLE_IN_MS = 120
 const SKELETON_FADE_MS = 300
+/** Standalone bubble typing after the tile lands. */
+const BUBBLE_TYPING_MS = 450
+const BUBBLE_TYPING_LIVE_MS = 800
 
 async function copyText(value: string): Promise<boolean> {
   try {
@@ -147,7 +150,7 @@ export function FundIntroMessage({
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
   const [revealed, setRevealed] = useState(false)
   const [skeletonGone, setSkeletonGone] = useState(false)
-  const [bubbleIn, setBubbleIn] = useState(false)
+  const [bubblePhase, setBubblePhase] = useState<'hidden' | 'typing' | 'in'>('hidden')
   const [confirmVisible, setConfirmVisible] = useState(false)
 
   const markReady = useCallback(() => {
@@ -241,7 +244,8 @@ export function FundIntroMessage({
     let cancelled = false
     let timer: number | undefined
     let fadeTimer: number | undefined
-    let bubbleTimer: number | undefined
+    let bubbleTypingTimer: number | undefined
+    let bubbleInTimer: number | undefined
 
     const doReveal = (withPlaceholderFade: boolean) => {
       if (cancelled || revealedRef.current) return
@@ -252,9 +256,19 @@ export function FundIntroMessage({
       fadeTimer = window.setTimeout(() => {
         if (!cancelled) setSkeletonGone(true)
       }, fadeMs)
-      bubbleTimer = window.setTimeout(() => {
-        if (!cancelled) setBubbleIn(true)
-      }, fadeMs + (reduced ? 0 : BUBBLE_IN_MS))
+      // After the tile lands: standalone bubble dots, then pop-in.
+      const typingHold = reduced
+        ? 0
+        : liveArrival
+          ? BUBBLE_TYPING_LIVE_MS
+          : BUBBLE_TYPING_MS
+      bubbleTypingTimer = window.setTimeout(() => {
+        if (cancelled) return
+        setBubblePhase('typing')
+        bubbleInTimer = window.setTimeout(() => {
+          if (!cancelled) setBubblePhase('in')
+        }, typingHold)
+      }, fadeMs + (reduced ? 0 : 40))
     }
 
     const ready = contentReadyAtRef.current != null || contentReady
@@ -280,7 +294,8 @@ export function FundIntroMessage({
         cancelled = true
         if (timer) window.clearTimeout(timer)
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
+        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
@@ -293,7 +308,8 @@ export function FundIntroMessage({
       return () => {
         cancelled = true
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
+        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
@@ -317,7 +333,8 @@ export function FundIntroMessage({
         cancelled = true
         if (timer) window.clearTimeout(timer)
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
+        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
@@ -341,7 +358,8 @@ export function FundIntroMessage({
       cancelled = true
       if (timer) window.clearTimeout(timer)
       if (fadeTimer) window.clearTimeout(fadeTimer)
-      if (bubbleTimer) window.clearTimeout(bubbleTimer)
+      if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
+      if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
     }
   }, [contentReady, liveArrival, online, markReady, reduced])
 
@@ -396,7 +414,7 @@ export function FundIntroMessage({
       window.removeEventListener('resize', apply)
       root.style.removeProperty('min-height')
     }
-  }, [fillViewport, revealed, bubbleIn])
+  }, [fillViewport, revealed, bubblePhase])
 
   const cycleAccount = useCallback(() => {
     if (FUND_MZN_ACCOUNTS.length < 2) return
@@ -430,23 +448,22 @@ export function FundIntroMessage({
         <span className={styles.speakerName}>{agent.name}</span>
       </div>
 
-      <div className={styles.tileWrap}>
+      <div
+        className={[
+          styles.tileWrap,
+          liveArrival && bubblePhase !== 'hidden' ? styles.tileWrapSlide : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {showSkeleton ? (
           <div
-            className={[
-              styles.skeleton,
-              revealed ? styles.skeletonFade : '',
-              skeletonPaused ? styles.skeletonPaused : '',
-            ]
+            className={[styles.skeleton, revealed ? styles.skeletonFade : '']
               .filter(Boolean)
               .join(' ')}
             aria-hidden
           >
-            <div className={styles.skeletonDots}>
-              <span />
-              <span />
-              <span />
-            </div>
+            <DeskTypingDots tone="onLavender" paused={skeletonPaused} />
           </div>
         ) : null}
 
@@ -510,12 +527,15 @@ export function FundIntroMessage({
         </div>
       </div>
 
-      {revealed ? (
-        <div
-          className={[styles.refRow, bubbleIn ? styles.refRowVisible : styles.refRowHidden].join(
-            ' '
-          )}
-        >
+      {revealed && bubblePhase === 'typing' ? (
+        <div className={styles.refSlot}>
+          <div className={styles.refTyping}>
+            <DeskTypingDots paused={skeletonPaused} />
+          </div>
+        </div>
+      ) : null}
+      {revealed && bubblePhase === 'in' ? (
+        <div className={[styles.refRow, styles.refRowIn].join(' ')}>
           <SpeakerAvatar agent="sam" size={40} shape="circle" />
           <div className={styles.refBubble}>
             Use the reference <strong>{shortRef}</strong> so we can match your payment.
