@@ -123,16 +123,15 @@
 
 /* Financial inbox sheet - rises to home G logo top (desk). */
 .as-sheet.financialInboxSheet {
-  height: var(--sheet-cover-logo-h); /* Fallback for browsers without dvh support */
-  max-height: var(--sheet-cover-logo-h);
-  min-height: var(--sheet-cover-logo-h);
-  height: var(--sheet-cover-logo-h-dvh); /* Use dynamic viewport height for mobile */
-  max-height: var(--sheet-cover-logo-h-dvh);
-  min-height: var(--sheet-cover-logo-h-dvh);
-  /* Prefer small viewport so the sheet ends above mobile browser chrome. */
-  height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
-  max-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
-  min-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh));
+  /*
+   * Stretch top→bottom inside the fixed root. Do not pair bottom:0 with a
+   * 100svh height — iOS parks that dead height under Safari and clips the feed.
+   */
+  top: var(--gob-logo-top, 38px);
+  bottom: 0;
+  height: auto;
+  max-height: none;
+  min-height: 0;
   overflow: hidden; /* Prevent square background from showing */
   /* Match routing desk lavender — avoid a solid white/lavender dead band at the bottom. */
   background: #f4f2fb;
@@ -141,41 +140,42 @@
 
 /* Override the tall class max-height when combined with financialInboxSheet */
 .as-sheet-tall.financialInboxSheet {
-  height: var(--sheet-cover-logo-h) !important;
-  max-height: var(--sheet-cover-logo-h) !important;
-  min-height: var(--sheet-cover-logo-h) !important;
-  height: var(--sheet-cover-logo-h-dvh) !important;
-  max-height: var(--sheet-cover-logo-h-dvh) !important;
-  min-height: var(--sheet-cover-logo-h-dvh) !important;
+  top: var(--gob-logo-top, 38px) !important;
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
 }
 
 /* Inbox tall sheet - matches desk / signup / FX calculator cover-logo height */
 .as-sheet.inboxTallSheet {
   border-radius: 32px 32px 0 0;
-  height: var(--sheet-cover-logo-h);
-  max-height: var(--sheet-cover-logo-h);
-  min-height: var(--sheet-cover-logo-h);
-  height: var(--sheet-cover-logo-h-dvh);
-  max-height: var(--sheet-cover-logo-h-dvh);
-  min-height: var(--sheet-cover-logo-h-dvh);
+  top: var(--gob-logo-top, 38px);
+  bottom: 0;
+  height: auto;
+  max-height: none;
+  min-height: 0;
   padding-bottom: 0; /* Flush with bottom, same as handAuthSheet */
 }
 
 .as-sheet.inboxTallSheet.as-sheet-tall {
-  height: var(--sheet-cover-logo-h) !important;
-  max-height: var(--sheet-cover-logo-h) !important;
-  min-height: var(--sheet-cover-logo-h) !important;
-  height: var(--sheet-cover-logo-h-dvh) !important;
-  max-height: var(--sheet-cover-logo-h-dvh) !important;
-  min-height: var(--sheet-cover-logo-h-dvh) !important;
+  top: var(--gob-logo-top, 38px) !important;
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
 }
 
 /* Remove default as-body padding for financial inbox sheet - let internal container control spacing */
-.as-sheet.financialInboxSheet .as-body {
+.as-sheet.financialInboxSheet .as-body,
+.as-sheet.inboxTallSheet .as-body {
   padding: 0; /* Remove default 24px padding so internal container controls all spacing */
   display: flex;
   flex-direction: column;
-  height: 100%;
+  /* Fill the stretched sheet; flex:1 beats height:% when top/bottom size the sheet. */
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
   overflow: hidden; /* Prevent scroll chaining - .messageArea handles scrolling */
 }
 

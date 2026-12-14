@@ -71,7 +71,7 @@ export default function ProfilePreviewSheet({ open, handle, onClose }: ProfilePr
         onClose={handleClose}
         title=""
         size="tall"
-        className={`${listStyles.financialInboxSheet} inboxTallSheet`}
+        className={`${listStyles.financialInboxSheet} financialInboxSheet inboxTallSheet`}
       >
         <div className="profile-preview-sheet-container other-profile-sheet" style={{ 
           position: 'relative',

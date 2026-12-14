@@ -313,7 +313,7 @@ export default function SearchSheet() {
       onClose={close}
       title="Search"
       size="tall"
-      className={`${listStyles.financialInboxSheet} inboxTallSheet`}
+      className={`${listStyles.financialInboxSheet} financialInboxSheet inboxTallSheet`}
     >
       <div className={listStyles.content}>
         <p className={listStyles.subtitle}>Find agents and members near you.</p>

@@ -1,15 +1,15 @@
 /* Financial Inbox Sheet - unified for both inbox and chat views */
 
+/*
+ * Stretch desk from home logo peek to the visible bottom.
+ * height: Xsvh + bottom:0 parks a dead strip under iOS Safari and clips the feed.
+ */
 .financialInboxSheet {
-  height: var(--sheet-cover-logo-h) !important;
-  max-height: var(--sheet-cover-logo-h) !important;
-  min-height: var(--sheet-cover-logo-h) !important;
-  height: var(--sheet-cover-logo-h-dvh) !important;
-  max-height: var(--sheet-cover-logo-h-dvh) !important;
-  min-height: var(--sheet-cover-logo-h-dvh) !important;
-  height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
-  max-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
-  min-height: var(--sheet-cover-logo-h-svh, var(--sheet-cover-logo-h-dvh)) !important;
+  top: var(--gob-logo-top, 38px) !important;
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
 }
 
 /* Desk uses its own close control; hide ActionSheet default. */
@@ -25,7 +25,9 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
   overflow: hidden;
 }
 
@@ -33,14 +35,18 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   overflow: hidden;
 }
 
 /* Ask sheet: feed scrolls under a fading search overlay. */
 .activityContent {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
   padding-top: 0;
   overflow: hidden;
   border-radius: 32px 32px 0 0;
@@ -72,8 +78,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   padding: 0;
@@ -565,39 +572,33 @@
 }
 
 .activityContent .conversationList {
-  /*
-   * Flex scroller (not absolute inset) so the feed can use the full sheet and
-   * scroll the reference bubble clear — absolute + overflow was clipping mid-tile.
-   */
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
+  /* Same absolute fill the initial desk feed used — fills the stretched sheet. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 1;
   /*
-   * True CSS pixels (same rule as signup). Do not zoom the desk feed — that
-   * painted the funding message at ~⅔ design size.
-   * Top fade is deskContent::before. No bottom fade — last bubble must scroll clear.
-   * 40px under the last message + device safe area for the browser bar.
+   * True CSS pixels (same rule as signup). Do not zoom the desk feed.
+   * Extra bottom pad so the last bubble can scroll fully into view above Safari.
    */
-  padding: var(--desk-header-h, 96px) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+  padding: var(--desk-header-h, 96px) 16px calc(72px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   background: var(--desk-bg-page, #f4f2fb);
   zoom: 1;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   max-width: 100%;
 }
 
 /*
- * Short feeds stay top-anchored under the header. Bottom-pinning (margin-top: auto)
- * left a large empty band above the first post — looked like a missing card,
- * especially with the welcome toast still visible over a single fund_intro.
+ * Short feeds stay top-anchored under the header.
  */
 .activityContent .conversationList:not([data-earn-panel='true']) {
-  display: flex;
-  flex-direction: column;
+  display: block;
 }
 
 .activityContent .conversationList:not([data-earn-panel='true']) > :first-child {

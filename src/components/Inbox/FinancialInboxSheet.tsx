@@ -945,7 +945,7 @@ export default function FinancialInboxSheet({ onRequestAgent, isDemoIntro: propI
       onClose={closeInbox}
       title={sheetTitle}
       size="tall"
-      className={`${listStyles.financialInboxSheet} inboxTallSheet`}
+      className={`${listStyles.financialInboxSheet} financialInboxSheet inboxTallSheet`}
     >
       {inboxViewMode === 'inbox' ? (
         // Inbox list view
