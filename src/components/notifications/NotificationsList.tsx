@@ -667,11 +667,14 @@ function FundIntroFillGate({
   liveSellMznPerZar,
   deskFeed,
   onReady,
+  liveArrival = false,
 }: {
   item: ActivityItem
   liveSellMznPerZar?: number | null
   deskFeed?: ActivityItem[]
   onReady: () => void
+  /** Progressive-reveal entrance while the desk is already open. */
+  liveArrival?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
   // Offline post sits below as newest — don't stretch the funding tile over it.
@@ -683,6 +686,7 @@ function FundIntroFillGate({
       sellMznPerZar={liveSellMznPerZar}
       onReady={onReady}
       fillViewport={fillViewport}
+      liveArrival={liveArrival}
     />
   )
 }
@@ -1248,6 +1252,7 @@ function ActivityItemCard({
         liveSellMznPerZar={liveSellMznPerZar}
         deskFeed={deskFeed}
         onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
       />
     )
   }

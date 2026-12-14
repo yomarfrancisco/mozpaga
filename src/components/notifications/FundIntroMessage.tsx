@@ -33,7 +33,13 @@ import styles from './FundIntroMessage.module.css'
 
 const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
 const POSTER_SRC = '/assets/desk/desk-fund-poster.jpg'
-/** Reveal with poster if video isn't playable yet. */
+/** If content is ready before this, skip the placeholder (no flash). */
+const READY_SKIP_MS = 150
+/** Once the placeholder is committed, keep it at least this long. */
+const PLACEHOLDER_MIN_MS = 600
+/** Live Routing Manager arrival while desk is open. */
+const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
+/** Reveal with poster if video still isn't playable. */
 const VIDEO_READY_FALLBACK_MS = 3000
 const BUBBLE_IN_MS = 120
 const SKELETON_FADE_MS = 300
@@ -80,12 +86,18 @@ export function FundIntroMessage({
   sellMznPerZar: sellProp = null,
   onReady,
   fillViewport = false,
+  liveArrival = false,
 }: {
   item: ActivityItem
   sellMznPerZar?: number | null
   onReady?: () => void
   /** Sole desk post: stretch the video gap so the bubble sits on the feed floor. */
   fillViewport?: boolean
+  /**
+   * New message arriving while the desk is open (progressive reveal).
+   * Always show the lavender placeholder ~800ms even if assets are warm.
+   */
+  liveArrival?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
   const [accountIdx, setAccountIdx] = useState(() =>
@@ -122,16 +134,21 @@ export function FundIntroMessage({
   const rootRef = useRef<HTMLElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const readySentRef = useRef(false)
-  const skipSkeleton =
-    prefersReducedMotion() ||
-    (typeof item.createdAt === 'number' && Date.now() - item.createdAt > 15_000)
-  const [inView, setInView] = useState(false)
-  const [revealed, setRevealed] = useState(skipSkeleton)
-  const [skeletonGone, setSkeletonGone] = useState(skipSkeleton)
-  const [bubbleIn, setBubbleIn] = useState(skipSkeleton)
-  const [confirmVisible, setConfirmVisible] = useState(false)
-  const [allowVideo, setAllowVideo] = useState(false)
+  const mountAtRef = useRef(Date.now())
+  const contentReadyAtRef = useRef<number | null>(null)
+  const placeholderCommittedRef = useRef(liveArrival)
+  const revealedRef = useRef(false)
+
   const reduced = prefersReducedMotion()
+  const [inView, setInView] = useState(false)
+  const [allowVideo, setAllowVideo] = useState(false)
+  const [contentReady, setContentReady] = useState(false)
+  /** null = undecided (waiting up to 150ms); true = show lavender; false = skipped */
+  const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
+  const [revealed, setRevealed] = useState(false)
+  const [skeletonGone, setSkeletonGone] = useState(false)
+  const [bubbleIn, setBubbleIn] = useState(false)
+  const [confirmVisible, setConfirmVisible] = useState(false)
 
   const markReady = useCallback(() => {
     if (readySentRef.current) return
@@ -139,80 +156,194 @@ export function FundIntroMessage({
     onReady?.()
   }, [onReady])
 
+  const markContentReady = useCallback(() => {
+    if (contentReadyAtRef.current != null) return
+    contentReadyAtRef.current = Date.now()
+    setContentReady(true)
+  }, [])
+
   useEffect(() => {
     setAllowVideo(canPlayMotionVideo(online))
   }, [online])
 
-  // Reveal when video can play, or after 3s with poster. Pause while offline.
+  // Track when media is ready:
+  // - video tile: canplay, or poster after the 3s fallback
+  // - poster-only (offline / data-saver / reduced motion): poster decode
   useEffect(() => {
-    if (revealed) {
-      markReady()
-      return
-    }
-    if (!online) return
-
     let cancelled = false
     let fallbackTimer: number | undefined
-    let bubbleTimer: number | undefined
-    let fadeTimer: number | undefined
+    let pollTimer: number | undefined
 
-    const reveal = () => {
-      if (cancelled || revealed) return
-      setRevealed(true)
-      markReady()
-      fadeTimer = window.setTimeout(() => {
-        if (!cancelled) setSkeletonGone(true)
-      }, reduced ? 0 : SKELETON_FADE_MS)
-      bubbleTimer = window.setTimeout(() => {
-        if (!cancelled) setBubbleIn(true)
-      }, reduced ? 0 : SKELETON_FADE_MS + BUBBLE_IN_MS)
+    const done = () => {
+      if (!cancelled) markContentReady()
     }
 
-    const video = videoRef.current
-    const tryVideoReady = () => {
-      if (!video) return false
-      if (video.readyState >= 3) {
-        reveal()
-        return true
-      }
-      return false
-    }
+    const wantVideo = canPlayMotionVideo(online)
 
-    if (allowVideo && video) {
-      if (!tryVideoReady()) {
-        const onCanPlay = () => reveal()
-        video.addEventListener('canplay', onCanPlay)
-        video.addEventListener('loadeddata', onCanPlay)
-        fallbackTimer = window.setTimeout(reveal, VIDEO_READY_FALLBACK_MS)
-        return () => {
-          cancelled = true
-          video.removeEventListener('canplay', onCanPlay)
-          video.removeEventListener('loadeddata', onCanPlay)
-          if (fallbackTimer) window.clearTimeout(fallbackTimer)
-          if (bubbleTimer) window.clearTimeout(bubbleTimer)
-          if (fadeTimer) window.clearTimeout(fadeTimer)
-        }
-      }
+    if (!wantVideo) {
+      const img = new window.Image()
+      img.onload = done
+      img.onerror = done
+      img.src = POSTER_SRC
+      fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
       return () => {
         cancelled = true
-        if (bubbleTimer) window.clearTimeout(bubbleTimer)
-        if (fadeTimer) window.clearTimeout(fadeTimer)
+        if (fallbackTimer) window.clearTimeout(fallbackTimer)
       }
     }
 
-    // Poster-only path (offline/data-saver/reduced motion after coming online).
+    // Warm poster in parallel; readiness still waits for canplay or 3s.
     const img = new window.Image()
-    img.onload = reveal
-    img.onerror = reveal
     img.src = POSTER_SRC
-    fallbackTimer = window.setTimeout(reveal, VIDEO_READY_FALLBACK_MS)
+
+    const attach = (video: HTMLVideoElement) => {
+      if (video.readyState >= 3) {
+        done()
+        return () => undefined
+      }
+      const onCanPlay = () => done()
+      video.addEventListener('canplay', onCanPlay)
+      video.addEventListener('loadeddata', onCanPlay)
+      return () => {
+        video.removeEventListener('canplay', onCanPlay)
+        video.removeEventListener('loadeddata', onCanPlay)
+      }
+    }
+
+    let detach = () => undefined
+    const video = videoRef.current
+    if (video) {
+      detach = attach(video)
+    } else {
+      // Video mounts after allowVideo flips — poll briefly for the element.
+      pollTimer = window.setInterval(() => {
+        const el = videoRef.current
+        if (!el || cancelled) return
+        if (pollTimer) window.clearInterval(pollTimer)
+        pollTimer = undefined
+        detach = attach(el)
+      }, 50)
+    }
+
+    fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
+      detach()
       if (fallbackTimer) window.clearTimeout(fallbackTimer)
-      if (bubbleTimer) window.clearTimeout(bubbleTimer)
-      if (fadeTimer) window.clearTimeout(fadeTimer)
+      if (pollTimer) window.clearInterval(pollTimer)
     }
-  }, [revealed, online, allowVideo, markReady, reduced])
+  }, [online, allowVideo, markContentReady])
+
+  // Decide placeholder vs skip, then reveal with min holds.
+  useEffect(() => {
+    if (revealedRef.current) return
+
+    let cancelled = false
+    let timer: number | undefined
+    let fadeTimer: number | undefined
+    let bubbleTimer: number | undefined
+
+    const doReveal = (withPlaceholderFade: boolean) => {
+      if (cancelled || revealedRef.current) return
+      revealedRef.current = true
+      setRevealed(true)
+      markReady()
+      const fadeMs = withPlaceholderFade ? (reduced ? 220 : SKELETON_FADE_MS) : 0
+      fadeTimer = window.setTimeout(() => {
+        if (!cancelled) setSkeletonGone(true)
+      }, fadeMs)
+      bubbleTimer = window.setTimeout(() => {
+        if (!cancelled) setBubbleIn(true)
+      }, fadeMs + (reduced ? 0 : BUBBLE_IN_MS))
+    }
+
+    const ready = contentReadyAtRef.current != null || contentReady
+    const elapsed = Date.now() - mountAtRef.current
+
+    // Live arrival: always lavender + dots for ~800ms, then reveal when ready.
+    if (liveArrival) {
+      placeholderCommittedRef.current = true
+      setPlaceholderOn(true)
+      if (!ready) {
+        return () => {
+          cancelled = true
+        }
+      }
+      if (!online && !ready) {
+        return () => {
+          cancelled = true
+        }
+      }
+      const wait = Math.max(0, LIVE_ARRIVAL_PLACEHOLDER_MS - elapsed)
+      timer = window.setTimeout(() => doReveal(true), wait)
+      return () => {
+        cancelled = true
+        if (timer) window.clearTimeout(timer)
+        if (fadeTimer) window.clearTimeout(fadeTimer)
+        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+      }
+    }
+
+    // Desk-open / existing: skip placeholder if ready within ~150ms.
+    if (ready && elapsed <= READY_SKIP_MS && !placeholderCommittedRef.current) {
+      placeholderCommittedRef.current = false
+      setPlaceholderOn(false)
+      setSkeletonGone(true)
+      doReveal(false)
+      return () => {
+        cancelled = true
+        if (fadeTimer) window.clearTimeout(fadeTimer)
+        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+      }
+    }
+
+    // Not ready yet and still inside the skip window — wait to decide.
+    if (!ready && elapsed < READY_SKIP_MS && !placeholderCommittedRef.current) {
+      timer = window.setTimeout(() => {
+        if (cancelled || revealedRef.current) return
+        // Re-check; content may have landed in the meantime.
+        const nowReady = contentReadyAtRef.current != null
+        if (nowReady) {
+          placeholderCommittedRef.current = false
+          setPlaceholderOn(false)
+          setSkeletonGone(true)
+          doReveal(false)
+          return
+        }
+        placeholderCommittedRef.current = true
+        setPlaceholderOn(true)
+      }, READY_SKIP_MS - elapsed)
+      return () => {
+        cancelled = true
+        if (timer) window.clearTimeout(timer)
+        if (fadeTimer) window.clearTimeout(fadeTimer)
+        if (bubbleTimer) window.clearTimeout(bubbleTimer)
+      }
+    }
+
+    // Commit to placeholder (past 150ms, still loading or already committed).
+    if (!placeholderCommittedRef.current) {
+      placeholderCommittedRef.current = true
+      setPlaceholderOn(true)
+    } else {
+      setPlaceholderOn(true)
+    }
+
+    if (!ready) {
+      return () => {
+        cancelled = true
+      }
+    }
+
+    const wait = Math.max(0, PLACEHOLDER_MIN_MS - elapsed)
+    timer = window.setTimeout(() => doReveal(true), wait)
+    return () => {
+      cancelled = true
+      if (timer) window.clearTimeout(timer)
+      if (fadeTimer) window.clearTimeout(fadeTimer)
+      if (bubbleTimer) window.clearTimeout(bubbleTimer)
+    }
+  }, [contentReady, liveArrival, online, markReady, reduced])
 
   useEffect(() => {
     const el = rootRef.current
@@ -239,7 +370,6 @@ export function FundIntroMessage({
     }
   }, [revealed, inView, allowVideo, online])
 
-  // Stretch the post to the feed content box so the open gap absorbs leftover height.
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -284,7 +414,7 @@ export function FundIntroMessage({
     [nib]
   )
 
-  const showSkeleton = !skeletonGone
+  const showSkeleton = placeholderOn === true && !skeletonGone
   const skeletonPaused = !online || reduced
 
   return (
@@ -307,7 +437,6 @@ export function FundIntroMessage({
               styles.skeleton,
               revealed ? styles.skeletonFade : '',
               skeletonPaused ? styles.skeletonPaused : '',
-              reduced ? styles.skeletonStill : '',
             ]
               .filter(Boolean)
               .join(' ')}
