@@ -149,8 +149,15 @@ export function FundIntroMessage({
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
   const [revealed, setRevealed] = useState(false)
   const [skeletonGone, setSkeletonGone] = useState(false)
-  const [bubblePhase, setBubblePhase] = useState<'hidden' | 'typing' | 'in'>('hidden')
+  /**
+   * Historical / reopen: bubble is final immediately (no dots).
+   * Live arrival only: hidden → typing → in.
+   */
+  const [bubblePhase, setBubblePhase] = useState<'hidden' | 'typing' | 'in'>(
+    liveArrival ? 'hidden' : 'in'
+  )
   const [confirmVisible, setConfirmVisible] = useState(false)
+  const refSlotRef = useRef<HTMLDivElement | null>(null)
 
   const markReady = useCallback(() => {
     if (readySentRef.current) return
@@ -236,15 +243,14 @@ export function FundIntroMessage({
     }
   }, [online, allowVideo, markContentReady])
 
-  // Decide placeholder vs skip, then reveal with min holds.
+  // Decide placeholder vs skip, then reveal tile with min holds.
+  // Bubble timing is separate — never cancelled by this effect's cleanup.
   useEffect(() => {
     if (revealedRef.current) return
 
     let cancelled = false
     let timer: number | undefined
     let fadeTimer: number | undefined
-    let bubbleTypingTimer: number | undefined
-    let bubbleInTimer: number | undefined
 
     const doReveal = (withPlaceholderFade: boolean) => {
       if (cancelled || revealedRef.current) return
@@ -252,10 +258,13 @@ export function FundIntroMessage({
       setRevealed(true)
       markReady()
 
-      // Already ready on open — tile + bubble immediately, no dots.
+      // Historical / reopen: bubble already final; tile may still fade in.
+      if (!liveArrival) {
+        setBubblePhase('in')
+      }
+
       if (!withPlaceholderFade) {
         setSkeletonGone(true)
-        setBubblePhase('in')
         return
       }
 
@@ -263,15 +272,6 @@ export function FundIntroMessage({
       fadeTimer = window.setTimeout(() => {
         if (!cancelled) setSkeletonGone(true)
       }, fadeMs)
-      // Second set of dots ~0.25s after tile reveal, then bubble after ~1s of dots.
-      // Reduced motion: same timing, dots stay still, bubble cross-fades in CSS.
-      bubbleTypingTimer = window.setTimeout(() => {
-        if (cancelled) return
-        setBubblePhase('typing')
-        bubbleInTimer = window.setTimeout(() => {
-          if (!cancelled) setBubblePhase('in')
-        }, BUBBLE_TYPING_MS)
-      }, fadeMs + BUBBLE_DOTS_DELAY_MS)
     }
 
     const ready = contentReadyAtRef.current != null || contentReady
@@ -286,19 +286,12 @@ export function FundIntroMessage({
           cancelled = true
         }
       }
-      if (!online && !ready) {
-        return () => {
-          cancelled = true
-        }
-      }
       const wait = Math.max(0, LIVE_ARRIVAL_PLACEHOLDER_MS - elapsed)
       timer = window.setTimeout(() => doReveal(true), wait)
       return () => {
         cancelled = true
         if (timer) window.clearTimeout(timer)
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
-        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
@@ -311,8 +304,6 @@ export function FundIntroMessage({
       return () => {
         cancelled = true
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
-        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
@@ -320,7 +311,6 @@ export function FundIntroMessage({
     if (!ready && elapsed < READY_SKIP_MS && !placeholderCommittedRef.current) {
       timer = window.setTimeout(() => {
         if (cancelled || revealedRef.current) return
-        // Re-check; content may have landed in the meantime.
         const nowReady = contentReadyAtRef.current != null
         if (nowReady) {
           placeholderCommittedRef.current = false
@@ -336,12 +326,9 @@ export function FundIntroMessage({
         cancelled = true
         if (timer) window.clearTimeout(timer)
         if (fadeTimer) window.clearTimeout(fadeTimer)
-        if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
-        if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
       }
     }
 
-    // Commit to placeholder (past 150ms, still loading or already committed).
     if (!placeholderCommittedRef.current) {
       placeholderCommittedRef.current = true
       setPlaceholderOn(true)
@@ -361,10 +348,42 @@ export function FundIntroMessage({
       cancelled = true
       if (timer) window.clearTimeout(timer)
       if (fadeTimer) window.clearTimeout(fadeTimer)
-      if (bubbleTypingTimer) window.clearTimeout(bubbleTypingTimer)
-      if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
     }
   }, [contentReady, liveArrival, online, markReady, reduced])
+
+  // Live only: after the tile lands, dots → scroll bubble into view → pop-in.
+  // Own timers; cleanup never leaves the bubble missing (fixes delayed / off-screen opens).
+  const liveBubbleDoneRef = useRef(!liveArrival)
+  useEffect(() => {
+    if (!liveArrival || !revealed || liveBubbleDoneRef.current) return
+
+    let cancelled = false
+    let bubbleInTimer: number | undefined
+    const typingTimer = window.setTimeout(() => {
+      if (cancelled) return
+      setBubblePhase('typing')
+      // Motion is the point — scroll so the user sees the slot, then the bubble.
+      const slot = refSlotRef.current
+      if (slot && !reduced) {
+        slot.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      }
+      bubbleInTimer = window.setTimeout(() => {
+        if (cancelled) return
+        liveBubbleDoneRef.current = true
+        setBubblePhase('in')
+      }, reduced ? 180 : BUBBLE_TYPING_MS)
+    }, reduced ? 80 : BUBBLE_DOTS_DELAY_MS)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(typingTimer)
+      if (bubbleInTimer) window.clearTimeout(bubbleInTimer)
+      if (!liveBubbleDoneRef.current) {
+        liveBubbleDoneRef.current = true
+        setBubblePhase('in')
+      }
+    }
+  }, [liveArrival, revealed, reduced])
 
   useEffect(() => {
     const el = rootRef.current
@@ -476,6 +495,7 @@ export function FundIntroMessage({
             <button
               type="button"
               className={styles.nibStrip}
+              data-fund-nib
               onClick={handleCopyNib}
               aria-label="Copy NIB, all 21 digits"
             >
@@ -495,15 +515,17 @@ export function FundIntroMessage({
         </div>
       </div>
 
-      {/* Reserved from first paint — empty / typing / bubble; tile height never jumps. */}
-      <div className={styles.refSlot}>
+      {/* Bubble slot under the tile — historical messages paint it final immediately. */}
+      <div className={styles.refSlot} ref={refSlotRef} data-fund-ref-slot>
         {bubblePhase === 'typing' ? (
           <div className={styles.refTyping}>
             <DeskTypingDots paused={skeletonPaused} />
           </div>
         ) : null}
         {bubblePhase === 'in' ? (
-          <div className={[styles.refRow, styles.refRowIn].join(' ')}>
+          <div
+            className={[styles.refRow, liveArrival ? styles.refRowIn : ''].filter(Boolean).join(' ')}
+          >
             <SpeakerAvatar agent="sam" size={40} shape="circle" />
             <div className={styles.refBubble}>
               Use the reference <strong>{shortRef}</strong> so we can match your payment.

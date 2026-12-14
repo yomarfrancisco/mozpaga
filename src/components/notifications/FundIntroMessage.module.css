@@ -4,8 +4,11 @@
  */
 .message {
   --fund-ref-slot-h: 72px; /* avatar 40 + bubble padding — reserved even while empty */
-  /* Bubble under the tile: 14px gap + reserved slot. */
-  --desk-video-bubble-reserve: calc(var(--desk-video-bubble-gap, 14px) + var(--fund-ref-slot-h));
+  /*
+   * 87.11: funding tile matches received tile height (same svh formula, no bubble
+   * subtract). The reference bubble sits below; extra height opens the video gap.
+   */
+  --desk-video-bubble-reserve: 0px;
   --desk-video-tile-h: calc(
     var(--desk-video-visible-h) - var(--desk-video-chrome-top) - var(--desk-video-pill-h) -
       var(--desk-video-pill-gap) - var(--desk-video-bubble-reserve) - var(--desk-video-bottom)
@@ -261,6 +264,9 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 .copyIcon {

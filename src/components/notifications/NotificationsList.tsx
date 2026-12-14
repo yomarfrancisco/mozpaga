@@ -2120,6 +2120,13 @@ export function NotificationsList({
   const listRootRef = useRef<HTMLDivElement>(null)
   const skipScrollRef = useRef(false)
   const bottomPinnedRef = useRef(true)
+  const pendingFundScrollDoneRef = useRef(false)
+  /** Funding sent, credit not yet on the desk — open at the funding tile. */
+  const awaitingFundCredit = useMemo(() => {
+    const hasFund = feedItems.some((item) => item.routingAction === 'fund_intro')
+    if (!hasFund) return false
+    return !feedItems.some((item) => isMznReceivedNotice(item))
+  }, [feedItems])
   const deskChromeMode = useDeskChromeStore((s) => s.mode)
   const setDeskChromeMode = useDeskChromeStore((s) => s.setMode)
   const manageAgentOpen = useEarnAgentStore((s) => s.manageOpen)
@@ -2278,6 +2285,7 @@ export function NotificationsList({
 
   // Earn panel: keep the vault anchored at the top. Do not pin the feed to the bottom
   // or the expand would jump the viewport downward.
+  // Pending fund credit (87.11): open at the top so the funding tile is seen first.
   useEffect(() => {
     const feed = listRootRef.current?.closest('[data-desk-feed]')
     if (!(feed instanceof HTMLElement)) return
@@ -2290,9 +2298,35 @@ export function NotificationsList({
       feed.scrollTop = 0
       return
     }
+    if (awaitingFundCredit) {
+      bottomPinnedRef.current = false
+      pendingFundScrollDoneRef.current = false
+      feed.scrollTop = 0
+      return
+    }
     bottomPinnedRef.current = true
     feed.scrollTop = feed.scrollHeight
-  }, [deskChromeMode, setManageAgentOpen, setYourAiOpen])
+  }, [awaitingFundCredit, deskChromeMode, setManageAgentOpen, setYourAiOpen])
+
+  // Pending fund: after ~0.6s, scroll so the NIB strip and reference bubble are in view.
+  useEffect(() => {
+    if (deskChromeMode === 'earn') return
+    if (!awaitingFundCredit || pendingFundScrollDoneRef.current) return
+    const feed = listRootRef.current?.closest('[data-desk-feed]')
+    if (!(feed instanceof HTMLElement)) return
+
+    const timer = window.setTimeout(() => {
+      pendingFundScrollDoneRef.current = true
+      bottomPinnedRef.current = false
+      const slot =
+        feed.querySelector<HTMLElement>('[data-fund-ref-slot]') ||
+        feed.querySelector<HTMLElement>('[data-fund-nib]')
+      if (slot) {
+        slot.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      }
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [awaitingFundCredit, deskChromeMode, pagedItems.length])
 
   // Keep the latest post pinned while the desk opens and while content grows
   // (typewriter text, grouped ledgers, images). Manual upward scrolling releases the pin.

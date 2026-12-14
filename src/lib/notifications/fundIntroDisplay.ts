@@ -3,11 +3,17 @@
  * Full NIB / payment reference stay in clipboard; UI shows short forms.
  */
 
-/** "0008 ···· 0128" from a 21-digit NIB (first 4 ···· last 4). */
+/**
+ * Bank-style NIB strip: first 12 digits in groups of 4, then ···, then last 4.
+ * e.g. 000800006256068410128 → "0008 0000 6256 ··· 0128"
+ */
 export function formatShortNib(nib: string): string {
   const digits = String(nib || '').replace(/\D/g, '')
   if (digits.length < 8) return digits || '————'
-  return `${digits.slice(0, 4)} ···· ${digits.slice(-4)}`
+  if (digits.length < 12) {
+    return `${digits.slice(0, 4)} ···· ${digits.slice(-4)}`
+  }
+  return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)} ··· ${digits.slice(-4)}`
 }
 
 /**

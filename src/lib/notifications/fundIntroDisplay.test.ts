@@ -3,8 +3,8 @@ import { describe, it } from 'node:test'
 import { formatShortFundReference, formatShortNib } from './fundIntroDisplay'
 
 describe('fundIntroDisplay', () => {
-  it('shortens a 21-digit NIB to first/last 4', () => {
-    assert.equal(formatShortNib('000800006256068410128'), '0008 ···· 0128')
+  it('formats a 21-digit NIB as grouped bank-style strip', () => {
+    assert.equal(formatShortNib('000800006256068410128'), '0008 0000 6256 ··· 0128')
   })
 
   it('formats WOLF + last 4 digits for the bubble', () => {
