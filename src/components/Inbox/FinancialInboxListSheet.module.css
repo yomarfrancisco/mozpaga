@@ -581,9 +581,9 @@
   z-index: 1;
   /*
    * True CSS pixels (same rule as signup). Do not zoom the desk feed.
-   * Extra bottom pad so the last bubble can scroll fully into view above Safari.
+   * 24px under the last bubble — no empty band below the funding message.
    */
-  padding: var(--desk-header-h, 96px) 16px calc(72px + env(safe-area-inset-bottom, 0px));
+  padding: var(--desk-header-h, 96px) 16px 24px;
   box-sizing: border-box;
   background: var(--desk-bg-page, #f4f2fb);
   zoom: 1;

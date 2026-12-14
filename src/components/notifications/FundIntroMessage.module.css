@@ -1,6 +1,6 @@
 /*
  * Funding message at true design size (390-wide CSS px). Never scale type down;
- * if space runs short the tile grows taller.
+ * the open video gap stretches on first open so the post fills the desk.
  */
 .message {
   display: flex;
@@ -14,6 +14,11 @@
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
+}
+
+/* Sole post: fill the feed viewport; bubble sits on the 24px feed pad. */
+.messageFill {
+  margin-bottom: 0;
 }
 
 .speakerPill {
@@ -44,6 +49,10 @@
 .tileWrap {
   position: relative;
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .skeleton {
@@ -55,7 +64,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  padding: 20px;
+  padding: 32px 26px 26px;
   box-sizing: border-box;
 }
 
@@ -96,7 +105,10 @@
 .tile {
   position: relative;
   width: 100%;
-  /* Height comes from content: copy + 214px gap + NIB + padding. */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
@@ -142,8 +154,10 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  /* Top copy, bottom NIB; 20px under the strip — nothing below it. */
-  padding: 24px 20px 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Design 87-3: 32 top, 26 left/right/bottom. */
+  padding: 32px 26px 26px;
   box-sizing: border-box;
 }
 
@@ -159,10 +173,11 @@
 
 .headline {
   margin: 0;
+  /* Cap so DM Sans breaks: Send your / meticais to / Moza Banco. */
+  max-width: 270px;
   font-size: 44px;
   font-weight: 600;
   line-height: 1.08;
-  /* −0.02em ≈ −0.88px at 44px — keeps letters from touching in DM Sans. */
   letter-spacing: -0.02em;
   color: #ffffff;
   text-wrap: pretty;
@@ -178,8 +193,14 @@
 
 .videoGap {
   flex: 0 0 auto;
-  height: 214px;
-  min-height: 214px;
+  height: 160px;
+  min-height: 160px;
+}
+
+.messageFill .videoGap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 160px;
 }
 
 .nibStrip {

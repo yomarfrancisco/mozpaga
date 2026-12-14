@@ -19,8 +19,9 @@ import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './FundIntroMessage.module.css'
 
-const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
-const POSTER_SRC = '/assets/desk/desk-fund-poster.jpg'
+/* Same New York skyline as the signup tile — compare desk vs landing directly. */
+const VIDEO_SRC = '/assets/signup-tile-skyline.mp4'
+const POSTER_SRC = '/assets/signup-tile-skyline-poster.jpg'
 const SKELETON_MIN_MS = 520
 
 async function copyText(value: string): Promise<boolean> {
@@ -56,10 +57,13 @@ export function FundIntroMessage({
   item,
   sellMznPerZar: sellProp = null,
   onReady,
+  fillViewport = false,
 }: {
   item: ActivityItem
   sellMznPerZar?: number | null
   onReady?: () => void
+  /** Sole desk post: stretch the video gap so the bubble sits on the feed floor. */
+  fillViewport?: boolean
 }) {
   const account =
     FUND_MZN_ACCOUNTS[indexForFundAccountNumber(item.fundAccountNumber)] || FUND_MZN_ACCOUNTS[0]
@@ -156,6 +160,35 @@ export function FundIntroMessage({
     }
   }, [revealed, inView, allowVideo])
 
+  // Stretch the post to the feed content box so the open gap absorbs leftover height.
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    if (!fillViewport) {
+      root.style.removeProperty('min-height')
+      return
+    }
+    const feed = root.closest('[data-desk-feed]') as HTMLElement | null
+    if (!feed) return
+
+    const apply = () => {
+      const cs = getComputedStyle(feed)
+      const padT = parseFloat(cs.paddingTop) || 0
+      const padB = parseFloat(cs.paddingBottom) || 0
+      const available = Math.max(0, feed.clientHeight - padT - padB)
+      root.style.minHeight = `${available}px`
+    }
+    apply()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null
+    ro?.observe(feed)
+    window.addEventListener('resize', apply)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', apply)
+      root.style.removeProperty('min-height')
+    }
+  }, [fillViewport, revealed, bubbleIn])
+
   const handleCopyNib = useCallback(() => {
     void copyText(nib).then((ok) => {
       if (ok) setConfirmVisible(true)
@@ -165,7 +198,7 @@ export function FundIntroMessage({
   return (
     <article
       ref={rootRef}
-      className={styles.message}
+      className={[styles.message, fillViewport ? styles.messageFill : ''].filter(Boolean).join(' ')}
       data-desk-item-at={item.createdAt}
       data-routing-action="fund_intro"
       data-desk-speaker="sam"

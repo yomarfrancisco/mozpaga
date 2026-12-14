@@ -1215,11 +1215,14 @@ function ActivityItemCard({
 
   // Redesigned funding message — own layout (speaker pill + video tile + ref bubble).
   if (isFundIntro) {
+    const fillViewport =
+      (deskFeed || []).filter((row) => row.thinking !== true).length <= 1
     return (
       <FundIntroMessage
         item={item}
         sellMznPerZar={liveSellMznPerZar}
         onReady={() => onEntranceComplete?.(item.id)}
+        fillViewport={fillViewport}
       />
     )
   }
