@@ -45,8 +45,13 @@ export const useEarnAgentStore = create<EarnAgentStore>((set, get) => ({
           keySuffix: agent.keySuffix,
           connectedAtMs: Date.now(),
         })
-        if (ai.aiSheet === 'waiting' || ai.aiSheet === 'offer') {
+        if (
+          ai.aiSheet === 'waiting' ||
+          ai.aiSheet === 'offer' ||
+          ai.pendingAgentReveal
+        ) {
           ai.setAiSheet('agent')
+          ai.setPendingAgentReveal(false)
         }
       })
       // Lazy import avoids store ↔ toast cycles at module load.

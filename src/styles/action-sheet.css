@@ -28,6 +28,14 @@
   z-index: 10020;
 }
 
+.as-sheet.ai-connect-sheet {
+  border-radius: 28px 28px 0 0;
+}
+
+.as-sheet.ai-connect-sheet .as-body {
+  padding: 0 20px 8px;
+}
+
 .as-overlay {
   position: absolute;
   inset: 0;

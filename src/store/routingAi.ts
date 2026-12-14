@@ -36,12 +36,15 @@ type RoutingAiStore = {
   offerInView: boolean
   /** Dark toast above the FAB (disconnect / pause). */
   aiToast: RoutingAiToast | null
+  /** After Copy prompt, open Your agent even if the waiting sheet was dismissed. */
+  pendingAgentReveal: boolean
   setAiState: (next: RoutingAiState) => void
   setAgentMeta: (meta: Partial<DeskAgentMeta>) => void
   setPairingExpiresAtMs: (ms: number | null) => void
   setLastPrompt: (prompt: string | null) => void
   setOfferInView: (inView: boolean) => void
   setAiSheet: (sheet: RoutingAiSheet) => void
+  setPendingAgentReveal: (pending: boolean) => void
   cycleAiState: () => void
   setYourAiOpen: (open: boolean) => void
   showAiToast: (message: string) => void
@@ -84,17 +87,22 @@ export const useRoutingAiStore = create<RoutingAiStore>((set, get) => ({
   lastPrompt: null,
   offerInView: false,
   aiToast: null,
+  pendingAgentReveal: false,
   setAiState: (aiState) =>
     set({
       aiState,
       yourAiOpen: aiState === 'connected' ? get().yourAiOpen : false,
       pairingExpiresAtMs: aiState === 'waiting' ? get().pairingExpiresAtMs : null,
-      // Pairing landed → open Your agent; other transitions leave sheet to callers.
+      // Pairing landed → Your agent, including after the waiting sheet was closed.
       aiSheet:
         aiState === 'connected' &&
-        (get().aiSheet === 'waiting' || get().aiSheet === 'offer')
+        (get().aiSheet === 'waiting' ||
+          get().aiSheet === 'offer' ||
+          get().pendingAgentReveal)
           ? 'agent'
           : get().aiSheet,
+      pendingAgentReveal:
+        aiState === 'connected' ? false : get().pendingAgentReveal,
     }),
   setAgentMeta: (meta) => {
     const next = { ...get().agentMeta, ...meta }
@@ -107,6 +115,7 @@ export const useRoutingAiStore = create<RoutingAiStore>((set, get) => ({
   setLastPrompt: (lastPrompt) => set({ lastPrompt }),
   setOfferInView: (offerInView) => set({ offerInView }),
   setAiSheet: (aiSheet) => set({ aiSheet }),
+  setPendingAgentReveal: (pendingAgentReveal) => set({ pendingAgentReveal }),
   cycleAiState: () => {
     const cur = get().aiState
     const idx = CYCLE.indexOf(cur)
@@ -117,6 +126,7 @@ export const useRoutingAiStore = create<RoutingAiStore>((set, get) => ({
       aiSheet: 'none',
       agentMeta: mockMetaForState(next),
       pairingExpiresAtMs: next === 'waiting' ? Date.now() + 15 * 60 * 1000 : null,
+      pendingAgentReveal: false,
     }
     set(patch)
   },
@@ -138,6 +148,7 @@ export const useRoutingAiStore = create<RoutingAiStore>((set, get) => ({
       agentMeta: EMPTY_META,
       pairingExpiresAtMs: null,
       lastPrompt: null,
+      pendingAgentReveal: false,
     }),
 }))
 
