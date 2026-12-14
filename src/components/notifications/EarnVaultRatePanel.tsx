@@ -1,37 +1,24 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { getFirebaseApp } from '@/lib/firebase'
 import {
   buildRatePanelModel,
-  earnOnBase,
-  formatApproxUsd,
-  formatApproxZar,
-  formatEarnBalanceUsd,
-  formatEarnBalanceZar,
   formatRatePct,
   type RatePanelModel,
 } from '@/lib/vault/ratePanel'
 import { bankUsdcFillShares, thirtyDayChartTopPct } from '@/lib/vault/rateChartSeries'
-import { useFxRates } from '@/lib/exchangeRates/useFxRates'
-import { usdToZar } from '@/lib/mznZar'
-import { usePhantomSaLocale } from '@/lib/vault/phantomSaLocale'
 import {
   CYCLE_TARGET_HOURS,
+  displayRiskOutcomes,
   formatCycleDuration,
+  formatRiskPct,
   type CycleRiskModel,
 } from '@/lib/vault/cycleRisk'
 import { useCycleRisk } from '@/hooks/useCycleRisk'
 import { useVaultStore } from '@/store/vault'
-import {
-  CountryFlag,
-  FLAG_MZ,
-  FLAG_ZA,
-  ICON_USDC,
-} from '@/components/notifications/DeskCorridorFlags'
-import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
-import { DeliveryRiskMiniBar } from './DeliveryRiskSheet'
+import { prefersReducedMotion } from '@/lib/deskSnap'
 import styles from './EarnVaultRatePanel.module.css'
 
 type Tab = 'today' | '30d' | 'cycle'
@@ -534,14 +521,208 @@ function CycleChart({ cycle }: { cycle: CycleRiskModel }) {
   )
 }
 
-export function EarnVaultRatePanel({
-  onOpenDeliveryRisk,
-}: {
-  onOpenDeliveryRisk?: (meta?: {
-    delayed?: boolean
-    hoursLate?: number | null
-  }) => void
-} = {}) {
+function formatBufferUsdc(amount: number): string {
+  return `${String(Math.round(Math.max(0, Number(amount) || 0))).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ' '
+  )} USDC`
+}
+
+function deskHeaderPx(): number {
+  return (
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--desk-header-h')
+    ) || 96
+  )
+}
+
+function riskScrollTarget(feed: HTMLElement, el: HTMLElement): number {
+  const header = deskHeaderPx()
+  return Math.max(
+    0,
+    feed.scrollTop + (el.getBoundingClientRect().top - feed.getBoundingClientRect().top) - header
+  )
+}
+
+/** cubic-bezier(0.4, 0, 0.2, 1) — same as the card grow. */
+function riskEase(t: number): number {
+  const x = Math.min(1, Math.max(0, t))
+  return x * x * (3 - 2 * x)
+}
+
+function animateFeedScroll(feed: HTMLElement, to: number, ms: number) {
+  const from = feed.scrollTop
+  if (ms <= 0 || from === to) {
+    feed.scrollTop = to
+    return () => {}
+  }
+  let raf = 0
+  const start = performance.now()
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / ms)
+    feed.scrollTop = from + (to - from) * riskEase(t)
+    if (t < 1) raf = window.requestAnimationFrame(step)
+  }
+  raf = window.requestAnimationFrame(step)
+  return () => window.cancelAnimationFrame(raf)
+}
+
+function ArrowIcon() {
+  return (
+    <svg
+      className={styles.riskArrowSvg}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden
+    >
+      <path
+        d="M4 6l4 4 4-4"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function DeliveryRiskBlock({ cycle }: { cycle: CycleRiskModel }) {
+  const [open, setOpen] = useState(false)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const prevScrollRef = useRef<number | null>(null)
+  const stopScrollRef = useRef<(() => void) | null>(null)
+  const outcomes = useMemo(() => displayRiskOutcomes(cycle.risk), [cycle.risk])
+  const onTimeTotal = cycle.onTimeTotal || 30
+  const reduced = prefersReducedMotion()
+
+  const toggle = () => {
+    const next = !open
+    const feed = document.querySelector('[data-desk-feed]') as HTMLElement | null
+    stopScrollRef.current?.()
+    stopScrollRef.current = null
+    if (next) {
+      prevScrollRef.current = feed?.scrollTop ?? 0
+    }
+    const target =
+      next && feed && summaryRef.current
+        ? riskScrollTarget(feed, summaryRef.current)
+        : !next && feed
+          ? prevScrollRef.current ?? feed.scrollTop
+          : null
+    setOpen(next)
+    if (!feed || target == null) return
+    const ms = reduced ? 0 : 300
+    stopScrollRef.current = animateFeedScroll(feed, target, ms)
+  }
+
+  return (
+    <div className={styles.riskBlock}>
+      <div className={styles.riskSummary} ref={summaryRef}>
+        <div className={styles.riskSummaryCopy}>
+          <span className={styles.riskKicker}>Delivery risk</span>
+          <span className={styles.riskLevel}>{cycle.levelLabel}</span>
+        </div>
+        <button
+          type="button"
+          className={styles.riskArrow}
+          aria-expanded={open}
+          aria-label={open ? 'Hide delivery risk detail' : 'Show delivery risk detail'}
+          onClick={toggle}
+        >
+          <ArrowIcon />
+        </button>
+      </div>
+      <div className={styles.riskBar} aria-hidden>
+        {displayRiskOutcomes(cycle.risk)
+          .filter((p) => p.pct > 0)
+          .map((p) => (
+            <span
+              key={p.key}
+              className={styles.riskSeg}
+              style={{ flexGrow: p.pct, background: p.color }}
+            />
+          ))}
+      </div>
+      <p className={styles.riskOnTime}>
+        On time {cycle.onTimeCount} of {onTimeTotal} days
+      </p>
+
+      <div
+        className={[styles.riskReveal, open ? styles.riskRevealOpen : ''].filter(Boolean).join(' ')}
+      >
+        <div className={styles.riskRevealInner} aria-hidden={!open}>
+          <div className={styles.riskOpened}>
+            <div className={styles.riskDetail}>
+              <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
+              <ul className={styles.outcomeList}>
+                {outcomes.map((o) => (
+                  <li key={o.key} className={styles.outcomeRow}>
+                    <span
+                      className={styles.outcomeDot}
+                      style={{ background: o.color }}
+                      aria-hidden
+                    />
+                    <span className={styles.outcomeName}>{o.label}</span>
+                    <span className={styles.outcomeHint}>{o.window}</span>
+                    <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className={styles.bufferNote} role="note">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" />
+              </svg>
+              <span>
+                A buffer covers the first{' '}
+                <strong>{formatBufferUsdc(cycle.buffer.amount)}</strong> of any loss.
+              </span>
+            </div>
+
+            <div className={styles.riskDetail}>
+              <p className={styles.riskDetailKicker}>What drives it</p>
+              <div className={styles.driverList}>
+                {cycle.drivers.map((d) => (
+                  <div key={d.key} className={styles.driverRow}>
+                    <span className={styles.driverName}>{d.name}</span>
+                    <span className={styles.driverHint}>{d.hint || d.description}</span>
+                    <span
+                      className={[
+                        styles.driverChip,
+                        d.ok ? styles.driverChipOk : styles.driverChipWarn,
+                      ].join(' ')}
+                    >
+                      {d.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <p className={styles.riskFoot}>
+              Higher risk, higher return. Your agent sees the full detail.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function EarnVaultRatePanel() {
   const position = useVaultStore((s) => s.position)
   const [tab, setTab] = useState<Tab>('today')
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -592,33 +773,6 @@ export function EarnVaultRatePanel({
     delayed: model.delayed,
     hoursLate: model.hoursLate,
   })
-  const phantomSaLocale = usePhantomSaLocale()
-  const { rates: fxRates } = useFxRates(['USD'], { refreshMs: 60_000 })
-  const liveUsdPerZar =
-    typeof fxRates?.rates?.USD === 'number' && fxRates.rates.USD > 0
-      ? fxRates.rates.USD
-      : 0
-
-  const earn24 = earnOnBase(model.estimateBaseUsdc, model.dailyReturnPct)
-  const earn30 =
-    model.total30dPct != null
-      ? earnOnBase(model.estimateBaseUsdc, model.total30dPct)
-      : null
-  const balanceLabel = phantomSaLocale
-    ? formatEarnBalanceZar(
-        usdToZar(model.estimateBaseUsdc, liveUsdPerZar),
-        model.usingMinBaseline
-      )
-    : formatEarnBalanceUsd(model.estimateBaseUsdc, model.usingMinBaseline)
-  const earn24Label = phantomSaLocale
-    ? formatApproxZar(usdToZar(earn24, liveUsdPerZar))
-    : formatApproxUsd(earn24)
-  const earn30Label =
-    earn30 == null
-      ? null
-      : phantomSaLocale
-        ? formatApproxZar(usdToZar(earn30, liveUsdPerZar))
-        : formatApproxUsd(earn30)
   const lastCycleLabel =
     cycle.lastCycleHours != null ? formatCycleDuration(cycle.lastCycleHours) : '—'
 
@@ -719,90 +873,9 @@ export function EarnVaultRatePanel({
             </div>
           ) : null}
         </div>
+
+        <DeliveryRiskBlock cycle={cycle} />
       </section>
-
-      {tab === 'today' ? (
-        <div className={styles.earnRow}>
-          <div className={styles.earnAvatar} aria-hidden>
-            <SpeakerAvatar agent="sam" size={44} />
-          </div>
-          <p className={styles.earnLine}>
-            <span className={styles.earnMeaning}>
-              Your <CountryFlag src={ICON_USDC} label="USDC" size={16} /> settles payments from{' '}
-              <CountryFlag src={FLAG_MZ} label="Mozambique" size={16} /> to{' '}
-              <CountryFlag src={FLAG_ZA} label="South Africa" size={16} />.
-            </span>{' '}
-            {balanceLabel} earns <strong className={styles.earnAmt}>{earn24Label}</strong> by
-            tomorrow 09:00
-          </p>
-        </div>
-      ) : null}
-
-      {tab === '30d' && earn30Label ? (
-        <p className={styles.earnLine}>
-          {balanceLabel} held for 30 days would have earned{' '}
-          <strong className={styles.earnAmt}>{earn30Label}</strong>
-        </p>
-      ) : null}
-
-      {tab === 'cycle' ? (
-        <section className={styles.details} aria-label="Vault details">
-          <h2 className={styles.detailsTitle}>Details</h2>
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>Matures</span>
-            <span
-              className={[
-                styles.rowValue,
-                cycle.maturesLate ? styles.maturesLate : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {cycle.maturesLabel}
-            </span>
-          </div>
-          <div className={styles.row}>
-            <span className={styles.rowLabel}>On time (30 days)</span>
-            <span className={styles.rowValue}>
-              {cycle.onTimeCount} of {cycle.onTimeTotal || 30}
-            </span>
-          </div>
-          <div className={styles.row}>
-            <span className={styles.riskLabel}>
-              Delivery risk
-              <button
-                type="button"
-                className={styles.infoBtn}
-                aria-label="Delivery risk details"
-                onClick={() =>
-                  onOpenDeliveryRisk?.({
-                    delayed: model.delayed,
-                    hoursLate: model.hoursLate,
-                  })
-                }
-              >
-                <span className={styles.infoGlyph} aria-hidden>
-                  i
-                </span>
-              </button>
-            </span>
-            <button
-              type="button"
-              className={styles.riskValueBtn}
-              onClick={() =>
-                onOpenDeliveryRisk?.({
-                  delayed: model.delayed,
-                  hoursLate: model.hoursLate,
-                })
-              }
-              aria-label={`Delivery risk ${cycle.levelLabel}`}
-            >
-              <DeliveryRiskMiniBar risk={cycle.risk} />
-              {cycle.levelLabel}
-            </button>
-          </div>
-        </section>
-      ) : null}
     </div>
   )
 }

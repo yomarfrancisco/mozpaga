@@ -69,6 +69,8 @@ export type CycleRiskDriver = {
   key: CycleRiskDriverKey
   name: string
   description: string
+  /** One-line hint on the Earn desk Delivery risk open state. */
+  hint: string
   status: string
   ok: boolean
 }
@@ -109,34 +111,44 @@ export type DisplayRiskOutcome = {
   color: string
 }
 
-const DRIVER_META: Record<CycleRiskDriverKey, { name: string; description: string }> = {
+const DRIVER_META: Record<
+  CycleRiskDriverKey,
+  { name: string; description: string; hint: string }
+> = {
   cycle_history: {
     name: 'Cycle history',
     description: 'How long recent cycles took',
+    hint: 'recent times',
   },
   route_failures: {
     name: 'Route failures',
     description: 'Failed paths, weighted by track record',
+    hint: 'failed paths',
   },
   route_capacity: {
     name: 'Route capacity',
     description: 'Liquidity left on each path',
+    hint: 'liquidity left',
   },
   demand: {
     name: 'Demand',
     description: 'More demand, more strain',
+    hint: 'strain on routes',
   },
   payment_systems: {
     name: 'Payment systems',
     description: 'Outages and closures',
+    hint: 'outages',
   },
   banks: {
     name: 'Banks',
     description: 'MZN held overnight, by bank',
+    hint: 'MZN overnight',
   },
   country: {
     name: 'Country',
     description: 'Transfer blocks, sovereign rating',
+    hint: 'blocks, rating',
   },
 }
 
@@ -277,6 +289,7 @@ function mapDrivers(
     key,
     name: DRIVER_META[key].name,
     description: DRIVER_META[key].description,
+    hint: DRIVER_META[key].hint,
     status,
     ok,
   }))

@@ -547,8 +547,8 @@
 
 .activityContent .conversationList[data-earn-panel='true'] {
   zoom: 1;
-  /* Bottom clears AI FAB (~48px + 28px inset) with a slim gap. */
-  padding: 92px 20px calc(88px + env(safe-area-inset-bottom, 0px));
+  /* Match routing desk padding; bottom still clears the AI FAB. */
+  padding: var(--desk-header-h, 96px) 16px calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Extra top clear when the slim AI connected bar is pinned under the docks. */

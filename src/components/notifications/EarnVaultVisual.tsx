@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatCardTopline } from '@/lib/formatCurrency'
 import { checkUsdcSupplyRequest } from '@/lib/vault/supplyUsdcClient'
-import { shortenSolanaAddress } from '@/lib/vault/solanaPayUrl'
 import { useVaultStore, type VaultPosition } from '@/store/vault'
 import { useSupplyUsdcSheet } from '@/store/useSupplyUsdcSheet'
 import { homeEarnExpectedUsdRaw } from '@/lib/vault/deliveryNote'
@@ -12,15 +11,35 @@ import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { usdToZar } from '@/lib/mznZar'
 import { usePhantomSaLocale } from '@/lib/vault/phantomSaLocale'
 import { useEarnAgentStore } from '@/store/earnAgent'
-import {
-  isVaultCardAgentMode,
-  vaultCardAgentWallet,
-} from '@/lib/vault/vaultCardAgentMode'
+import { isVaultCardAgentMode } from '@/lib/vault/vaultCardAgentMode'
 import { ManageAgent } from './ManageAgent'
 import { EarnVaultRatePanel } from './EarnVaultRatePanel'
-import { DeliveryRiskPage } from './DeliveryRiskSheet'
+import { SpeakerAvatar } from './SpeakerAvatar'
+import {
+  CountryFlag,
+  FLAG_MZ,
+  FLAG_ZA,
+  ICON_USDC,
+} from './DeskCorridorFlags'
+import {
+  RATE_PANEL_MIN_USDC,
+  buildRatePanelModel,
+  earnOnBase,
+  formatApproxUsd,
+  formatApproxZar,
+  formatEarnBalanceUsd,
+  formatEarnBalanceZar,
+  formatRatePct,
+} from '@/lib/vault/ratePanel'
+import { prefersReducedMotion } from '@/lib/deskSnap'
+import { useConnectivityStore } from '@/store/connectivity'
+import '@/lib/desk/deskVideoTile.css'
 import styles from './EarnVaultVisual.module.css'
 
+const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
+const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
+const SIGNUP_TILE_BASE = '#9A9393'
+const SIGNUP_READY_SKIP_MS = 150
 const REWARDS_FLASH_BASELINE_KEY = 'earnRewardsFlashBaseline'
 
 function formatVaultMajor(amount: number): string {
@@ -29,16 +48,21 @@ function formatVaultMajor(amount: number): string {
   return cents != null ? `$${major}.${cents}` : `$${major}`
 }
 
-function formatMinorUsdLike(amount: number, unit: string): string {
+function formatSpacedInt(n: number): string {
+  return String(Math.round(Math.max(0, Number(n) || 0))).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ' '
+  )
+}
+
+function formatUsdcCount(amount: number): string {
   const n = Math.max(0, Number(amount) || 0)
-  if (n < 0.01) return `0 ${unit}`
-  if (n >= 999.995) {
-    return `≈ ${Math.round(n).toLocaleString('en-US')} ${unit}`
-  }
-  return `≈ ${n.toLocaleString('en-US', {
+  if (n < 0.01) return '0 USDC'
+  if (n >= 999.995) return `${formatSpacedInt(n)} USDC`
+  return `${n.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })} ${unit}`
+  }).replace(/,/g, ' ')} USDC`
 }
 
 /** Same major as the home Rewards card, with + to mark earn as separate from vault supply. */
@@ -51,36 +75,146 @@ function formatHomeRewardsMajor(amount: number, asZar: boolean): string {
   return `+${dollars}`
 }
 
-function formatArrivesBy(ms: number): string {
-  const sast = new Date(ms + 2 * 3600_000)
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  const day = days[sast.getUTCDay()]
-  const hh = String(sast.getUTCHours()).padStart(2, '0')
-  const mm = String(sast.getUTCMinutes()).padStart(2, '0')
-  return `${day} ${hh}:${mm}`
+function canPlaySkylineVideo(online: boolean): boolean {
+  if (typeof window === 'undefined') return false
+  if (!online) return false
+  if (prefersReducedMotion()) return false
+  const nav = navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  }
+  if (nav.connection?.saveData) return false
+  const et = nav.connection?.effectiveType
+  if (et === 'slow-2g' || et === '2g') return false
+  return true
 }
 
-function ChevronIcon({ open }: { open: boolean }) {
+function SkylineVaultVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const mountAtRef = useRef(Date.now())
+  const online = useConnectivityStore((s) => s.online)
+  const [wantVideo, setWantVideo] = useState(false)
+  const [posterReady, setPosterReady] = useState(false)
+  const [videoReady, setVideoReady] = useState(false)
+  const [instant, setInstant] = useState(false)
+
+  useEffect(() => {
+    const sync = () => setWantVideo(canPlaySkylineVideo(online))
+    sync()
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [online])
+
+  useEffect(() => {
+    let cancelled = false
+    const img = new window.Image()
+    img.onload = () => {
+      if (!cancelled) setPosterReady(true)
+    }
+    img.src = SIGNUP_TILE_POSTER
+    if (img.complete && img.naturalWidth > 0) setPosterReady(true)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!wantVideo) {
+      setVideoReady(false)
+      return
+    }
+    const el = videoRef.current
+    if (!el) return
+    let cancelled = false
+    const markReady = () => {
+      if (cancelled) return
+      const elapsed = Date.now() - mountAtRef.current
+      setVideoReady(true)
+      if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
+      el.muted = true
+      void el.play().catch(() => {})
+    }
+    if (el.readyState >= 4) {
+      markReady()
+      return
+    }
+    el.addEventListener('canplaythrough', markReady)
+    return () => {
+      cancelled = true
+      el.removeEventListener('canplaythrough', markReady)
+    }
+  }, [wantVideo])
+
+  useEffect(() => {
+    if (!wantVideo || !videoReady) return
+    const el = videoRef.current
+    if (!el) return
+    el.muted = true
+    const attempt = () => {
+      if (!el.paused) return
+      void el.play().catch(() => {})
+    }
+    attempt()
+    const id = window.setInterval(attempt, 400)
+    return () => window.clearInterval(id)
+  }, [wantVideo, videoReady])
+
+  const showShimmer = !posterReady && online && !instant
+  const posterVisible = posterReady || instant
+  const videoVisible = wantVideo && videoReady
+
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      {open ? <path d="m4 11 5-5 5 5" /> : <path d="m4 7 5 5 5-5" />}
-    </svg>
+    <>
+      <div
+        className={styles.videoBase}
+        style={{ background: SIGNUP_TILE_BASE }}
+        aria-hidden
+      />
+      {showShimmer ? <div className={styles.videoShimmer} aria-hidden /> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={SIGNUP_TILE_POSTER}
+        alt=""
+        className={[
+          styles.videoMedia,
+          styles.videoPoster,
+          posterVisible ? styles.videoLayerIn : '',
+          instant ? styles.videoLayerInstant : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        draggable={false}
+      />
+      {wantVideo ? (
+        <video
+          ref={videoRef}
+          className={[
+            styles.videoMedia,
+            styles.videoEl,
+            videoVisible ? styles.videoLayerIn : '',
+            instant ? styles.videoLayerInstant : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden
+        >
+          <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
+        </video>
+      ) : null}
+    </>
   )
 }
 
 export function earnVaultTitle(position: VaultPosition): string {
   const supplied = Math.max(0, Number(position.suppliedUsdc) || 0)
-  return supplied > 0 ? `${formatVaultMajor(supplied)} in your vault.` : '$0.00 in your vault.'
+  return supplied > 0
+    ? `${formatVaultMajor(supplied)} in your vault.`
+    : '$0.00 in your vault.'
 }
 
 export function earnVaultSentence(position: VaultPosition): string {
@@ -101,23 +235,22 @@ export function EarnVaultVisual(_props?: {
   const position = useVaultStore((s) => s.position)
   const setPendingSupply = useVaultStore((s) => s.setPendingSupply)
   const closeSupplySheet = useSupplyUsdcSheet((s) => s.close)
-  const [cardOpen, setCardOpen] = useState(false)
-  const [riskOpen, setRiskOpen] = useState(false)
-  const [riskMeta, setRiskMeta] = useState<{
-    delayed?: boolean
-    hoursLate?: number | null
-  }>({})
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [rewardsFlash, setRewardsFlash] = useState<'up' | 'down' | null>(null)
   const [rewardsFlashNonce, setRewardsFlashNonce] = useState(0)
   const rewardsMetricRef = useRef(0)
-  const expandFlashRef = useRef(false)
+  const rewardsSeenRef = useRef(false)
   const { rates: fxRates } = useFxRates(['USD'], { refreshMs: 60_000 })
   const phantomSaLocale = usePhantomSaLocale()
   const manageOpen = useEarnAgentStore((s) => s.manageOpen)
   const setManageOpen = useEarnAgentStore((s) => s.setManageOpen)
   const agent = useEarnAgentStore((s) => s.agent)
   const agentMode = isVaultCardAgentMode({ earnAgent: agent })
-  const depositsPaused = position.depositsPaused === true
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     if (!position.pendingSupply?.id) return
@@ -143,23 +276,12 @@ export function EarnVaultVisual(_props?: {
   }, [position.pendingSupply, setPendingSupply, closeSupplySheet])
 
   const supplied = Math.max(0, Number(position.suppliedUsdc) || 0)
-  const pendingWithdraw = position.pendingUsdcWithdrawal
-  const showPendingWithdraw =
-    !!pendingWithdraw &&
-    (pendingWithdraw.status === 'processing' ||
-      pendingWithdraw.status === 'scheduled' ||
-      (pendingWithdraw.status === 'paid' &&
-        Date.now() - (pendingWithdraw.paidAtMs || pendingWithdraw.createdAtMs) < 48 * 3600_000))
-  const agentWalletRaw = vaultCardAgentWallet({
-    earnAgent: agent,
-    linkedSolanaWallet: position.linkedSolanaWallet,
-  })
-  const agentWalletShort = agentWalletRaw ? shortenSolanaAddress(agentWalletRaw) : null
-  const subLineWalletLabel = agentMode
-    ? `${formatMinorUsdLike(supplied, 'USDC')} · agent wallet`
-    : formatMinorUsdLike(supplied, 'USDC')
-
   const homeRewardsUsd = homeEarnExpectedUsdRaw(position)
+  // Accrued rewards only — projected daily earn must not fill this on day 1.
+  const accruedRewardsUsd = Math.max(
+    0,
+    Number(position.expectedEarnedUsd) || Number(position.earnedUsdToday) || 0
+  )
   const liveUsdPerZar =
     typeof fxRates?.rates?.USD === 'number' && fxRates.rates.USD > 0
       ? fxRates.rates.USD
@@ -175,18 +297,49 @@ export function EarnVaultVisual(_props?: {
     phantomSaLocale ? rewardsZar : homeRewardsUsd,
     phantomSaLocale
   )
+  const showRewards = accruedRewardsUsd > 0.005
+  const hasSupply = supplied > 0.005
 
-  // Flash on expand: green if flat/up, red if down vs last expand baseline.
+  const rateModel = useMemo(
+    () =>
+      buildRatePanelModel({
+        position,
+        nowMs,
+        history: [],
+        deskCycles: [],
+        liveUseSamples: [],
+      }),
+    [position, nowMs]
+  )
+  const earn24 = earnOnBase(rateModel.estimateBaseUsdc, rateModel.dailyReturnPct)
+  const minZar = usdToZar(RATE_PANEL_MIN_USDC, liveUsdPerZar)
+  const depositLabel = phantomSaLocale
+    ? formatEarnBalanceZar(minZar, false)
+    : formatEarnBalanceUsd(RATE_PANEL_MIN_USDC, false)
+  const earn24Label = phantomSaLocale
+    ? formatApproxZar(usdToZar(earn24, liveUsdPerZar))
+    : formatApproxUsd(earn24)
+  const rateLabel = formatRatePct(rateModel.dailyReturnPct)
+  const subLine = agentMode
+    ? `${formatUsdcCount(supplied)} · agent wallet`
+    : `${formatUsdcCount(supplied)} · ${rateLabel} today`
+
   useEffect(() => {
-    if (!cardOpen) {
+    if (!showRewards) {
+      rewardsSeenRef.current = false
       setRewardsFlash(null)
-      expandFlashRef.current = false
       return
     }
-    if (expandFlashRef.current) return
-    expandFlashRef.current = true
-
     const current = rewardsMetricRef.current
+    if (!rewardsSeenRef.current) {
+      rewardsSeenRef.current = true
+      try {
+        window.sessionStorage.setItem(REWARDS_FLASH_BASELINE_KEY, String(current))
+      } catch {
+        /* ignore */
+      }
+      return
+    }
     let prev: number | null = null
     try {
       const raw = window.sessionStorage.getItem(REWARDS_FLASH_BASELINE_KEY)
@@ -197,85 +350,57 @@ export function EarnVaultVisual(_props?: {
     } catch {
       /* ignore */
     }
-
     let direction: 'up' | 'down' | null = null
-    if (prev != null && current < prev - 0.01) {
-      direction = 'down'
-    } else if (current >= 0 || prev == null) {
-      // Flat or up (and first expand) → green.
-      direction = 'up'
+    if (prev != null && current < prev - 0.01) direction = 'down'
+    else if (prev != null && current > prev + 0.01) direction = 'up'
+    if (direction) {
+      setRewardsFlash(direction)
+      setRewardsFlashNonce((n) => n + 1)
     }
-
-    let raf2 = 0
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        if (direction) {
-          setRewardsFlash(direction)
-          setRewardsFlashNonce((n) => n + 1)
-        }
-        try {
-          window.sessionStorage.setItem(REWARDS_FLASH_BASELINE_KEY, String(current))
-        } catch {
-          /* ignore */
-        }
-      })
-    })
-    return () => {
-      window.cancelAnimationFrame(raf1)
-      window.cancelAnimationFrame(raf2)
+    try {
+      window.sessionStorage.setItem(REWARDS_FLASH_BASELINE_KEY, String(current))
+    } catch {
+      /* ignore */
     }
-  }, [cardOpen])
-
-  const cardStatusLine = (() => {
-    if (depositsPaused) return 'Deposits paused while banks catch up.'
-    if (agentMode) {
-      const short = agentWalletShort || 'agent'
-      return `Your agent manages this wallet · ${short}`
-    }
-    if (showPendingWithdraw && pendingWithdraw) {
-      const amt = formatVaultMajor(pendingWithdraw.amountUsdc)
-      if (pendingWithdraw.status === 'paid') return `Withdrawal of ${amt} paid.`
-      if (pendingWithdraw.status === 'processing') {
-        return `Withdrawal of ${amt} processing…`
-      }
-      return `Withdrawal of ${amt} arrives by ${formatArrivesBy(pendingWithdraw.expectedByMs)}.`
-    }
-    return null
-  })()
+  }, [showRewards, rewardsMetric])
 
   if (manageOpen) {
     return <ManageAgent onBack={() => setManageOpen(false)} />
   }
 
-  if (riskOpen) {
-    return (
-      <DeliveryRiskPage
-        onBack={() => setRiskOpen(false)}
-        delayed={riskMeta.delayed}
-        hoursLate={riskMeta.hoursLate}
-      />
-    )
-  }
+  const messageHeadline = !hasSupply
+    ? `Deposit ${depositLabel} to earn ${earn24Label} a day.`
+    : !showRewards
+      ? `Your first ${earn24Label} lands tomorrow.`
+      : `You earn ${earn24Label} by tomorrow.`
 
   return (
     <section className={styles.root} aria-label="Earn vault">
-      <div className={styles.vaultShell}>
-        <div className={styles.vaultCard}>
-          <div className={styles.vaultBackdrop} aria-hidden />
-          <div className={styles.vaultInner}>
-            <div className={styles.amount}>{vaultMajorLabel}</div>
-            <div className={styles.subLine}>{subLineWalletLabel}</div>
-            {cardOpen ? (
-              <div className={styles.expanded}>
-                <div className={styles.stack}>
-                  <div className={styles.rewardsMini}>
-                    <span className={styles.rewardsCorner} aria-hidden />
+      <div className={styles.message}>
+        <div className={styles.speakerPill}>
+          <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
+          <span className={styles.speakerName}>Vault Manager</span>
+        </div>
+
+        <div className={styles.tileWrap}>
+          <div className={styles.tile}>
+            <SkylineVaultVideo />
+            <div className={styles.tint} aria-hidden />
+            <div className={styles.tileContent}>
+              <div className={styles.copyBlock}>
+                <h1 className={styles.headline}>{vaultMajorLabel} in your vault.</h1>
+                <p className={styles.subLine}>{subLine}</p>
+              </div>
+              <div className={styles.videoGap} aria-hidden />
+              <div className={styles.rewardsSlot}>
+                {showRewards ? (
+                  <>
                     <div
                       key={`rewards-flash-${rewardsFlashNonce}-${rewardsFlash || 'idle'}`}
                       className={[
-                        styles.rewardsMiniValue,
-                        rewardsFlash === 'up' ? styles.rewardsMiniValueFlashUp : '',
-                        rewardsFlash === 'down' ? styles.rewardsMiniValueFlashDown : '',
+                        styles.rewardsValue,
+                        rewardsFlash === 'up' ? styles.rewardsFlashUp : '',
+                        rewardsFlash === 'down' ? styles.rewardsFlashDown : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -283,33 +408,31 @@ export function EarnVaultVisual(_props?: {
                     >
                       {rewardsMajorLabel}
                     </div>
-                    <div className={styles.rewardsMiniLabel}>Rewards earned</div>
-                  </div>
-                </div>
-                {cardStatusLine ? (
-                  <div className={styles.expandCopy}>{cardStatusLine}</div>
+                    <div className={styles.rewardsLabel}>earned so far</div>
+                  </>
                 ) : null}
               </div>
-            ) : null}
+            </div>
           </div>
         </div>
-        <button
-          type="button"
-          className={styles.expandTab}
-          onClick={() => setCardOpen((v) => !v)}
-          aria-expanded={cardOpen}
-          aria-label={cardOpen ? 'Collapse vault details' : 'Expand vault details'}
-        >
-          <ChevronIcon open={cardOpen} />
-        </button>
+
+        <div className={styles.gotItCard}>
+          <p className={styles.gotItText}>{messageHeadline}</p>
+          {!hasSupply ? (
+            <p className={styles.gotItSub}>
+              Minimum {formatSpacedInt(RATE_PANEL_MIN_USDC)} USDC, paid back in USDC.
+            </p>
+          ) : (
+            <p className={styles.gotItSub}>
+              Your <CountryFlag src={ICON_USDC} label="USDC" size={16} /> settles payments
+              from <CountryFlag src={FLAG_MZ} label="Mozambique" size={16} /> to{' '}
+              <CountryFlag src={FLAG_ZA} label="South Africa" size={16} />.
+            </p>
+          )}
+        </div>
       </div>
 
-      <EarnVaultRatePanel
-        onOpenDeliveryRisk={(meta) => {
-          setRiskMeta(meta || {})
-          setRiskOpen(true)
-        }}
-      />
+      <EarnVaultRatePanel />
     </section>
   )
 }
