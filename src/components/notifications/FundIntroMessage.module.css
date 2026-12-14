@@ -6,7 +6,7 @@
   max-width: 100%;
   min-width: 0;
   /* 44px before the next message; stack-friendly for later posts. */
-  padding: 8px 0 44px;
+  padding: 4px 0 44px;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: var(--desk-ink, #18181b);
@@ -17,12 +17,14 @@
   align-items: center;
   gap: 10px;
   align-self: flex-start;
-  min-height: 44px;
-  padding: 6px 14px 6px 6px;
-  margin-bottom: 12px;
+  height: 44px;
+  padding: 0 14px 0 6px;
+  margin: 0 0 12px;
   border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08), 0 0 0 1px rgba(24, 24, 27, 0.04);
+  border: 1px solid rgba(24, 24, 27, 0.06);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
+  box-sizing: border-box;
 }
 
 .speakerAvatar {
@@ -37,14 +39,16 @@
 .speakerName {
   font-size: 16px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1;
   color: #18181b;
+  white-space: nowrap;
 }
 
 .tileWrap {
   position: relative;
   width: 100%;
-  /* Full width of the conversation column (already padded 16px by the scroller). */
+  /* Portrait frame matching encoded Accra clip (432×664). */
+  aspect-ratio: 432 / 664;
 }
 
 .skeleton {
@@ -95,14 +99,13 @@
 }
 
 .tile {
-  position: relative;
-  width: 100%;
-  min-height: 420px;
+  position: absolute;
+  inset: 0;
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
   box-sizing: border-box;
-  border: 1px solid rgba(14, 12, 10, 0.18);
+  border: 1px solid rgba(14, 12, 10, 0.22);
   transition: opacity 420ms ease;
 }
 
@@ -130,10 +133,11 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  /* 70% top → 40% mid → 62% bottom so white type stays readable. */
   background: linear-gradient(
     180deg,
     rgba(14, 12, 10, 0.7) 0%,
-    rgba(14, 12, 10, 0.4) 48%,
+    rgba(14, 12, 10, 0.4) 45%,
     rgba(14, 12, 10, 0.62) 100%
   );
 }
@@ -143,7 +147,7 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  min-height: 420px;
+  height: 100%;
   padding: 24px 20px 20px;
   box-sizing: border-box;
 }
@@ -152,16 +156,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 11.5em;
+  /* Wide enough for ~2–3 natural lines, not one-word stacking. */
+  width: 100%;
+  max-width: 100%;
+  padding-right: 8%;
+  box-sizing: border-box;
 }
 
 .headline {
   margin: 0;
   font-size: 44px;
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.02;
   letter-spacing: -1.5px;
   color: #ffffff;
+  text-wrap: pretty;
 }
 
 .rateLine {
@@ -174,7 +183,7 @@
 
 .videoGap {
   flex: 1 1 auto;
-  min-height: 214px;
+  min-height: 0;
 }
 
 .nibStrip {
@@ -186,7 +195,7 @@
   padding: 0 14px 0 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   border-radius: 16px;
   background: #ffffff;
   color: #18181b;
@@ -194,6 +203,7 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   text-align: left;
+  flex-shrink: 0;
 }
 
 .nibStrip:active {
@@ -201,10 +211,10 @@
 }
 
 .bankLogo {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  object-fit: contain;
+  object-fit: cover;
   flex-shrink: 0;
   display: block;
   background: transparent;
@@ -216,13 +226,13 @@
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 
 .copyIcon {
   flex-shrink: 0;
-  color: #5e5e66;
+  color: #71717a;
 }
 
 .refRow {
@@ -260,7 +270,8 @@
   background: #ffffff;
   border-radius: 22px;
   border-bottom-left-radius: 6px;
-  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.06), 0 0 0 1px rgba(24, 24, 27, 0.04);
+  border: 1px solid rgba(24, 24, 27, 0.06);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.05);
   font-size: 18px;
   font-weight: 500;
   line-height: 1.35;
@@ -271,18 +282,9 @@
   font-weight: 700;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 360px) {
   .headline {
-    font-size: 36px;
+    font-size: 38px;
     letter-spacing: -1.2px;
-  }
-
-  .tile,
-  .tileContent {
-    min-height: 380px;
-  }
-
-  .videoGap {
-    min-height: 160px;
   }
 }

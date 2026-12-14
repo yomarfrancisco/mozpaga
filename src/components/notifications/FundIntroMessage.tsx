@@ -8,7 +8,6 @@ import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import {
   FUND_MZN_ACCOUNTS,
-  fundAccountBrandTileSrc,
   indexForFundAccountNumber,
 } from '@/lib/notifications/fundMznAccounts'
 import {
@@ -65,7 +64,7 @@ export function FundIntroMessage({
     FUND_MZN_ACCOUNTS[indexForFundAccountNumber(item.fundAccountNumber)] || FUND_MZN_ACCOUNTS[0]
   const nib = account.nib
   const shortNib = formatShortNib(nib)
-  const logoSrc = fundAccountBrandTileSrc(account)
+  const logoSrc = `/assets/banks/bank-${account.tileKey}-56.png`
   const reference =
     item.paymentReference ||
     item.deskLedgerRows?.find((row) => /^reference$/i.test(row.label))?.value ||
@@ -224,8 +223,8 @@ export function FundIntroMessage({
                 className={styles.bankLogo}
                 src={logoSrc}
                 alt=""
-                width={28}
-                height={28}
+                width={32}
+                height={32}
                 draggable={false}
               />
               <span className={styles.nibValue}>{shortNib}</span>
