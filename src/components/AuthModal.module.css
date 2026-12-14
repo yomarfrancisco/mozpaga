@@ -422,8 +422,8 @@
   inset: 0;
   border-radius: 28px;
   overflow: hidden;
-  /* Skyline average — first paint under tint (76.7.1), not black. */
-  background: #82867f;
+  /* Signup clip average — first paint under tint (76.7.1), not black. */
+  background: #505e64;
   transform: translate3d(0, 0, 0);
   transition: transform var(--desk-snap-duration) var(--desk-snap-ease);
   will-change: transform;
