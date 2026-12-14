@@ -36,9 +36,9 @@ import { useConnectivityStore } from '@/store/connectivity'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './EarnVaultVisual.module.css'
 
-const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
-const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
-const SIGNUP_TILE_BASE = '#9A9393'
+const VAULT_TILE_VIDEO = '/assets/vault-tile-skyline.mp4'
+const VAULT_TILE_POSTER = '/assets/vault-tile-skyline-poster.jpg'
+const VAULT_TILE_BASE = '#818681'
 const SIGNUP_READY_SKIP_MS = 150
 const REWARDS_FLASH_BASELINE_KEY = 'earnRewardsFlashBaseline'
 
@@ -111,7 +111,7 @@ function SkylineVaultVideo() {
     img.onload = () => {
       if (!cancelled) setPosterReady(true)
     }
-    img.src = SIGNUP_TILE_POSTER
+    img.src = VAULT_TILE_POSTER
     if (img.complete && img.naturalWidth > 0) setPosterReady(true)
     return () => {
       cancelled = true
@@ -167,13 +167,13 @@ function SkylineVaultVideo() {
     <>
       <div
         className={styles.videoBase}
-        style={{ background: SIGNUP_TILE_BASE }}
+        style={{ background: VAULT_TILE_BASE }}
         aria-hidden
       />
       {showShimmer ? <div className={styles.videoShimmer} aria-hidden /> : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={SIGNUP_TILE_POSTER}
+        src={VAULT_TILE_POSTER}
         alt=""
         className={[
           styles.videoMedia,
@@ -203,7 +203,7 @@ function SkylineVaultVideo() {
           disablePictureInPicture
           aria-hidden
         >
-          <source src={SIGNUP_TILE_VIDEO} type="video/mp4" />
+          <source src={VAULT_TILE_VIDEO} type="video/mp4" />
         </video>
       ) : null}
     </>
