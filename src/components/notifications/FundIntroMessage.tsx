@@ -19,9 +19,8 @@ import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './FundIntroMessage.module.css'
 
-/* Same New York skyline as the signup tile — compare desk vs landing directly. */
-const VIDEO_SRC = '/assets/signup-tile-skyline.mp4'
-const POSTER_SRC = '/assets/signup-tile-skyline-poster.jpg'
+const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
+const POSTER_SRC = '/assets/desk/desk-fund-poster.jpg'
 const SKELETON_MIN_MS = 520
 
 async function copyText(value: string): Promise<boolean> {
