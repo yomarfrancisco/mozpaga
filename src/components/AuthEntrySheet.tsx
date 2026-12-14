@@ -29,6 +29,7 @@ import {
   storeLandingPhoneCountry,
 } from '@/lib/phone/landingPhoneCountries'
 import ActionSheet from './ActionSheet'
+import SignupCodeStep from './SignupCodeStep'
 import styles from './AuthModal.module.css'
 
 type AuthMode = 'loginEntry' | 'signup'
@@ -159,7 +160,6 @@ export default function AuthEntrySheet() {
     closeAuthEntry,
     dismissAuth,
     openAuthPassword,
-    openPhoneSignup,
     setAuthIdentifier,
     setPhoneSignupPhone,
     setPhoneConfirmationResult,
@@ -176,7 +176,9 @@ export default function AuthEntrySheet() {
   const [countryQuery, setCountryQuery] = useState('')
   const [countryTouched, setCountryTouched] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
+  const [signupStep, setSignupStep] = useState<'phone' | 'code'>('phone')
   const phoneInputRef = useRef<HTMLInputElement>(null)
+  const otpRequestGen = useRef(0)
 
   // Throttle: max 3 OTP attempts per 60 seconds
   const [otpAttempts, setOtpAttempts] = useState<number[]>([])
@@ -231,33 +233,27 @@ export default function AuthEntrySheet() {
       })
     }
 
-    // Leave signup copy unchanged — go straight to OTP sheet while SMS sends.
-    closeAuthEntry()
-    setTimeout(() => {
-      openPhoneSignup()
-    }, 220)
+    const requestId = ++otpRequestGen.current
+    setCountrySheetOpen(false)
+    setSignupStep('code')
 
     try {
       await twilioSendOtp(e164)
+      if (otpRequestGen.current !== requestId) return
       setOtpAttempts([...recentAttempts, now])
       setIsResolving(false)
-    } catch (error: any) {
+    } catch (error: unknown) {
+      if (otpRequestGen.current !== requestId) return
       setIsResolving(false)
       setOtpAttempts([...recentAttempts, now])
-      // Return to signup if SMS failed after we already opened OTP.
-      const { closePhoneSignup, clearPhoneAuth, openAuthEntrySignup } =
-        useAuthStore.getState()
-      closePhoneSignup()
-      clearPhoneAuth()
-      setTimeout(() => {
-        openAuthEntrySignup()
-      }, 220)
+      setSignupStep('phone')
       pushNotification({
         kind: 'payment_failed',
         title: 'Failed to send SMS',
         body: mapTwilioCallableError(error),
         actor: { type: 'system' },
       })
+      setTimeout(() => phoneInputRef.current?.focus(), 0)
     }
   }
 
@@ -273,6 +269,8 @@ export default function AuthEntrySheet() {
       setCountrySheetOpen(false)
       setCountryQuery('')
       setIsResolving(false)
+      setSignupStep('phone')
+      otpRequestGen.current += 1
     }
     // ipCountry is applied by the effect below if it arrives after open.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when the sheet opens
@@ -317,6 +315,30 @@ export default function AuthEntrySheet() {
     if (!pasted) return
     e.preventDefault()
     applyPhoneCountry(pasted.iso2, pasted.national)
+  }
+
+  const handleChangeNumber = () => {
+    otpRequestGen.current += 1
+    setIsResolving(false)
+    setSignupStep('phone')
+    setTimeout(() => phoneInputRef.current?.focus(), 0)
+  }
+
+  const handleResendCode = async () => {
+    const now = Date.now()
+    const recentAttempts = otpAttempts.filter((timestamp) => now - timestamp < 60000)
+    if (recentAttempts.length >= 3) {
+      pushNotification({
+        kind: 'payment_failed',
+        title: 'Too many attempts',
+        body: 'Please try again in a minute',
+        actor: { type: 'system' },
+      })
+      throw new Error('Too many attempts')
+    }
+    const e164 = buildLandingE164()
+    await twilioSendOtp(e164)
+    setOtpAttempts([...recentAttempts, now])
   }
 
   const handleSheetClose = () => {
@@ -501,7 +523,13 @@ export default function AuthEntrySheet() {
       title=""
       size="tall"
       className={clsx('handAuthSheet', authMode === 'signup' && 'handAuthSheetDesk')}
-      ariaLabelledBy={authMode === 'signup' ? headlineId : undefined}
+      ariaLabelledBy={
+        authMode === 'signup'
+          ? signupStep === 'code'
+            ? 'signup-otp-headline'
+            : headlineId
+          : undefined
+      }
     >
       {authMode === 'signup' ? (
         <div className={styles.deskSignup}>
@@ -509,18 +537,41 @@ export default function AuthEntrySheet() {
             <SignupTileVideo />
             <div className={styles.signupTint} aria-hidden />
             <div className={styles.signupTileContent}>
-              <h1 id={headlineId} className={styles.landingHeadline}>
-                {landingPhone.headlineIn} in.
-                <br />
-                {landingPhone.headlineOut ?? 'Dollars'} out.
-              </h1>
-              <p className={styles.landingSignupCopy}>
-                <strong className={styles.landingSignupCopyLead}>
-                  Payments where banks and stablecoins can&apos;t reach.
-                </strong>{' '}
-                Each payment lands within 24 hours.
-              </p>
-              {phoneField}
+              <div
+                className={clsx(
+                  styles.signupStep,
+                  signupStep === 'phone' && styles.signupStepActive
+                )}
+                aria-hidden={signupStep !== 'phone'}
+              >
+                <h1 id={headlineId} className={styles.landingHeadline}>
+                  {landingPhone.headlineIn} in.
+                  <br />
+                  {landingPhone.headlineOut ?? 'Dollars'} out.
+                </h1>
+                <p className={styles.landingSignupCopy}>
+                  <strong className={styles.landingSignupCopyLead}>
+                    Payments where banks and stablecoins can&apos;t reach.
+                  </strong>{' '}
+                  Each payment lands within 24 hours.
+                </p>
+                {phoneField}
+              </div>
+              <div
+                className={clsx(
+                  styles.signupStep,
+                  signupStep === 'code' && styles.signupStepActive
+                )}
+                aria-hidden={signupStep !== 'code'}
+              >
+                <SignupCodeStep
+                  active={signupStep === 'code'}
+                  phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
+                  phoneE164={buildLandingE164()}
+                  onChangeNumber={handleChangeNumber}
+                  onResend={handleResendCode}
+                />
+              </div>
             </div>
           </div>
           <div className={styles.landingTearFooter}>
@@ -564,7 +615,7 @@ export default function AuthEntrySheet() {
               ))}
             </div>
           </div>
-          {countryPicker}
+          {signupStep === 'phone' ? countryPicker : null}
         </div>
       ) : (
         <div className={styles.handAuthWrapper}>

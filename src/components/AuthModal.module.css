@@ -442,12 +442,33 @@
   z-index: 2;
   height: 100%;
   box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.signupStep {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
   padding: 28px 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.signupStepActive {
+  opacity: 1;
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signupStep {
+    transition: none;
+  }
 }
 
 .signupTileContent .landingHeadline {
@@ -502,6 +523,210 @@
   bottom: auto;
   flex-shrink: 0;
   padding: 16px 16px max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+.signupOtpHeadline {
+  margin: 0 0 50px;
+  padding: 0;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 50px;
+  line-height: 1;
+  letter-spacing: -1.8px;
+  color: #ffffff;
+  text-align: left;
+  font-optical-sizing: none;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.signupOtpCopy {
+  margin: 0 0 18px;
+  padding: 0;
+  max-width: 100%;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -0.15px;
+  color: #ffffff;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.signupOtpCopyLead {
+  font-weight: 700;
+}
+
+.signupOtpChange {
+  display: block;
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -0.15px;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.signupOtpChange:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.signupOtpBoxes {
+  position: relative;
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.signupOtpBox {
+  flex: 1 1 0;
+  height: 56px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.signupOtpBoxActive {
+  box-shadow: 0 0 0 1.5px #ab9ff2;
+}
+
+.signupOtpDigit {
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.4px;
+  color: #18181b;
+  font-variant-numeric: tabular-nums;
+  font-optical-sizing: none;
+}
+
+.signupOtpCaret {
+  width: 1.5px;
+  height: 26px;
+  border-radius: 1px;
+  background: #18181b;
+  animation: signupOtpCaretBlink 1.05s steps(1, end) infinite;
+}
+
+@keyframes signupOtpCaretBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signupOtpCaret {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.signupOtpInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0.02;
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.signupOtpBoxesShake {
+  animation: signupOtpShake 420ms ease-in-out;
+}
+
+@keyframes signupOtpShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.signupOtpBoxesVerifying .signupOtpBox {
+  animation: signupOtpPulse 900ms ease-in-out infinite;
+}
+
+@keyframes signupOtpPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signupOtpBoxesShake,
+  .signupOtpBoxesVerifying .signupOtpBox {
+    animation: none;
+  }
+}
+
+.signupOtpStatus {
+  margin: 14px 0 0;
+  padding: 0;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+  color: rgba(255, 255, 255, 0.7);
+  -webkit-font-smoothing: antialiased;
+}
+
+.signupOtpResend {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.signupOtpResend:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 /* Landing · sign in — left edge 32px / right margin 40px, not centred. */
