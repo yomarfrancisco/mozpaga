@@ -16,6 +16,7 @@ import {
 } from '@/lib/notifications/fundIntroDisplay'
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
+import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import styles from './FundIntroMessage.module.css'
 
 const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
@@ -170,8 +171,7 @@ export function FundIntroMessage({
       data-desk-speaker="sam"
     >
       <div className={styles.speakerPill}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.speakerAvatar} src={agent.avatar} alt="" width={32} height={32} />
+        <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
         <span className={styles.speakerName}>{agent.name}</span>
       </div>
 
@@ -237,8 +237,7 @@ export function FundIntroMessage({
       <div
         className={[styles.refRow, bubbleIn ? styles.refRowVisible : styles.refRowHidden].join(' ')}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.refAvatar} src={agent.avatar} alt="" width={40} height={40} />
+        <SpeakerAvatar agent="sam" size={40} shape="circle" />
         <div className={styles.refBubble}>
           Use the reference <strong>{shortRef}</strong> so we can match your payment.
         </div>

@@ -1,13 +1,32 @@
+/*
+ * Fund intro must fit one desk screen (pill + tile + ref bubble), same idea as
+ * the signup video tile. conversationList uses zoom: 0.8, so svh budgets are
+ * divided by 0.8 so the painted size matches the visible sheet.
+ */
 .message {
+  /*
+   * One-screen post under the floating desk chrome.
+   * /0.8 counters .conversationList zoom so painted height matches the sheet.
+   * Subtract list padding (--desk-header-h + bottom) already reserved above/below.
+   */
   display: flex;
   flex-direction: column;
   align-items: stretch;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  /* 44px before the next message; stack-friendly for later posts. */
-  padding: 4px 0 44px;
+  height: min(
+    640px,
+    calc((100svh - 96px) / 0.8 - var(--desk-header-h, 116px) - 56px)
+  );
+  max-height: min(
+    640px,
+    calc((100svh - 96px) / 0.8 - var(--desk-header-h, 116px) - 56px)
+  );
+  padding: 0;
+  margin: 0 0 44px;
   box-sizing: border-box;
+  overflow: hidden;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: var(--desk-ink, #18181b);
 }
@@ -25,14 +44,6 @@
   border: 1px solid rgba(24, 24, 27, 0.06);
   box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
   box-sizing: border-box;
-}
-
-.speakerAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  object-fit: cover;
-  display: block;
   flex-shrink: 0;
 }
 
@@ -46,9 +57,9 @@
 
 .tileWrap {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  /* Portrait frame matching encoded Accra clip (432×664). */
-  aspect-ratio: 432 / 664;
 }
 
 .skeleton {
@@ -133,7 +144,6 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  /* 70% top → 40% mid → 62% bottom so white type stays readable. */
   background: linear-gradient(
     180deg,
     rgba(14, 12, 10, 0.7) 0%,
@@ -148,7 +158,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 24px 20px 20px;
+  padding: 22px 18px 16px;
   box-sizing: border-box;
 }
 
@@ -156,16 +166,16 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* Wide enough for ~2–3 natural lines, not one-word stacking. */
   width: 100%;
   max-width: 100%;
-  padding-right: 8%;
+  padding-right: 6%;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .headline {
   margin: 0;
-  font-size: 44px;
+  font-size: clamp(28px, 7.2vw, 44px);
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -1.5px;
@@ -183,7 +193,7 @@
 
 .videoGap {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 24px;
 }
 
 .nibStrip {
@@ -240,6 +250,7 @@
   align-items: flex-end;
   gap: 10px;
   margin-top: 14px;
+  flex-shrink: 0;
   transition: opacity 360ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -252,15 +263,6 @@
 .refRowVisible {
   opacity: 1;
   transform: translateY(0);
-}
-
-.refAvatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  object-fit: cover;
-  flex-shrink: 0;
-  display: block;
 }
 
 .refBubble {
@@ -280,11 +282,4 @@
 
 .refBubble strong {
   font-weight: 700;
-}
-
-@media (max-width: 360px) {
-  .headline {
-    font-size: 38px;
-    letter-spacing: -1.2px;
-  }
 }
