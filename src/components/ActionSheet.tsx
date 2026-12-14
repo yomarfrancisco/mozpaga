@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 import Image from 'next/image'
-import { sheetDoneMs } from '@/lib/deskSnap'
+import { deskSnapMs, sheetDoneMs } from '@/lib/deskSnap'
 import '@/styles/action-sheet.css'
 
 type SheetSize = 'compact' | 'tall'
@@ -64,7 +64,7 @@ export default function ActionSheet({
     const motion = closeMotionRef.current
     setClosingMotion(motion)
     setIsClosing(true)
-    const ms = motion === 'done' ? sheetDoneMs() : 600
+    const ms = motion === 'done' ? sheetDoneMs() : deskSnapMs() || 400
     const timer = setTimeout(() => {
       setShouldRender(false)
       setIsClosing(false)

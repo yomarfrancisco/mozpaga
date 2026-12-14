@@ -1,14 +1,24 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import { Copy } from 'lucide-react'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM } from '@/lib/desk/threadModel'
 import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import {
+  buildFundPaymentReference,
   FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
+  type FundMznAccount,
 } from '@/lib/notifications/fundMznAccounts'
 import {
   formatShortFundReference,
@@ -52,6 +62,14 @@ function formatRateTime(createdAt?: number): string {
   return `${hh}:${mm}`
 }
 
+function mozaStoredReference(item: ActivityItem): string {
+  return (
+    item.paymentReference ||
+    item.deskLedgerRows?.find((row) => /^reference$/i.test(row.label))?.value ||
+    ''
+  )
+}
+
 export function FundIntroMessage({
   item,
   sellMznPerZar: sellProp = null,
@@ -64,16 +82,30 @@ export function FundIntroMessage({
   /** Sole desk post: stretch the video gap so the bubble sits on the feed floor. */
   fillViewport?: boolean
 }) {
-  const account =
-    FUND_MZN_ACCOUNTS[indexForFundAccountNumber(item.fundAccountNumber)] || FUND_MZN_ACCOUNTS[0]
+  const [accountIdx, setAccountIdx] = useState(() =>
+    indexForFundAccountNumber(item.fundAccountNumber)
+  )
+  const account: FundMznAccount =
+    FUND_MZN_ACCOUNTS[accountIdx] || FUND_MZN_ACCOUNTS[0]
   const nib = account.nib
   const shortNib = formatShortNib(nib)
   const logoSrc = `/assets/banks/bank-${account.tileKey}-56.png`
+
+  const referencesById = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const a of FUND_MZN_ACCOUNTS) {
+      map[a.id] = buildFundPaymentReference(a.refCode)
+    }
+    return map
+  }, [])
+
+  const existingMozaRef = mozaStoredReference(item)
   const reference =
-    item.paymentReference ||
-    item.deskLedgerRows?.find((row) => /^reference$/i.test(row.label))?.value ||
-    ''
+    account.id === 'MOZA' && existingMozaRef
+      ? existingMozaRef
+      : referencesById[account.id] || buildFundPaymentReference(account.refCode)
   const shortRef = formatShortFundReference(reference)
+
   const liveSell =
     typeof sellProp === 'number' && sellProp > 0
       ? sellMznPerZar(sellProp)
@@ -188,11 +220,21 @@ export function FundIntroMessage({
     }
   }, [fillViewport, revealed, bubbleIn])
 
-  const handleCopyNib = useCallback(() => {
-    void copyText(nib).then((ok) => {
-      if (ok) setConfirmVisible(true)
-    })
-  }, [nib])
+  const cycleAccount = useCallback(() => {
+    if (FUND_MZN_ACCOUNTS.length < 2) return
+    setAccountIdx((idx) => (idx + 1) % FUND_MZN_ACCOUNTS.length)
+    setConfirmVisible(false)
+  }, [])
+
+  const handleCopyNib = useCallback(
+    (event: ReactMouseEvent) => {
+      event.stopPropagation()
+      void copyText(nib).then((ok) => {
+        if (ok) setConfirmVisible(true)
+      })
+    },
+    [nib]
+  )
 
   return (
     <article
@@ -220,6 +262,16 @@ export function FundIntroMessage({
 
         <div
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
+          role="button"
+          tabIndex={0}
+          aria-label={`${account.bankFull}. Tap to switch funding account.`}
+          onClick={cycleAccount}
+          onKeyDown={(event: ReactKeyboardEvent) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              cycleAccount()
+            }
+          }}
         >
           {allowVideo ? (
             <video
@@ -240,7 +292,9 @@ export function FundIntroMessage({
           <div className={styles.tint} aria-hidden />
           <div className={styles.tileContent}>
             <div className={styles.copyBlock}>
-              <h2 className={styles.headline}>Send your meticais to Moza Banco.</h2>
+              <h2 className={styles.headline}>
+                Send your meticais to {account.bankFull}.
+              </h2>
               <p className={styles.rateLine}>{rateLine}</p>
             </div>
             <div className={styles.videoGap} aria-hidden />

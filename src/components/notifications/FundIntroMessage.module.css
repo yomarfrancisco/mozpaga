@@ -115,6 +115,13 @@
   box-sizing: border-box;
   border: 0;
   transition: opacity 420ms ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tile:focus-visible {
+  outline: 2px solid #ab9ff2;
+  outline-offset: 2px;
 }
 
 .tileHidden {
