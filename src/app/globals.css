@@ -20,6 +20,8 @@
   /* Desk snap: signup tile swap, and later desk message-to-message. */
   --desk-snap-duration: 400ms;
   --desk-snap-ease: cubic-bezier(0.2, 0, 0, 1);
+  --home-arrive-duration: 600ms;
+  --home-arrive-fab-delay: 90ms;
 }
 
 .app-font-root {
@@ -215,6 +217,91 @@ body {
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Signup-code → home / launch splash: hide the parked G until the flying G lands. */
+html[data-home-arrival='cover'] .gobankless-logo,
+html[data-home-arrival='pulse'] .gobankless-logo,
+html[data-home-arrival='arrive'] .gobankless-logo {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+html[data-home-arrival='cover'] .home-card-sides-wrap,
+html[data-home-arrival='pulse'] .home-card-sides-wrap {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+
+html[data-home-arrival='cover'] .header-calculator-btn,
+html[data-home-arrival='pulse'] .header-calculator-btn,
+html[data-home-arrival='cover'] .glass-shard-small,
+html[data-home-arrival='pulse'] .glass-shard-small,
+html[data-home-arrival='cover'] .spraypaint-effect,
+html[data-home-arrival='pulse'] .spraypaint-effect,
+html[data-home-arrival='cover'] .bottom-glass-wrapper,
+html[data-home-arrival='pulse'] .bottom-glass-wrapper {
+  opacity: 0;
+}
+
+html[data-home-arrival='cover'] .dollar-sign-contained,
+html[data-home-arrival='pulse'] .dollar-sign-contained {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+html[data-home-arrival='arrive'] .home-card-sides-wrap,
+html[data-home-arrival='arrive'] .header-calculator-btn,
+html[data-home-arrival='arrive'] .glass-shard-small,
+html[data-home-arrival='arrive'] .spraypaint-effect,
+html[data-home-arrival='arrive'] .bottom-glass-wrapper {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--home-arrive-duration) var(--desk-snap-ease),
+    transform var(--home-arrive-duration) var(--desk-snap-ease);
+}
+
+html[data-home-arrival='arrive'] .dollar-sign-contained,
+html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--home-arrive-duration) var(--desk-snap-ease) var(--home-arrive-fab-delay),
+    transform var(--home-arrive-duration) var(--desk-snap-ease) var(--home-arrive-fab-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-home-arrival='cover'] .home-card-sides-wrap,
+  html[data-home-arrival='pulse'] .home-card-sides-wrap,
+  html[data-home-arrival='cover'] .header-calculator-btn,
+  html[data-home-arrival='pulse'] .header-calculator-btn,
+  html[data-home-arrival='cover'] .glass-shard-small,
+  html[data-home-arrival='pulse'] .glass-shard-small,
+  html[data-home-arrival='cover'] .spraypaint-effect,
+  html[data-home-arrival='pulse'] .spraypaint-effect,
+  html[data-home-arrival='cover'] .bottom-glass-wrapper,
+  html[data-home-arrival='pulse'] .bottom-glass-wrapper,
+  html[data-home-arrival='cover'] .dollar-sign-contained,
+  html[data-home-arrival='pulse'] .dollar-sign-contained {
+    transform: none;
+  }
+
+  html[data-home-arrival='arrive'] .gobankless-logo {
+    opacity: 1 !important;
+    transition: opacity 220ms ease;
+  }
+
+  html[data-home-arrival='arrive'] .home-card-sides-wrap,
+  html[data-home-arrival='arrive'] .header-calculator-btn,
+  html[data-home-arrival='arrive'] .glass-shard-small,
+  html[data-home-arrival='arrive'] .spraypaint-effect,
+  html[data-home-arrival='arrive'] .bottom-glass-wrapper,
+  html[data-home-arrival='arrive'] .dollar-sign-contained,
+  html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
+    transform: none;
+    transition: opacity 220ms ease;
+  }
 }
 
 /* Mirror of G logo band: same top/height, opposite side of the header glass. */

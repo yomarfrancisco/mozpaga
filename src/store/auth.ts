@@ -37,7 +37,13 @@ interface AuthState {
   } | null
   openAuth: () => void // Opens entry sheet
   closeAuth: () => void // Closes entry sheet
-  closeAllAuth: () => void // Closes all auth sheets and returns to home
+  closeAllAuth: (motion?: 'default' | 'done') => void // Closes all auth sheets and returns to home
+  /** Hold auth sheets open through OTP verified, then close with a down-dismiss. */
+  authSheetCloseHeld: boolean
+  authDismissMotion: 'default' | 'done'
+  holdAuthSheetClose: () => void
+  releaseAuthSheetClose: () => void
+  setAuthDismissMotion: (motion: 'default' | 'done') => void
   dismissAuth: () => void // User cancelled auth: close sheets and drop pending/resume state
   openAuthEntry: () => void // Opens entry sheet in signup mode (default)
   openAuthEntryLogin: () => void // Opens entry sheet in login mode
@@ -87,16 +93,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   phoneResolutionMetadata: null,
   openAuth: () => {
     prefetchAuthImages() // Prefetch auth backgrounds before opening
-    set({ authOpen: true, authEntryOpen: true, authView: 'provider-list' })
+    set({
+      authOpen: true,
+      authEntryOpen: true,
+      authView: 'provider-list',
+      authDismissMotion: 'default',
+    })
   },
   closeAuth: () => set({ authOpen: false, authEntryOpen: false }),
-  closeAllAuth: () => set({
-    authOpen: false,
-    authEntryOpen: false,
-    authPasswordOpen: false,
-    phoneSignupOpen: false,
-    pendingAuthAction: null,
-  }),
+  authSheetCloseHeld: false,
+  authDismissMotion: 'default',
+  holdAuthSheetClose: () => set({ authSheetCloseHeld: true }),
+  releaseAuthSheetClose: () => set({ authSheetCloseHeld: false }),
+  setAuthDismissMotion: (motion) => set({ authDismissMotion: motion }),
+  closeAllAuth: (motion) =>
+    set({
+      authOpen: false,
+      authEntryOpen: false,
+      authPasswordOpen: false,
+      phoneSignupOpen: false,
+      pendingAuthAction: null,
+      authSheetCloseHeld: false,
+      ...(motion ? { authDismissMotion: motion } : {}),
+    }),
   dismissAuth: () => {
     if (!get().isAuthed) clearCashPaySession()
     set({
@@ -109,11 +128,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   openAuthEntry: () => {
     prefetchAuthImages() // Prefetch auth backgrounds before opening
-    set({ authEntryOpen: true, authOpen: true, authView: 'whatsapp-signup' }) // Default to signup
+    set({
+      authEntryOpen: true,
+      authOpen: true,
+      authView: 'whatsapp-signup',
+      authDismissMotion: 'default',
+    }) // Default to signup
   },
   openAuthEntryLogin: () => {
     prefetchAuthImages() // Prefetch auth backgrounds before opening
-    set({ authEntryOpen: true, authOpen: true, authView: 'whatsapp-signin' }) // Explicitly open in login mode
+    set({
+      authEntryOpen: true,
+      authOpen: true,
+      authView: 'whatsapp-signin',
+      authDismissMotion: 'default',
+    }) // Explicitly open in login mode
   },
   openAuthEntrySignup: () => {
     prefetchAuthImages() // Prefetch auth backgrounds before opening
@@ -122,6 +151,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       authOpen: true,
       authView: 'whatsapp-signup',
       pendingAuthAction: null,
+      authDismissMotion: 'default',
     })
   },
   closeAuthEntry: () => set({ authEntryOpen: false, authOpen: false }),
@@ -143,16 +173,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Always land on home after auth — desk opens only via intentional $ tap.
       useNotificationsStore.getState().closeNotifications()
       
-      // Close all auth sheets
       const pending = get().pendingAuthAction
-      set({ 
+      const holdSheets = get().authSheetCloseHeld
+      set({
         isAuthed: true,
         authReady: true, // Mark auth as ready when state is set
-        authOpen: false, 
-        authEntryOpen: false, 
-        authPasswordOpen: false, 
-        phoneSignupOpen: false,
-        pendingAuthAction: null,
+        ...(holdSheets
+          ? { pendingAuthAction: null }
+          : {
+              authOpen: false,
+              authEntryOpen: false,
+              authPasswordOpen: false,
+              phoneSignupOpen: false,
+              pendingAuthAction: null,
+            }),
       })
       if (pending) queueMicrotask(pending)
     } else {

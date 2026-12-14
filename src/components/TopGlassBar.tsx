@@ -66,6 +66,7 @@ export default function TopGlassBar({
           <button
             type="button"
             className="gobankless-logo"
+            id="home-g-logo"
             aria-label={isAuthed ? 'Log out' : 'PAGA'}
             onClick={handleLogoActivate}
             disabled={!isAuthed}

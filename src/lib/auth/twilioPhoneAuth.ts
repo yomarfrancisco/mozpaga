@@ -28,7 +28,8 @@ export async function twilioSendOtp(phoneE164: string): Promise<{ ok: true; phon
 
 export async function twilioVerifyOtpAndSignIn(
   phoneE164: string,
-  code: string
+  code: string,
+  opts?: { closeAuth?: boolean }
 ): Promise<{ uid: string }> {
   const fn = httpsCallable(getFunctionsInstance(), 'auth_twilioVerifyOtp')
   const res = await fn({ phoneE164, code })
@@ -43,7 +44,9 @@ export async function twilioVerifyOtpAndSignIn(
 
   const auth = getFirebaseAuth()
   const credential = await signInWithCustomToken(auth, data.customToken)
-  useAuthStore.getState().closeAllAuth()
+  if (opts?.closeAuth !== false) {
+    useAuthStore.getState().closeAllAuth()
+  }
 
   void pushWelcomeSignInNotification({
     isNewUser: Boolean(getAdditionalUserInfo(credential)?.isNewUser),

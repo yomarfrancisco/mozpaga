@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useNotificationStore } from '@/store/notifications'
 import { mapTwilioCallableError, twilioVerifyOtpAndSignIn } from '@/lib/auth/twilioPhoneAuth'
+import { useAuthStore } from '@/store/auth'
+import { useHomeArrivalStore } from '@/store/homeArrival'
+import { verifiedHoldMs } from '@/lib/deskSnap'
 import styles from './AuthModal.module.css'
 
 const OTP_LENGTH = 6
@@ -42,6 +45,7 @@ export default function SignupCodeStep({
   const resendStartedAt = useRef<number | null>(null)
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
+  const [verified, setVerified] = useState(false)
   const [shake, setShake] = useState(false)
   const [error, setError] = useState(false)
   const [resendLeft, setResendLeft] = useState(RESEND_SECONDS)
@@ -65,6 +69,7 @@ export default function SignupCodeStep({
     }
     setCode('')
     setVerifying(false)
+    setVerified(false)
     verifyingRef.current = false
     setShake(false)
     setError(false)
@@ -136,13 +141,25 @@ export default function SignupCodeStep({
   }
 
   const verify = async (value: string) => {
-    if (verifyingRef.current || value.length !== OTP_LENGTH || !phoneE164) return
+    if (verifyingRef.current || verified || value.length !== OTP_LENGTH || !phoneE164) return
     verifyingRef.current = true
     setVerifying(true)
     setError(false)
+    const auth = useAuthStore.getState()
+    auth.holdAuthSheetClose()
     try {
-      await twilioVerifyOtpAndSignIn(phoneE164, value)
+      await twilioVerifyOtpAndSignIn(phoneE164, value, { closeAuth: false })
+      setVerifying(false)
+      setVerified(true)
+      inputRef.current?.blur()
+      await new Promise<void>((resolve) => window.setTimeout(resolve, verifiedHoldMs()))
+      useHomeArrivalStore.getState().beginSignupCover()
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+      useAuthStore.getState().closeAllAuth('done')
     } catch {
+      auth.releaseAuthSheetClose()
       verifyingRef.current = false
       setVerifying(false)
       setShake(true)
@@ -161,7 +178,7 @@ export default function SignupCodeStep({
   }, [active, code])
 
   const handleResend = async () => {
-    if (resendLeft > 0 || resending || verifying) return
+    if (resendLeft > 0 || resending || verifying || verified) return
     setResending(true)
     try {
       await onResend()
@@ -181,7 +198,7 @@ export default function SignupCodeStep({
     }
   }
 
-  const showCaret = !verifying && code.length < OTP_LENGTH
+  const showCaret = !verifying && !verified && code.length < OTP_LENGTH
 
   return (
     <>
@@ -198,7 +215,7 @@ export default function SignupCodeStep({
           type="button"
           className={styles.signupOtpChange}
           onClick={onChangeNumber}
-          disabled={verifying}
+          disabled={verifying || verified}
         >
           Change number
         </button>
@@ -207,7 +224,8 @@ export default function SignupCodeStep({
         className={clsx(
           styles.signupOtpBoxes,
           shake && styles.signupOtpBoxesShake,
-          verifying && styles.signupOtpBoxesVerifying
+          verifying && !verified && styles.signupOtpBoxesVerifying,
+          verified && styles.signupOtpBoxesVerified
         )}
       >
         {Array.from({ length: OTP_LENGTH }, (_, i) => {
@@ -245,7 +263,7 @@ export default function SignupCodeStep({
           pattern="[0-9]*"
           maxLength={OTP_LENGTH}
           value={code}
-          readOnly={verifying}
+          readOnly={verifying || verified}
           tabIndex={active ? 0 : -1}
           aria-label="SMS verification code"
           aria-invalid={error}
@@ -265,8 +283,10 @@ export default function SignupCodeStep({
           That code didn&apos;t work. Try again.
         </p>
       ) : (
-        <p id="signup-otp-resend" className={styles.signupOtpStatus}>
-          {resendLeft > 0 ? (
+        <p id="signup-otp-resend" className={styles.signupOtpStatus} role="status">
+          {verified ? (
+            'Verified'
+          ) : resendLeft > 0 ? (
             `Resend code in ${formatCountdown(resendLeft)}`
           ) : (
             <button

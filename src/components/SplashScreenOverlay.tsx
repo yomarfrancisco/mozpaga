@@ -1,22 +1,94 @@
 'use client'
 
+import { useLayoutEffect, useRef } from 'react'
 import Image from 'next/image'
+import clsx from 'clsx'
+import { useHomeArrivalStore } from '@/store/homeArrival'
+import { DESK_SNAP_EASE, HOME_ARRIVE_MS, prefersReducedMotion } from '@/lib/deskSnap'
 import styles from './SplashScreenOverlay.module.css'
 
+const G_SRC = '/assets/core/Distressed_Charcoal_G_Logo.png'
+
 export default function SplashScreenOverlay() {
+  const phase = useHomeArrivalStore((s) => s.phase)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const logoRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (phase === 'idle' || phase === 'done') {
+      delete document.documentElement.dataset.homeArrival
+      return
+    }
+    document.documentElement.dataset.homeArrival = phase
+  }, [phase])
+
+  useLayoutEffect(() => {
+    return () => {
+      delete document.documentElement.dataset.homeArrival
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (phase !== 'arrive') return
+    const wrap = wrapRef.current
+    const logo = logoRef.current
+    if (!wrap || !logo) return
+
+    logo.style.animation = 'none'
+    logo.style.transform = 'none'
+
+    if (prefersReducedMotion()) {
+      wrap.style.transition = `opacity 220ms ease`
+      wrap.style.opacity = '0'
+      return
+    }
+
+    const home = document.querySelector(
+      '#home-g-logo, .overlay-glass--home .gobankless-logo, .gobankless-logo'
+    ) as HTMLElement | null
+    if (!home) {
+      wrap.style.transition = `opacity ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+      wrap.style.opacity = '0'
+      return
+    }
+
+    const from = logo.getBoundingClientRect()
+    const to = home.getBoundingClientRect()
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2)
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2)
+    const scale = from.width > 0 ? to.width / from.width : 1
+
+    wrap.style.transition = `background-color ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+    wrap.style.backgroundColor = 'transparent'
+    logo.style.transition = `transform ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+    logo.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`
+  }, [phase])
+
+  if (phase === 'idle' || phase === 'done') return null
+
   return (
-    <div className={styles.wrap} aria-hidden>
-      <div className={styles.logoWrapper}>
+    <div
+      ref={wrapRef}
+      className={clsx(styles.wrap, phase === 'cover' && styles.wrapCover)}
+      aria-hidden
+    >
+      <div
+        ref={logoRef}
+        className={clsx(
+          styles.logoWrapper,
+          phase === 'pulse' && styles.logoPulse,
+          phase === 'arrive' && styles.logoFly
+        )}
+      >
         <Image
-          src="/assets/core/Distressed_Charcoal_G_Logo.png"
-          alt="GoBankless"
+          src={G_SRC}
+          alt=""
           fill
           style={{ objectFit: 'contain' }}
           priority
-          sizes="(max-width: 600px) 50vw, 149px"
+          sizes="108px"
         />
       </div>
     </div>
   )
 }
-

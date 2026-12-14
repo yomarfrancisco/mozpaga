@@ -7,7 +7,7 @@
 
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import Image from 'next/image'
 import clsx from 'clsx'
 import { ArrowUp, BookOpen, Check, ChevronDown, Github, Mail } from 'lucide-react'
@@ -29,6 +29,7 @@ import {
   storeLandingPhoneCountry,
 } from '@/lib/phone/landingPhoneCountries'
 import { deskSnapMs } from '@/lib/deskSnap'
+import { useHomeArrivalStore } from '@/store/homeArrival'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
 import styles from './AuthModal.module.css'
@@ -168,6 +169,8 @@ export default function AuthEntrySheet() {
     setPhoneSignupPhone,
     setPhoneConfirmationResult,
     setPhoneResolutionMetadata,
+    authDismissMotion,
+    authSheetCloseHeld,
   } = useAuthStore()
   const { signInWithGoogle } = useFirebaseAuth()
   const { pushNotification } = useNotificationStore()
@@ -182,6 +185,7 @@ export default function AuthEntrySheet() {
   const [isResolving, setIsResolving] = useState(false)
   const [signupStep, setSignupStep] = useState<'phone' | 'code'>('phone')
   const [keypadReady, setKeypadReady] = useState(false)
+  const [sheetAlive, setSheetAlive] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement>(null)
   const otpRequestGen = useRef(0)
   const keypadTimerRef = useRef<number | null>(null)
@@ -283,6 +287,10 @@ export default function AuthEntrySheet() {
     }
   }
 
+  useLayoutEffect(() => {
+    if (authEntryOpen) setSheetAlive(true)
+  }, [authEntryOpen])
+
   // Reset mode when sheet opens — keep remembered / region country.
   useEffect(() => {
     if (authEntryOpen) {
@@ -374,11 +382,23 @@ export default function AuthEntrySheet() {
   }
 
   const handleSheetClose = () => {
+    if (authSheetCloseHeld) return
+    if (useHomeArrivalStore.getState().phase === 'cover') return
     if (countrySheetOpen) {
       closeCountrySheet()
       return
     }
     dismissAuth()
+  }
+
+  const handleSheetExited = () => {
+    setSheetAlive(false)
+    const motion = useAuthStore.getState().authDismissMotion
+    useAuthStore.getState().setAuthDismissMotion('default')
+    const arrival = useHomeArrivalStore.getState()
+    if (motion === 'done' && arrival.phase === 'cover') {
+      arrival.beginPulse()
+    }
   }
 
   const isDisabled = identifier.trim().length === 0
@@ -398,7 +418,7 @@ export default function AuthEntrySheet() {
     signInWithGoogle()
   }
 
-  if (!authEntryOpen) return null
+  if (!authEntryOpen && !sheetAlive) return null
 
   const headlineId = 'auth-entry-headline'
   const q = countryQuery.trim().toLowerCase()
@@ -552,6 +572,8 @@ export default function AuthEntrySheet() {
     <ActionSheet
       open={authEntryOpen}
       onClose={handleSheetClose}
+      onExited={handleSheetExited}
+      closeMotion={authDismissMotion}
       title=""
       size="tall"
       className={clsx('handAuthSheet', authMode === 'signup' && 'handAuthSheetDesk')}

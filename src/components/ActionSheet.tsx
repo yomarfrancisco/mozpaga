@@ -3,22 +3,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 import Image from 'next/image'
+import { sheetDoneMs } from '@/lib/deskSnap'
 import '@/styles/action-sheet.css'
 
 type SheetSize = 'compact' | 'tall'
 type SheetChrome = 'close' | 'grab'
+type CloseMotion = 'default' | 'done'
 
 type Props = {
   open: boolean
   title: string
   onClose: () => void
   onOverlayClick?: () => void
+  onExited?: () => void
   children: React.ReactNode
   className?: string
   size?: SheetSize // default 'compact'
   ariaLabelledBy?: string
   /** close = X button (default); grab = top-centre drag bar (swipe / tap outside to dismiss). */
   chrome?: SheetChrome
+  /** default = existing ease-out close; done = downward accelerate (signup → home). */
+  closeMotion?: CloseMotion
 }
 
 export default function ActionSheet({
@@ -26,17 +31,24 @@ export default function ActionSheet({
   title,
   onClose,
   onOverlayClick,
+  onExited,
   children,
   className,
   size = 'compact',
   ariaLabelledBy,
   chrome = 'close',
+  closeMotion = 'default',
 }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragStartY = useRef<number | null>(null)
+  const closeMotionRef = useRef<CloseMotion>(closeMotion)
+  closeMotionRef.current = closeMotion
+  const onExitedRef = useRef(onExited)
+  onExitedRef.current = onExited
   const [dragY, setDragY] = useState(0)
   const [isClosing, setIsClosing] = useState(false)
   const [shouldRender, setShouldRender] = useState(false)
+  const [closingMotion, setClosingMotion] = useState<CloseMotion>('default')
 
   // Open before paint so header/content is present on the first frame.
   // Closing still waits for the slide-down animation.
@@ -49,11 +61,15 @@ export default function ActionSheet({
 
   useEffect(() => {
     if (open || !shouldRender) return
+    const motion = closeMotionRef.current
+    setClosingMotion(motion)
     setIsClosing(true)
+    const ms = motion === 'done' ? sheetDoneMs() : 600
     const timer = setTimeout(() => {
       setShouldRender(false)
       setIsClosing(false)
-    }, 600) // Match animation duration
+      onExitedRef.current?.()
+    }, ms)
     return () => clearTimeout(timer)
   }, [open, shouldRender])
 
@@ -113,7 +129,7 @@ export default function ActionSheet({
 
   return ReactDOM.createPortal(
     <div
-      className={`as-root ${isClosing ? 'as-root-closing' : ''}`}
+      className={`as-root ${isClosing ? 'as-root-closing' : ''} ${isClosing && closingMotion === 'done' ? 'as-root-closing-done' : ''}`}
       aria-modal="true"
       role="dialog"
       aria-labelledby={ariaLabelledBy}
@@ -124,7 +140,7 @@ export default function ActionSheet({
         onClick={onOverlayClick || onClose}
       />
       <div
-        className={`as-sheet as-sheet-${size} ${className || ''} ${isClosing ? 'as-sheet-closing' : ''} ${showGrab ? 'as-sheet--grab' : ''}`}
+        className={`as-sheet as-sheet-${size} ${className || ''} ${isClosing ? 'as-sheet-closing' : ''} ${isClosing && closingMotion === 'done' ? 'as-sheet-closing-done' : ''} ${showGrab ? 'as-sheet--grab' : ''}`}
         ref={sheetRef}
         style={dragY > 0 ? { transform: `translateX(-50%) translateY(${dragY}px)` } : undefined}
       >

@@ -1,4 +1,8 @@
 /* Home: Send ↔ Fund card stacks as one horizontal row with edge peek. */
+.home-card-sides-wrap {
+  position: relative;
+}
+
 .home-card-sides {
   position: relative;
   width: 100%;

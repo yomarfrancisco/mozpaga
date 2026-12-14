@@ -2,6 +2,7 @@
 
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { useAiFabHighlightStore } from '@/state/aiFabHighlight'
+import { useHomeArrivalStore } from '@/store/homeArrival'
 
 /** One celebration per signed-in uid until sign-out. */
 let celebratedUid: string | null = null
@@ -29,13 +30,41 @@ export function celebrateSignInFab(opts: {
   const avatar =
     (typeof opts.avatarUrl === 'string' && opts.avatarUrl.trim()) || USER_PLACEHOLDER_AVATAR
 
-  celebrateTimer = setTimeout(() => {
-    celebrateTimer = null
+  const run = () => {
     useAiFabHighlightStore.getState().triggerAiFabHighlight({
       reason: 'sign-in',
       avatar,
       durationMs: opts.durationMs ?? 3500,
     })
+  }
+
+  const arrival = useHomeArrivalStore.getState()
+  if (arrival.phase !== 'idle' && arrival.phase !== 'done') {
+    let finished = false
+    let unsub: () => void = () => {}
+    const finish = () => {
+      if (finished) return
+      finished = true
+      unsub()
+      if (celebrateTimer) {
+        clearTimeout(celebrateTimer)
+        celebrateTimer = null
+      }
+      celebrateTimer = setTimeout(() => {
+        celebrateTimer = null
+        run()
+      }, opts.delayMs ?? 320)
+    }
+    unsub = useHomeArrivalStore.subscribe((s) => {
+      if (s.phase === 'done' || s.phase === 'idle') finish()
+    })
+    celebrateTimer = setTimeout(finish, 8000)
+    return
+  }
+
+  celebrateTimer = setTimeout(() => {
+    celebrateTimer = null
+    run()
   }, opts.delayMs ?? 320)
 }
 
