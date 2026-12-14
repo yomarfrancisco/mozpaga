@@ -196,10 +196,10 @@ export function FundIntroMessage({
     const img = new window.Image()
     img.src = POSTER_SRC
 
-    const attach = (video: HTMLVideoElement) => {
+    const attach = (video: HTMLVideoElement): (() => void) => {
       if (video.readyState >= 3) {
         done()
-        return () => undefined
+        return () => {}
       }
       const onCanPlay = () => done()
       video.addEventListener('canplay', onCanPlay)
@@ -210,7 +210,7 @@ export function FundIntroMessage({
       }
     }
 
-    let detach = () => undefined
+    let detach: () => void = () => {}
     const video = videoRef.current
     if (video) {
       detach = attach(video)
