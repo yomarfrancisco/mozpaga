@@ -3,6 +3,7 @@
  * the open video gap stretches on first open so the post fills the desk.
  */
 .message {
+  --fund-ref-slot-h: 72px; /* avatar 40 + bubble padding — reserved even while empty */
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -16,9 +17,11 @@
   color: #18181b;
 }
 
-/* Sole post: fill the feed viewport; bubble sits on the 24px feed pad. */
+/* Sole post: fill the feed viewport; feed padding owns the 24px under the bubble. */
 .messageFill {
   margin-bottom: 0;
+  height: 100%;
+  min-height: 0;
 }
 
 .speakerPill {
@@ -49,6 +52,7 @@
 .tileWrap {
   position: relative;
   width: 100%;
+  /* Stretches into leftover space only — ref slot below is reserved and never collapses. */
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -269,19 +273,23 @@
   color: #71717a;
 }
 
+/* Always in the layout (empty → typing → bubble) so the tile height never jumps. */
 .refSlot {
   margin-top: 14px;
-  flex-shrink: 0;
-  min-height: 44px;
+  flex: 0 0 auto;
+  height: var(--fund-ref-slot-h);
+  min-height: var(--fund-ref-slot-h);
   display: flex;
   align-items: flex-end;
+  box-sizing: border-box;
 }
 
 .refTyping {
-  padding-left: 50px; /* align with bubble text (40px avatar + 10px gap) */
   display: flex;
   align-items: flex-end;
-  min-height: 44px;
+  /* Left-aligned where the avatar + bubble will sit. */
+  padding-left: 0;
+  min-height: 40px;
 }
 
 .refRow {
@@ -311,12 +319,19 @@
   }
 }
 
+@keyframes fundBubbleFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .refRowIn {
-    animation: none;
-    opacity: 1;
+    animation: fundBubbleFade 220ms ease forwards;
     transform: none;
-    transition: opacity 220ms ease;
   }
 }
 
@@ -338,15 +353,4 @@
 
 .refBubble strong {
   font-weight: 700;
-}
-
-/* Live arrival: make room for the bubble before dots appear. */
-.tileWrapSlide {
-  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tileWrapSlide {
-    transition: none;
-  }
 }

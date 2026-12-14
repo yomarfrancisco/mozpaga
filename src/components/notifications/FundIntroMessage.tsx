@@ -43,9 +43,10 @@ const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
 /** Reveal with poster if video still isn't playable. */
 const VIDEO_READY_FALLBACK_MS = 3000
 const SKELETON_FADE_MS = 300
-/** Standalone bubble typing after the tile lands. */
-const BUBBLE_TYPING_MS = 450
-const BUBBLE_TYPING_LIVE_MS = 800
+/** Delay after tile reveal before the second (bubble) dots appear. */
+const BUBBLE_DOTS_DELAY_MS = 250
+/** How long the bubble dots wave before the bubble pops in. */
+const BUBBLE_TYPING_MS = 1000
 
 async function copyText(value: string): Promise<boolean> {
   try {
@@ -252,23 +253,27 @@ export function FundIntroMessage({
       revealedRef.current = true
       setRevealed(true)
       markReady()
-      const fadeMs = withPlaceholderFade ? (reduced ? 220 : SKELETON_FADE_MS) : 0
+
+      // Already ready on open — tile + bubble immediately, no dots.
+      if (!withPlaceholderFade) {
+        setSkeletonGone(true)
+        setBubblePhase('in')
+        return
+      }
+
+      const fadeMs = reduced ? 220 : SKELETON_FADE_MS
       fadeTimer = window.setTimeout(() => {
         if (!cancelled) setSkeletonGone(true)
       }, fadeMs)
-      // After the tile lands: standalone bubble dots, then pop-in.
-      const typingHold = reduced
-        ? 0
-        : liveArrival
-          ? BUBBLE_TYPING_LIVE_MS
-          : BUBBLE_TYPING_MS
+      // Second set of dots ~0.25s after tile reveal, then bubble after ~1s of dots.
+      // Reduced motion: same timing, dots stay still, bubble cross-fades in CSS.
       bubbleTypingTimer = window.setTimeout(() => {
         if (cancelled) return
         setBubblePhase('typing')
         bubbleInTimer = window.setTimeout(() => {
           if (!cancelled) setBubblePhase('in')
-        }, typingHold)
-      }, fadeMs + (reduced ? 0 : 40))
+        }, BUBBLE_TYPING_MS)
+      }, fadeMs + BUBBLE_DOTS_DELAY_MS)
     }
 
     const ready = contentReadyAtRef.current != null || contentReady
@@ -388,10 +393,17 @@ export function FundIntroMessage({
     }
   }, [revealed, inView, allowVideo, online])
 
+  /*
+   * Fill once: article = feed content box. Tile wrap flexes into leftover space
+   * after the speaker pill and the reserved bubble slot (14px gap + bubble height).
+   * Feed padding already holds 24px under the bubble. Do not remeasure when the
+   * bubble fills the slot — height stays fixed.
+   */
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
     if (!fillViewport) {
+      root.style.removeProperty('height')
       root.style.removeProperty('min-height')
       return
     }
@@ -403,6 +415,7 @@ export function FundIntroMessage({
       const padT = parseFloat(cs.paddingTop) || 0
       const padB = parseFloat(cs.paddingBottom) || 0
       const available = Math.max(0, feed.clientHeight - padT - padB)
+      root.style.height = `${available}px`
       root.style.minHeight = `${available}px`
     }
     apply()
@@ -412,9 +425,10 @@ export function FundIntroMessage({
     return () => {
       ro?.disconnect()
       window.removeEventListener('resize', apply)
+      root.style.removeProperty('height')
       root.style.removeProperty('min-height')
     }
-  }, [fillViewport, revealed, bubblePhase])
+  }, [fillViewport])
 
   const cycleAccount = useCallback(() => {
     if (FUND_MZN_ACCOUNTS.length < 2) return
@@ -448,14 +462,7 @@ export function FundIntroMessage({
         <span className={styles.speakerName}>{agent.name}</span>
       </div>
 
-      <div
-        className={[
-          styles.tileWrap,
-          liveArrival && bubblePhase !== 'hidden' ? styles.tileWrapSlide : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
+      <div className={styles.tileWrap}>
         {showSkeleton ? (
           <div
             className={[styles.skeleton, revealed ? styles.skeletonFade : '']
@@ -527,21 +534,22 @@ export function FundIntroMessage({
         </div>
       </div>
 
-      {revealed && bubblePhase === 'typing' ? (
-        <div className={styles.refSlot}>
+      {/* Reserved from first paint — empty / typing / bubble; tile height never jumps. */}
+      <div className={styles.refSlot}>
+        {bubblePhase === 'typing' ? (
           <div className={styles.refTyping}>
             <DeskTypingDots paused={skeletonPaused} />
           </div>
-        </div>
-      ) : null}
-      {revealed && bubblePhase === 'in' ? (
-        <div className={[styles.refRow, styles.refRowIn].join(' ')}>
-          <SpeakerAvatar agent="sam" size={40} shape="circle" />
-          <div className={styles.refBubble}>
-            Use the reference <strong>{shortRef}</strong> so we can match your payment.
+        ) : null}
+        {bubblePhase === 'in' ? (
+          <div className={[styles.refRow, styles.refRowIn].join(' ')}>
+            <SpeakerAvatar agent="sam" size={40} shape="circle" />
+            <div className={styles.refBubble}>
+              Use the reference <strong>{shortRef}</strong> so we can match your payment.
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       <DeskConfirmPill
         message="NIB copied · all 21 digits"
