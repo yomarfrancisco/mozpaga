@@ -144,6 +144,7 @@ import {
 } from '@/components/notifications/FundMznIntroCard'
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
 import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessage'
+import { DeskPayoutStepsMessage } from '@/components/notifications/DeskPayoutStepsMessage'
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
@@ -1262,6 +1263,23 @@ function ActivityItemCard({
         sellMznPerZar={liveSellMznPerZar}
         onReady={() => onEntranceComplete?.(item.id)}
         liveArrival={animateEntrance === true}
+      />
+    )
+  }
+
+  // Two-step payout ask (boards 87.9 / 87.10) — replaces liquid-now title + form.
+  if (isLiquidNow) {
+    const needsForm =
+      actionsUnlocked &&
+      !item.userReply &&
+      !item.payoutBankTag &&
+      !/^Payout account saved$/i.test(String(item.deskStatusChip || ''))
+    return (
+      <DeskPayoutStepsMessage
+        item={item}
+        onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
+        interactive={needsForm}
       />
     )
   }

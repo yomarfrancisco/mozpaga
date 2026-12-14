@@ -5,7 +5,6 @@ import { RoutingStepCard } from './RoutingStepCard'
 import { DeskFundExtras, DeskStepBlock } from './DeskStepBlock'
 import { FundMznIntroCard, type FundIntroLocale } from './FundMznIntroCard'
 import { DeskPayoutAccountForm } from './DeskPayoutAccountForm'
-import { LiquidNowConvertVisual } from './LiquidNowConvertVisual'
 import { FirstPayoutPayingVisual } from './FirstPayoutPayingVisual'
 import { isMznReceivedNotice } from './MznReceivedVisual'
 import { PaidOutStackVisual } from './PaidOutStackVisual'
@@ -251,15 +250,9 @@ export function DeskCardVisuals({
       />
     )
   }
+  // liquid_now renders via DeskPayoutStepsMessage in NotificationsList (boards 87.9 / 87.10).
   if (item.routingAction === 'liquid_now') {
-    return (
-      <>
-        <LiquidNowConvertVisual item={item} />
-        {showInlinePayoutForm ? (
-          <DeskPayoutAccountForm zarAmount={Number(item.amount?.value || 0)} />
-        ) : null}
-      </>
-    )
+    return null
   }
   if (hasRoutingPlan(item) || item.routingAction === 'routing_plan') {
     return (
