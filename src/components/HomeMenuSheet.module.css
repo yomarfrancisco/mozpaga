@@ -130,8 +130,8 @@
   background: #f4f2fb;
   border-radius: 28px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-  /* 93.4 — content inset: 14 sides, 28 top, 14 bottom */
-  padding: 28px 14px 14px;
+  /* 93.6 — content inset: 14 sides, 54 top (air above avatar), 14 bottom */
+  padding: 54px 14px 14px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -174,7 +174,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -184,7 +184,7 @@
   align-items: center;
   gap: 12px;
   padding: 0;
-  margin: 0;
+  margin: 0 0 48px;
   border: none;
   background: transparent;
   text-align: left;
@@ -247,6 +247,7 @@
   background: #ffffff;
   border-radius: 24px;
   padding: 0 16px;
+  margin: 0 0 26px;
 }
 
 .row {
@@ -258,16 +259,11 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-bottom: 1px solid rgba(24, 24, 27, 0.06);
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   text-align: left;
   color: inherit;
-}
-
-.row:last-child {
-  border-bottom: none;
 }
 
 .row:active {
@@ -397,7 +393,7 @@
 }
 
 .footer {
-  margin-top: 12px;
+  margin-top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

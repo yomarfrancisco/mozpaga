@@ -229,7 +229,6 @@ export default function HomeMenuSheet() {
                   <span className={styles.verified}>● Verified</span>
                 </span>
               </div>
-              <ChevronIcon size={15} className={styles.accountChevron} />
             </button>
 
             <div className={styles.navCard}>
