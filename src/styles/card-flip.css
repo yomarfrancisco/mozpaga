@@ -16,8 +16,10 @@
   position: relative;
   width: 100%;
   max-width: 398px;
-  height: 320px; /* Increased to accommodate 4 cards: depth 3 at top 150px + height 168px = 318px */
-  margin: 16px auto; /* Restore original top margin for spacing to wallet header */
+  /* Height is set inline to the visible back card’s bottom (width-aware).
+     Do not use a fixed 320px — that left empty space under mobile cards. */
+  height: auto;
+  margin: 16px auto 0; /* Top air only; dots own the 24px under the back card */
   box-sizing: border-box;
   overflow: visible; /* Allow cards to extend slightly if needed, but width calc prevents overflow */
 }

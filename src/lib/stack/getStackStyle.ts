@@ -26,6 +26,8 @@ const WIDTH_STEP_PX = 32;
 // HEIGHT_STEP_PX removed: no longer needed since height is content-driven
 const Y_STEP_PX = 44; // Reduced from 50 to 44 to accommodate 5 cards within viewport
 const X_STEP_PX = 16;
+/** Matches `.card-canvas { aspect-ratio: 86 / 54 }` — height / width. */
+const CARD_ASPECT_H_OVER_W = 54 / 86;
 
 export function getStackStyle(depth: number, total: number): StackStyle {
   // Clamp depth to prevent negative values from animation (prevents cards moving above container top)
@@ -39,5 +41,22 @@ export function getStackStyle(depth: number, total: number): StackStyle {
     left: X_STEP_PX * safeDepth,
     zIndex: total - safeDepth,
   };
+}
+
+/**
+ * Stack box height that ends at the visible back card’s bottom edge
+ * (mobile-first). Width-dependent so 375 / 430 / desktop all land the same
+ * relative card→dots spacing. Does not include elastic travel or shadow bleed —
+ * those live on `.home-card-sides` overflow-clip-margin.
+ */
+export function stackContentHeightPx(stackWidthPx: number, visibleCount: number): number {
+  if (!(stackWidthPx > 0) || visibleCount <= 0) return 0;
+  let maxBottom = 0;
+  for (let depth = 0; depth < visibleCount; depth++) {
+    const cardW = Math.max(0, stackWidthPx - depth * WIDTH_STEP_PX);
+    const cardH = cardW * CARD_ASPECT_H_OVER_W;
+    maxBottom = Math.max(maxBottom, depth * Y_STEP_PX + cardH);
+  }
+  return Math.ceil(maxBottom);
 }
 

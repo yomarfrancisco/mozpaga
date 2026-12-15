@@ -1,14 +1,23 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useRef, useEffect, forwardRef, useImperativeHandle, useCallback, useMemo } from 'react'
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  forwardRef,
+  useImperativeHandle,
+  useCallback,
+  useMemo,
+} from 'react'
 import type React from 'react'
 import type { StaticImageData } from 'next/image'
 import { CARD_FLIP_CLASSES } from '@/lib/animations/cardFlipClassNames'
 import { DEV_CARD_FLIP_DEBUG } from '@/lib/flags'
 import { FLIP_MS } from '@/lib/animations/useAiActionCycle'
 import { useWalletAlloc } from '@/state/walletAlloc'
-import { getStackStyle } from '@/lib/stack/getStackStyle'
+import { getStackStyle, stackContentHeightPx } from '@/lib/stack/getStackStyle'
 import CardStackCard from './CardStackCard'
 import { useAuthStore } from '@/store/auth'
 import { useIsAdminUser } from '@/lib/restrictions'
@@ -961,10 +970,9 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
 
   // Note: cardsData.length === 6, but only VISIBLE_COUNT (5) cards are rendered
   const total = cardsData.length
-  // BASE_HEIGHT_PX: estimated top card height for stack container sizing (cards now use aspect-ratio: 86/54)
-  // This is approximate - actual card height varies by width, but we use it for container min-height calculation
-  const BASE_HEIGHT_PX = 238 // approximate top card height for container sizing
-  const Y_STEP_PX = 44 // vertical offset per depth (from getStackStyle)
+  const stackRef = useRef<HTMLDivElement>(null)
+  /** Height to the visible back card’s bottom — tracks stack width (mobile-first). */
+  const [stackHeightPx, setStackHeightPx] = useState(0)
 
   // Debug: log computed styles on first render
   useEffect(() => {
@@ -977,10 +985,20 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     }
   }, [])
 
-  // Calculate dynamic minHeight to accommodate visible cards with overlap
-  // Use VISIBLE_COUNT for height calculation to maintain consistent stack height
-  const BOTTOM_BUFFER_PX = 0 // Reduced from 20 to 0 to close gap to map section (80% total reduction - removed buffer entirely)
-  const stackMinHeight = BASE_HEIGHT_PX + (VISIBLE_COUNT - 1) * Y_STEP_PX + BOTTOM_BUFFER_PX
+  // Fit the stack box to the visible cards so page dots can sit a fixed 24px under
+  // the back card on every width (375 / 430 / desktop).
+  useLayoutEffect(() => {
+    const el = stackRef.current
+    if (!el) return
+    const measure = () => {
+      const next = stackContentHeightPx(el.clientWidth, VISIBLE_COUNT)
+      setStackHeightPx((prev) => (prev === next ? prev : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [VISIBLE_COUNT])
 
   // ZAR green bar = dripped ÷ next liquidity-event slice (then drain @ 09:00).
   const zarJourneyBarPercent = zarLiquidityJourneyBarPercent({
@@ -1053,12 +1071,14 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
   ])
 
   return (
-    <div 
+    <div
+      ref={stackRef}
       className={CARD_FLIP_CLASSES.stack}
       style={{
         position: 'relative',
         overflow: 'visible', // Changed from 'hidden' to prevent card border-radius clipping
-        minHeight: stackMinHeight,
+        // Exact fit to back-card bottom; elastic travel/shadow use parent clip margin.
+        ...(stackHeightPx > 0 ? { height: stackHeightPx } : null),
       }}
     >
       {order.map((cardIdx, depth) => {

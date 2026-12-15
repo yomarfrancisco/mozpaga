@@ -11,7 +11,8 @@
    * Clip the off-side stack to the edge peek (horizontal clip margin 0).
    * Expand the clip box vertically so ±50pt elastic travel + soft shadow
    * never hit a hard edge — rounded corners, headline and shadow stay intact.
-   * Layout size unchanged → page dots stay put.
+   * Clip margin does not affect layout height; page dots still measure from
+   * the stack box (back card bottom), not from this travel/shadow room.
    */
   --card-pull-room: 56px; /* >= PULL_Y_MAX_PX + spring overshoot */
   --card-shadow-room: 40px; /* soft shadow bleed above / below */
@@ -75,11 +76,11 @@
   justify-content: center;
   gap: 8px;
   /*
-   * Stack box is taller than the visible back card (~74pt gap to the dots).
-   * Pull the dots up so they sit ~24pt below the back card; card stack and
-   * desk FAB stay put — freed space falls between the dots and the button.
+   * 24pt under the stack box, which now ends at the visible back card
+   * (mobile-first). Same on 375 / 430 / desktop. Desk FAB is viewport-fixed
+   * so shortening the stack does not move it.
    */
-  margin: -48px 0 10px;
+  margin: 24px 0 10px;
   min-height: 12px;
   position: relative;
   z-index: 2;
