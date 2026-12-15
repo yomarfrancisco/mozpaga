@@ -10,6 +10,7 @@ import {
 } from 'react'
 import CardStack, { type CardStackHandle, type CardType } from '@/components/CardStack'
 import type { FxRates } from '@/lib/exchangeRates/useFxRates'
+import { useAuthStore } from '@/store/auth'
 import { useDeskChromeStore, type HomeSide } from '@/store/deskChrome'
 import '@/styles/home-card-sides.css'
 
@@ -25,12 +26,19 @@ const SETTLE_MS_SWIPE = 340
 const SETTLE_MS_FAB = 520
 /** Vertical elastic: ~⅓ finger travel, hard cap either way. */
 const PULL_Y_MAX_PX = 50
-/** Vertical spring-back — matches `.is-y-settling` (~300ms + slight overshoot). */
+/** Unauth showcase: a few points of give, then sign-up — no real travel. */
+const SHOWCASE_PULL_MAX_PX = 8
+/** Vertical / showcase spring-back — matches `.is-y-settling` (~300ms + slight overshoot). */
 const SETTLE_MS_Y = 300
 
 /** Soft resistance: ≈ dy/3 near 0, asymptotes to ±PULL_Y_MAX_PX. */
 function elasticPullY(dy: number) {
   return PULL_Y_MAX_PX * Math.tanh(dy / (PULL_Y_MAX_PX * 3))
+}
+
+/** Tiny acknowledgement pull for the unauthenticated still showcase. */
+function showcasePull(delta: number) {
+  return SHOWCASE_PULL_MAX_PX * Math.tanh(delta / (SHOWCASE_PULL_MAX_PX * 2))
 }
 
 type HomeCardSidesProps = {
@@ -59,6 +67,12 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   },
   ref
 ) {
+  const authReady = useAuthStore((s) => s.authReady)
+  const isAuthed = useAuthStore((s) => s.isAuthed)
+  const openAuthEntrySignup = useAuthStore((s) => s.openAuthEntrySignup)
+  /** Confirmed logged-out home: still showcase — any interaction opens sign-up. */
+  const showcase = authReady && !isAuthed
+
   const homeSide = useDeskChromeStore((s) => s.homeSide)
   const homeSideMotion = useDeskChromeStore((s) => s.homeSideMotion)
   const setHomeSide = useDeskChromeStore((s) => s.setHomeSide)
@@ -92,6 +106,9 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const axisRef = useRef<'undecided' | 'x' | 'y'>('undecided')
   const lastSampleRef = useRef<{ x: number; t: number }>({ x: 0, t: 0 })
   const velocityRef = useRef(0)
+  const showcaseOpenedRef = useRef(false)
+  const showcaseRef = useRef(showcase)
+  showcaseRef.current = showcase
 
   const clearYSettleTimer = useCallback(() => {
     if (ySettleTimerRef.current != null) {
@@ -206,6 +223,38 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     }
   }
 
+  const openShowcaseSignup = useCallback(() => {
+    if (!showcaseRef.current) return
+    openAuthEntrySignup()
+  }, [openAuthEntrySignup])
+
+  /** Acknowledge a showcase drag with a few points of give, then open sign-up. */
+  const acknowledgeShowcaseDrag = useCallback(
+    (axis: 'x' | 'y', dx: number, dy: number) => {
+      if (showcaseOpenedRef.current) return
+      showcaseOpenedRef.current = true
+      setDragging(true)
+      if (axis === 'x') {
+        const next = showcasePull(dx)
+        dragPxRef.current = next
+        setDragPx(next)
+      } else {
+        const next = showcasePull(dy)
+        dragYRef.current = next
+        setDragY(next)
+      }
+      openShowcaseSignup()
+      // Spring back on the next frame so the tiny give is visible.
+      window.requestAnimationFrame(() => {
+        setDragging(false)
+        springYHome()
+        dragPxRef.current = 0
+        setDragPx(0)
+      })
+    },
+    [openShowcaseSignup, springYHome]
+  )
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
     pointerIdRef.current = e.pointerId
@@ -213,6 +262,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     startYRef.current = e.clientY
     axisRef.current = 'undecided'
     velocityRef.current = 0
+    showcaseOpenedRef.current = false
     lastSampleRef.current = { x: e.clientX, t: e.timeStamp }
     setSettling(false)
     clearYSettleTimer()
@@ -229,15 +279,31 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       // Lock to one axis once the direction is clear — diagonal can't scroll the stack.
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         axisRef.current = 'x'
-        setDragging(true)
         capturePointer(e.pointerId)
+        if (showcaseRef.current) {
+          e.preventDefault()
+          acknowledgeShowcaseDrag('x', dx, dy)
+          return
+        }
+        setDragging(true)
       } else if (Math.abs(dy) > Math.abs(dx) * 1.15) {
         axisRef.current = 'y'
-        setDragging(true)
         capturePointer(e.pointerId)
+        if (showcaseRef.current) {
+          e.preventDefault()
+          acknowledgeShowcaseDrag('y', dx, dy)
+          return
+        }
+        setDragging(true)
       } else {
         return
       }
+    }
+
+    if (showcaseRef.current) {
+      // Already opened on axis lock — no further travel.
+      e.preventDefault()
+      return
     }
 
     if (axisRef.current === 'y') {
@@ -275,6 +341,22 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     pointerIdRef.current = null
     axisRef.current = 'undecided'
     releasePointer(e.pointerId)
+
+    if (showcaseRef.current) {
+      setDragging(false)
+      // Tap (no axis lock yet) or drag already acknowledged — always open sign-up.
+      if (!showcaseOpenedRef.current) openShowcaseSignup()
+      showcaseOpenedRef.current = false
+      dragPxRef.current = 0
+      setDragPx(0)
+      if (dragYRef.current !== 0) springYHome()
+      else {
+        dragYRef.current = 0
+        setDragY(0)
+      }
+      return
+    }
+
     if (axis === 'x') {
       finishDrag()
       return
@@ -295,6 +377,14 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     pointerIdRef.current = null
     axisRef.current = 'undecided'
     releasePointer(e.pointerId)
+    showcaseOpenedRef.current = false
+    if (showcaseRef.current) {
+      setDragging(false)
+      dragPxRef.current = 0
+      setDragPx(0)
+      springYHome()
+      return
+    }
     if (axis === 'y') {
       setDragging(false)
       springYHome()
@@ -304,6 +394,10 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   }
 
   const goSide = (side: HomeSide) => {
+    if (showcase) {
+      openShowcaseSignup()
+      return
+    }
     if (side === homeSide && !dragging) return
     settleTo(side)
   }
@@ -348,7 +442,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
             <CardStack
               ref={ref}
               modeOverride="desk"
-              interactive={homeSide === 'send' && !dragging}
+              interactive={!showcase && homeSide === 'send' && !dragging}
               onTopCardChange={(cardType) => {
                 sendTopRef.current = cardType
                 if (homeSideRef.current === 'send') onTopCardChangeRef.current?.(cardType)
@@ -365,7 +459,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           >
             <CardStack
               modeOverride="earn"
-              interactive={homeSide === 'fund' && !dragging}
+              interactive={!showcase && homeSide === 'fund' && !dragging}
               onTopCardChange={(cardType) => {
                 fundTopRef.current = cardType
                 if (homeSideRef.current === 'fund') onTopCardChangeRef.current?.(cardType)

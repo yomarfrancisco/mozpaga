@@ -90,6 +90,9 @@ function HomeContent() {
   const { setOnSelect, open } = useTransactSheet()
   const { guardAuthed, isAuthed, requireAuth } = useRequireAuth()
   const authReady = useAuthStore((state) => state.authReady)
+  const openAuthEntrySignup = useAuthStore((state) => state.openAuthEntrySignup)
+  /** Logged-out home is a still showcase — any tap opens sign-up. */
+  const homeShowcase = authReady && !isAuthed
   const { profile } = useUserProfileStore()
   const { startCashDepositScenario, startCashWithdrawalScenario } = useFinancialInboxStore()
   const { open: openPaymentDetails, close: closePaymentDetails } = usePaymentDetailsSheet()
@@ -681,7 +684,11 @@ function HomeContent() {
           )}
 
           {/* Scrollable content */}
-          <div ref={scrollContentRef} className="scroll-content scroll-content--home">
+          <div
+            ref={scrollContentRef}
+            className="scroll-content scroll-content--home"
+            onClick={homeShowcase ? () => openAuthEntrySignup() : undefined}
+          >
             <div className="content home-content">
               {/* Card section with shared shell */}
               <div className="sectionShell">
@@ -714,6 +721,10 @@ function HomeContent() {
                   aiCycleControllerRef={aiCycleControllerRef}
                   onCreditSurprise={handleCreditSurprise}
                   onApyPillClick={(cardType: CardType) => {
+                    if (homeShowcase) {
+                      openAuthEntrySignup()
+                      return
+                    }
                     // Rate pills are non-interactive in CardStackCard.
                     setHelperWalletKey(cardType)
                     setIsHelperOpen(true)

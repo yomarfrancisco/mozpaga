@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/auth'
 import { useUserProfileStore } from '@/store/userProfile'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
+import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import HomeOfflinePill from '@/components/HomeOfflinePill'
 
 type TopGlassBarProps = {
@@ -22,6 +23,8 @@ export default function TopGlassBar({
   const isActivityPage = pathname === '/activity'
   const isHome = pathname === '/'
   const isAuthed = useAuthStore((s) => s.isAuthed)
+  const authReady = useAuthStore((s) => s.authReady)
+  const openAuthEntrySignup = useAuthStore((s) => s.openAuthEntrySignup)
   const avatarUrl = useUserProfileStore((s) => s.profile.avatarUrl)
   const openMenu = useHomeMenuSheet((s) => s.open)
 
@@ -29,6 +32,8 @@ export default function TopGlassBar({
   const glassShard = glassShardSrc || defaultGlassShard
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
   const showHomeAvatar = !hideLogo && isHome && isAuthed
+  /** Unauth home: G is a hit target for sign-up (still showcase). */
+  const gOpensSignup = isHome && authReady && !isAuthed
 
   return (
     <div className="page-title-gobankless">
@@ -65,6 +70,27 @@ export default function TopGlassBar({
             quality={92}
             style={{ transform: 'scale(0.7)', transformOrigin: 'left center' }}
           />
+        ) : gOpensSignup ? (
+          <button
+            type="button"
+            className="gobankless-logo gobankless-logo--signup"
+            id="home-g-logo"
+            aria-label="Sign up"
+            onClick={() => openAuthEntrySignup()}
+            onMouseEnter={() => prefetchAuthImages()}
+            onTouchStart={() => prefetchAuthImages()}
+          >
+            <Image
+              src="/assets/core/Distressed_Charcoal_G_Logo.png"
+              alt=""
+              width={72}
+              height={72}
+              priority
+              sizes="72px"
+              quality={92}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
+            />
+          </button>
         ) : (
           <div className="gobankless-logo" id="home-g-logo" aria-hidden={false}>
             <Image
