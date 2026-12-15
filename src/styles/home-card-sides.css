@@ -5,13 +5,18 @@
   min-width: 0;
   max-width: 100%;
   overflow: visible;
-  /*
-   * Right edge flush (hides next-stack spill). Negative top/right/bottom/left
-   * keep soft shadows + elastic Y unclipped. Prefer clip-path over
-   * overflow-clip-margin — multi-value clip-margin resolves to 0 here and
-   * hard-clips shadows into a rectangle. No mask / white overlay (panel).
-   */
-  clip-path: inset(-56px 0 -56px -56px);
+  /* Matches HomeCardSides PEEK_PX — desktop tip dissolve width. */
+  --card-peek: 22px;
+}
+
+/*
+ * Phone: hard clip at the column’s right edge (screen edge). Shadow room on
+ * the other three sides. Desktop overrides this — soft peek dissolve instead.
+ */
+@media (max-width: 1023px) {
+  .home-card-sides-wrap {
+    clip-path: inset(-56px 0 -56px -56px);
+  }
 }
 
 .home-card-sides {
@@ -127,4 +132,57 @@
 
 .fab-dollar.fab-dollar--fab-flip .fab-icon-layer {
   transition: opacity 500ms cubic-bezier(0.33, 0.1, 0.25, 1);
+}
+
+/*
+ * Desktop only: no column right-edge clip. The peeking pane dissolves into the
+ * page across ~PEEK_PX (mask → transparent, not a white overlay). Front pane
+ * is unmasked + higher z so its shadow extends fully over the dissolve.
+ * Phone keeps the hard clip above. Mask lifts while dragging/settling so the
+ * incoming stack isn’t tip-masked mid-swipe.
+ */
+@media (min-width: 1024px) {
+  .home-card-sides-pane {
+    position: relative;
+  }
+
+  .home-card-sides-pane:not([aria-hidden='true']) {
+    z-index: 2;
+  }
+
+  .home-card-sides-pane[aria-hidden='true'] {
+    z-index: 1;
+  }
+
+  .home-card-sides-track:not(.is-dragging):not(.is-settling):not(.is-settling-fab)
+    .home-card-sides-pane[aria-hidden='true'] {
+    /* Gradual dissolve across the whole visible peek — no hard column edge. */
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      rgba(0, 0, 0, 0.75) 6px,
+      rgba(0, 0, 0, 0.35) 12px,
+      rgba(0, 0, 0, 0.1) 18px,
+      transparent var(--card-peek, 22px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      rgba(0, 0, 0, 0.75) 6px,
+      rgba(0, 0, 0, 0.35) 12px,
+      rgba(0, 0, 0, 0.1) 18px,
+      transparent var(--card-peek, 22px),
+      transparent 100%
+    );
+  }
+
+  /* Peeking stack: no amount / chip / pill / label copy (avoids sliced letters). */
+  .home-card-sides-pane[aria-hidden='true'] .card-amounts,
+  .home-card-sides-pane[aria-hidden='true'] .card-currency-chip,
+  .home-card-sides-pane[aria-hidden='true'] .card-allocation-pill,
+  .home-card-sides-pane[aria-hidden='true'] .card-health-group,
+  .home-card-sides-pane[aria-hidden='true'] .card-label {
+    visibility: hidden;
+  }
 }
