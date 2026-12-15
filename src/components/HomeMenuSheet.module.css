@@ -392,22 +392,19 @@
   letter-spacing: -0.4px;
 }
 
+/* 93.7 — logout only; left edge aligns with list icon tiles (16px inset). */
 .footer {
   margin-top: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: #8a8a92;
-  gap: 12px;
+  justify-content: flex-start;
+  padding: 0 0 0 16px;
   flex-shrink: 0;
 }
 
 .logoutBtn {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   margin: 0;
   padding: 0;
   border: none;
@@ -425,10 +422,6 @@
 
 .logoutBtn:active {
   transform: scale(0.96);
-}
-
-.license {
-  flex-shrink: 0;
 }
 
 /* Log out confirm */

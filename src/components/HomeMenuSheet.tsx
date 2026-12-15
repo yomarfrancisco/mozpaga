@@ -58,10 +58,10 @@ function ExternalIcon({ stroke = '#A1A1AA', size = 14 }: { stroke?: string; size
   )
 }
 
-/** Grey exit icon — arrow leaving a door (93.3 / 93.4). */
+/** Grey exit icon — arrow leaving a door (93.7). */
 function LogoutDoorIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
         stroke="currentColor"
@@ -332,7 +332,6 @@ export default function HomeMenuSheet() {
             >
               <LogoutDoorIcon />
             </button>
-            <span className={styles.license}>Licensed FSP 52815</span>
           </div>
 
           {confirmLogout ? (
