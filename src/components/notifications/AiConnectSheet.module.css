@@ -116,6 +116,41 @@
   margin: 0 0 14px;
 }
 
+.agentAvatarWrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #14120b;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  margin: 0 0 14px;
+}
+
+.agentCursorLogo {
+  display: block;
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.agentDot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #3fb27f;
+  border: 2px solid #ffffff;
+  box-sizing: border-box;
+}
+
 .statusLine {
   margin: 8px 0 0;
   font-size: 14px;

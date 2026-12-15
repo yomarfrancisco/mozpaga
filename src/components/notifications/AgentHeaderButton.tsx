@@ -7,19 +7,16 @@ import {
   isAgentConnected,
   isAgentWaiting,
 } from '@/lib/agent/agentConnection'
-import { ConnectedAiTile } from './AgentLogoStack'
 import listStyles from '@/components/Inbox/FinancialInboxListSheet.module.css'
 import styles from './AgentHeaderButton.module.css'
 
 /**
- * Quiet header control — left of close.
- * Spark when idle; connected agent’s own logo (Cursor, Claude, …) when paired.
+ * Quiet header control — left of close. Spark when idle, Cursor logo when paired.
  */
 export function AgentHeaderButton() {
   const deskAiState = useRoutingAiStore((s) => s.aiState)
   const aiSheet = useRoutingAiStore((s) => s.aiSheet)
   const setAiSheet = useRoutingAiStore((s) => s.setAiSheet)
-  const clientKind = useRoutingAiStore((s) => s.agentMeta.clientKind)
   const earnAgent = useEarnAgentStore((s) => s.agent)
   const waitingPrompt = useEarnAgentStore((s) => s.waitingPrompt)
 
@@ -49,9 +46,17 @@ export function AgentHeaderButton() {
       onClick={onClick}
     >
       {connected ? (
-        <span className={styles.agentLogo}>
-          <ConnectedAiTile kind={clientKind === 'unknown' ? 'cursor' : clientKind} size={40} />
-        </span>
+        <>
+          <Image
+            src="/assets/agents/cursor.png"
+            alt=""
+            width={46}
+            height={46}
+            className={styles.cursorLogo}
+            unoptimized
+          />
+          <span className={styles.connectedDot} aria-hidden />
+        </>
       ) : (
         <Image
           src="/assets/agents/ai-spark.svg"

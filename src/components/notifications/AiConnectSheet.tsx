@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { Check, Copy } from 'lucide-react'
 import { useDeskChromeStore } from '@/store/deskChrome'
 import { useRoutingAiStore } from '@/store/routingAi'
@@ -20,7 +21,7 @@ import {
   isVaultAllocateOn,
 } from '@/lib/agent/agentConnection'
 import ActionSheet from '@/components/ActionSheet'
-import { ConnectedAiTile, CursorTile } from './AgentLogoStack'
+import { CursorTile } from './AgentLogoStack'
 import { displayAiClientName } from '@/lib/desk/aiClientKind'
 import { DeskTypingDots } from './DeskTypingDots'
 import styles from './AiConnectSheet.module.css'
@@ -224,8 +225,16 @@ export function AiConnectSheet() {
 
         {aiSheet === 'agent' ? (
           <>
-            <span className={styles.agentAvatar}>
-              <ConnectedAiTile kind={agentKind} size={48} />
+            <span className={styles.agentAvatarWrap}>
+              <Image
+                src="/assets/agents/cursor.png"
+                alt=""
+                width={50}
+                height={50}
+                className={styles.agentCursorLogo}
+                unoptimized
+              />
+              <span className={styles.agentDot} aria-hidden />
             </span>
             <h2 className={styles.titleLg}>Your agent</h2>
             <p className={styles.statusLine}>
