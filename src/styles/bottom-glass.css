@@ -109,10 +109,13 @@
   object-fit: contain;
 }
 
-/* AI avatar container in FAB overlay - white circular background */
+/*
+ * AI avatar takeover: fill the whole 76px FAB circle. A 72px disk left a purple
+ * ring from .dollar-sign-contained’s background.
+ */
 .fab-avatar-container {
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   background-color: #ffffff;
   overflow: hidden;
@@ -121,13 +124,16 @@
   justify-content: center;
 }
 
-/* FAB takeover avatar - same aspect ratio as notification, but zoomed in */
-.fab-avatar-image {
-  width: 72px; /* Match container size to preserve same aspect ratio as notification */
-  height: 72px;
-  object-fit: cover;
-  object-position: center; /* Match notification's default object-position */
-  transform: scale(1.5); /* ~50% zoom to make it larger while keeping same crop point */
+/* Beat `.dollar-sign-contained img` (60×60 contain) so Benjamin covers the disk. */
+.dollar-sign-contained .fab-avatar-image {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center;
+  /* ~50% zoom — same crop feel as the notification avatar, full button cover. */
+  transform: scale(1.5);
 }
 
 /* Bottom nav profile avatar container */
