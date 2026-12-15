@@ -46,7 +46,8 @@ body {
   margin: 0;
   max-width: 100vw;
   /* Same white as the app column so desktop doesn’t read as a floated phone. */
-  background-color: #ffffff;
+  --page-bg: #ffffff;
+  background-color: var(--page-bg, #ffffff);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
@@ -69,14 +70,14 @@ body {
   justify-content: center;
   align-items: stretch;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--page-bg, #ffffff);
 }
 
 .mobile-frame {
   width: min(430px, 100vw);
   height: 100vh;
   display: flex;
-  background: #fff;
+  background: var(--page-bg, #ffffff);
   border-radius: 0;
   overflow: hidden; /* prevent outer scrolling */
   box-shadow: none;

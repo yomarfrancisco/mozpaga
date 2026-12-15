@@ -4,9 +4,16 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  --card-edge-fade: 28px;
+  /*
+   * Tip of the peek dissolves here (~6pt). With PEEK_PX=19 and pane pad 5,
+   * ~8pt of card stays fully visible before the outer tip fades.
+   * No mask/overflow:clip on the stack — those cut soft shadows into a box.
+   */
+  --card-edge-fade: 6px;
+  --page-bg: #ffffff;
   overflow: visible;
-  isolation: isolate;
+  /* No isolation — grouping soft shadows into an isolated layer can leave a
+   * faint rectangular edge around the stack on some engines. */
 }
 
 .home-card-sides {
@@ -14,36 +21,14 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  /* content-box so height: stackH is the card area; padding is extra mask room. */
-  box-sizing: content-box;
+  box-sizing: border-box;
   /*
-   * Soft right-edge mask dissolves the peek (~22pt) — no hard cut.
-   * Vertical padding expands the mask box so top/bottom card shadows stay
-   * inside the opaque zone (no straight shadow floor/ceiling).
-   * No overflow:clip — that always leaves a rectangular edge.
+   * Height is the visible stack only (set inline). No shadow-room padding —
+   * markers’ 24pt margin is measured from this box (= back card bottom).
+   * Soft shadows paint past the box; tip fade is a sibling overlay.
    */
-  --card-edge-fade: 28px;
-  --card-shadow-room: 48px;
   overflow: visible;
-  padding-top: var(--card-shadow-room);
-  padding-bottom: var(--card-shadow-room);
-  margin-top: calc(-1 * var(--card-shadow-room));
-  margin-bottom: calc(-1 * var(--card-shadow-room));
-  /* Long soft ramp — avoids a visible “cut” where the peek disappears. */
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - var(--card-edge-fade)),
-    rgba(0, 0, 0, 0.45) calc(100% - var(--card-edge-fade) * 0.45),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - var(--card-edge-fade)),
-    rgba(0, 0, 0, 0.45) calc(100% - var(--card-edge-fade) * 0.45),
-    transparent 100%
-  );
+  z-index: 0;
   /* Own both axes here so a vertical drag is elastic give, not page scroll. */
   touch-action: none;
   overscroll-behavior: none;
@@ -56,8 +41,7 @@
   /* Absolute so the wide 2-pane track cannot expand flex min-content width. */
   position: absolute;
   left: 0;
-  /* Sit in the content box below the top shadow-room padding. */
-  top: var(--card-shadow-room, 48px);
+  top: 0;
   z-index: 0;
 }
 
@@ -95,25 +79,35 @@
 }
 
 /*
- * Extra white dissolve above the mask, outside the transformed track, so any
- * peek that still composites above the mask is softened into the page.
+ * Tip strip is ONLY --card-edge-fade wide so gradient stops are in px of the
+ * tip (not stretched across 100vw — that washed the whole peek into a lighter
+ * panel). ::after is solid --page-bg from the column edge outward.
  */
 .home-card-sides-fade {
   position: absolute;
-  top: -48px;
-  bottom: 46px;
-  left: calc(100% - var(--card-edge-fade, 28px));
-  width: 100vw;
+  top: -40px;
+  bottom: 46px; /* above the dots */
+  left: calc(100% - var(--card-edge-fade, 6px));
+  width: var(--card-edge-fade, 6px);
   pointer-events: none;
   z-index: 5;
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.35) 35%,
-    rgba(255, 255, 255, 0.85) 70%,
-    #ffffff var(--card-edge-fade, 28px),
-    #ffffff 100%
+    rgb(255 255 255 / 0) 0,
+    rgb(255 255 255 / 0.35) 55%,
+    var(--page-bg, #ffffff) 100%
   );
+}
+
+/* Solid page-bg from the column edge outward — matches body, no visible seam. */
+.home-card-sides-fade::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 100vw;
+  background: var(--page-bg, #ffffff);
 }
 
 .home-card-sides-markers {
@@ -123,7 +117,6 @@
   gap: 8px;
   /*
    * 24pt under the stack box (back card bottom). Same on phone and desktop.
-   * Desk FAB sits in the phone column under this — not on a tall desktop floor.
    */
   margin: 24px 0 10px;
   min-height: 12px;

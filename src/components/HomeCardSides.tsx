@@ -15,8 +15,12 @@ import { useAuthStore } from '@/store/auth'
 import { useDeskChromeStore, type HomeSide } from '@/store/deskChrome'
 import '@/styles/home-card-sides.css'
 
-/** Thin edge peek of the other stack at rest (matches 64.1 / 64.3). */
-const PEEK_PX = 14
+/**
+ * Edge peek of the other stack at rest.
+ * Pane padding-inline is 5px, tip fade is 6px — 19 leaves ~8pt of card
+ * fully visible before the outer tip dissolves (phone parity).
+ */
+const PEEK_PX = 19
 /** Snap when dragged past ~⅓ of the travel distance. */
 const SNAP_RATIO = 1 / 3
 /** Quick flick threshold (px / ms). */
@@ -167,11 +171,14 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const tx = baseTx + dragPx
   /*
    * Track is position:absolute (so it cannot blow flex min-content width).
-   * Viewport height = visible stack + its top margin — same math CardStack uses.
+   * Viewport height must match CardStack’s visible back-card bottom — desk/earn
+   * each show 2 cards. Using 5 left ~88px of empty stack room and pushed the
+   * dots ~100pt below the back card.
    */
   const STACK_MARGIN_TOP_PX = 16
   const PANE_PAD_X_PX = 10
-  const VISIBLE_STACK_COUNT = 5
+  /** Matches CardStack homeCardsForMode length (desk: MZN+ZAR, earn: vault+rewards). */
+  const VISIBLE_STACK_COUNT = 2
   const stackW = paneW > 0 ? Math.max(1, paneW - PANE_PAD_X_PX) : 0
   const viewportH =
     stackW > 0 ? stackContentHeightPx(stackW, VISIBLE_STACK_COUNT) + STACK_MARGIN_TOP_PX : 0
@@ -481,10 +488,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           </div>
         </div>
       </div>
-      {/*
-        Sibling of the viewport (not inside the transformed track’s stacking
-        context) so the white fade always paints above the peeking cards.
-      */}
+      {/* Narrow page-white tip fade — sibling so it stacks above the track. */}
       <div className="home-card-sides-fade" aria-hidden="true" />
 
       <div className="home-card-sides-markers" role="tablist" aria-label="Home card side">
