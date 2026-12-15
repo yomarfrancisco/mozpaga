@@ -296,7 +296,13 @@ export default function HomeMenuSheet() {
                 <div className={styles.contactTop}>
                   <span className={styles.contactIcon} aria-hidden>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={MENU_WHATSAPP} alt="" className={styles.contactIconImg} width={40} height={40} />
+                    <img
+                      src={MENU_WHATSAPP}
+                      alt=""
+                      className={styles.contactIconImgWa}
+                      width={40}
+                      height={40}
+                    />
                   </span>
                   <ExternalIcon stroke="#18181B" size={13} />
                 </div>
