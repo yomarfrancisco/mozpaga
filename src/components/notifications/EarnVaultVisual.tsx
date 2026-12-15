@@ -53,7 +53,7 @@ import styles from './EarnVaultVisual.module.css'
 
 const VAULT_TILE_VIDEO = '/assets/vault-tile-skyline.mp4'
 const VAULT_TILE_POSTER = '/assets/vault-tile-skyline-poster.jpg'
-const VAULT_TILE_BASE = '#596672'
+const VAULT_TILE_BASE = '#372D22'
 const PHANTOM_WAIT_MS = 8000
 const SIGNUP_READY_SKIP_MS = 150
 const REWARDS_FLASH_BASELINE_KEY = 'earnRewardsFlashBaseline'
