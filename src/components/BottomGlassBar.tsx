@@ -140,6 +140,13 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
             : 'Open FX desk. Double-tap to switch to Phantom cards.'
         }
         onClick={handleCenterButtonClick}
+        onPointerUp={(e) => {
+          // Drop sticky mouse/touch focus so no blue ring remains after click.
+          // Keyboard focus stays via :focus-visible.
+          if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
+            e.currentTarget.blur()
+          }
+        }}
         onMouseEnter={() => {
           if (!isAuthed) prefetchAuthImages()
         }}

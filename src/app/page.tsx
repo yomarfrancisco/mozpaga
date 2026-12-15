@@ -731,6 +731,8 @@ function HomeContent() {
                   }}
                   fxRates={fxRates}
                 />
+                {/* Desktop home: reserves room so the desk FAB sits ~64pt under the dots. */}
+                <div className="home-desk-fab-space" aria-hidden="true" />
               </div>
 
               {/* Send cash anywhere — temporarily hidden; set to true to restore */}

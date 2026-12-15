@@ -1197,26 +1197,83 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 }
 
 /*
- * Desktop home (95.1): same phone column as iOS — ~430×844, centred.
- * Extra window space is plain white. FAB sits at the column bottom (phone
- * rhythm), not pinned to the tall desktop viewport floor.
+ * Desktop home (95.1): same phone column as iOS — ~390pt wide, content-tall,
+ * centred in the window. Logo → cards → dots → desk FAB stay one group;
+ * tall windows only add white margin around the group.
  */
+.home-desk-fab-space {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   .mobile-frame {
-    width: 430px;
+    width: 390px;
   }
 
-  /* Phone-height column only on home — keeps desk FAB under the dots. */
+  .app-shell:has(.overlay-glass--home) {
+    align-items: center;
+    min-height: 100%;
+    min-height: 100dvh;
+  }
+
+  /* Hug the home group — do not stretch to a tall 844 / window floor. */
   .mobile-frame:has(.overlay-glass--home) {
-    height: min(844px, 100dvh);
+    width: 390px;
+    height: auto;
     max-height: 100dvh;
+    align-self: center;
+    flex: 0 0 auto;
   }
 
   .mobile-frame:has(.overlay-glass--home) .dashboard-container {
-    min-height: 100%;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
   }
 
-  /* Home chrome lives inside the phone column, not the tall desktop window. */
+  .mobile-frame:has(.overlay-glass--home) .scroll-content.scroll-content--home {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    /* FAB sits in .home-desk-fab-space — no phone bottom-safe runway. */
+    padding-bottom: 0;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .content.home-content {
+    min-height: 0;
+    /* Same inset as phone so cards fill the 390pt column. */
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .sectionShell {
+    /* Fill the 390pt column (same usable width as an iPhone with 16px inset). */
+    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .stack {
+    max-width: none;
+  }
+
+  /* 64pt under the dots + 76pt FAB + 16pt bottom breath. */
+  .home-desk-fab-space {
+    display: block;
+    width: 100%;
+    height: calc(64px + 76px + 16px);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .home-card-sides-markers {
+    margin-bottom: 0;
+  }
+
+  /* Home chrome tracks the content-tall column. */
   .mobile-frame:has(.overlay-glass--home) .overlay-glass {
     position: absolute;
     inset: 0;
@@ -1229,11 +1286,9 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     left: 0;
     width: 100%;
     max-width: none;
-    /* Containing block so absolute/fixed FAB docks to the column. */
     transform: translateZ(0);
   }
 
-  /* Soft content fades track the column, not the tall window. */
   .mobile-frame:has(.overlay-glass--home) .content-fade-top,
   .mobile-frame:has(.overlay-glass--home) .content-fade-bottom {
     position: absolute;
@@ -1251,7 +1306,7 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     bottom: 0;
   }
 
-  /* Home: phone FAB dock inside the column; hide separate desktop chrome. */
+  /* Desk FAB docks to the bottom of the content-tall column (inside fab space). */
   .overlay-glass--home .bottomBarFrame {
     display: block !important;
     position: absolute;
@@ -1260,6 +1315,7 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     bottom: 0;
     width: 100%;
     margin: 0;
+    height: calc(76px + 16px + 8px);
   }
 
   .overlay-glass--home .bottom-menu-container-desktop {
@@ -1268,7 +1324,7 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 
   .overlay-glass--home .nav-container-mobile {
     position: absolute;
-    bottom: 23px;
+    bottom: 16px;
     left: 0;
     transform: none;
     width: 100%;
@@ -1276,6 +1332,10 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     align-items: center;
     justify-content: center;
     gap: 40px;
+  }
+
+  .overlay-glass--home .dollar-sign-container {
+    margin-top: 0;
   }
 
   .overlay-glass--home .bottom-glass-wrapper-mobile {
@@ -1390,6 +1450,22 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   cursor: pointer;
   padding: 0;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mouse/touch click: no ring. Keyboard: visible focus. */
+.dollar-sign-contained:focus {
+  outline: none;
+}
+
+.dollar-sign-contained:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.dollar-sign-contained:focus-visible {
+  outline: 2px solid rgba(171, 159, 242, 0.95);
+  outline-offset: 3px;
 }
 
 .dollar-sign-contained:hover {
