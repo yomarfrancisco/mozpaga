@@ -2684,7 +2684,7 @@ export function NotificationsList({
             }}
           >
             <DeskMark
-              size={34}
+              size={40}
               motion="idle"
               eye={deskChromeMode === 'desk' ? '#AB9FF2' : '#FFFFFF'}
             />
