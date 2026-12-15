@@ -41,7 +41,7 @@ import styles from './AuthModal.module.css'
 
 type AuthMode = 'loginEntry' | 'signup'
 
-const DOCS_URL = 'https://zenodo.org/records/24773733'
+const DOCS_URL = 'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7780578'
 const DEVELOPER_DOCS_URL = 'https://docs.mozpaga.xyz'
 
 const TEAR_FOOTER_LINKS = [
