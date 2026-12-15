@@ -47,14 +47,16 @@ export function AgentHeaderButton() {
     >
       {connected ? (
         <>
-          <Image
-            src="/assets/agents/cursor.png"
-            alt=""
-            width={46}
-            height={46}
-            className={styles.cursorLogo}
-            unoptimized
-          />
+          <span className={styles.iconWrap}>
+            <Image
+              src="/assets/agents/cursor.png"
+              alt=""
+              width={46}
+              height={46}
+              className={styles.cursorLogo}
+              unoptimized
+            />
+          </span>
           <span className={styles.connectedDot} aria-hidden />
         </>
       ) : (

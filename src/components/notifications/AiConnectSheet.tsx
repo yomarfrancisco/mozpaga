@@ -225,15 +225,17 @@ export function AiConnectSheet() {
 
         {aiSheet === 'agent' ? (
           <>
-            <span className={styles.agentAvatarWrap}>
-              <Image
-                src="/assets/agents/cursor.png"
-                alt=""
-                width={50}
-                height={50}
-                className={styles.agentCursorLogo}
-                unoptimized
-              />
+            <span className={styles.agentAvatarOuter}>
+              <span className={styles.agentAvatarWrap}>
+                <Image
+                  src="/assets/agents/cursor.png"
+                  alt=""
+                  width={50}
+                  height={50}
+                  className={styles.agentCursorLogo}
+                  unoptimized
+                />
+              </span>
               <span className={styles.agentDot} aria-hidden />
             </span>
             <h2 className={styles.titleLg}>Your agent</h2>

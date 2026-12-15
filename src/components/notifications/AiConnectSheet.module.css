@@ -116,19 +116,22 @@
   margin: 0 0 14px;
 }
 
-.agentAvatarWrap {
+.agentAvatarOuter {
   position: relative;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: #14120b;
-  overflow: hidden;
+  display: inline-block;
+  margin: 0 0 14px;
+}
+
+.agentAvatarWrap {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #14120b;
+  overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-  margin: 0 0 14px;
 }
 
 .agentCursorLogo {
@@ -136,19 +139,19 @@
   width: 50px;
   height: 50px;
   object-fit: cover;
-  border-radius: 50%;
 }
 
 .agentDot {
   position: absolute;
-  bottom: -2px;
-  right: -2px;
+  bottom: -1px;
+  right: -1px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: #3fb27f;
   border: 2px solid #ffffff;
   box-sizing: border-box;
+  z-index: 1;
 }
 
 .statusLine {

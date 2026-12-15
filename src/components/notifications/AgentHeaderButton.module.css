@@ -1,6 +1,5 @@
 .aiBtn {
   margin-right: 10px;
-  overflow: hidden;
   position: relative;
 }
 
@@ -11,10 +10,21 @@
   min-height: 44px;
   padding: 0;
   border: none;
-  background: #14120b;
+  background: transparent;
   box-shadow:
     0 8px 24px rgba(24, 24, 27, 0.16),
     0 2px 6px rgba(24, 24, 27, 0.08);
+}
+
+.iconWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #14120b;
+  overflow: hidden;
 }
 
 .spark {
@@ -29,17 +39,17 @@
   width: 46px;
   height: 46px;
   object-fit: cover;
-  border-radius: 50%;
 }
 
 .connectedDot {
   position: absolute;
-  bottom: -2px;
-  right: -2px;
+  bottom: -1px;
+  right: -1px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: #3fb27f;
   border: 2px solid #f4f2fb;
   box-sizing: border-box;
+  z-index: 1;
 }
