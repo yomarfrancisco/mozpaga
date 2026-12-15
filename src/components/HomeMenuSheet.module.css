@@ -130,7 +130,8 @@
   background: #f4f2fb;
   border-radius: 28px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-  padding: 16px 14px;
+  /* 93.4 — content inset: 14 sides, 28 top, 14 bottom */
+  padding: 28px 14px 14px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -167,12 +168,13 @@
   }
 }
 
+/* Scrollable blocks; footer stays pinned under this. */
 .inner {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -180,8 +182,8 @@
 .youRow {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 4px 8px;
+  gap: 12px;
+  padding: 0;
   margin: 0;
   border: none;
   background: transparent;
@@ -196,8 +198,8 @@
 }
 
 .youAvatar {
-  width: 72px;
-  height: 72px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid #ffffff;
@@ -209,14 +211,15 @@
 .youText {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .phone {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 500;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.5px;
   line-height: 1.1;
   color: #18181b;
 }
@@ -225,9 +228,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #5e5e66;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f7a55;
 }
 
 .verified {
@@ -237,19 +240,20 @@
 
 .accountChevron {
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .navCard {
   background: #ffffff;
-  border-radius: 28px;
-  padding: 4px 18px;
+  border-radius: 24px;
+  padding: 0 16px;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 72px;
+  gap: 14px;
+  height: 62px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -271,9 +275,9 @@
 }
 
 .tile {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -296,9 +300,9 @@
 }
 
 .label {
-  font-size: 26px;
+  font-size: 23px;
   font-weight: 400;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.5px;
   color: #18181b;
 }
 
@@ -307,7 +311,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: #8a8a92;
   flex-shrink: 0;
@@ -319,31 +323,31 @@
 }
 
 .flag {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
   display: block;
 }
 
 .flagOverlap {
-  margin-left: -8px;
+  margin-left: -7px;
   box-shadow: 0 0 0 2px #ffffff;
 }
 
 .contactRow {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 
 .contact {
   flex: 1;
   background: #ddf3e8;
-  border-radius: 28px;
-  padding: 18px;
+  border-radius: 24px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
   border: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -367,9 +371,9 @@
 }
 
 .contactIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -387,18 +391,18 @@
 }
 
 .contactLabel {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 400;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
 }
 
 .footer {
-  margin-top: auto;
+  margin-top: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 4px 0;
-  font-size: 14px;
+  padding: 0;
+  font-size: 13px;
   font-weight: 500;
   color: #8a8a92;
   gap: 12px;
@@ -406,8 +410,8 @@
 }
 
 .logoutBtn {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   margin: 0;
   padding: 0;
   border: none;
