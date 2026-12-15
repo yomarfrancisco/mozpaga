@@ -10,6 +10,7 @@ import {
 } from 'react'
 import CardStack, { type CardStackHandle, type CardType } from '@/components/CardStack'
 import type { FxRates } from '@/lib/exchangeRates/useFxRates'
+import { stackContentHeightPx } from '@/lib/stack/getStackStyle'
 import { useAuthStore } from '@/store/auth'
 import { useDeskChromeStore, type HomeSide } from '@/store/deskChrome'
 import '@/styles/home-card-sides.css'
@@ -164,6 +165,16 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const stride = width > 0 ? Math.max(1, width - 2 * PEEK_PX) : 0
   const baseTx = homeSide === 'fund' ? -stride : 0
   const tx = baseTx + dragPx
+  /*
+   * Track is position:absolute (so it cannot blow flex min-content width).
+   * Viewport height = visible stack + its top margin — same math CardStack uses.
+   */
+  const STACK_MARGIN_TOP_PX = 16
+  const PANE_PAD_X_PX = 10
+  const VISIBLE_STACK_COUNT = 5
+  const stackW = paneW > 0 ? Math.max(1, paneW - PANE_PAD_X_PX) : 0
+  const viewportH =
+    stackW > 0 ? stackContentHeightPx(stackW, VISIBLE_STACK_COUNT) + STACK_MARGIN_TOP_PX : 0
 
   const progress = stride > 0 ? clamp(-tx / stride, 0, 1) : homeSide === 'fund' ? 1 : 0
 
@@ -414,6 +425,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       <div
         ref={viewportRef}
         className="home-card-sides"
+        style={viewportH > 0 ? { height: viewportH } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -469,6 +481,11 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           </div>
         </div>
       </div>
+      {/*
+        Sibling of the viewport (not inside the transformed track’s stacking
+        context) so the white fade always paints above the peeking cards.
+      */}
+      <div className="home-card-sides-fade" aria-hidden="true" />
 
       <div className="home-card-sides-markers" role="tablist" aria-label="Home card side">
         <button

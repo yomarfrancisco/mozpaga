@@ -63,6 +63,7 @@ body {
 }
 
 .app-shell {
+  width: 100%;
   min-height: 100vh;
   display: flex;
   justify-content: center;
@@ -121,6 +122,12 @@ body {
   height: 100%;
   overflow: hidden; /* Important so ScrollContent doesn't spill */
   background: transparent;
+}
+
+/* Home: let soft card shadows + peek fade paint past the stack (no hard box). */
+.mobile-frame:has(.overlay-glass--home),
+.mobile-frame:has(.overlay-glass--home) .dashboard-container {
+  overflow: visible;
 }
 
 /* Overlay: Glass bars fixed on top */
@@ -705,9 +712,10 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 }
 
 /* Home: no page scroll — card vertical drag is elastic give on the stack only.
-   Keeps page dots and the desk FAB fixed; cards can't travel into the FAB. */
+   overflow:visible so soft card shadows are not clipped into a rectangle
+   (overflow-x/y mixed with visible would compute to auto and still clip). */
 .scroll-content.scroll-content--home {
-  overflow-y: hidden;
+  overflow: visible;
   touch-action: none;
   overscroll-behavior: none;
   /* No extra scroll runway under the cards while map/footer are hidden. */
@@ -724,11 +732,13 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 .sectionShell {
   width: 100%;
   max-width: 398px; /* match the actual visual width of the card */
+  min-width: 0; /* let home card track overflow without expanding the column */
   margin: 0 auto;
   margin-top: 0; /* Explicit - ensure no top margin */
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow: visible;
 }
 
 /* Prevent native long-press context menu on cards */
@@ -1214,6 +1224,9 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     align-items: center;
     min-height: 100%;
     min-height: 100dvh;
+    /* Full-width shell so soft shadows / peek fade are not hard-clipped at 390px. */
+    width: 100%;
+    overflow: visible;
   }
 
   /* Hug the home group — do not stretch to a tall 844 / window floor. */
@@ -1223,6 +1236,8 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     max-height: 100dvh;
     align-self: center;
     flex: 0 0 auto;
+    /* Soft shadows + peek fade must not meet a hard frame edge. */
+    overflow: visible;
   }
 
   .mobile-frame:has(.overlay-glass--home) .dashboard-container {
