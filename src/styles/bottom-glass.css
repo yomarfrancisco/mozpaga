@@ -34,10 +34,13 @@
   display: block;
   flex-shrink: 0;
   color: inherit;
-  /* 50px mark, geometrically centred in the 76px FAB (flex on .fab-icon-layer). */
+  margin: 0;
+}
+
+/* Desk mark only — 50px centred in the 76px FAB (Earn mark keeps its own size). */
+.fab-desk-glyph.desk-mark-fab {
   width: 50px;
   height: 50px;
-  margin: 0;
 }
 
 /* Soft lilac ring while a payment is in progress (desk mark money state). */

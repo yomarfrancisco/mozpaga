@@ -152,7 +152,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           <span className="fab-icon-layer" style={{ opacity: lampOpacity }}>
             <DeskMark
               size={50}
-              className="fab-desk-glyph"
+              className="fab-desk-glyph desk-mark-fab"
               motion={deskMarkMotion}
               eye="#AB9FF2"
             />
