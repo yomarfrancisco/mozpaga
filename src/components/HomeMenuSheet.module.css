@@ -366,24 +366,22 @@
   align-items: flex-start;
 }
 
+/* 93.8 — real app icons, clipped to 40×40 / r13, no pad/border/bg */
 .contactIcon {
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  display: block;
   flex-shrink: 0;
+  background: transparent;
 }
 
-.contactIconWa {
-  background: #2fa36b;
-  color: #ffffff;
-}
-
-.contactIconTg {
-  background: #3a8fd9;
-  color: #ffffff;
+.contactIconImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .contactLabel {

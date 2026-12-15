@@ -18,6 +18,8 @@ const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const TELEGRAM_TEAM_URL = 'https://t.me/ygorOF'
 const FLAG_MZ = '/assets/icons/flag-mz-menu.png'
 const FLAG_ZA = '/assets/icons/flag-za-menu.png'
+const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
+const MENU_TELEGRAM = '/assets/icons/menu-telegram.svg'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
 
@@ -292,11 +294,9 @@ export default function HomeMenuSheet() {
                 aria-label="WhatsApp"
               >
                 <div className={styles.contactTop}>
-                  <span className={`${styles.contactIcon} ${styles.contactIconWa}`} aria-hidden>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" />
-                      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z" />
-                    </svg>
+                  <span className={styles.contactIcon} aria-hidden>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={MENU_WHATSAPP} alt="" className={styles.contactIconImg} width={40} height={40} />
                   </span>
                   <ExternalIcon stroke="#18181B" size={13} />
                 </div>
@@ -310,11 +310,9 @@ export default function HomeMenuSheet() {
                 aria-label="Telegram"
               >
                 <div className={styles.contactTop}>
-                  <span className={`${styles.contactIcon} ${styles.contactIconTg}`} aria-hidden>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 4L3 11l6 2 2 6 3-4 5 4z" />
-                      <path d="M9 13l12-9" />
-                    </svg>
+                  <span className={styles.contactIcon} aria-hidden>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={MENU_TELEGRAM} alt="" className={styles.contactIconImg} width={40} height={40} />
                   </span>
                   <ExternalIcon stroke="#18181B" size={13} />
                 </div>
