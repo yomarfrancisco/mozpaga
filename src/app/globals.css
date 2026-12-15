@@ -211,15 +211,51 @@ body {
   position: absolute;
   top: var(--gob-logo-top); /* 10px closer to the top edge than the glass icon row */
   left: 16px;
-  width: 64px; /* Distressed charcoal G monogram */
-  height: 64px;
+  width: 72px; /* Distressed charcoal G monogram — board 92.8 */
+  height: 72px;
   object-fit: contain;
   z-index: 2;
   background: transparent !important;
-  /* Glass overlay is pointer-events: none — logo must opt back in (same as calculator). */
+  /* Decorative — no longer opens logout (avatar opens the menu). */
+  pointer-events: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Home avatar — top right, opens 93.1 menu. */
+.home-menu-avatar {
+  position: absolute;
+  top: calc(var(--gob-logo-top) + 12px);
+  right: 22px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  cursor: pointer;
+  /* Glass overlay is pointer-events: none — avatar must opt back in. */
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.home-menu-avatar:active {
+  transform: scale(0.96);
+}
+
+.home-menu-avatar-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
 }
 
 /* Signup-code → home / launch splash: hide the parked G until the flying G lands. */
@@ -228,7 +264,10 @@ html[data-home-arrival='pulse'] .gobankless-logo,
 html[data-home-arrival='arrive'] .gobankless-logo,
 html[data-home-arrival='cover'] .home-offline-pill,
 html[data-home-arrival='pulse'] .home-offline-pill,
-html[data-home-arrival='arrive'] .home-offline-pill {
+html[data-home-arrival='arrive'] .home-offline-pill,
+html[data-home-arrival='cover'] .home-menu-avatar,
+html[data-home-arrival='pulse'] .home-menu-avatar,
+html[data-home-arrival='arrive'] .home-menu-avatar {
   opacity: 0 !important;
   pointer-events: none;
 }
@@ -236,7 +275,7 @@ html[data-home-arrival='arrive'] .home-offline-pill {
 .home-offline-pill {
   position: absolute;
   top: calc(var(--gob-logo-top) + 16px);
-  left: 88px;
+  left: 96px;
   z-index: 3;
   display: inline-flex;
   align-items: center;

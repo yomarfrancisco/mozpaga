@@ -9,6 +9,7 @@ import { WalletAllocProvider } from '@/state/walletAlloc'
 import SplashOnceProvider from '@/providers/SplashOnceProvider'
 import TransactionSheet from '@/components/TransactionSheet'
 import ProfileEditSheet from '@/components/ProfileEditSheet'
+import HomeMenuSheet from '@/components/HomeMenuSheet'
 import AvatarEditSheet from '@/components/AvatarEditSheet'
 import ProfileNameHandleSheet from '@/components/ProfileNameHandleSheet'
 import SocialLinksSheet from '@/components/SocialLinksSheet'
@@ -197,6 +198,8 @@ export default function RootLayout({
               <TransactionSheet />
               {/* Global Profile Edit Sheet */}
               <ProfileEditSheet />
+              {/* Home avatar menu (93.1) */}
+              <HomeMenuSheet />
               {/* Global Avatar Edit Sheet */}
               <AvatarEditSheet />
               {/* Global Name & Handle Sheet */}

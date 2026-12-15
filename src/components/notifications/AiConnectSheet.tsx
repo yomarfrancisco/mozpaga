@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
 import { Check, Copy } from 'lucide-react'
 import { useDeskChromeStore } from '@/store/deskChrome'
 import { useRoutingAiStore } from '@/store/routingAi'
@@ -21,7 +20,8 @@ import {
   isVaultAllocateOn,
 } from '@/lib/agent/agentConnection'
 import ActionSheet from '@/components/ActionSheet'
-import { CursorTile } from './AgentLogoStack'
+import { ConnectedAiTile, CursorTile } from './AgentLogoStack'
+import { displayAiClientName } from '@/lib/desk/aiClientKind'
 import { DeskTypingDots } from './DeskTypingDots'
 import styles from './AiConnectSheet.module.css'
 
@@ -42,6 +42,7 @@ export function AiConnectSheet() {
   const setPendingAgentReveal = useRoutingAiStore((s) => s.setPendingAgentReveal)
   const pendingAgentReveal = useRoutingAiStore((s) => s.pendingAgentReveal)
   const deskAiState = useRoutingAiStore((s) => s.aiState)
+  const agentMeta = useRoutingAiStore((s) => s.agentMeta)
   const deskExpiresAtMs = useRoutingAiStore((s) => s.pairingExpiresAtMs)
   const disconnectDesk = useRoutingAiStore((s) => s.disconnect)
   const earnAgent = useEarnAgentStore((s) => s.agent)
@@ -58,6 +59,8 @@ export function AiConnectSheet() {
   const waiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
   const allocateOn = isVaultAllocateOn(earnAgent)
   const pairingExpiresAtMs = earnAgent.pairingExpiresAtMs ?? deskExpiresAtMs
+  const agentKind = agentMeta.clientKind === 'unknown' ? 'cursor' : agentMeta.clientKind
+  const agentName = displayAiClientName(agentKind, agentMeta.name)
 
   const walletShort = earnAgent.agentWallet
     ? shortenSolanaAddress(earnAgent.agentWallet)
@@ -221,21 +224,16 @@ export function AiConnectSheet() {
 
         {aiSheet === 'agent' ? (
           <>
-            <Image
-              src="/assets/avatar-profile.png"
-              alt=""
-              width={48}
-              height={48}
-              className={styles.agentAvatar}
-              unoptimized
-            />
+            <span className={styles.agentAvatar}>
+              <ConnectedAiTile kind={agentKind} size={48} />
+            </span>
             <h2 className={styles.titleLg}>Your agent</h2>
             <p className={styles.statusLine}>
               <span className={styles.connectedMark}>
                 <span className={styles.greenDot} aria-hidden />
                 Connected
               </span>
-              <span className={styles.statusVia}> · Cursor</span>
+              <span className={styles.statusVia}> · {agentName}</span>
             </p>
 
             <ul className={styles.scopeList} aria-label="Permissions">

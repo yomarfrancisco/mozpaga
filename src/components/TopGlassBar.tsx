@@ -2,8 +2,10 @@
 
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { logout } from '@/lib/logout'
 import { useAuthStore } from '@/store/auth'
+import { useUserProfileStore } from '@/store/userProfile'
+import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
+import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import HomeOfflinePill from '@/components/HomeOfflinePill'
 
 type TopGlassBarProps = {
@@ -18,15 +20,15 @@ export default function TopGlassBar({
 }: TopGlassBarProps = {}) {
   const pathname = usePathname()
   const isActivityPage = pathname === '/activity'
+  const isHome = pathname === '/'
   const isAuthed = useAuthStore((s) => s.isAuthed)
+  const avatarUrl = useUserProfileStore((s) => s.profile.avatarUrl)
+  const openMenu = useHomeMenuSheet((s) => s.open)
 
   const defaultGlassShard = '/assets/core/glass-top-4.png'
   const glassShard = glassShardSrc || defaultGlassShard
-
-  const handleLogoActivate = () => {
-    if (!isAuthed || isActivityPage) return
-    void logout()
-  }
+  const face = avatarUrl || USER_PLACEHOLDER_AVATAR
+  const showHomeAvatar = !hideLogo && isHome && isAuthed
 
   return (
     <div className="page-title-gobankless">
@@ -64,34 +66,31 @@ export default function TopGlassBar({
             style={{ transform: 'scale(0.7)', transformOrigin: 'left center' }}
           />
         ) : (
-          <button
-            type="button"
-            className="gobankless-logo"
-            id="home-g-logo"
-            aria-label={isAuthed ? 'Log out' : 'PAGA'}
-            onClick={handleLogoActivate}
-            disabled={!isAuthed}
-            style={{
-              padding: 0,
-              border: 0,
-              background: 'transparent',
-              cursor: isAuthed ? 'pointer' : 'default',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
+          <div className="gobankless-logo" id="home-g-logo" aria-hidden={false}>
             <Image
               src="/assets/core/Distressed_Charcoal_G_Logo.png"
-              alt=""
-              width={64}
-              height={64}
+              alt="PAGA"
+              width={72}
+              height={72}
               priority
-              sizes="64px"
+              sizes="72px"
               quality={92}
-              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
             />
-          </button>
+          </div>
         ))}
-      {!hideLogo && pathname === '/' ? <HomeOfflinePill /> : null}
+      {showHomeAvatar ? (
+        <button
+          type="button"
+          className="home-menu-avatar"
+          aria-label="Open menu"
+          onClick={() => openMenu()}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- circular crop; matches board */}
+          <img src={face} alt="" className="home-menu-avatar-img" />
+        </button>
+      ) : null}
+      {!hideLogo && isHome ? <HomeOfflinePill /> : null}
     </div>
   )
 }

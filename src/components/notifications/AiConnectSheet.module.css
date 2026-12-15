@@ -106,11 +106,13 @@
 }
 
 .agentAvatar {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 14px;
+  overflow: hidden;
   margin: 0 0 14px;
 }
 
