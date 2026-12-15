@@ -209,9 +209,9 @@ body {
 
 .gobankless-logo {
   position: absolute;
-  top: var(--gob-logo-top); /* 10px closer to the top edge than the glass icon row */
-  left: 16px;
-  width: 72px; /* Distressed charcoal G monogram — board 92.8 */
+  top: 38px; /* Board 92.8 — centre at 74px with 72×72 mark */
+  left: 22px;
+  width: 72px;
   height: 72px;
   object-fit: contain;
   z-index: 2;
@@ -222,10 +222,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Home avatar — top right, opens 93.1 menu. */
+/* Home avatar — top right, opens 93.3 menu. Centre aligns with G (74px). */
 .home-menu-avatar {
   position: absolute;
-  top: calc(var(--gob-logo-top) + 12px);
+  top: 50px;
   right: 22px;
   width: 48px;
   height: 48px;
@@ -244,6 +244,12 @@ body {
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* While the floating menu is open, hide the underlay G + avatar (portal draws them above the dim). */
+html[data-home-menu='open'] .gobankless-logo,
+html[data-home-menu='open'] .home-menu-avatar {
+  visibility: hidden;
 }
 
 .home-menu-avatar:active {
@@ -274,8 +280,8 @@ html[data-home-arrival='arrive'] .home-menu-avatar {
 
 .home-offline-pill {
   position: absolute;
-  top: calc(var(--gob-logo-top) + 16px);
-  left: 96px;
+  top: 54px; /* Vertically centres with the 72px G / 48px avatar */
+  left: 102px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
