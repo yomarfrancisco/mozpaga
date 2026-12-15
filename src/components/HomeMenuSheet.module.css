@@ -130,8 +130,7 @@
   background: #f4f2fb;
   border-radius: 28px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-  /* 93.6 — content inset: 14 sides, 54 top (air above avatar), 14 bottom */
-  padding: 54px 14px 14px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -159,13 +158,61 @@
   .closeAbove,
   .closeFace,
   .closeX,
-  .card {
+  .card,
+  .panel {
     transition: none;
   }
 
   .card {
     transform: none;
   }
+}
+
+/* Slide stack for menu ↔ Routes / Language (93.15 / 93.10). */
+.panels {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+
+.panelMenu {
+  /* 93.6 — content inset: 14 sides, 54 top (air above avatar), 14 bottom */
+  padding: 54px 14px 14px;
+}
+
+.panelSub {
+  padding: 28px 14px 14px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.panelActive {
+  transform: translateX(0);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.panelLeft {
+  transform: translateX(-100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.panelRight {
+  transform: translateX(100%);
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* Scrollable blocks; footer stays pinned under this. */
@@ -492,33 +539,174 @@
   color: #ffffff;
 }
 
-/* Placeholder Routes / Language sheets (still ActionSheet). */
-.sheet {
-  background: #f4f2fb !important;
-  border-radius: 28px 28px 0 0;
-}
-
-.sheet :global(.as-body) {
+/* Shared sub-screen chrome */
+.backBtn {
+  width: 42px;
+  height: 42px;
+  margin: 0 0 22px;
   padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
 }
 
-.placeholderInner {
-  padding: 8px 4px 24px;
-  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+.backBtn:active {
+  transform: scale(0.96);
+}
+
+.screenTitle {
+  margin: 0;
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
   color: #18181b;
 }
 
-.placeholderTitle {
-  margin: 0 0 8px;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.6px;
+.screenSub {
+  margin: 6px 0 28px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8a8a92;
+  line-height: 1.35;
 }
 
-.placeholderBody {
-  margin: 0;
-  font-size: 15px;
+/* Routes (93.15) */
+.routesCard {
+  position: relative;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 4px 16px;
+}
+
+.routeRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding-right: 56px;
+}
+
+.routeFlag {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+.routeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.routeLabel {
+  font-size: 13px;
   font-weight: 500;
-  color: #5e5e66;
-  line-height: 1.4;
+  color: #8a8a92;
+}
+
+.routeName {
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  color: #18181b;
+}
+
+.flipBtn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ececef;
+  color: #c4c4c8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: not-allowed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.flipBtn:disabled {
+  opacity: 1;
+}
+
+.rateLine {
+  margin: 14px 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8a8a92;
+}
+
+/* Language (93.10) */
+.langCard {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 4px 16px;
+}
+
+.langRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.langRow:active {
+  opacity: 0.85;
+}
+
+.langName {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  color: #18181b;
+}
+
+.langNative {
+  font-size: 14px;
+  font-weight: 500;
+  color: #8a8a92;
+}
+
+.langTick {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #9bdbc1;
+  color: #18181b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }

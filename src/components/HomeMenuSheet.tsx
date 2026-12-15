@@ -1,16 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import ActionSheet from '@/components/ActionSheet'
+import { Check } from 'lucide-react'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
 import { useProfileEditSheet } from '@/store/useProfileEditSheet'
 import { useUserProfileStore } from '@/store/userProfile'
+import { appLanguageLabel, useAppLanguage, type AppLanguage } from '@/store/useAppLanguage'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { formatPhoneDisplay } from '@/lib/phone/formatPhoneDisplay'
 import { getFirebaseAuth } from '@/lib/firebase'
 import { logout } from '@/lib/logout'
+import { useFxRates } from '@/lib/exchangeRates/useFxRates'
+import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
+import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import styles from './HomeMenuSheet.module.css'
 
 const DEVELOPER_DOCS_URL = 'https://docs.mozpaga.xyz'
@@ -22,6 +26,8 @@ const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const MENU_TELEGRAM = '/assets/icons/menu-telegram.svg'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
+
+type MenuScreen = 'menu' | 'routes' | 'language'
 
 function ChevronIcon({ size = 14, className }: { size?: number; className?: string }) {
   return (
@@ -60,7 +66,6 @@ function ExternalIcon({ stroke = '#A1A1AA', size = 14 }: { stroke?: string; size
   )
 }
 
-/** Grey exit icon — arrow leaving a door (93.7). */
 function LogoutDoorIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -95,24 +100,74 @@ function CloseXIcon() {
   )
 }
 
-type PlaceholderKind = 'routes' | 'language' | null
+function BackChevronIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M15 5l-7 7 7 7"
+        stroke="#18181B"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function FlipArrowsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M7 8h11M15 5l3 3-3 3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17 16H6M9 13l-3 3 3 3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function panelClass(active: boolean, side: 'left' | 'right' | 'center') {
+  if (active || side === 'center') return styles.panelActive
+  return side === 'left' ? styles.panelLeft : styles.panelRight
+}
 
 /**
- * 93.3 — floating lilac card over home.
- * Overlay dims home; G logo + avatar→X stay above. Content matches 93.1.
+ * 93.3–93.15 — floating lilac menu card over home with Routes / Language screens.
  */
 export default function HomeMenuSheet() {
   const { isOpen, close } = useHomeMenuSheet()
   const openProfileEdit = useProfileEditSheet((s) => s.open)
   const avatarUrl = useUserProfileStore((s) => s.profile.avatarUrl)
+  const language = useAppLanguage((s) => s.language)
+  const setLanguage = useAppLanguage((s) => s.setLanguage)
+  const { rates: fxRates } = useFxRates(['MZN'], { refreshMs: 30_000 })
+
   const [phoneLabel, setPhoneLabel] = useState('')
-  const [placeholder, setPlaceholder] = useState<PlaceholderKind>(null)
+  const [screen, setScreen] = useState<MenuScreen>('menu')
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
   const [openClass, setOpenClass] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
+  const languageValue = appLanguageLabel(language)
+
+  const rateLine = useMemo(() => {
+    const live =
+      typeof fxRates?.rates?.MZN === 'number' && fxRates.rates.MZN > 0
+        ? sellMznPerZar(fxRates.rates.MZN)
+        : sellMznPerZar(MZN_PER_ZAR)
+    return `${formatDeskRateMtPerZar(live)} today`
+  }, [fxRates])
 
   useEffect(() => {
     setMounted(true)
@@ -124,11 +179,11 @@ export default function HomeMenuSheet() {
     setPhoneLabel(formatPhoneDisplay(phone) || 'Your number')
   }, [isOpen])
 
-  // Mount → paint closed → open class (enter). Reverse on close.
   useEffect(() => {
     if (isOpen) {
       setVisible(true)
       setConfirmLogout(false)
+      setScreen('menu')
       document.documentElement.dataset.homeMenu = 'open'
       const raf = window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => setOpenClass(true))
@@ -140,6 +195,7 @@ export default function HomeMenuSheet() {
     const t = window.setTimeout(() => {
       setVisible(false)
       setConfirmLogout(false)
+      setScreen('menu')
       delete document.documentElement.dataset.homeMenu
     }, MENU_MS)
     return () => window.clearTimeout(t)
@@ -149,12 +205,19 @@ export default function HomeMenuSheet() {
     if (!visible) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (confirmLogout) setConfirmLogout(false)
-      else close()
+      if (confirmLogout) {
+        setConfirmLogout(false)
+        return
+      }
+      if (screen !== 'menu') {
+        setScreen('menu')
+        return
+      }
+      close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visible, confirmLogout, close])
+  }, [visible, confirmLogout, screen, close])
 
   const openExternal = (href: string) => {
     close()
@@ -168,16 +231,6 @@ export default function HomeMenuSheet() {
     window.setTimeout(() => openProfileEdit(), MENU_MS + 40)
   }
 
-  const openRoutes = () => {
-    close()
-    window.setTimeout(() => setPlaceholder('routes'), MENU_MS + 40)
-  }
-
-  const openLanguage = () => {
-    close()
-    window.setTimeout(() => setPlaceholder('language'), MENU_MS + 40)
-  }
-
   const confirmAndLogout = () => {
     setConfirmLogout(false)
     close()
@@ -186,7 +239,14 @@ export default function HomeMenuSheet() {
     }, MENU_MS)
   }
 
+  const selectLanguage = (next: AppLanguage) => {
+    setLanguage(next)
+  }
+
   if (!mounted) return null
+
+  const menuOff: 'left' | 'right' = 'left'
+  const subOff: 'left' | 'right' = 'right'
 
   const menu = visible ? (
     <div className={styles.root} role="dialog" aria-modal="true" aria-label="Menu">
@@ -221,121 +281,271 @@ export default function HomeMenuSheet() {
         </button>
 
         <div className={`${styles.card}${openClass ? ` ${styles.cardOpen}` : ''}`}>
-          <div className={styles.inner}>
-            <button type="button" className={styles.youRow} onClick={openAccount} aria-label="Account">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={face} alt="" className={styles.youAvatar} />
-              <div className={styles.youText}>
-                <span className={styles.phone}>{phoneLabel}</span>
-                <span className={styles.statusLine}>
-                  <span className={styles.verified}>● Verified</span>
-                </span>
-              </div>
-            </button>
-
-            <div className={styles.navCard}>
-              <button type="button" className={styles.row} onClick={openRoutes}>
-                <span className={`${styles.tile} ${styles.tileRoutes}`} aria-hidden>
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 8h13M14 4l4 4-4 4" />
-                    <path d="M20 16H7M10 12l-4 4 4 4" />
-                  </svg>
-                </span>
-                <span className={styles.label}>Routes</span>
-                <span className={styles.trailing}>
-                  <span className={styles.flags}>
-                    <Image src={FLAG_MZ} alt="" width={20} height={20} className={styles.flag} unoptimized />
-                    <Image
-                      src={FLAG_ZA}
-                      alt=""
-                      width={20}
-                      height={20}
-                      className={`${styles.flag} ${styles.flagOverlap}`}
-                      unoptimized
-                    />
-                  </span>
-                  <ChevronIcon size={14} />
-                </span>
-              </button>
-
-              <button type="button" className={styles.row} onClick={openLanguage}>
-                <span className={`${styles.tile} ${styles.tileLanguage}`} aria-hidden>
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="8.5" />
-                    <path d="M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17" />
-                  </svg>
-                </span>
-                <span className={styles.label}>Language</span>
-                <span className={styles.trailing}>
-                  English
-                  <ChevronIcon size={14} />
-                </span>
-              </button>
-
-              <button type="button" className={styles.row} onClick={() => openExternal(DEVELOPER_DOCS_URL)}>
-                <span className={`${styles.tile} ${styles.tileDocs}`} aria-hidden>
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
-                    <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
-                  </svg>
-                </span>
-                <span className={styles.label}>Docs</span>
-                <span className={styles.trailing}>
-                  <ExternalIcon size={13} />
-                </span>
-              </button>
-            </div>
-
-            <div className={styles.contactRow}>
-              <button
-                type="button"
-                className={styles.contact}
-                onClick={() => openExternal(WHATSAPP_TEAM_URL)}
-                aria-label="WhatsApp"
-              >
-                <div className={styles.contactTop}>
-                  <span className={styles.contactIcon} aria-hidden>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={MENU_WHATSAPP}
-                      alt=""
-                      className={styles.contactIconImgWa}
-                      width={40}
-                      height={40}
-                    />
-                  </span>
-                  <ExternalIcon stroke="#18181B" size={13} />
-                </div>
-                <span className={styles.contactLabel}>WhatsApp</span>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.contact} ${styles.contactTelegram}`}
-                onClick={() => openExternal(TELEGRAM_TEAM_URL)}
-                aria-label="Telegram"
-              >
-                <div className={styles.contactTop}>
-                  <span className={styles.contactIcon} aria-hidden>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={MENU_TELEGRAM} alt="" className={styles.contactIconImg} width={40} height={40} />
-                  </span>
-                  <ExternalIcon stroke="#18181B" size={13} />
-                </div>
-                <span className={styles.contactLabel}>Telegram</span>
-              </button>
-            </div>
-          </div>
-
-          <div className={styles.footer}>
-            <button
-              type="button"
-              className={styles.logoutBtn}
-              aria-label="Log out"
-              onClick={() => setConfirmLogout(true)}
+          <div className={styles.panels}>
+            {/* —— Menu —— */}
+            <div
+              className={`${styles.panel} ${styles.panelMenu} ${panelClass(screen === 'menu', menuOff)}`}
+              aria-hidden={screen !== 'menu'}
             >
-              <LogoutDoorIcon />
-            </button>
+              <div className={styles.inner}>
+                <button
+                  type="button"
+                  className={styles.youRow}
+                  onClick={openAccount}
+                  aria-label="Account"
+                  tabIndex={screen === 'menu' ? 0 : -1}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={face} alt="" className={styles.youAvatar} />
+                  <div className={styles.youText}>
+                    <span className={styles.phone}>{phoneLabel}</span>
+                    <span className={styles.statusLine}>
+                      <span className={styles.verified}>● Verified</span>
+                    </span>
+                  </div>
+                </button>
+
+                <div className={styles.navCard}>
+                  <button
+                    type="button"
+                    className={styles.row}
+                    onClick={() => setScreen('routes')}
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <span className={`${styles.tile} ${styles.tileRoutes}`} aria-hidden>
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 8h13M14 4l4 4-4 4" />
+                        <path d="M20 16H7M10 12l-4 4 4 4" />
+                      </svg>
+                    </span>
+                    <span className={styles.label}>Routes</span>
+                    <span className={styles.trailing}>
+                      <span className={styles.flags}>
+                        <Image src={FLAG_MZ} alt="" width={20} height={20} className={styles.flag} unoptimized />
+                        <Image
+                          src={FLAG_ZA}
+                          alt=""
+                          width={20}
+                          height={20}
+                          className={`${styles.flag} ${styles.flagOverlap}`}
+                          unoptimized
+                        />
+                      </span>
+                      <ChevronIcon size={14} />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.row}
+                    onClick={() => setScreen('language')}
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <span className={`${styles.tile} ${styles.tileLanguage}`} aria-hidden>
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="8.5" />
+                        <path d="M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17" />
+                      </svg>
+                    </span>
+                    <span className={styles.label}>Language</span>
+                    <span className={styles.trailing}>
+                      {languageValue}
+                      <ChevronIcon size={14} />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.row}
+                    onClick={() => openExternal(DEVELOPER_DOCS_URL)}
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <span className={`${styles.tile} ${styles.tileDocs}`} aria-hidden>
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+                        <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+                      </svg>
+                    </span>
+                    <span className={styles.label}>Docs</span>
+                    <span className={styles.trailing}>
+                      <ExternalIcon size={13} />
+                    </span>
+                  </button>
+                </div>
+
+                <div className={styles.contactRow}>
+                  <button
+                    type="button"
+                    className={styles.contact}
+                    onClick={() => openExternal(WHATSAPP_TEAM_URL)}
+                    aria-label="WhatsApp"
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <div className={styles.contactTop}>
+                      <span className={styles.contactIcon} aria-hidden>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={MENU_WHATSAPP}
+                          alt=""
+                          className={styles.contactIconImgWa}
+                          width={40}
+                          height={40}
+                        />
+                      </span>
+                      <ExternalIcon stroke="#18181B" size={13} />
+                    </div>
+                    <span className={styles.contactLabel}>WhatsApp</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`${styles.contact} ${styles.contactTelegram}`}
+                    onClick={() => openExternal(TELEGRAM_TEAM_URL)}
+                    aria-label="Telegram"
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <div className={styles.contactTop}>
+                      <span className={styles.contactIcon} aria-hidden>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={MENU_TELEGRAM}
+                          alt=""
+                          className={styles.contactIconImg}
+                          width={40}
+                          height={40}
+                        />
+                      </span>
+                      <ExternalIcon stroke="#18181B" size={13} />
+                    </div>
+                    <span className={styles.contactLabel}>Telegram</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.footer}>
+                <button
+                  type="button"
+                  className={styles.logoutBtn}
+                  aria-label="Log out"
+                  onClick={() => setConfirmLogout(true)}
+                  tabIndex={screen === 'menu' ? 0 : -1}
+                >
+                  <LogoutDoorIcon />
+                </button>
+              </div>
+            </div>
+
+            {/* —— Routes (93.15) —— */}
+            <div
+              className={`${styles.panel} ${styles.panelSub} ${panelClass(screen === 'routes', subOff)}`}
+              aria-hidden={screen !== 'routes'}
+            >
+              <button
+                type="button"
+                className={styles.backBtn}
+                aria-label="Back"
+                onClick={() => setScreen('menu')}
+                tabIndex={screen === 'routes' ? 0 : -1}
+              >
+                <BackChevronIcon />
+              </button>
+              <h2 className={styles.screenTitle}>Routes</h2>
+              <p className={styles.screenSub}>Where your money goes.</p>
+
+              <div className={styles.routesCard}>
+                <div className={styles.routeRow}>
+                  <Image
+                    src={FLAG_MZ}
+                    alt=""
+                    width={42}
+                    height={42}
+                    className={styles.routeFlag}
+                    unoptimized
+                  />
+                  <div className={styles.routeText}>
+                    <span className={styles.routeLabel}>From</span>
+                    <span className={styles.routeName}>Mozambique</span>
+                  </div>
+                </div>
+                <div className={styles.routeRow}>
+                  <Image
+                    src={FLAG_ZA}
+                    alt=""
+                    width={42}
+                    height={42}
+                    className={styles.routeFlag}
+                    unoptimized
+                  />
+                  <div className={styles.routeText}>
+                    <span className={styles.routeLabel}>To</span>
+                    <span className={styles.routeName}>South Africa</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={styles.flipBtn}
+                  aria-label="Flip route"
+                  disabled
+                  tabIndex={-1}
+                >
+                  <FlipArrowsIcon />
+                </button>
+              </div>
+
+              <p className={styles.rateLine}>{rateLine}</p>
+            </div>
+
+            {/* —— Language (93.10) —— */}
+            <div
+              className={`${styles.panel} ${styles.panelSub} ${panelClass(screen === 'language', subOff)}`}
+              aria-hidden={screen !== 'language'}
+            >
+              <button
+                type="button"
+                className={styles.backBtn}
+                aria-label="Back"
+                onClick={() => setScreen('menu')}
+                tabIndex={screen === 'language' ? 0 : -1}
+              >
+                <BackChevronIcon />
+              </button>
+              <h2 className={styles.screenTitle}>Language</h2>
+              <p className={styles.screenSub}>For the app and the Routing Manager.</p>
+
+              <div className={styles.langCard}>
+                <button
+                  type="button"
+                  className={styles.langRow}
+                  onClick={() => selectLanguage('en')}
+                  aria-pressed={language === 'en'}
+                  tabIndex={screen === 'language' ? 0 : -1}
+                >
+                  <span className={styles.langName}>English</span>
+                  {language === 'en' ? (
+                    <span className={styles.langTick} aria-hidden>
+                      <Check size={16} strokeWidth={3} />
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  className={styles.langRow}
+                  onClick={() => selectLanguage('pt')}
+                  aria-pressed={language === 'pt'}
+                  tabIndex={screen === 'language' ? 0 : -1}
+                >
+                  <span className={styles.langName}>
+                    Português
+                    <span className={styles.langNative}>Portuguese</span>
+                  </span>
+                  {language === 'pt' ? (
+                    <span className={styles.langTick} aria-hidden>
+                      <Check size={16} strokeWidth={3} />
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            </div>
           </div>
 
           {confirmLogout ? (
@@ -364,39 +574,5 @@ export default function HomeMenuSheet() {
     </div>
   ) : null
 
-  return (
-    <>
-      {createPortal(menu, document.body)}
-
-      <ActionSheet
-        open={placeholder === 'routes'}
-        onClose={() => setPlaceholder(null)}
-        title="Routes"
-        size="compact"
-        chrome="close"
-        className={styles.sheet}
-      >
-        <div className={styles.placeholderInner}>
-          <h2 className={styles.placeholderTitle}>Routes</h2>
-          <p className={styles.placeholderBody}>
-            Mozambique ↔ South Africa is your current corridor. Full routes settings come next.
-          </p>
-        </div>
-      </ActionSheet>
-
-      <ActionSheet
-        open={placeholder === 'language'}
-        onClose={() => setPlaceholder(null)}
-        title="Language"
-        size="compact"
-        chrome="close"
-        className={styles.sheet}
-      >
-        <div className={styles.placeholderInner}>
-          <h2 className={styles.placeholderTitle}>Language</h2>
-          <p className={styles.placeholderBody}>English is selected. Language settings come next.</p>
-        </div>
-      </ActionSheet>
-    </>
-  )
+  return createPortal(menu, document.body)
 }
