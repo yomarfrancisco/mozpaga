@@ -34,10 +34,6 @@
     margin-bottom: calc(-1 * (var(--card-pull-room) + var(--card-shadow-room)));
   }
 
-  .home-card-sides-markers {
-    position: relative;
-    z-index: 2;
-  }
 }
 
 .home-card-sides-track {
@@ -78,8 +74,15 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin: 2px 0 10px;
+  /*
+   * Stack box is taller than the visible back card (~74pt gap to the dots).
+   * Pull the dots up so they sit ~24pt below the back card; card stack and
+   * desk FAB stay put — freed space falls between the dots and the button.
+   */
+  margin: -48px 0 10px;
   min-height: 12px;
+  position: relative;
+  z-index: 2;
 }
 
 .home-card-sides-dot {
