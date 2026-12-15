@@ -124,7 +124,7 @@
   justify-content: center;
 }
 
-/* Beat `.dollar-sign-contained img` (60×60 contain) so Benjamin covers the disk. */
+/* Beat `.dollar-sign-contained img` (60×60 contain) so Benjamin covers the disk 1:1. */
 .dollar-sign-contained .fab-avatar-image {
   width: 100% !important;
   height: 100% !important;
@@ -132,8 +132,7 @@
   max-height: none !important;
   object-fit: cover !important;
   object-position: center;
-  /* ~50% zoom — same crop feel as the notification avatar, full button cover. */
-  transform: scale(1.5);
+  transform: none;
 }
 
 /* Bottom nav profile avatar container */
