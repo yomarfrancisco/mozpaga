@@ -138,8 +138,8 @@ type CardStackCardProps = {
   isTop: boolean
   className: string
   onClick: () => void
-  onTouchStart: (e: React.TouchEvent) => void
-  onTouchEnd: (e: React.TouchEvent) => void
+  onTouchStart?: (e: React.TouchEvent) => void
+  onTouchEnd?: (e: React.TouchEvent) => void
   style: React.CSSProperties
   flashDirection: 'up' | 'down' | null
   onFlashEnd: () => void
@@ -622,6 +622,7 @@ export default function CardStackCard({
       }}
       style={style}
     >
+
       {/* Unified card image rendering: all cards use .card-canvas with aspect-ratio: 86/54 */}
       <div className={card.type === 'yield' || card.type === 'yieldSurprise' ? 'card-canvas card-yield-rounded' : 'card-canvas'}>
         <Image

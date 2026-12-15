@@ -349,8 +349,6 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
   const walletStoryPrevRef = useRef<{ cashZAR: number; cashMZN: number; earnings: number } | null>(
     null
   )
-  const touchStartY = useRef<number>(0)
-  const touchEndY = useRef<number>(0)
   const inventoryOrderAppliedRef = useRef(false)
   // Live stack position for chained flipToCard awaits (stale React state would skip the Opt2 return).
   const orderRef = useRef(order)
@@ -939,26 +937,8 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     }
   }
 
-  const handleTouchStart = (e: React.TouchEvent, index: number) => {
-    if (!interactiveRef.current) return
-    if (order[0] === index) {
-      touchStartY.current = e.touches[0].clientY
-    }
-  }
-
-  const handleTouchEnd = (e: React.TouchEvent, index: number) => {
-    if (!interactiveRef.current) return
-    if (order[0] === index) {
-      touchEndY.current = e.changedTouches[0].clientY
-      const swipeDistance = touchStartY.current - touchEndY.current
-      const minSwipeDistance = 50
-
-      // Swipe up detected
-      if (swipeDistance > minSwipeDistance && !isAnimating) {
-        cycle()
-      }
-    }
-  }
+  // Vertical swipe-to-cycle removed: home owns vertical as elastic give only.
+  // Tap the top card (handleCardClick) still cycles the stack.
 
   const getCardClasses = (index: number, depth: number) => {
     const isTop = depth === 0
@@ -1118,8 +1098,6 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
             isTop={isTop}
             className={getCardClasses(cardIdx, depth)}
             onClick={() => handleCardClick(cardIdx)}
-            onTouchStart={(e) => handleTouchStart(e, cardIdx)}
-            onTouchEnd={(e) => handleTouchEnd(e, cardIdx)}
             onApyPillClick={onApyPillClick}
             fxRates={fxRates}
             style={{

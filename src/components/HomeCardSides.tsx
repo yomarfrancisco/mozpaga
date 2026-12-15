@@ -23,6 +23,15 @@ const FLICK_VX = 0.55
 const SETTLE_MS_SWIPE = 340
 /** FAB double-tap settle — matches `.is-settling-fab` (500ms). */
 const SETTLE_MS_FAB = 520
+/** Vertical elastic: ~⅓ finger travel, hard cap either way. */
+const PULL_Y_MAX_PX = 50
+/** Vertical spring-back — matches `.is-y-settling` (~300ms + slight overshoot). */
+const SETTLE_MS_Y = 300
+
+/** Soft resistance: ≈ dy/3 near 0, asymptotes to ±PULL_Y_MAX_PX. */
+function elasticPullY(dy: number) {
+  return PULL_Y_MAX_PX * Math.tanh(dy / (PULL_Y_MAX_PX * 3))
+}
 
 type HomeCardSidesProps = {
   onTopCardChange?: (cardType: CardType) => void
@@ -60,10 +69,13 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const viewportRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [dragPx, setDragPx] = useState(0)
+  const [dragY, setDragY] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [settling, setSettling] = useState(false)
+  const [ySettling, setYSettling] = useState(false)
 
   const dragPxRef = useRef(0)
+  const dragYRef = useRef(0)
   const homeSideRef = useRef(homeSide)
   homeSideRef.current = homeSide
   const homeSideMotionRef = useRef(homeSideMotion)
@@ -72,6 +84,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const fundTopRef = useRef<CardType>('earn')
   const onTopCardChangeRef = useRef(onTopCardChange)
   onTopCardChangeRef.current = onTopCardChange
+  const ySettleTimerRef = useRef<number | null>(null)
 
   const pointerIdRef = useRef<number | null>(null)
   const startXRef = useRef(0)
@@ -79,6 +92,26 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const axisRef = useRef<'undecided' | 'x' | 'y'>('undecided')
   const lastSampleRef = useRef<{ x: number; t: number }>({ x: 0, t: 0 })
   const velocityRef = useRef(0)
+
+  const clearYSettleTimer = useCallback(() => {
+    if (ySettleTimerRef.current != null) {
+      window.clearTimeout(ySettleTimerRef.current)
+      ySettleTimerRef.current = null
+    }
+  }, [])
+
+  const springYHome = useCallback(() => {
+    clearYSettleTimer()
+    setYSettling(true)
+    dragYRef.current = 0
+    setDragY(0)
+    ySettleTimerRef.current = window.setTimeout(() => {
+      setYSettling(false)
+      ySettleTimerRef.current = null
+    }, SETTLE_MS_Y)
+  }, [clearYSettleTimer])
+
+  useEffect(() => () => clearYSettleTimer(), [clearYSettleTimer])
 
   useEffect(() => {
     hydrateHomeSide()
@@ -125,12 +158,16 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     (side: HomeSide) => {
       setDragPx(0)
       dragPxRef.current = 0
+      dragYRef.current = 0
+      setDragY(0)
       setDragging(false)
+      setYSettling(false)
+      clearYSettleTimer()
       setSettling(true)
       setHomeSide(side, 'swipe')
       window.setTimeout(() => setSettling(false), SETTLE_MS_SWIPE)
     },
-    [setHomeSide]
+    [clearYSettleTimer, setHomeSide]
   )
 
   const finishDrag = useCallback(() => {
@@ -153,6 +190,22 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     settleTo(target)
   }, [settleTo, width])
 
+  const capturePointer = (pointerId: number) => {
+    try {
+      viewportRef.current?.setPointerCapture(pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
+  const releasePointer = (pointerId: number) => {
+    try {
+      viewportRef.current?.releasePointerCapture(pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
     pointerIdRef.current = e.pointerId
@@ -162,6 +215,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     velocityRef.current = 0
     lastSampleRef.current = { x: e.clientX, t: e.timeStamp }
     setSettling(false)
+    clearYSettleTimer()
+    setYSettling(false)
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -171,19 +226,26 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
     if (axisRef.current === 'undecided') {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      // Lock to one axis once the direction is clear — diagonal can't scroll the stack.
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         axisRef.current = 'x'
         setDragging(true)
-        try {
-          viewportRef.current?.setPointerCapture(e.pointerId)
-        } catch {
-          // ignore
-        }
-      } else {
+        capturePointer(e.pointerId)
+      } else if (Math.abs(dy) > Math.abs(dx) * 1.15) {
         axisRef.current = 'y'
-        pointerIdRef.current = null
+        setDragging(true)
+        capturePointer(e.pointerId)
+      } else {
         return
       }
+    }
+
+    if (axisRef.current === 'y') {
+      e.preventDefault()
+      const next = elasticPullY(dy)
+      dragYRef.current = next
+      setDragY(next)
+      return
     }
 
     if (axisRef.current !== 'x') return
@@ -209,26 +271,35 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
   const onPointerUp = (e: React.PointerEvent) => {
     if (pointerIdRef.current !== e.pointerId) return
-    const wasHorizontal = axisRef.current === 'x'
+    const axis = axisRef.current
     pointerIdRef.current = null
     axisRef.current = 'undecided'
-    try {
-      viewportRef.current?.releasePointerCapture(e.pointerId)
-    } catch {
-      // ignore
+    releasePointer(e.pointerId)
+    if (axis === 'x') {
+      finishDrag()
+      return
     }
-    if (wasHorizontal) finishDrag()
-    else {
+    if (axis === 'y') {
       setDragging(false)
-      setDragPx(0)
-      dragPxRef.current = 0
+      springYHome()
+      return
     }
+    setDragging(false)
+    setDragPx(0)
+    dragPxRef.current = 0
   }
 
   const onPointerCancel = (e: React.PointerEvent) => {
     if (pointerIdRef.current !== e.pointerId) return
+    const axis = axisRef.current
     pointerIdRef.current = null
     axisRef.current = 'undecided'
+    releasePointer(e.pointerId)
+    if (axis === 'y') {
+      setDragging(false)
+      springYHome()
+      return
+    }
     settleTo(homeSideRef.current)
   }
 
@@ -249,7 +320,6 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       <div
         ref={viewportRef}
         className="home-card-sides"
-        style={{ touchAction: dragging ? 'none' : 'pan-y' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -261,11 +331,12 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
             dragging ? 'is-dragging' : '',
             settling && homeSideMotion === 'fab' ? 'is-settling-fab' : '',
             settling && homeSideMotion !== 'fab' ? 'is-settling' : '',
+            ySettling ? 'is-y-settling' : '',
           ]
             .filter(Boolean)
             .join(' ')}
           style={{
-            transform: `translate3d(${tx}px, 0, 0)`,
+            transform: `translate3d(${tx}px, ${dragY}px, 0)`,
             width: paneW > 0 ? paneW * 2 : '200%',
           }}
         >

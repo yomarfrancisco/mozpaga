@@ -681,7 +681,7 @@ function HomeContent() {
           )}
 
           {/* Scrollable content */}
-          <div ref={scrollContentRef} className="scroll-content">
+          <div ref={scrollContentRef} className="scroll-content scroll-content--home">
             <div className="content home-content">
               {/* Card section with shared shell */}
               <div className="sectionShell">

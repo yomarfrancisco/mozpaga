@@ -7,9 +7,9 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  touch-action: pan-y;
-  /* Keep browser edge-swipe back; only this strip owns horizontal drag. */
-  overscroll-behavior-x: contain;
+  /* Own both axes here so a vertical drag is elastic give, not page scroll. */
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .home-card-sides-track {
@@ -31,6 +31,11 @@
 /* FAB double-tap only — readable 500ms slide. */
 .home-card-sides-track.is-settling-fab {
   transition: transform 500ms cubic-bezier(0.33, 0.1, 0.25, 1);
+}
+
+/* Vertical elastic release — ~300ms with a very slight overshoot. */
+.home-card-sides-track.is-y-settling {
+  transition: transform 300ms cubic-bezier(0.34, 1.45, 0.52, 1);
 }
 
 .home-card-sides-pane {

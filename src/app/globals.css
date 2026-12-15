@@ -689,6 +689,22 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   padding-top: 24px;
 }
 
+/* Home: no page scroll — card vertical drag is elastic give on the stack only.
+   Keeps page dots and the desk FAB fixed; cards can't travel into the FAB. */
+.scroll-content.scroll-content--home {
+  overflow-y: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  /* No extra scroll runway under the cards while map/footer are hidden. */
+  padding-bottom: calc(var(--bottom-safe, 132px) + 24px);
+}
+
+@media (max-width: 768px) {
+  .scroll-content.scroll-content--home {
+    padding-bottom: calc(var(--bottom-safe, 132px) + 24px);
+  }
+}
+
 /* Shared section shell - used by both card and map sections */
 .sectionShell {
   width: 100%;
