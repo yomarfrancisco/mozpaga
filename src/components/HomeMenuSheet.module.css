@@ -15,8 +15,15 @@
   max-width: 430px;
   height: 100%;
   pointer-events: none;
+  /* Above the full-window dim so logo / close / card keep phone-column layout. */
+  z-index: 1;
 }
 
+/*
+ * Dim sits on .root (full viewport), not inside .frame — otherwise desktop only
+ * covers the phone column and leaves bright white gutters. Phone tone unchanged;
+ * desktop matches the desk action-sheet overlay.
+ */
 .overlay {
   position: absolute;
   inset: 0;
@@ -33,6 +40,14 @@
 
 .overlayOpen {
   opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  .overlay {
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: saturate(110%) blur(1px);
+    -webkit-backdrop-filter: saturate(110%) blur(1px);
+  }
 }
 
 /* G logo stays above the dim — same spot as home. */

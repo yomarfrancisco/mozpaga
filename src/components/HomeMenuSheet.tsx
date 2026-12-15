@@ -250,14 +250,15 @@ export default function HomeMenuSheet() {
 
   const menu = visible ? (
     <div className={styles.root} role="dialog" aria-modal="true" aria-label="Menu">
-      <div className={styles.frame}>
-        <button
-          type="button"
-          className={`${styles.overlay}${openClass ? ` ${styles.overlayOpen}` : ''}`}
-          aria-label="Close menu"
-          onClick={close}
-        />
+      {/* Full-window dim (desk parity on desktop). Frame stays phone-width centred. */}
+      <button
+        type="button"
+        className={`${styles.overlay}${openClass ? ` ${styles.overlayOpen}` : ''}`}
+        aria-label="Close menu"
+        onClick={close}
+      />
 
+      <div className={styles.frame}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={G_LOGO}
