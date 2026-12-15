@@ -444,8 +444,13 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     fxRates,
   }
 
+  const swiping = dragging || settling
+
   return (
-    <div className="home-card-sides-wrap">
+    <div
+      className={`home-card-sides-wrap${swiping ? ' is-swiping' : ''}`}
+      data-side={homeSide}
+    >
       <div
         ref={viewportRef}
         className="home-card-sides"

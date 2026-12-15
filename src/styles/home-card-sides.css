@@ -135,13 +135,27 @@
 }
 
 /*
- * Desktop only: no column right-edge clip. The peeking pane dissolves into the
- * page across ~PEEK_PX (mask → transparent, not a white overlay). Front pane
- * is unmasked + higher z so its shadow extends fully over the dissolve.
- * Phone keeps the hard clip above. Mask lifts while dragging/settling so the
- * incoming stack isn’t tip-masked mid-swipe.
+ * Desktop only: soft dissolve at the column edges. Mask lives on
+ * .home-card-sides (parent of the transformed track) so it actually paints —
+ * pane masks inside the transform were ignored and left a hard left sliver.
+ * clip-path hard-stops anything past the peek band. Phone keeps the hard clip.
+ *
+ * Rest send: fade right only (left stays fully opaque so the active card isn’t
+ * eaten). Rest fund: fade left only. Mid-swipe: both edges.
  */
 @media (min-width: 1024px) {
+  .home-card-sides-wrap {
+    /*
+     * Shadow room top/bottom only. Left/right flush with the column so nothing
+     * can paint past the edge outside the soft mask (a ±peek clip allowance
+     * previously left a hard sliver just outside the masked box).
+     * isolation keeps the transformed track on the same compositor layer as the
+     * clip — without it, mid-swipe cards can ghost past the column on desktop.
+     */
+    clip-path: inset(-56px 0 -56px 0);
+    isolation: isolate;
+  }
+
   .home-card-sides-pane {
     position: relative;
   }
@@ -154,25 +168,62 @@
     z-index: 1;
   }
 
-  .home-card-sides-track:not(.is-dragging):not(.is-settling):not(.is-settling-fab)
-    .home-card-sides-pane[aria-hidden='true'] {
-    /* Gradual dissolve across the whole visible peek — no hard column edge. */
+  /* Shared soft stops used below */
+  .home-card-sides-wrap[data-side='send']:not(.is-swiping) .home-card-sides {
     -webkit-mask-image: linear-gradient(
       to right,
       #000 0,
-      rgba(0, 0, 0, 0.75) 6px,
-      rgba(0, 0, 0, 0.35) 12px,
-      rgba(0, 0, 0, 0.1) 18px,
-      transparent var(--card-peek, 22px),
+      #000 calc(100% - var(--card-peek, 22px)),
+      rgba(0, 0, 0, 0.35) calc(100% - 12px),
+      rgba(0, 0, 0, 0.1) calc(100% - 5px),
       transparent 100%
     );
     mask-image: linear-gradient(
       to right,
       #000 0,
-      rgba(0, 0, 0, 0.75) 6px,
+      #000 calc(100% - var(--card-peek, 22px)),
+      rgba(0, 0, 0, 0.35) calc(100% - 12px),
+      rgba(0, 0, 0, 0.1) calc(100% - 5px),
+      transparent 100%
+    );
+  }
+
+  .home-card-sides-wrap[data-side='fund']:not(.is-swiping) .home-card-sides {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      rgba(0, 0, 0, 0.1) 5px,
       rgba(0, 0, 0, 0.35) 12px,
-      rgba(0, 0, 0, 0.1) 18px,
-      transparent var(--card-peek, 22px),
+      #000 var(--card-peek, 22px),
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      rgba(0, 0, 0, 0.1) 5px,
+      rgba(0, 0, 0, 0.35) 12px,
+      #000 var(--card-peek, 22px),
+      #000 100%
+    );
+  }
+
+  .home-card-sides-wrap.is-swiping .home-card-sides {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      rgba(0, 0, 0, 0.15) 5px,
+      #000 var(--card-peek, 22px),
+      #000 calc(100% - var(--card-peek, 22px)),
+      rgba(0, 0, 0, 0.15) calc(100% - 5px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      rgba(0, 0, 0, 0.15) 5px,
+      #000 var(--card-peek, 22px),
+      #000 calc(100% - var(--card-peek, 22px)),
+      rgba(0, 0, 0, 0.15) calc(100% - 5px),
       transparent 100%
     );
   }
