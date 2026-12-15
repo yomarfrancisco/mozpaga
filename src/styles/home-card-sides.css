@@ -10,12 +10,14 @@
 }
 
 /*
- * Phone: hard clip at the column’s right edge (screen edge). Shadow room on
- * the other three sides. Desktop overrides this — soft peek dissolve instead.
+ * Phone: no clip-path. A flush-right clip on the padded column sat ~16pt inside
+ * the screen (white strip + hard shadow edge) and sliced the peek. Peeks paint
+ * through .content’s horizontal pad to the real screen edge. Desktop keeps its
+ * soft dissolve + flush column clip below.
  */
 @media (max-width: 1023px) {
   .home-card-sides-wrap {
-    clip-path: inset(-56px 0 -56px -56px);
+    clip-path: none;
   }
 }
 

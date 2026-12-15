@@ -15,11 +15,13 @@ import { useDeskChromeStore, type HomeSide } from '@/store/deskChrome'
 import '@/styles/home-card-sides.css'
 
 /**
- * Edge peek of the other stack at rest.
- * Pane padding-inline is 2px — 22 leaves ~20pt of card visible to the column
- * edge (~8pt+ clearly readable before the outer clip, phone parity).
+ * Desktop only: in-column peek reserve for soft edge dissolve.
+ * Phone uses full-width panes (peek lives in the content pad → screen edge) so
+ * card 1 and card 2 share the same resting left edge.
  */
 const PEEK_PX = 22
+/** Matches CSS desktop home breakpoint (`min-width: 1024px`). */
+const DESKTOP_MIN_PX = 1024
 /** Snap when dragged past ~⅓ of the travel distance. */
 const SNAP_RATIO = 1 / 3
 /** Quick flick threshold (px / ms). */
@@ -88,6 +90,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const [width, setWidth] = useState(0)
   /** Live stack box height (margin-top + back-card bottom) — keeps dots at 24pt. */
   const [viewportH, setViewportH] = useState(0)
+  /** Desktop keeps in-column peek; phone panes are full width (see PEEK_PX). */
+  const [isDesktop, setIsDesktop] = useState(false)
   const [dragPx, setDragPx] = useState(0)
   const [dragY, setDragY] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -165,6 +169,14 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     return () => ro.disconnect()
   }, [])
 
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${DESKTOP_MIN_PX}px)`)
+    const sync = () => setIsDesktop(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
   // Measure the active stack so marker margin is always 24pt under the back card
   // (never a guessed visible-count that leaves empty room under 2-card stacks).
   useLayoutEffect(() => {
@@ -194,9 +206,12 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     }
   }, [homeSide, width])
 
-  // Panes are slightly narrower than the viewport so the sibling stack peeks in at rest.
-  const paneW = width > 0 ? Math.max(1, width - PEEK_PX) : 0
-  const stride = width > 0 ? Math.max(1, width - 2 * PEEK_PX) : 0
+  // Desktop: reserve PEEK_PX so the sibling dissolves inside the column.
+  // Phone: full-width panes + stride so every card shares card 1’s left edge;
+  // the sibling peeks through the content pad to the real screen edge.
+  const peekReserve = isDesktop ? PEEK_PX : 0
+  const paneW = width > 0 ? Math.max(1, width - peekReserve) : 0
+  const stride = width > 0 ? Math.max(1, width - (isDesktop ? 2 * PEEK_PX : 0)) : 0
   const baseTx = homeSide === 'fund' ? -stride : 0
   const tx = baseTx + dragPx
 
@@ -226,7 +241,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     const side = homeSideRef.current
     const offset = dragPxRef.current
     const w = viewportRef.current?.clientWidth ?? width
-    const strideNow = Math.max(1, w - 2 * PEEK_PX)
+    const desktop = window.matchMedia(`(min-width: ${DESKTOP_MIN_PX}px)`).matches
+    const strideNow = Math.max(1, w - (desktop ? 2 * PEEK_PX : 0))
     // Position on the Send→Fund axis after this drag (0 = send, 1 = fund).
     const from = side === 'fund' ? 1 : 0
     const nextProgress = clamp(from - offset / strideNow, 0, 1)
@@ -354,7 +370,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
     const side = homeSideRef.current
     const w = viewportRef.current?.clientWidth ?? width
-    const strideNow = Math.max(1, w - 2 * PEEK_PX)
+    const desktop = window.matchMedia(`(min-width: ${DESKTOP_MIN_PX}px)`).matches
+    const strideNow = Math.max(1, w - (desktop ? 2 * PEEK_PX : 0))
     // Rubber-band past ends lightly.
     let next = dx
     if (side === 'send') {
