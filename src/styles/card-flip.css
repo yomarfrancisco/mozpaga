@@ -30,9 +30,8 @@
   border-radius: 28px;
   overflow: hidden;
   /*
-   * Soft shadow that fades out before the home stack’s horizontal clip.
-   * Negative spread keeps side bleed inside the pane so no hard box edge
-   * shows at rest or during vertical elastic travel.
+   * Soft shadow — negative spread keeps side bleed gentle so the home
+   * column’s soft right-edge fade (not a hard clip) stays clean.
    */
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),

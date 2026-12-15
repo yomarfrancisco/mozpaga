@@ -8,33 +8,28 @@
   position: relative;
   width: 100%;
   /*
-   * Clip the off-side stack to the edge peek (horizontal clip margin 0).
-   * Expand the clip box vertically so ±50pt elastic travel + soft shadow
-   * never hit a hard edge — rounded corners, headline and shadow stay intact.
-   * Clip margin does not affect layout height; page dots still measure from
-   * the stack box (back card bottom), not from this travel/shadow room.
+   * Soft right-edge fade (not overflow:clip) so:
+   * - the next-card peek dissolves instead of cutting on a hard line
+   * - card shadows fade with no rectangular box edge
+   * - vertical elastic travel (±50pt) stays unclipped (mask is X-only)
    */
-  --card-pull-room: 56px; /* >= PULL_Y_MAX_PX + spring overshoot */
-  --card-shadow-room: 40px; /* soft shadow bleed above / below */
-  overflow: clip;
-  overflow-clip-margin: calc(var(--card-pull-room) + var(--card-shadow-room)) 0;
+  --card-edge-fade: 18px;
+  overflow: visible;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--card-edge-fade)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--card-edge-fade)),
+    transparent 100%
+  );
   /* Own both axes here so a vertical drag is elastic give, not page scroll. */
   touch-action: none;
   overscroll-behavior: none;
-}
-
-/* Fallback when overflow-clip-margin is unavailable: grow the clip box with
-   padding and cancel it in layout. Raise markers so they stay tappable. */
-@supports not (overflow-clip-margin: 1px) {
-  .home-card-sides {
-    overflow: hidden;
-    overflow-clip-margin: unset;
-    padding-top: calc(var(--card-pull-room) + var(--card-shadow-room));
-    padding-bottom: calc(var(--card-pull-room) + var(--card-shadow-room));
-    margin-top: calc(-1 * (var(--card-pull-room) + var(--card-shadow-room)));
-    margin-bottom: calc(-1 * (var(--card-pull-room) + var(--card-shadow-room)));
-  }
-
 }
 
 .home-card-sides-track {
@@ -76,9 +71,8 @@
   justify-content: center;
   gap: 8px;
   /*
-   * 24pt under the stack box, which now ends at the visible back card
-   * (mobile-first). Same on 375 / 430 / desktop. Desk FAB is viewport-fixed
-   * so shortening the stack does not move it.
+   * 24pt under the stack box (back card bottom). Same on phone and desktop.
+   * Desk FAB sits in the phone column under this — not on a tall desktop floor.
    */
   margin: 24px 0 10px;
   min-height: 12px;
