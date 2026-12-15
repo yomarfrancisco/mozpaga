@@ -504,6 +504,7 @@
 .deskAskCalcSelected {
   background: #ab9ff2;
   color: #ffffff;
+  --desk-mark-eye: #ab9ff2;
 }
 
 .deskAskCalcSelected:active {
@@ -533,9 +534,10 @@
   color: inherit;
 }
 
-/* When Earn/Phantom is selected, idle lamp matches the idle earn mark grey. */
+/* When Earn/Phantom is selected, idle desk mark matches the idle earn mark grey. */
 .deskAskCalcLampIdle {
   color: #8a8a92;
+  --desk-mark-eye: #ffffff;
 }
 
 .deskAskComposer {

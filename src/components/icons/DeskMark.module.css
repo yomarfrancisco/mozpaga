@@ -1,0 +1,118 @@
+/* Desk mark motions — CSS transforms + opacity only (board 92.6). */
+
+.root {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  color: inherit;
+}
+
+.root :global(*) {
+  transform-box: fill-box;
+}
+
+.head {
+  transform-box: view-box;
+  transform-origin: 24px 27px;
+}
+
+.eye {
+  transform-origin: center;
+}
+
+.light {
+  opacity: 0;
+}
+
+/* Idle — double blink ~every 4s; nothing else moves. */
+.root[data-motion='idle']:not([data-reduced]) .eye {
+  animation: desk-mark-blink 4s ease-in-out infinite;
+}
+
+/* New message — head tilts L↔R with overshoot; eyes slide with the lean. */
+.root[data-motion='waiting']:not([data-reduced]) .head {
+  animation: desk-mark-tilt 3.2s cubic-bezier(0.5, 0, 0.3, 1.4) infinite;
+}
+
+.root[data-motion='waiting']:not([data-reduced]) .eyes {
+  animation: desk-mark-look 3.2s cubic-bezier(0.5, 0, 0.3, 1.4) infinite;
+}
+
+/* Money moving — light under the shade fades in/out. */
+.root[data-motion='money']:not([data-reduced]) .light {
+  animation: desk-mark-beam 3.6s ease-in-out infinite;
+}
+
+/* Reduced motion: no blink/tilt; light simply on while money moves. */
+.root[data-motion='money'][data-reduced] .light {
+  opacity: 0.42;
+  animation: none;
+}
+
+/* Pause when off-screen or tab hidden (keeps progress; no new motion). */
+.root[data-paused] .eye,
+.root[data-paused] .eyes,
+.root[data-paused] .head,
+.root[data-paused] .light {
+  animation-play-state: paused;
+}
+
+@keyframes desk-mark-blink {
+  0%,
+  44%,
+  50%,
+  56%,
+  62%,
+  100% {
+    transform: scaleY(1);
+  }
+  47%,
+  59% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes desk-mark-tilt {
+  0%,
+  30% {
+    transform: rotate(-11deg);
+  }
+  42%,
+  80% {
+    transform: rotate(11deg);
+  }
+  92%,
+  100% {
+    transform: rotate(-11deg);
+  }
+}
+
+@keyframes desk-mark-look {
+  0%,
+  30% {
+    transform: translateX(-1.6px);
+  }
+  42%,
+  80% {
+    transform: translateX(1.6px);
+  }
+  92%,
+  100% {
+    transform: translateX(-1.6px);
+  }
+}
+
+@keyframes desk-mark-beam {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  35%,
+  75% {
+    opacity: 0.42;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}

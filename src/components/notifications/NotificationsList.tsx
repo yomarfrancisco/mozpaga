@@ -3,7 +3,7 @@
 import { useMemo, useEffect, useState, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { Check, Clock, Download, ExternalLink, X } from 'lucide-react'
-import { DeskLampIcon } from '@/components/icons/DeskLampIcon'
+import { DeskMark } from '@/components/icons/DeskMark'
 import { EarnModeMark, earnHeaderMarkWidth } from '@/components/icons/EarnModeMark'
 import {
   BINANCE_HEADER_TRIAL_ACTIVE,
@@ -2681,7 +2681,11 @@ export function NotificationsList({
               target.addEventListener('pointercancel', clear)
             }}
           >
-            <DeskLampIcon size={24} />
+            <DeskMark
+              size={34}
+              motion="idle"
+              eye={deskChromeMode === 'desk' ? '#AB9FF2' : '#FFFFFF'}
+            />
           </button>
           <button
             type="button"

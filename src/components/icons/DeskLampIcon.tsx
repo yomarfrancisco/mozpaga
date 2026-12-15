@@ -1,4 +1,6 @@
-/** Custom desk-lamp mark — solid post silhouette (first A/B trial vs Lucide). */
+import { DeskMark } from '@/components/icons/DeskMark'
+
+/** @deprecated Prefer DeskMark — kept as a thin alias for older imports. */
 export function DeskLampIcon({
   className,
   size = 32,
@@ -6,25 +8,5 @@ export function DeskLampIcon({
   className?: string
   size?: number
 }) {
-  return (
-    <span
-      className={className}
-      style={{
-        width: size,
-        height: size,
-        display: 'inline-block',
-        flexShrink: 0,
-        backgroundColor: 'currentColor',
-        WebkitMaskImage: 'url(/assets/icons/lamp-post-solid-white.png)',
-        WebkitMaskRepeat: 'no-repeat',
-        WebkitMaskPosition: 'center',
-        WebkitMaskSize: 'contain',
-        maskImage: 'url(/assets/icons/lamp-post-solid-white.png)',
-        maskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        maskSize: 'contain',
-      }}
-      aria-hidden
-    />
-  )
+  return <DeskMark size={size} className={className} motion="idle" />
 }

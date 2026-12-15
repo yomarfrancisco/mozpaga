@@ -22,6 +22,7 @@ import {
   releasePayoutSequenceHold,
   startPayoutCelebration,
 } from '@/lib/notifications/payoutCelebration'
+import { popDeskMoneyMoving, pushDeskMoneyMoving } from '@/lib/desk/deskMarkMoney'
 import { paidOutCelebrationCopy } from '@/components/notifications/PaidOutStackVisual'
 import { getFirebaseAuth } from '@/lib/firebase'
 import styles from './FirstPayoutPayingVisual.module.css'
@@ -86,6 +87,13 @@ export function FirstPayoutPayingVisual({
     }
     markFirstPayoutRoutingStarted(key)
     holdPayoutSequence()
+    pushDeskMoneyMoving()
+    let moneyHeld = true
+    const releaseMoney = () => {
+      if (!moneyHeld) return
+      moneyHeld = false
+      popDeskMoneyMoving()
+    }
     const reduced = prefersReducedMotion()
     const clear = () => {
       for (const id of timersRef.current) window.clearTimeout(id)
@@ -101,6 +109,7 @@ export function FirstPayoutPayingVisual({
       window.setTimeout(() => {
         setPhase('done')
         markFirstPayoutRoutingDone(key)
+        releaseMoney()
         const copy = paidOutCelebrationCopy(item)
         const logo = bankTileForBankName(copy.bankShort)?.src || ''
         const started = startPayoutCelebration({
@@ -124,6 +133,7 @@ export function FirstPayoutPayingVisual({
     )
     return () => {
       clear()
+      releaseMoney()
       // Desk closed mid-Paying — drop the hold unless celebration already owns it.
       if (!isPayoutCelebrationActive()) releasePayoutSequenceHold()
     }

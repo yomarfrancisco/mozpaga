@@ -5,7 +5,7 @@ import { useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
-import { DeskLampIcon } from '@/components/icons/DeskLampIcon'
+import { DeskMark } from '@/components/icons/DeskMark'
 import { EarnModeMark, earnHomeMarkWidth } from '@/components/icons/EarnModeMark'
 import { useAiFabHighlightStore } from '@/state/aiFabHighlight'
 import { useAuthStore } from '@/store/auth'
@@ -13,6 +13,7 @@ import { FAB_SAFE_AVATAR, resolveFabAvatarUrl } from '@/lib/avatarAssets'
 import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import { useNotificationsStore } from '@/state/notifications'
 import { useDeskChromeStore } from '@/store/deskChrome'
+import { useDeskMarkHomeMotion } from '@/hooks/useDeskMarkHomeMotion'
 import {
   BINANCE_HEADER_TRIAL_ACTIVE,
   getBinanceHeaderTrialChrome,
@@ -55,6 +56,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
   const earnMarkWidth = isBinanceHeaderTrialActive(BINANCE_HEADER_TRIAL_ACTIVE)
     ? earnHomeMarkWidth()
     : 34
+  const deskMarkMotion = useDeskMarkHomeMotion()
   const lastFabTapAtRef = useRef(0)
   const fabSingleTapTimerRef = useRef<number | null>(null)
 
@@ -122,13 +124,15 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           'fab-dollar--earn': isEarnFab,
           'fab-dollar--binance-trial': Boolean(trialChrome),
           'fab-dollar--fab-flip': homeSideMotion === 'fab',
+          'fab-dollar--money-moving': !isEarnFab && deskMarkMotion === 'money',
         })}
         style={
-          trialChrome
-            ? ({
-                ['--fab-binance-trial-bg' as string]: trialChrome.onBackground,
-              } as CSSProperties)
-            : undefined
+          {
+            ['--desk-mark-eye' as string]: '#AB9FF2',
+            ...(trialChrome
+              ? { ['--fab-binance-trial-bg' as string]: trialChrome.onBackground }
+              : null),
+          } as CSSProperties
         }
         aria-label={
           isEarnFab
@@ -146,7 +150,12 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       >
         <div className="fab-content-base fab-icon-crossfade" aria-hidden>
           <span className="fab-icon-layer" style={{ opacity: lampOpacity }}>
-            <DeskLampIcon size={32} className="fab-desk-glyph" />
+            <DeskMark
+              size={50}
+              className="fab-desk-glyph"
+              motion={deskMarkMotion}
+              eye="#AB9FF2"
+            />
           </span>
           <span className="fab-icon-layer" style={{ opacity: ghostOpacity }}>
             <EarnModeMark width={earnMarkWidth} className="fab-desk-glyph" active />

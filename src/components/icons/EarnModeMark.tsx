@@ -10,7 +10,7 @@ import {
 
 /**
  * Phantom / Binance trial mark for the Earn header tile and home FAB.
- * Lamp / routing side is never drawn here — keep DeskLampIcon for that.
+ * Lamp / routing side is never drawn here — keep DeskMark for that.
  */
 export function EarnModeMark({
   width = 33,
