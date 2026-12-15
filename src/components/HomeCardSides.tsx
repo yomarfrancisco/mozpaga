@@ -10,17 +10,16 @@ import {
 } from 'react'
 import CardStack, { type CardStackHandle, type CardType } from '@/components/CardStack'
 import type { FxRates } from '@/lib/exchangeRates/useFxRates'
-import { stackContentHeightPx } from '@/lib/stack/getStackStyle'
 import { useAuthStore } from '@/store/auth'
 import { useDeskChromeStore, type HomeSide } from '@/store/deskChrome'
 import '@/styles/home-card-sides.css'
 
 /**
  * Edge peek of the other stack at rest.
- * Pane padding-inline is 5px, tip fade is 6px — 19 leaves ~8pt of card
- * fully visible before the outer tip dissolves (phone parity).
+ * Pane padding-inline is 2px — 22 leaves ~20pt of card visible to the column
+ * edge (~8pt+ clearly readable before the outer clip, phone parity).
  */
-const PEEK_PX = 19
+const PEEK_PX = 22
 /** Snap when dragged past ~⅓ of the travel distance. */
 const SNAP_RATIO = 1 / 3
 /** Quick flick threshold (px / ms). */
@@ -87,6 +86,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
+  /** Live stack box height (margin-top + back-card bottom) — keeps dots at 24pt. */
+  const [viewportH, setViewportH] = useState(0)
   const [dragPx, setDragPx] = useState(0)
   const [dragY, setDragY] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -157,31 +158,47 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   useLayoutEffect(() => {
     const el = viewportRef.current
     if (!el) return
-    const measure = () => setWidth(el.clientWidth)
-    measure()
-    const ro = new ResizeObserver(measure)
+    const measureWidth = () => setWidth(el.clientWidth)
+    measureWidth()
+    const ro = new ResizeObserver(measureWidth)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // Measure the active stack so marker margin is always 24pt under the back card
+  // (never a guessed visible-count that leaves empty room under 2-card stacks).
+  useLayoutEffect(() => {
+    const root = viewportRef.current
+    if (!root) return
+
+    const measureHeight = () => {
+      const stacks = root.querySelectorAll<HTMLElement>('.stack')
+      const active = homeSideRef.current === 'fund' ? stacks[1] : stacks[0]
+      const el = active ?? stacks[0]
+      if (!el) return
+      const stackH = el.offsetHeight
+      const marginTop = parseFloat(getComputedStyle(el).marginTop) || 0
+      const next = Math.ceil(stackH + marginTop)
+      setViewportH((prev) => (prev === next ? prev : next))
+    }
+
+    measureHeight()
+    const ro = new ResizeObserver(measureHeight)
+    root.querySelectorAll('.stack').forEach((node) => ro.observe(node))
+    // Stacks mount async — re-measure when panes change.
+    const mo = new MutationObserver(measureHeight)
+    mo.observe(root, { childList: true, subtree: true })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [homeSide, width])
 
   // Panes are slightly narrower than the viewport so the sibling stack peeks in at rest.
   const paneW = width > 0 ? Math.max(1, width - PEEK_PX) : 0
   const stride = width > 0 ? Math.max(1, width - 2 * PEEK_PX) : 0
   const baseTx = homeSide === 'fund' ? -stride : 0
   const tx = baseTx + dragPx
-  /*
-   * Track is position:absolute (so it cannot blow flex min-content width).
-   * Viewport height must match CardStack’s visible back-card bottom — desk/earn
-   * each show 2 cards. Using 5 left ~88px of empty stack room and pushed the
-   * dots ~100pt below the back card.
-   */
-  const STACK_MARGIN_TOP_PX = 16
-  const PANE_PAD_X_PX = 10
-  /** Matches CardStack homeCardsForMode length (desk: MZN+ZAR, earn: vault+rewards). */
-  const VISIBLE_STACK_COUNT = 2
-  const stackW = paneW > 0 ? Math.max(1, paneW - PANE_PAD_X_PX) : 0
-  const viewportH =
-    stackW > 0 ? stackContentHeightPx(stackW, VISIBLE_STACK_COUNT) + STACK_MARGIN_TOP_PX : 0
 
   const progress = stride > 0 ? clamp(-tx / stride, 0, 1) : homeSide === 'fund' ? 1 : 0
 
@@ -488,8 +505,6 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           </div>
         </div>
       </div>
-      {/* Narrow page-white tip fade — sibling so it stacks above the track. */}
-      <div className="home-card-sides-fade" aria-hidden="true" />
 
       <div className="home-card-sides-markers" role="tablist" aria-label="Home card side">
         <button

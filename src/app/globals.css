@@ -1305,21 +1305,11 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     transform: translateZ(0);
   }
 
+  /* Desktop home has no glass bands — these white fades painted a hard seam
+   * above the cards and a lighter panel through the stack. */
   .mobile-frame:has(.overlay-glass--home) .content-fade-top,
   .mobile-frame:has(.overlay-glass--home) .content-fade-bottom {
-    position: absolute;
-    left: 0;
-    right: 0;
-    transform: none;
-    width: 100%;
-  }
-
-  .mobile-frame:has(.overlay-glass--home) .content-fade-top {
-    top: 0;
-  }
-
-  .mobile-frame:has(.overlay-glass--home) .content-fade-bottom {
-    bottom: 0;
+    display: none;
   }
 
   /* Desk FAB docks to the bottom of the content-tall column (inside fab space). */

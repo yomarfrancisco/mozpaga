@@ -4,16 +4,14 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  /*
-   * Tip of the peek dissolves here (~6pt). With PEEK_PX=19 and pane pad 5,
-   * ~8pt of card stays fully visible before the outer tip fades.
-   * No mask/overflow:clip on the stack — those cut soft shadows into a box.
-   */
-  --card-edge-fade: 6px;
-  --page-bg: #ffffff;
   overflow: visible;
-  /* No isolation — grouping soft shadows into an isolated layer can leave a
-   * faint rectangular edge around the stack on some engines. */
+  /*
+   * Right edge flush (hides next-stack spill). Negative top/right/bottom/left
+   * keep soft shadows + elastic Y unclipped. Prefer clip-path over
+   * overflow-clip-margin — multi-value clip-margin resolves to 0 here and
+   * hard-clips shadows into a rectangle. No mask / white overlay (panel).
+   */
+  clip-path: inset(-56px 0 -56px -56px);
 }
 
 .home-card-sides {
@@ -22,11 +20,7 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  /*
-   * Height is the visible stack only (set inline). No shadow-room padding —
-   * markers’ 24pt margin is measured from this box (= back card bottom).
-   * Soft shadows paint past the box; tip fade is a sibling overlay.
-   */
+  /* Height set inline from the live .stack — back card bottom. */
   overflow: visible;
   z-index: 0;
   /* Own both axes here so a vertical drag is elastic give, not page scroll. */
@@ -74,40 +68,8 @@
 .home-card-sides-pane {
   flex: 0 0 auto;
   box-sizing: border-box;
-  /* Soft gap between stacks while mid-swipe (64.2). */
-  padding-inline: 5px;
-}
-
-/*
- * Tip strip is ONLY --card-edge-fade wide so gradient stops are in px of the
- * tip (not stretched across 100vw — that washed the whole peek into a lighter
- * panel). ::after is solid --page-bg from the column edge outward.
- */
-.home-card-sides-fade {
-  position: absolute;
-  top: -40px;
-  bottom: 46px; /* above the dots */
-  left: calc(100% - var(--card-edge-fade, 6px));
-  width: var(--card-edge-fade, 6px);
-  pointer-events: none;
-  z-index: 5;
-  background: linear-gradient(
-    to right,
-    rgb(255 255 255 / 0) 0,
-    rgb(255 255 255 / 0.35) 55%,
-    var(--page-bg, #ffffff) 100%
-  );
-}
-
-/* Solid page-bg from the column edge outward — matches body, no visible seam. */
-.home-card-sides-fade::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 100vw;
-  background: var(--page-bg, #ffffff);
+  /* Tight gap so ~PEEK_PX of the sibling card (not empty pad) is visible. */
+  padding-inline: 2px;
 }
 
 .home-card-sides-markers {
