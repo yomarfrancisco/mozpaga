@@ -1,15 +1,43 @@
 /* Home: Send ↔ Fund card stacks as one horizontal row with edge peek. */
 .home-card-sides-wrap {
   position: relative;
+  overflow: visible;
 }
 
 .home-card-sides {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  /*
+   * Clip the off-side stack to the edge peek (horizontal clip margin 0).
+   * Expand the clip box vertically so ±50pt elastic travel + soft shadow
+   * never hit a hard edge — rounded corners, headline and shadow stay intact.
+   * Layout size unchanged → page dots stay put.
+   */
+  --card-pull-room: 56px; /* >= PULL_Y_MAX_PX + spring overshoot */
+  --card-shadow-room: 40px; /* soft shadow bleed above / below */
+  overflow: clip;
+  overflow-clip-margin: calc(var(--card-pull-room) + var(--card-shadow-room)) 0;
   /* Own both axes here so a vertical drag is elastic give, not page scroll. */
   touch-action: none;
   overscroll-behavior: none;
+}
+
+/* Fallback when overflow-clip-margin is unavailable: grow the clip box with
+   padding and cancel it in layout. Raise markers so they stay tappable. */
+@supports not (overflow-clip-margin: 1px) {
+  .home-card-sides {
+    overflow: hidden;
+    overflow-clip-margin: unset;
+    padding-top: calc(var(--card-pull-room) + var(--card-shadow-room));
+    padding-bottom: calc(var(--card-pull-room) + var(--card-shadow-room));
+    margin-top: calc(-1 * (var(--card-pull-room) + var(--card-shadow-room)));
+    margin-bottom: calc(-1 * (var(--card-pull-room) + var(--card-shadow-room)));
+  }
+
+  .home-card-sides-markers {
+    position: relative;
+    z-index: 2;
+  }
 }
 
 .home-card-sides-track {
