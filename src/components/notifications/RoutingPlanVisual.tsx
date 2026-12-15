@@ -18,7 +18,21 @@ import {
   shortBankLabel,
 } from '@/lib/notifications/mznReceivedRowStates'
 import { CountryFlag, FLAG_ZA } from '@/components/notifications/DeskCorridorFlags'
+import {
+  siblingPaidPartsForPayIn,
+} from '@/lib/notifications/multipartPayoutStream'
+import { resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
 import styles from './RoutingPlanVisual.module.css'
+
+function recordedPaidZarForItem(
+  item: ActivityItem | undefined,
+  feed: ActivityItem[] | null | undefined
+): number {
+  if (!item || !feed?.length) return 0
+  const siblings = siblingPaidPartsForPayIn(item, feed)
+  if (!siblings.length) return 0
+  return Math.round(siblings.reduce((sum, row) => sum + resolvePartPaidZar(row), 0) * 100) / 100
+}
 
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 const MON = [
@@ -132,14 +146,16 @@ function legDisplayKind(params: {
   coveredThroughPrev: boolean
   isNextOpen: boolean
 }): LegDisplayKind {
-  if (params.confidence === 'now' || params.channel === 'instant') return 'paid'
+  // Board 87.16+ — "Paid" / landed only from real recorded payout coverage, never from clock.
   if (params.coveredThroughLeg) return 'paid'
-  // Part 56 — in transit only after the bank window has opened (landsAt ≤ now).
-  const lands =
-    typeof params.landsAtMs === 'number' && params.landsAtMs > 0 ? params.landsAtMs : null
-  if (lands != null && lands <= params.nowMs && params.coveredThroughPrev) {
-    return 'in_transit'
+  if (params.confidence === 'now' || params.channel === 'instant') {
+    // Instant leg is paid only when settledLiquid covers it (coveredThroughLeg).
+    return params.coveredThroughLeg ? 'paid' : 'pending'
   }
+  void params.landsAtMs
+  void params.nowMs
+  void params.coveredThroughPrev
+  void params.isNextOpen
   return 'pending'
 }
 
@@ -206,25 +222,18 @@ function resolveArrivalMs(plan: NonNullable<ActivityItem['routingPlan']>, nowMs:
   return nextSettleAt09hSastExclusive(nowMs)
 }
 
-/** Already-liquid ZAR for this order (instant + any legs that have already landed). */
+/**
+ * Already-liquid ZAR for this order — recorded payouts / plan.zarLiquid only.
+ * Time passing a schedule slot is never proof of payment (87.16–87.22).
+ */
 function orderAlreadyLiquidZar(
   plan: NonNullable<ActivityItem['routingPlan']>,
-  nowMs: number
+  _nowMs: number,
+  recordedPaidZar?: number
 ): number {
   const fromPlan = Math.max(0, Number(plan.zarLiquid) || 0)
-  let fromLegs = 0
-  for (const leg of plan.legs || []) {
-    const amt = Math.max(0, Number(leg.amountZar) || 0)
-    if (!(amt > 0.005)) continue
-    if (leg.channel === 'instant' || leg.confidence === 'now') {
-      fromLegs += amt
-      continue
-    }
-    if (typeof leg.landsAtMs === 'number' && leg.landsAtMs > 0 && leg.landsAtMs <= nowMs) {
-      fromLegs += amt
-    }
-  }
-  return Math.round(Math.max(fromPlan, fromLegs) * 100) / 100
+  const fromFeed = Math.max(0, Number(recordedPaidZar) || 0)
+  return Math.round(Math.max(fromPlan, fromFeed) * 100) / 100
 }
 
 function resolvePlanState(params: {
@@ -600,7 +609,13 @@ function RoutingPartsList({
  * Arrival-time routing plan while funds are still moving:
  * 2-stack (MZN peek + liquid ZAR card). Fully paid uses the separate Paid out 3-stack.
  */
-export function RoutingPlanVisual({ item }: { item: ActivityItem }) {
+export function RoutingPlanVisual({
+  item,
+  deskFeed = null,
+}: {
+  item: ActivityItem
+  deskFeed?: ActivityItem[] | null
+}) {
   const plan = item.routingPlan
   const rootRef = useRef<HTMLDivElement>(null)
   const nowMs = useVisibleNowMs(rootRef, 250)
@@ -612,8 +627,9 @@ export function RoutingPlanVisual({ item }: { item: ActivityItem }) {
     Number(plan.zarTotal) || 0
   )
   const planMznResidual = Math.max(0, Number(plan.mznResidual) || 0)
-  // Order-scoped already-liquid (may include several prior liquid moments / opens).
-  const alreadyLiquidZar = orderAlreadyLiquidZar(plan, nowMs)
+  const recordedPaid = recordedPaidZarForItem(item, deskFeed)
+  // Order-scoped already-liquid from recorded payouts / plan.zarLiquid only.
+  const alreadyLiquidZar = orderAlreadyLiquidZar(plan, nowMs, recordedPaid)
   // Card / % must match paid rows — no drip fiction on the headline amount.
   const zarLiquid = alreadyLiquidZar
   const mznResidual = planMznResidual
@@ -655,16 +671,12 @@ export function RoutingPlanVisual({ item }: { item: ActivityItem }) {
   const lateMs = Math.max(0, nowMs - originalArriveAtMs)
   const arrived = state === 'arrived'
   const partsToggleLabel = state === 'late' ? 'What changed' : 'When each part lands'
+  // Instant-only when settled ZAR covers at most the first instant / now leg.
+  const instantZar = legs
+    .filter((leg) => leg.channel === 'instant' || leg.confidence === 'now')
+    .reduce((s, leg) => s + Math.max(0, Number(leg.amountZar) || 0), 0)
   const onlyInstantPaid =
-    zarLiquid > 0.005 &&
-    !legs.some(
-      (leg) =>
-        leg.channel !== 'instant' &&
-        leg.confidence !== 'now' &&
-        typeof leg.landsAtMs === 'number' &&
-        leg.landsAtMs > 0 &&
-        leg.landsAtMs <= nowMs
-    )
+    zarLiquid > 0.005 && zarLiquid <= Math.max(instantZar, 0) + 0.5
 
   const within24h = displayArriveAtMs - sentAtMs <= 24 * 60 * 60_000 + 30 * 60_000
   const pill =

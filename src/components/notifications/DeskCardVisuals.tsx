@@ -195,6 +195,7 @@ export function DeskCardVisuals({
   fundAccountIdx,
   onFundAccountIdxChange,
   hasPayoutAccount = false,
+  deskFeed = null,
 }: {
   item: ActivityItem
   fundLocale?: FundIntroLocale
@@ -205,6 +206,7 @@ export function DeskCardVisuals({
   fundAccountIdx?: number
   onFundAccountIdxChange?: (idx: number) => void
   hasPayoutAccount?: boolean
+  deskFeed?: ActivityItem[] | null
 }) {
   const [changeAccountOpen, setChangeAccountOpen] = useState(false)
   const [routingGateTick, setRoutingGateTick] = useState(0)
@@ -259,7 +261,7 @@ export function DeskCardVisuals({
   if (hasRoutingPlan(item) || item.routingAction === 'routing_plan') {
     return (
       <>
-        <RoutingPlanVisual item={item} />
+        <RoutingPlanVisual item={item} deskFeed={deskFeed} />
         {showInlinePayoutForm ? (
           <DeskPayoutAccountForm
             zarAmount={Number(item.amount?.value || item.routingPlan?.zarLiquid || 0)}
@@ -287,7 +289,14 @@ export function DeskCardVisuals({
   }
   if (item.routingAction === 'payout_confirmed' || isPaidLiquidPayout(item)) {
     // Board 87.14 / 87.16 — PaidOutMessage owns single-pay and multi-part part 1.
-    if (isSinglePaymentPayout(item) || isMultiPartPart1PaidOut(item)) {
+    if (isSinglePaymentPayout(item) || isMultiPartPart1PaidOut(item, deskFeed)) {
+      return null
+    }
+    // Parts 2+ — no celebration / paid video; stream owns progress (87.16–87.22).
+    if (
+      deskFeed?.some((row) => isMultiPartPart1PaidOut(row, deskFeed)) &&
+      !isSinglePaymentPayout(item)
+    ) {
       return null
     }
     // Later multi-part siblings are absorbed into the part-1 stream (list filter).

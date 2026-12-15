@@ -344,6 +344,8 @@ export async function payoutLiquidZarForUser(params: {
     )
 
     // Morph the 09:00 "Scheduled" notice into Paid out (no second message).
+    // Keep paymentReference from the scheduled row when present (stamped at schedule time).
+    const priorRef = String(eventSnap.data()?.paymentReference || '').trim()
     t.set(
       eventRef,
       {
@@ -379,6 +381,7 @@ export async function payoutLiquidZarForUser(params: {
         payoutScheduled: false,
         payoutPaidAtMs: nowMs,
         payoutBankTag: toTag,
+        ...(priorRef ? { paymentReference: priorRef } : {}),
         updatedAt: now,
         recordingSource: 'SYSTEM',
       },
@@ -389,6 +392,23 @@ export async function payoutLiquidZarForUser(params: {
   })
 
   if (!result.skipped && result.amountZar > 0.005 && result.bankTag) {
+    try {
+      const { resolveUserPaymentReference } = await import('./orderPayInRef')
+      const paymentReference = await resolveUserPaymentReference(result.userId)
+      if (paymentReference && result.txId) {
+        await db()
+          .collection('users')
+          .doc(result.userId)
+          .collection('activityEvents')
+          .doc(result.txId)
+          .set({ paymentReference }, { merge: true })
+      }
+    } catch (error) {
+      console.warn('[payoutLiquidZarForUser] paymentReference stamp failed', {
+        userId: result.userId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
     try {
       const { bumpYoureSetUpCumulative } = await import('./firstPayoutFlow')
       await bumpYoureSetUpCumulative({

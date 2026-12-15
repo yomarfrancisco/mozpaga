@@ -17,9 +17,16 @@ const MON = [
   'Dec',
 ] as const
 
+/** System event ids must not masquerade as the Moza pay-in short id (e.g. "1215" from a date). */
+function isSyntheticGroupId(groupId: string): boolean {
+  return /^(liquid-zar-payout|liquidity-open|first-payout|routing-plan|liquid-now|payout-confirmed)/i.test(
+    groupId
+  )
+}
+
 /**
  * Short pay-in id from the Moza deposit reference the user already copied
- * (e.g. WOLFMOZA20261208974 → "8974"). Falls back to trailing digits of groupId.
+ * (e.g. WOLFMOZA20261208974 → "8974"). Does not invent an id from synthetic groupIds.
  */
 export function payInShortId(item: ActivityItem | null | undefined): string | null {
   if (!item) return null
@@ -28,7 +35,8 @@ export function payInShortId(item: ActivityItem | null | undefined): string | nu
     const tail = ref.replace(/\D/g, '')
     if (tail.length >= 4) return tail.slice(-4)
   }
-  const group = String((item as { groupId?: string }).groupId || item.id || '').trim()
+  const group = String((item as { groupId?: string }).groupId || '').trim()
+  if (!group || isSyntheticGroupId(group) || group === item.id) return null
   const digits = group.replace(/\D/g, '')
   if (digits.length >= 4) return digits.slice(-4)
   return null

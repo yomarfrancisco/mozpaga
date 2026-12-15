@@ -92,6 +92,13 @@ async function publishScheduledLiquidPayout(params: {
   const zarLabel = fmtZar(params.zarAmount)
   const sentence = `${zarLabel} is liquid and goes to ${bankTag} at 09:15. Want it elsewhere? Change the account before then.`
   const eventId = `liquid-zar-payout-${params.cycleKey}`.replace(/[^\w.-]+/g, '-').slice(0, 180)
+  let paymentReference: string | null = null
+  try {
+    const { resolveUserPaymentReference } = await import('./orderPayInRef')
+    paymentReference = await resolveUserPaymentReference(params.userId)
+  } catch {
+    paymentReference = null
+  }
   await db()
     .collection('users')
     .doc(params.userId)
@@ -132,6 +139,7 @@ async function publishScheduledLiquidPayout(params: {
         payoutLiquidAtMs: params.openMs,
         payoutBankTag: bankTag,
         payoutBankHolder: holder,
+        ...(paymentReference ? { paymentReference } : {}),
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         recordingSource: 'SYSTEM',
       },
@@ -658,10 +666,21 @@ export async function drainLiquidityQueues(params?: {
           sellRate = 0
         }
         if (sellRate > 0) {
+          let zarLiquid = r.zarAmount
+          try {
+            const { resolveUserPaymentReference, sumPaidZarForPaymentReference } = await import(
+              './orderPayInRef'
+            )
+            const paymentReference = await resolveUserPaymentReference(r.userId)
+            const paidSum = await sumPaidZarForPaymentReference(r.userId, paymentReference)
+            if (paidSum > zarLiquid) zarLiquid = paidSum
+          } catch {
+            /* keep slice amount */
+          }
           await refreshUserRoutingPlans({
             userId: r.userId,
             mznResidual: r.mznResidual,
-            zarLiquid: r.zarAmount,
+            zarLiquid,
             sellRate,
           })
         }

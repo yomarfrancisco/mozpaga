@@ -112,9 +112,6 @@ export function isAbsorbedIntoMultipartStream(
   const part1 = feed.find((row) => isMultiPartPart1PaidOut(row, feed))
   if (!part1) return false
   if (item.id === part1.id) return false
-  if (!samePayIn(item, part1, feed) && item.routingAction !== 'routing_plan') {
-    // routing_plan may lack pay-in ref — match by proximity + residual.
-  }
 
   if (isPaidOutRow(item) && samePayIn(item, part1, feed)) {
     return item.id !== part1.id
@@ -128,18 +125,29 @@ export function isAbsorbedIntoMultipartStream(
     return samePayIn(item, part1, feed) || !resolvePayInShortId(item, feed)
   }
 
+  // Once the multipart stream exists, the routing plan tile must leave the feed
+  // for this order — stream is the only progress surface (87.16–87.22).
+  if (item.routingAction === 'liquid_now') return false
   if (item.routingAction === 'routing_plan' || Boolean(item.routingPlan)) {
-    if (item.routingAction === 'liquid_now') return false
-    // Residual / post-pay plan for this journey.
     if (samePayIn(item, part1, feed)) return true
+    if (item.id === 'routing-plan-live') return true
     const part1Ms = typeof part1.createdAt === 'number' ? part1.createdAt : 0
     const itemMs = typeof item.createdAt === 'number' ? item.createdAt : 0
     if (itemMs >= part1Ms - 60_000 && (item.mznResidual || 0) > 0.005) return true
-    if (item.deskSubsumedIntoPlan === true) return false
-    // Live residual plan after first pay for large orders.
+    const part1Plan = resolvePlan(part1, feed)
+    const itemTotal = Number(item.routingPlan?.zarTotal || 0)
+    const part1Total = Number(part1Plan?.zarTotal || part1.routingPlan?.zarTotal || 0)
+    if (
+      itemTotal > 100_000 &&
+      part1Total > 100_000 &&
+      Math.abs(itemTotal - part1Total) < 1 &&
+      (item.routingPlan?.legs?.length || 0) > 1
+    ) {
+      return true
+    }
     if (
       itemMs >= part1Ms - 60_000 &&
-      Number(item.routingPlan?.zarTotal || 0) > 100_000 &&
+      itemTotal > 100_000 &&
       (item.routingPlan?.legs?.length || 0) > 1
     ) {
       return true
@@ -147,6 +155,31 @@ export function isAbsorbedIntoMultipartStream(
   }
 
   return false
+}
+
+/** Next bank-window slot after `fromMs` (mirrors packWithin24hBankWindows). */
+export function nextBankWindowAfter(fromMs: number): number {
+  const base = sastParts(fromMs)
+  const todayOpen =
+    Date.UTC(base.year, base.month - 1, base.day, 0, 0, 0) - 2 * 60 * 60 * 1000
+  const candidates: number[] = []
+  const add = (dayOffset: number, hour: number, minute: number) => {
+    candidates.push(todayOpen + dayOffset * DAY_MS + (hour * 60 + minute) * 60_000)
+  }
+  for (const [h, min] of [
+    [12, 0],
+    [15, 0],
+    [18, 0],
+    [21, 0],
+  ] as const) {
+    add(0, h, min)
+  }
+  add(1, 7, 30)
+  add(1, 9, 0)
+  add(1, 12, 0)
+  add(1, 15, 0)
+  const next = candidates.find((ms) => ms > fromMs + 2 * 60_000)
+  return next || fromMs + 3 * 60 * 60_000
 }
 
 function paidAtMs(item: ActivityItem): number {
@@ -553,7 +586,7 @@ export function buildMultipartStreamCards(
     })
   }
 
-  // 3) Reroute cards
+  // 3) Reroute cards — feed events plus synthetic when a scheduled slot passes unpaid.
   const reroutes = feed
     .filter((row) => row.routingAction === 'part_rerouted')
     .filter((row) => samePayIn(row, part1, feed) || !resolvePayInShortId(row, feed))
@@ -572,7 +605,10 @@ export function buildMultipartStreamCards(
       typeof row.routingPlan?.legs?.[Math.max(0, partIndex - 1)]?.landsAtMs === 'number'
         ? row.routingPlan!.legs![Math.max(0, partIndex - 1)]!.landsAtMs!
         : nowMs + DAY_MS
-    const t = timerForJourney(startMs, fullAt, paidAtMs(row), false)
+    const snapshotMs = paidAtMs(row)
+    const t = timerForJourney(startMs, fullAt, snapshotMs, false)
+    const pastDeadline =
+      typeof fullAt === 'number' && fullAt > 0 && newMs > fullAt + 5 * 60_000
     const zar =
       typeof row.amount?.value === 'number'
         ? formatDeskMajorZar(Math.abs(row.amount.value))
@@ -581,13 +617,13 @@ export function buildMultipartStreamCards(
       id: `reroute-${row.id}`,
       kind: 'reroute',
       title: `Part ${partIndex} moves to ${clockHm(newMs)}.`,
-      subtitle: 'Still on time.',
+      subtitle: pastDeadline ? 'Past the promised deadline.' : 'Still on time.',
       timerLabel: t.label,
       timerValue: t.value,
       progressPct: t.pct,
       groups: [
         {
-          label: dayBucketLabel(oldMs, paidAtMs(row)),
+          label: dayBucketLabel(oldMs, snapshotMs),
           rows: [
             {
               status: 'moved',
@@ -599,7 +635,7 @@ export function buildMultipartStreamCards(
           ],
         },
         {
-          label: dayBucketLabel(newMs, paidAtMs(row)),
+          label: dayBucketLabel(newMs, snapshotMs),
           rows: [
             {
               status: 'pending',
@@ -611,6 +647,60 @@ export function buildMultipartStreamCards(
         },
       ],
     })
+  }
+
+  // Synthetic reroute snapshots: scheduled leg time passed with no matching payout.
+  {
+    const paidCount = siblings.length
+    const legs = plan.legs || []
+    for (let i = paidCount; i < legs.length; i++) {
+      const leg = legs[i]!
+      const oldMs =
+        typeof leg.landsAtMs === 'number' && leg.landsAtMs > 0 ? leg.landsAtMs : 0
+      if (!(oldMs > 0) || oldMs > nowMs) continue
+      const newMs = nextBankWindowAfter(Math.max(oldMs, nowMs - 60_000))
+      const partIndex = i + 1
+      const snapshotMs = oldMs
+      const t = timerForJourney(startMs, fullAt, snapshotMs, false)
+      const pastDeadline =
+        typeof fullAt === 'number' && fullAt > 0 && newMs > fullAt + 5 * 60_000
+      cards.push({
+        id: `reroute-slot-${part1.id}-${i}-${oldMs}`,
+        kind: 'reroute',
+        title: `Part ${partIndex} moves to ${clockHm(newMs)}.`,
+        subtitle: pastDeadline ? 'Past the promised deadline.' : 'Still on time.',
+        timerLabel: t.label,
+        timerValue: t.value,
+        progressPct: t.pct,
+        groups: [
+          {
+            label: dayBucketLabel(oldMs, snapshotMs),
+            rows: [
+              {
+                status: 'moved',
+                timeLabel: clockHm(oldMs),
+                struckTimeLabel: clockHm(oldMs),
+                bankLogos: logosForLeg(part1, i, leg.channel),
+                amountLabel: legAmount(leg),
+              },
+            ],
+          },
+          {
+            label: dayBucketLabel(newMs, snapshotMs),
+            rows: [
+              {
+                status: 'pending',
+                timeLabel: clockHm(newMs),
+                bankLogos: logosForLeg(part1, i, leg.channel),
+                amountLabel: legAmount(leg),
+              },
+            ],
+          },
+        ],
+      })
+      // One synthetic miss at a time — later legs wait their turn.
+      break
+    }
   }
 
   // 4) All paid

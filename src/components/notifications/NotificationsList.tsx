@@ -1586,6 +1586,7 @@ function ActivityItemCard({
                           isFundIntro || isFundWire ? setFundAccountIdx : undefined
                         }
                         hasPayoutAccount={hasPayoutAccount}
+                        deskFeed={deskFeed || paidOutItems || null}
                       />
                     )
                   : null
@@ -1601,6 +1602,7 @@ function ActivityItemCard({
                           isFundIntro || isFundWire ? setFundAccountIdx : undefined
                         }
                         hasPayoutAccount={hasPayoutAccount}
+                        deskFeed={deskFeed || paidOutItems || null}
                       />
                     )
                   : null)}

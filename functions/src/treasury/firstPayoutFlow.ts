@@ -486,6 +486,13 @@ async function publishPostPayoutRoutingPlan(params: {
     return
   }
   const id = CANONICAL_ROUTING_PLAN_ID
+  let paymentReference: string | null = null
+  try {
+    const { resolveUserPaymentReference } = await import('./orderPayInRef')
+    paymentReference = await resolveUserPaymentReference(params.userId)
+  } catch {
+    paymentReference = null
+  }
   // Title is overridden client-side by routingPlanDisplayTitle.
   await upsertRoutingPlanActivity(params.userId, id, {
     kind: CONVERSION_ROUTING_KIND,
@@ -512,6 +519,7 @@ async function publishPostPayoutRoutingPlan(params: {
     mznConverted: roundMajor(Math.max(0, params.fundedMzn - params.mznResidual)),
     liquidNowMode: 'partial',
     routingPlan,
+    ...(paymentReference ? { paymentReference } : {}),
   })
   await dedupeUserRoutingPlans(params.userId)
 }
@@ -705,10 +713,27 @@ export async function refreshUserRoutingPlans(params: {
     fundedMzn?: number
     payoutBankTag?: string
   }
+  let paymentReference: string | null =
+    typeof seed.paymentReference === 'string' ? String(seed.paymentReference).trim() : null
+  let zarLiquidHint = Number(params.zarLiquid) || 0
+  try {
+    const { resolveUserPaymentReference, sumPaidZarForPaymentReference } = await import(
+      './orderPayInRef'
+    )
+    if (!paymentReference) paymentReference = await resolveUserPaymentReference(params.userId)
+    const paidSum = await sumPaidZarForPaymentReference(params.userId, paymentReference)
+    if (paidSum > 0.005) {
+      // Prefer cumulative recorded payouts over a single drain slice.
+      zarLiquidHint = Math.max(zarLiquidHint, paidSum)
+    }
+  } catch {
+    /* keep caller zarLiquid */
+  }
+
   const zarLiquid = roundMajor(
     Math.max(
       0,
-      Number(params.zarLiquid) ||
+      zarLiquidHint ||
         Number(prevPlan.zarLiquid) ||
         Number(seed.mznConverted) ||
         0
@@ -767,6 +792,7 @@ export async function refreshUserRoutingPlans(params: {
     mznResidual: roundMajor(params.mznResidual),
     liquidNowMode: 'none',
     routingPlan,
+    ...(paymentReference ? { paymentReference } : {}),
   })
   updated += 1
 
@@ -1467,6 +1493,27 @@ export async function confirmFirstPayout(params: {
       accountMasked: masked,
     }
   })
+
+  // Stamp Moza pay-in ref so later liquid parts join the multipart stream.
+  if (result.ok) {
+    try {
+      const { resolveUserPaymentReference } = await import('./orderPayInRef')
+      const paymentReference = await resolveUserPaymentReference(params.userId)
+      if (paymentReference) {
+        await db()
+          .collection('users')
+          .doc(params.userId)
+          .collection('activityEvents')
+          .doc(paidId)
+          .set({ paymentReference }, { merge: true })
+      }
+    } catch (err) {
+      functions.logger.warn('[confirmFirstPayout] paymentReference stamp failed', {
+        userId: params.userId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
 
   // Board 54.2 — after liquid_now → save → pay (and auto-payout), publish the plan
   // for whatever remains queued. AI offer on the client waits for this post.
