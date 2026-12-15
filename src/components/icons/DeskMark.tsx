@@ -10,6 +10,10 @@ export type DeskMarkMotion = 'idle' | 'waiting' | 'money'
 /**
  * Desk mark from desk-mark.svg — body uses currentColor; eyes use --desk-mark-eye
  * so they read as cut-outs against the colour behind the mark.
+ *
+ * Geometry is the supplied 48×48 SVG. Resting head pose is the SVG attribute
+ * rotate(-12 24 27). Tilt animation pivots at the same point via CSS
+ * transform-box: view-box; transform-origin: 24px 27px.
  */
 export function DeskMark({
   size = 50,
@@ -18,7 +22,6 @@ export function DeskMark({
   motion = 'idle',
   /** Colour behind the mark (lilac on home/active, white on idle header). */
   eye = '#AB9FF2',
-  /** Header tile only blinks — pass motion="idle". Home may use all three. */
 }: {
   size?: number
   className?: string
@@ -73,7 +76,7 @@ export function DeskMark({
     }
   }, [])
 
-  // Waiting replaces the resting SVG rotate; idle/money keep the attribute pose.
+  // Waiting uses CSS rotate around (24,27). Idle/money keep the SVG attribute pivot.
   const headTransform = motion === 'waiting' ? undefined : 'rotate(-12 24 27)'
 
   return (

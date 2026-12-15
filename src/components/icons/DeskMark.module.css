@@ -5,18 +5,17 @@
   flex-shrink: 0;
   overflow: visible;
   color: inherit;
+  /* Keep the 48×48 viewBox geometry; do not let CSS re-box the stand/head. */
 }
 
-.root :global(*) {
-  transform-box: fill-box;
-}
-
-.head {
-  transform-box: view-box;
-  transform-origin: 24px 27px;
-}
+/*
+ * Resting pose uses the SVG attribute rotate(-12 24 27) — do NOT set
+ * transform / transform-origin / transform-box on .head while idle/money,
+ * or browsers remap the 3-arg SVG rotate onto CSS origin and bury the stem.
+ */
 
 .eye {
+  transform-box: fill-box;
   transform-origin: center;
 }
 
@@ -29,8 +28,13 @@
   animation: desk-mark-blink 4s ease-in-out infinite;
 }
 
-/* New message — head tilts L↔R with overshoot; eyes slide with the lean. */
+/*
+ * New message — head tilts L↔R with overshoot; eyes slide with the lean.
+ * Pivot must stay where shade meets stem: viewBox point (24, 27).
+ */
 .root[data-motion='waiting']:not([data-reduced]) .head {
+  transform-box: view-box;
+  transform-origin: 24px 27px;
   animation: desk-mark-tilt 3.2s cubic-bezier(0.5, 0, 0.3, 1.4) infinite;
 }
 
