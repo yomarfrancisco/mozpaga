@@ -1,7 +1,7 @@
 /**
  * PLACEHOLDER ROUTE — delete this file once routes are recorded for every part.
  *
- * The path a part takes (source bank, banks in between) is not recorded yet, nor is
+ * The path a part takes (the banks before the payout bank) is not recorded yet, nor is
  * the route expected for a part still to be paid. Until they are, rows show a made-up
  * but STABLE route: a pure function of the slot id (the expected route and the paid
  * route are seeded differently, so they can differ), so it never changes between renders, refreshes or devices.
@@ -24,12 +24,12 @@ function fnv1a(input: string): number {
 export type PlaceholderRoute = {
   /** The bank the rand came from. */
   sourceBank: RouteBankKey
-  /** Banks in between source and payout bank: 0 to 9. */
-  between: number
+  /** Banks the rand passed through before the payout bank (the source included): 1 to 9. */
+  banks: number
 }
 
 export function placeholderRouteFor(seed: string): PlaceholderRoute {
   const sourceBank = ROUTE_BANK_KEYS[fnv1a(`src:${seed}`) % ROUTE_BANK_KEYS.length]!
-  const between = fnv1a(`between:${seed}`) % 10
-  return { sourceBank, between }
+  const banks = (fnv1a(`banks:${seed}`) % 9) + 1
+  return { sourceBank, banks }
 }

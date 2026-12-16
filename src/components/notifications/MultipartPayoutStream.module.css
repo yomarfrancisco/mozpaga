@@ -1,8 +1,9 @@
 /* Board 87.16–87.22 — horizontal stream under the part-1 paid post. */
 
 .stream {
-  width: 100%;
-  margin: 14px 0 0;
+  /* Bleeds into the 16px side margins so the previous card can peek at the screen edge. */
+  width: calc(100% + 32px);
+  margin: 14px -16px 0;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
   color: #18181b;
@@ -15,9 +16,11 @@
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
+  /* The current card rests 16px from the right edge. */
+  scroll-padding-right: 16px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 0;
+  padding: 0 16px;
   box-sizing: border-box;
 }
 
@@ -31,9 +34,12 @@
 
 .card {
   flex: 0 0 auto;
-  width: 322px;
-  max-width: 100%;
+  /* Two or more cards: 350 on a 390 phone, scaling with the screen. The percentage is of
+     the column (screen - 32), so (100% + 32px) is the screen width. */
+  width: calc((100% + 32px) * 0.897436);
   scroll-snap-align: end;
+  /* The first card narrows smoothly when the second arrives. */
+  transition: width 0.35s ease;
   border-radius: 28px;
   padding: 24px 20px 20px;
   box-sizing: border-box;
@@ -44,8 +50,15 @@
 }
 
 .cardSingle {
+  /* Alone: the full column, the same margins as the paid post above. */
   width: 100%;
   scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }
 
 .cardPlan {

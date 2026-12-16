@@ -13,12 +13,12 @@ describe('placeholder route', () => {
       const b = placeholderRouteFor(`WOLFMOZA2026121${i}-s${i % 7}`)
       assert.deepEqual(a, b)
       assert.ok(ROUTE_BANK_KEYS.includes(a.sourceBank))
-      assert.ok(a.between >= 0 && a.between <= 9)
+      assert.ok(a.banks >= 1 && a.banks <= 9)
       seen.add(a.sourceBank)
-      plus.add(a.between)
+      plus.add(a.banks)
     }
     assert.equal(seen.size, ROUTE_BANK_KEYS.length)
-    assert.equal(plus.size, 10)
+    assert.equal(plus.size, 9)
   })
 
   it('paid: full colour; open: whole expected route faint; both end at the payout bank, none shows Moza', () => {
@@ -28,20 +28,26 @@ describe('placeholder route', () => {
       routeFaint: false,
     })
     let differ = 0
+    let single = 0
+    let multi = 0
     for (let i = 0; i < 200; i++) {
       const paid = partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' })
       const open = partRoute({ paid: false, seed: `s${i}`, destSrc: '/d.png' })
       for (const r of [paid, open]) {
-        assert.equal(r.bankLogos.length, 2)
-        assert.equal(r.bankLogos[1], '/d.png')
-        assert.ok(!r.bankLogos[0]!.includes('moza'))
-        assert.ok(r.routePlus >= 0 && r.routePlus <= 9)
+        // Exactly two tiles: a bank or "+N" (N 2–9), then the payout bank.
+        assert.equal(r.bankLogos.length + (r.routePlus > 0 ? 1 : 0), 2)
+        assert.equal(r.bankLogos[r.bankLogos.length - 1], '/d.png')
+        assert.ok(r.bankLogos.every((l) => !l.includes('moza')))
+        assert.ok(r.routePlus === 0 || (r.routePlus >= 2 && r.routePlus <= 9))
       }
       assert.equal(paid.routeFaint, false)
       assert.equal(open.routeFaint, true)
       assert.deepEqual(paid, partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' }))
       if (paid.bankLogos[0] !== open.bankLogos[0] || paid.routePlus !== open.routePlus) differ++
+      if (paid.routePlus === 0) single++
+      else multi++
     }
+    assert.ok(single > 0 && multi > 0, 'both a single bank and "+N" occur')
     assert.ok(differ > 0, 'expected and paid routes are seeded separately, so they can differ')
   })
 })

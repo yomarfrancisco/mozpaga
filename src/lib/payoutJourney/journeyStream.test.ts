@@ -168,9 +168,9 @@ describe('journey stream (rendered only from the record)', () => {
     assert.ok(rs.some((r) => r.status === 'paid') && rs.some((r) => r.status !== 'paid'))
     for (const r of rs) {
       assert.ok(r.bankLogos.every((l) => !l.includes('moza')), 'Moza is never on a row')
-      assert.equal(r.bankLogos.length, 2, 'source → payout bank')
-      assert.equal(r.bankLogos[1], '/assets/banks/bank-absa.png', 'ends at the payout bank')
-      assert.ok((r.routePlus ?? 0) >= 0 && (r.routePlus ?? 0) <= 9)
+      assert.equal(r.bankLogos.length + ((r.routePlus ?? 0) > 0 ? 1 : 0), 2, 'exactly two tiles')
+      assert.equal(r.bankLogos[r.bankLogos.length - 1], '/assets/banks/bank-absa.png', 'ends at the payout bank')
+      assert.ok((r.routePlus ?? 0) === 0 || ((r.routePlus ?? 0) >= 2 && (r.routePlus ?? 0) <= 9))
       assert.equal(r.routeFaint === true, r.status !== 'paid', 'only unpaid rows are faint')
     }
     // Stable: same record → same routes, again and again.
@@ -279,7 +279,7 @@ describe('journey stream (rendered only from the record)', () => {
       assert.equal(next[0]!.timeLabel, 'Thu')
       assert.equal(next[0]!.foldParts, '2 parts')
       assert.match(next[0]!.amountLabel, /900/, 'day total from the record')
-      assert.equal(next[0]!.amountLabel, 'R 900k', 'rows show the short amount')
+      assert.equal(next[0]!.amountLabel, 'R 900 000', 'rows show the full amount')
       assert.match(String((next[0] as { amountFull?: string }).amountFull).replace(/\s/g, ''), /^R900000$/, 'full amount for the tap')
       assert.equal(next[0]!.bankLogos.length, 0, 'no tiles on folded rows')
       assert.equal(next[0]!.status, 'pending')

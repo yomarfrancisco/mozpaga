@@ -22,9 +22,32 @@ import { buildJourneyStreamCards } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import styles from './MultipartPayoutStream.module.css'
 
-const CARD_W = 322
+// Boards 95.19 / 95.20. The scroller bleeds to the screen edges (the stream sits in a
+// 16pt-margin column). One card: full column width. Two or more: each ~350 on a 390 phone
+// (scales with the screen), 10 apart, the current one 16 from the right edge, the previous
+// one peeking ~14 on the left. The CSS gives the cards the same width this maths assumes.
+const CARD_RATIO = 350 / 390
 const GAP = 10
-const PEEK = 40
+const EDGE = 16
+
+function cardWidthFor(screenW: number): number {
+  return screenW * CARD_RATIO
+}
+
+/** scrollLeft that puts card `i` 16 from the right edge. */
+function scrollLeftFor(i: number, count: number, screenW: number): number {
+  const w = cardWidthFor(screenW)
+  const target = EDGE + i * (w + GAP) + w - (screenW - EDGE)
+  const max = Math.max(0, EDGE * 2 + count * w + (count - 1) * GAP - screenW)
+  return Math.max(0, Math.min(max, target))
+}
+
+/** Which card is sitting at the right edge for this scrollLeft. */
+function indexAtScroll(scrollLeft: number, count: number, screenW: number): number {
+  const w = cardWidthFor(screenW)
+  const i = Math.round((scrollLeft + screenW - 2 * EDGE - w) / (w + GAP))
+  return Math.max(0, Math.min(count - 1, i))
+}
 
 function StatusIcon({ status }: { status: MultipartStreamRow['status'] }) {
   if (status === 'paid') {
@@ -105,39 +128,44 @@ function PartsList({
               </span>
               {row.foldParts ? <span className={styles.foldParts}>{row.foldParts}</span> : null}
               <span className={styles.logos}>
-                {row.bankLogos.flatMap((src, li) => {
-                  // Expected route: the whole route is provisional, every tile faint.
+                {(() => {
+                  // Exactly two tiles: a bank (or a dark "+N" when more than one bank was
+                  // involved), then the user's payout bank. Faint until the part is paid.
                   const faint = row.routeFaint === true && !open
-                  const tiles = [
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={`${src}-${li}`}
-                      className={[styles.logo, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
-                      src={src}
-                      alt=""
-                      width={24}
-                      height={24}
-                      draggable={false}
-                      style={{ zIndex: 9 - li * 2 }}
-                    />,
-                  ]
-                  // Banks in between: a dark "+N" tile after the source.
-                  if (li === 0 && row.bankLogos.length > 1 && row.routePlus && row.routePlus > 0) {
+                  const plus = row.routePlus && row.routePlus > 0 ? Math.min(9, row.routePlus) : 0
+                  const offset = plus ? 1 : 0
+                  const tiles: React.ReactNode[] = []
+                  if (plus) {
                     tiles.push(
                       <span
                         key="route-plus"
-                        className={[styles.logo, styles.logoMore, row.routeFaint && !open ? styles.logoFaint : '']
+                        className={[styles.logo, styles.logoMore, faint ? styles.logoFaint : '']
                           .filter(Boolean)
                           .join(' ')}
-                        style={{ zIndex: 8 }}
+                        style={{ zIndex: 9 }}
                         aria-hidden
                       >
-                        +{Math.min(9, row.routePlus)}
+                        +{plus}
                       </span>
                     )
                   }
+                  row.bankLogos.forEach((src, li) => {
+                    tiles.push(
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={`${src}-${li}`}
+                        className={[styles.logo, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
+                        src={src}
+                        alt=""
+                        width={24}
+                        height={24}
+                        draggable={false}
+                        style={{ zIndex: 9 - (li + offset) * 2 }}
+                      />
+                    )
+                  })
                   return tiles
-                })}
+                })()}
               </span>
               {tappable ? (
                 <span className={styles.amountBox}>
@@ -353,8 +381,8 @@ export function MultipartPayoutStream({
       if (!el || single) return
       const max = Math.max(0, cards.length - 1)
       const i = Math.max(0, Math.min(max, index))
-      // Newest sits at the right edge; previous peeks ~40px from the left.
-      const left = Math.max(0, i * (CARD_W + GAP) - PEEK)
+      // Newest sits 16 from the right edge; the previous one peeks on the left.
+      const left = scrollLeftFor(i, cards.length, el.clientWidth)
       el.scrollTo({ left, behavior: smooth && !reduced ? 'smooth' : 'auto' })
       setActive(i)
     },
@@ -381,6 +409,9 @@ export function MultipartPayoutStream({
     lastCountRef.current = cards.length
     if (wasOnLatest && !userBrowsingRef.current) {
       scrollToIndex(cards.length - 1, true)
+      // The first card is still narrowing (350ms) while this slides: settle once it is done.
+      const settle = window.setTimeout(() => scrollToIndex(cards.length - 1, false), 420)
+      return () => window.clearTimeout(settle)
     }
   }, [active, cards.length, scrollToIndex])
 
@@ -393,8 +424,7 @@ export function MultipartPayoutStream({
       ticking = true
       requestAnimationFrame(() => {
         ticking = false
-        const i = Math.round((el.scrollLeft + PEEK) / (CARD_W + GAP))
-        const next = Math.max(0, Math.min(cards.length - 1, i))
+        const next = indexAtScroll(el.scrollLeft, cards.length, el.clientWidth)
         setActive(next)
         userBrowsingRef.current = next < cards.length - 1
       })

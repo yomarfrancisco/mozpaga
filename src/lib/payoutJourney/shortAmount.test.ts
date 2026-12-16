@@ -46,17 +46,23 @@ describe('short rand amounts (boards 95.7 / 95.9, lowercase k m b)', () => {
     assert.match(p.amountFull.replace(/\s/g, ''), /^R3050000$/)
   })
 
-  it('short amounts are the default, with the full amount for the tap', () => {
-    assert.equal(SHORT_ROUTING_AMOUNTS, true)
-    const p = amountPair(3_050_000)
-    assert.equal(p.amountLabel, 'R 3.1m')
-    assert.equal(p.amountFull, 'R 3 050 000')
-    assert.equal(amountPair(10_000_000).amountLabel, 'R 10m')
-    assert.equal(amountPair(750).amountLabel, 'R 750')
-    assert.equal(routingHeadlineAmount(23_500_000), 'R\u00a023.5m')
+  it('full amounts are the default (boards 95.13 / 95.19)', () => {
+    assert.equal(SHORT_ROUTING_AMOUNTS, false)
+    assert.deepEqual(amountPair(3_050_000), { amountLabel: 'R 3 050 000', amountFull: 'R 3 050 000' })
+    assert.equal(amountPair(10_000_000).amountLabel, 'R 10 000 000')
+    assert.equal(routingHeadlineAmount(23_522_000), 'R\u00a023\u00a0522\u00a0000')
   })
 
-  it('the setting off gives full amounts, no cents, and rows that are not tappable (board 95.13)', () => {
+  it('the setting on gives the short form with the full amount for the tap', () => {
+    const p = amountPair(3_050_000, true)
+    assert.equal(p.amountLabel, 'R 3.1m')
+    assert.equal(p.amountFull, 'R 3 050 000')
+    assert.equal(amountPair(10_000_000, true).amountLabel, 'R 10m')
+    assert.equal(amountPair(750, true).amountLabel, 'R 750')
+    assert.equal(routingHeadlineAmount(23_500_000, true), 'R\u00a023.5m')
+  })
+
+  it('full amounts have no cents and are not tappable', () => {
     const p = amountPair(3_050_000, false)
     assert.deepEqual(p, { amountLabel: 'R 3 050 000', amountFull: 'R 3 050 000' })
     assert.equal(amountPair(10_000_000, false).amountLabel, 'R 10 000 000')

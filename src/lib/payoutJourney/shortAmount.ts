@@ -1,6 +1,6 @@
 /**
  * Boards 95.7 – 95.10 — short rand amounts for routing-card rows and headlines.
- * ON by default (SHORT_ROUTING_AMOUNTS below); full amounts (board 95.13) are one switch away.
+ * OFF by default (SHORT_ROUTING_AMOUNTS below): routing cards show full amounts (boards 95.13, 95.19).
  *
  *   under R 1 000        in full       R 750, R 738.68
  *   thousands            R 2.5k        one decimal under 10k, whole from 10k: R 10k
@@ -76,12 +76,12 @@ export function formatShortZarHeadline(amount: number): string {
 // ─── The one setting ────────────────────────────────────────────────────────
 
 /**
- * Routing cards show SHORT amounts ("R 3.1m", "All R 23.5m paid.") with the full figure
- * on tap (boards 95.8 / 95.10). Set to false (or build with
- * NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS=0) for full amounts, no cents (board 95.13:
- * "R 3 050 000", "All R 23 522 000 paid."); rows are then not tappable.
+ * Routing cards show FULL amounts, no cents ("R 3 050 000", "All R 23 522 000 paid."):
+ * boards 95.13 / 95.19. Rows are then not tappable. Set to true (or build with
+ * NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS=1) for short amounts ("R 3.1m", "All R 23.5m paid.")
+ * with the full figure on tap (boards 95.8 / 95.10).
  */
-export const SHORT_ROUTING_AMOUNTS = process.env.NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS !== '0'
+export const SHORT_ROUTING_AMOUNTS = process.env.NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS === '1'
 
 /** Whole rand, grouped in thousands, no cents: "R 3 050 000". */
 export function formatFullZar(amount: number, sep = ' '): string {
