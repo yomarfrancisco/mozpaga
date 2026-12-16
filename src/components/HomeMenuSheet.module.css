@@ -305,162 +305,269 @@
   margin-left: auto;
 }
 
-.navCard {
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 0 16px;
-  margin: 0 0 26px;
-}
-
-.row {
+/*
+ * Tile menu (board 103.1). Flat everywhere except the lilac Language tile.
+ * 10px gaps; radii in the desk-tile family (26 big, 22 small).
+ */
+.routeTile,
+.midTile,
+.smallTile {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 62px;
-  width: 100%;
+  flex-direction: column;
+  box-sizing: border-box;
   margin: 0;
-  padding: 0;
   border: none;
-  background: transparent;
+  text-align: left;
+  color: #18181b;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  text-align: left;
-  color: inherit;
+  font-family: inherit;
+  flex-shrink: 0;
 }
 
-.row:active {
-  opacity: 0.85;
+.routeTile:active,
+.midTile:active,
+.smallTile:active {
+  opacity: 0.92;
 }
 
-.tile {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+/* 1 — Route: the beach loop with a tint, label + chevron, headline, flags. */
+.routeTile {
+  width: 100%;
+  height: 193px;
+  padding: 20px;
+  border-radius: 26px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #ffffff;
+  background: #2b4a52;
+  margin: 0 0 10px;
+}
+
+.routeMedia {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Light at the top, lighter through the middle so the beach shows, darker at the bottom for the text. */
+.routeTint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 20, 24, 0.28) 0%,
+    rgba(10, 20, 24, 0.1) 45%,
+    rgba(10, 20, 24, 0.7) 100%
+  );
+}
+
+.routeTop {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.routeKicker {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  color: #ffffff;
+}
+
+.routeHeadline {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  max-width: 78%;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.8px;
+  color: #ffffff;
+}
+
+.routeFlags {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+
+.routeFlag {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 0 0 2.5px #ffffff;
+}
+
+.routeFlagOverlap {
+  margin-left: -9px;
+}
+
+/* 2 — Language (lilac) and Cursor (white), side by side. */
+.tileRow {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.midTile {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 131px;
+  padding: 18px 18px 16px 20px;
+  border-radius: 26px;
+  justify-content: space-between;
+}
+
+.langTile {
+  background: linear-gradient(180deg, #d3cdfa 0%, #c6bff5 100%);
+  box-shadow: 0 10px 22px -10px rgba(171, 159, 242, 0.7);
+}
+
+.cursorTile {
+  background: #ffffff;
+}
+
+.midTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 18px;
+}
+
+.midKicker {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  color: #3d3858;
+}
+
+.midWord {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: #18181b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cursorStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  color: #6f6f78;
+}
+
+.cursorDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2fb877;
+  flex-shrink: 0;
+}
+
+.cursorConnect {
+  color: #6b5fd4;
+  font-weight: 600;
+}
+
+/* 3 — Docs, WhatsApp, Telegram. */
+.smallRow {
+  display: flex;
+  gap: 10px;
+}
+
+.smallTile {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 96px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  justify-content: space-between;
+}
+
+.smallTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.smallIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.tileRoutes {
-  background: #e4defb;
-  color: #5b4bc4;
+.smallIconDocs {
+  background: #b87333;
+  color: #ffffff;
 }
 
-.tileLanguage {
-  background: #dce5e8;
-  color: #2e5a66;
-}
-
-.tileDocs {
-  background: #f7e7d3;
-  color: #9a5b1e;
-}
-
-.label {
-  font-size: 23px;
-  font-weight: 400;
-  letter-spacing: -0.5px;
-  color: #18181b;
-}
-
-.trailing {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #8a8a92;
-  flex-shrink: 0;
-}
-
-.flags {
-  display: inline-flex;
-  align-items: center;
-}
-
-.flag {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-
-.flagOverlap {
-  margin-left: -7px;
-  box-shadow: 0 0 0 2px #ffffff;
-}
-
-.contactRow {
-  display: flex;
-  gap: 10px;
-}
-
-.contact {
-  flex: 1;
-  background: #ddf3e8;
-  border-radius: 24px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  text-align: left;
-  color: #18181b;
-  min-width: 0;
-}
-
-.contactTelegram {
-  background: #dcebfa;
-}
-
-.contact:active {
-  opacity: 0.9;
-}
-
-.contactTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-/* 93.8 — real app icons, clipped to 40×40 / r13, no pad/border/bg */
-.contactIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  overflow: hidden;
-  display: block;
-  flex-shrink: 0;
-  background: transparent;
-}
-
-.contactIconImg {
+.smallIconImg {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-/* WhatsApp source has baked corners on white — scale slightly past the clip. */
-.contactIconImgWa {
+/* WhatsApp source has baked corners on white: scale slightly past the clip. */
+.smallIconImgWa {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
   display: block;
   transform: scale(1.04);
   transform-origin: center center;
 }
 
-.contactLabel {
-  font-size: 19px;
-  font-weight: 400;
-  letter-spacing: -0.4px;
+.smallLabel {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: #18181b;
+}
+
+/* Short phones: the stack scrolls under the header, but trim it first. */
+@media (max-height: 740px) {
+  .routeTile {
+    height: 160px;
+  }
+  .midTile {
+    height: 112px;
+  }
+  .smallTile {
+    height: 86px;
+  }
+  .routeHeadline {
+    font-size: 25px;
+  }
 }
 
 /* 93.7 — logout only; left edge aligns with list icon tiles (16px inset). */

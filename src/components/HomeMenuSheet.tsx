@@ -7,6 +7,11 @@ import { Check } from 'lucide-react'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
 import { useProfileEditSheet } from '@/store/useProfileEditSheet'
 import { useUserProfileStore } from '@/store/userProfile'
+import { useNotificationsStore } from '@/state/notifications'
+import { useRoutingAiStore } from '@/store/routingAi'
+import { useEarnAgentStore } from '@/store/earnAgent'
+import { isAgentConnected, isAgentWaiting } from '@/lib/agent/agentConnection'
+import { CURRENT_ROUTE, routeHeadline } from '@/lib/menu/currentRoute'
 import { appLanguageLabel, useAppLanguage, type AppLanguage } from '@/store/useAppLanguage'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { formatPhoneDisplay } from '@/lib/phone/formatPhoneDisplay'
@@ -20,8 +25,10 @@ import styles from './HomeMenuSheet.module.css'
 const DEVELOPER_DOCS_URL = 'https://docs.mozpaga.xyz'
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const TELEGRAM_TEAM_URL = 'https://t.me/ygorOF'
-const FLAG_MZ = '/assets/icons/flag-mz-menu.png'
-const FLAG_ZA = '/assets/icons/flag-za-menu.png'
+const FLAG_MZ = CURRENT_ROUTE.from.flag
+const FLAG_ZA = CURRENT_ROUTE.to.flag
+const ROUTE_VIDEO = '/assets/menu/route-beach.mp4'
+const ROUTE_POSTER = '/assets/menu/route-beach-poster.jpg'
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const MENU_TELEGRAM = '/assets/icons/menu-telegram.svg'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
@@ -29,7 +36,15 @@ const MENU_MS = 250
 
 type MenuScreen = 'menu' | 'routes' | 'language'
 
-function ChevronIcon({ size = 14, className }: { size?: number; className?: string }) {
+function ChevronIcon({
+  size = 14,
+  className,
+  stroke = '#A1A1AA',
+}: {
+  size?: number
+  className?: string
+  stroke?: string
+}) {
   return (
     <svg
       className={className}
@@ -37,7 +52,7 @@ function ChevronIcon({ size = 14, className }: { size?: number; className?: stri
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#A1A1AA"
+      stroke={stroke}
       strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -150,6 +165,13 @@ export default function HomeMenuSheet() {
   const language = useAppLanguage((s) => s.language)
   const setLanguage = useAppLanguage((s) => s.setLanguage)
   const { rates: fxRates } = useFxRates(['MZN'], { refreshMs: 30_000 })
+  const openDesk = useNotificationsStore((s) => s.openNotifications)
+  const deskAiState = useRoutingAiStore((s) => s.aiState)
+  const earnAgent = useEarnAgentStore((s) => s.agent)
+  const waitingPrompt = useEarnAgentStore((s) => s.waitingPrompt)
+  const cursorConnected = isAgentConnected({ deskAiState, earnAgent })
+  const cursorWaiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
+  const [reducedMotion, setReducedMotion] = useState(false)
 
   const [phoneLabel, setPhoneLabel] = useState('')
   const [screen, setScreen] = useState<MenuScreen>('menu')
@@ -171,6 +193,15 @@ export default function HomeMenuSheet() {
 
   useEffect(() => {
     setMounted(true)
+  }, [])
+
+  // Reduced motion: the route tile shows only the poster, no video.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const apply = () => setReducedMotion(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
   }, [])
 
   useEffect(() => {
@@ -224,6 +255,22 @@ export default function HomeMenuSheet() {
     window.setTimeout(() => {
       window.open(href, '_blank', 'noopener,noreferrer')
     }, MENU_MS)
+  }
+
+  /**
+   * Cursor tile: the same connect flow as the desk's agent button (offer → waiting →
+   * your agent). That flow lives in the desk, so open the desk and show the right step.
+   */
+  const openCursor = () => {
+    close()
+    window.setTimeout(() => {
+      openDesk()
+      window.setTimeout(() => {
+        useRoutingAiStore
+          .getState()
+          .setAiSheet(cursorConnected ? 'agent' : cursorWaiting ? 'waiting' : 'offer')
+      }, 450)
+    }, MENU_MS + 40)
   }
 
   const openAccount = () => {
@@ -306,119 +353,142 @@ export default function HomeMenuSheet() {
                   </div>
                 </button>
 
-                <div className={styles.navCard}>
-                  <button
-                    type="button"
-                    className={styles.row}
-                    onClick={() => setScreen('routes')}
-                    tabIndex={screen === 'menu' ? 0 : -1}
-                  >
-                    <span className={`${styles.tile} ${styles.tileRoutes}`} aria-hidden>
-                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 8h13M14 4l4 4-4 4" />
-                        <path d="M20 16H7M10 12l-4 4 4 4" />
-                      </svg>
-                    </span>
-                    <span className={styles.label}>Routes</span>
-                    <span className={styles.trailing}>
-                      <span className={styles.flags}>
-                        <Image src={FLAG_MZ} alt="" width={20} height={20} className={styles.flag} unoptimized />
-                        <Image
-                          src={FLAG_ZA}
-                          alt=""
-                          width={20}
-                          height={20}
-                          className={`${styles.flag} ${styles.flagOverlap}`}
-                          unoptimized
-                        />
-                      </span>
-                      <ChevronIcon size={14} />
-                    </span>
-                  </button>
+                {/* Tile menu (board 103.1): Route, Language + Cursor, Docs + WhatsApp + Telegram. */}
+                <button
+                  type="button"
+                  className={styles.routeTile}
+                  onClick={() => setScreen('routes')}
+                  aria-label={`Route: ${routeHeadline()}`}
+                  tabIndex={screen === 'menu' ? 0 : -1}
+                >
+                  {reducedMotion ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ROUTE_POSTER} alt="" className={styles.routeMedia} draggable={false} />
+                  ) : (
+                    <video
+                      className={styles.routeMedia}
+                      src={ROUTE_VIDEO}
+                      poster={ROUTE_POSTER}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="auto"
+                      disablePictureInPicture
+                      aria-hidden
+                      tabIndex={-1}
+                    />
+                  )}
+                  <span className={styles.routeTint} aria-hidden />
+                  <span className={styles.routeTop}>
+                    <span className={styles.routeKicker}>Route</span>
+                    <ChevronIcon size={15} stroke="#ffffff" />
+                  </span>
+                  <span className={styles.routeHeadline}>
+                    {CURRENT_ROUTE.from.name}
+                    <br />
+                    to {CURRENT_ROUTE.to.name}
+                  </span>
+                  <span className={styles.routeFlags} aria-hidden>
+                    <Image src={CURRENT_ROUTE.from.flag} alt="" width={40} height={40} className={styles.routeFlag} unoptimized />
+                    <Image
+                      src={CURRENT_ROUTE.to.flag}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className={`${styles.routeFlag} ${styles.routeFlagOverlap}`}
+                      unoptimized
+                    />
+                  </span>
+                </button>
 
+                <div className={styles.tileRow}>
                   <button
                     type="button"
-                    className={styles.row}
+                    className={`${styles.midTile} ${styles.langTile}`}
                     onClick={() => setScreen('language')}
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
-                    <span className={`${styles.tile} ${styles.tileLanguage}`} aria-hidden>
-                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="8.5" />
-                        <path d="M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17" />
-                      </svg>
+                    <span className={styles.midTop}>
+                      <span className={styles.midKicker}>Language</span>
+                      <ChevronIcon size={15} stroke="#18181B" />
                     </span>
-                    <span className={styles.label}>Language</span>
-                    <span className={styles.trailing}>
-                      {languageValue}
-                      <ChevronIcon size={14} />
-                    </span>
+                    <span className={styles.midWord}>{languageValue}</span>
                   </button>
 
                   <button
                     type="button"
-                    className={styles.row}
-                    onClick={() => openExternal(DEVELOPER_DOCS_URL)}
+                    className={`${styles.midTile} ${styles.cursorTile}`}
+                    onClick={openCursor}
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
-                    <span className={`${styles.tile} ${styles.tileDocs}`} aria-hidden>
-                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
-                        <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
-                      </svg>
+                    <span className={styles.midTop}>
+                      {cursorConnected ? (
+                        <span className={styles.cursorStatus}>
+                          <span className={styles.cursorDot} aria-hidden />
+                          Connected
+                        </span>
+                      ) : (
+                        <span className={`${styles.cursorStatus} ${styles.cursorConnect}`}>Connect</span>
+                      )}
+                      <ChevronIcon size={15} stroke="#18181B" />
                     </span>
-                    <span className={styles.label}>Docs</span>
-                    <span className={styles.trailing}>
-                      <ExternalIcon size={13} />
-                    </span>
+                    <span className={styles.midWord}>Cursor</span>
                   </button>
                 </div>
 
-                <div className={styles.contactRow}>
+                <div className={styles.smallRow}>
                   <button
                     type="button"
-                    className={styles.contact}
+                    className={styles.smallTile}
+                    onClick={() => openExternal(DEVELOPER_DOCS_URL)}
+                    aria-label="Docs"
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    <span className={styles.smallTop}>
+                      <span className={`${styles.smallIcon} ${styles.smallIconDocs}`} aria-hidden>
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+                          <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+                        </svg>
+                      </span>
+                      <ExternalIcon stroke="#18181B" size={13} />
+                    </span>
+                    <span className={styles.smallLabel}>Docs</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.smallTile}
                     onClick={() => openExternal(WHATSAPP_TEAM_URL)}
                     aria-label="WhatsApp"
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
-                    <div className={styles.contactTop}>
-                      <span className={styles.contactIcon} aria-hidden>
+                    <span className={styles.smallTop}>
+                      <span className={styles.smallIcon} aria-hidden>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={MENU_WHATSAPP}
-                          alt=""
-                          className={styles.contactIconImgWa}
-                          width={40}
-                          height={40}
-                        />
+                        <img src={MENU_WHATSAPP} alt="" className={styles.smallIconImgWa} width={32} height={32} />
                       </span>
                       <ExternalIcon stroke="#18181B" size={13} />
-                    </div>
-                    <span className={styles.contactLabel}>WhatsApp</span>
+                    </span>
+                    <span className={styles.smallLabel}>WhatsApp</span>
                   </button>
 
                   <button
                     type="button"
-                    className={`${styles.contact} ${styles.contactTelegram}`}
+                    className={styles.smallTile}
                     onClick={() => openExternal(TELEGRAM_TEAM_URL)}
                     aria-label="Telegram"
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
-                    <div className={styles.contactTop}>
-                      <span className={styles.contactIcon} aria-hidden>
+                    <span className={styles.smallTop}>
+                      <span className={styles.smallIcon} aria-hidden>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={MENU_TELEGRAM}
-                          alt=""
-                          className={styles.contactIconImg}
-                          width={40}
-                          height={40}
-                        />
+                        <img src={MENU_TELEGRAM} alt="" className={styles.smallIconImg} width={32} height={32} />
                       </span>
                       <ExternalIcon stroke="#18181B" size={13} />
-                    </div>
-                    <span className={styles.contactLabel}>Telegram</span>
+                    </span>
+                    <span className={styles.smallLabel}>Telegram</span>
                   </button>
                 </div>
               </div>
@@ -465,7 +535,7 @@ export default function HomeMenuSheet() {
                   />
                   <div className={styles.routeText}>
                     <span className={styles.routeLabel}>From</span>
-                    <span className={styles.routeName}>Mozambique</span>
+                    <span className={styles.routeName}>{CURRENT_ROUTE.from.name}</span>
                   </div>
                 </div>
                 <div className={styles.routeRow}>
@@ -479,7 +549,7 @@ export default function HomeMenuSheet() {
                   />
                   <div className={styles.routeText}>
                     <span className={styles.routeLabel}>To</span>
-                    <span className={styles.routeName}>South Africa</span>
+                    <span className={styles.routeName}>{CURRENT_ROUTE.to.name}</span>
                   </div>
                 </div>
                 <button
