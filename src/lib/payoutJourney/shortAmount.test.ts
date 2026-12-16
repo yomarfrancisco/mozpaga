@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { amountPair, formatShortZar, formatShortZarHeadline } from './shortAmount'
+import {
+  SHORT_ROUTING_AMOUNTS,
+  amountPair,
+  formatFullZar,
+  formatShortZar,
+  formatShortZarHeadline,
+  routingHeadlineAmount,
+} from './shortAmount'
 
 describe('short rand amounts (boards 95.7 / 95.9, lowercase k m b)', () => {
   it('under R1 000 stays in full', () => {
@@ -34,8 +41,28 @@ describe('short rand amounts (boards 95.7 / 95.9, lowercase k m b)', () => {
     assert.equal(formatShortZarHeadline(5000), 'R\u00a05.0k')
   })
   it('the full amount is kept for the tap', () => {
-    const p = amountPair(3_050_000)
+    const p = amountPair(3_050_000, true)
     assert.equal(p.amountLabel, 'R 3.1m')
     assert.match(p.amountFull.replace(/\s/g, ''), /^R3050000$/)
+  })
+
+  it('full amounts are the default: no k or m, no cents (board 95.13)', () => {
+    assert.equal(SHORT_ROUTING_AMOUNTS, false)
+    assert.deepEqual(amountPair(3_050_000), { amountLabel: 'R 3 050 000', amountFull: 'R 3 050 000' })
+    assert.equal(amountPair(10_000_000).amountLabel, 'R 10 000 000')
+    assert.equal(amountPair(10_000).amountLabel, 'R 10 000')
+    assert.equal(amountPair(738.68).amountLabel, 'R 739')
+    assert.equal(amountPair(750).amountLabel, 'R 750')
+    assert.equal(routingHeadlineAmount(23_522_000), 'R\u00a023\u00a0522\u00a0000')
+    assert.equal(formatFullZar(117_485.4), 'R 117 485')
+    // Nothing more to reveal, so the row is not tappable.
+    const p = amountPair(3_050_000)
+    assert.equal(p.amountLabel, p.amountFull)
+  })
+
+  it('the setting brings the short form and tap-to-expand back', () => {
+    const p = amountPair(3_050_000, true)
+    assert.notEqual(p.amountLabel, p.amountFull)
+    assert.equal(routingHeadlineAmount(23_500_000, true), 'R\u00a023.5m')
   })
 })

@@ -11,7 +11,7 @@
  *  - Bank logos appear only when the record has a real bank.
  */
 
-import { amountPair, formatShortZarHeadline } from '@/lib/payoutJourney/shortAmount'
+import { amountPair, routingHeadlineAmount } from '@/lib/payoutJourney/shortAmount'
 import { sastParts } from '@/lib/routing/routingTime'
 import { partRoute } from './partRoute'
 import {
@@ -466,7 +466,7 @@ export function buildJourneyStreamCards(
     cards.push({
       id: `allpaid-${journey.journeyId}`,
       kind: 'all_paid',
-      title: journey.totalZar > 0 ? `All ${formatShortZarHeadline(journey.totalZar)} paid.` : 'All paid.',
+      title: journey.totalZar > 0 ? `All ${routingHeadlineAmount(journey.totalZar)} paid.` : 'All paid.',
       subtitle: multi
         ? `${total} parts over ${done.span.lastOrd - done.span.firstOrd + 1} days · ${weekdayClock(finished)}`
         : `${total} parts in ${door} · ${weekdayClock(finished)}`,

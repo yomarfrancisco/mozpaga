@@ -1,5 +1,6 @@
 /**
- * Board 95.7 / 95.8 — short rand amounts for routing-card rows and headlines.
+ * Boards 95.7 – 95.10 — short rand amounts for routing-card rows and headlines.
+ * SWITCHED OFF (board 95.13 wants full amounts): see SHORT_ROUTING_AMOUNTS below.
  *
  *   under R 1 000        in full       R 750, R 738.68
  *   thousands            R 2.5k        one decimal under 10k, whole from 10k: R 10k
@@ -12,8 +13,6 @@
  * Only the routing card uses this. The SMS, the proof PDFs, paid posts and the
  * celebration keep the full figure (`formatDeskMajorZar`).
  */
-import { formatDeskMajorZar } from '@/lib/desk/deskMoneyFormat'
-
 const NBSP = '\u00a0'
 
 /** Half up, immune to binary float noise (30.499999999 style). */
@@ -74,10 +73,39 @@ export function formatShortZarHeadline(amount: number): string {
   return short(n, true).replace(' ', NBSP)
 }
 
-/** Both forms for a row: what shows, and what the tap reveals. */
-export function amountPair(amountZar: number): { amountLabel: string; amountFull: string } {
+// ─── The one setting ────────────────────────────────────────────────────────
+
+/**
+ * Routing cards show FULL amounts ("R 3 050 000", "All R 23 522 000 paid."), no cents.
+ * Flip this to true (or build with NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS=1) to bring back
+ * short amounts (R 3.1m) with the tap-to-expand row (boards 95.8 / 95.10).
+ */
+export const SHORT_ROUTING_AMOUNTS = process.env.NEXT_PUBLIC_SHORT_ROUTING_AMOUNTS === '1'
+
+/** Whole rand, grouped in thousands, no cents: "R 3 050 000". */
+export function formatFullZar(amount: number, sep = ' '): string {
+  const n = Math.abs(Number(amount) || 0)
+  const whole = Math.floor(n + 0.5 + 1e-9)
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, sep)
+  return `${amount < 0 ? '-' : ''}R${sep}${grouped}`
+}
+
+/**
+ * Both forms for a row: what shows, and what a tap reveals. With short amounts off the
+ * two are the same, which also turns the tap-to-expand off (nothing more to reveal).
+ */
+export function amountPair(
+  amountZar: number,
+  short: boolean = SHORT_ROUTING_AMOUNTS
+): { amountLabel: string; amountFull: string } {
+  const full = formatFullZar(amountZar)
+  if (!short) return { amountLabel: full, amountFull: full }
   const amountLabel = formatShortZar(amountZar)
   // Under R1 000 the row already shows the whole figure: nothing more to reveal.
-  const amountFull = Math.abs(amountZar) < 1000 ? amountLabel : formatDeskMajorZar(amountZar)
-  return { amountLabel, amountFull }
+  return { amountLabel, amountFull: Math.abs(amountZar) < 1000 ? amountLabel : full }
+}
+
+/** Card headline amount ("All R 23 522 000 paid."), non-breaking so it never wraps off its R. */
+export function routingHeadlineAmount(amountZar: number, short: boolean = SHORT_ROUTING_AMOUNTS): string {
+  return short ? formatShortZarHeadline(amountZar) : formatFullZar(amountZar, NBSP)
 }
