@@ -29,6 +29,8 @@ export type MultipartStreamRow = {
   routePlus?: number
   /** Expected route (part not yet paid): all tiles but the last are faint. */
   routeFaint?: boolean
+  /** Folded day row (multi-day pay-ins): "5 parts". `timeLabel` is then the day name. */
+  foldParts?: string
   amountLabel: string
 }
 

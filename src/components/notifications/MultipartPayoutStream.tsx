@@ -67,6 +67,7 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
               >
                 {row.struckTimeLabel || row.timeLabel}
               </span>
+              {row.foldParts ? <span className={styles.foldParts}>{row.foldParts}</span> : null}
               <span className={styles.logos}>
                 {row.bankLogos.flatMap((src, li) => {
                   // Expected route: the whole route is provisional, every tile faint.
@@ -214,7 +215,11 @@ function StreamCardView({
         </div>
       ) : null}
       {card.kind === 'all_paid' ? (
-        <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
+        <>
+          {/* Multi-day pay-ins list one ticked row per day above the proofs. */}
+          <PartsList card={card} />
+          <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
+        </>
       ) : (
         <PartsList card={card} />
       )}

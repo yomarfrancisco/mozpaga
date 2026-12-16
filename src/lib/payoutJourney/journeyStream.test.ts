@@ -232,6 +232,129 @@ describe('journey stream (rendered only from the record)', () => {
     assert.equal(r.routeFaint, false)
   })
 
+  describe('multi-day pay-ins (a day is a 09:00 → 09:00 budget cycle)', () => {
+    const paidSlot = (id: string, index: number, amt: number, d: number, h: number, m = 0) =>
+      slot({
+        id,
+        index,
+        plannedAmountZar: amt,
+        originalPlannedAtMs: T(h, 0, d),
+        status: 'paid',
+        paidAmountZar: amt,
+        paidAtMs: T(h, m, d),
+        payments: [{ eventId: `p-${id}`, amountZar: amt, paidAtMs: T(h, m, d) }],
+      })
+    const openSlot = (id: string, index: number, amt: number, d: number, h: number) =>
+      slot({ id, index, plannedAmountZar: amt, originalPlannedAtMs: T(h, 0, d) })
+    const tag = { payoutBankTag: 'ABSA ··5678' }
+    type Row = { status: string; timeLabel: string; foldParts?: string; amountLabel: string; bankLogos: string[] }
+    const rws = (c: { groups: { label: string; rows: unknown[] }[] }) =>
+      c.groups.map((g) => [g.label, g.rows as Row[]] as const)
+
+    it('day 1: today in full, later days folded under "Next", landing day named', () => {
+      const j = journey(
+        [
+          imm,
+          paidSlot('s1', 1, 100_000, 16, 13, 5),
+          openSlot('s2', 2, 200_000, 16, 15),
+          openSlot('s3', 3, 300_000, 16, 17),
+          openSlot('d1', 4, 400_000, 17, 9),
+          openSlot('d2', 5, 500_000, 17, 11),
+        ],
+        tag
+      )
+      const card = buildJourneyStreamCards(j, T(14)).find((c) => c.kind === 'progress')!
+      assert.equal(card.subtitle, '6 parts over 2 days.')
+      assert.equal(card.title, 'Part 3 is on its way.')
+      assert.equal(card.timerLabel, 'All of it lands by')
+      assert.equal(card.timerValue, 'Thu 11:00')
+      const g = rws(card)
+      assert.deepEqual(g.map(([l]) => l), ['Today', 'Next'])
+      const today = g[0]![1]
+      assert.deepEqual(today.map((r) => r.timeLabel), ['10:01', '13:05', '15:00', '17:00'], 'every part of today')
+      assert.ok(today.every((r) => r.bankLogos.length > 0), 'route tiles on full rows')
+      const next = g[1]![1]
+      assert.equal(next.length, 1)
+      assert.equal(next[0]!.timeLabel, 'Thu')
+      assert.equal(next[0]!.foldParts, '2 parts')
+      assert.match(next[0]!.amountLabel, /900/, 'day total from the record')
+      assert.equal(next[0]!.bankLogos.length, 0, 'no tiles on folded rows')
+      assert.equal(next[0]!.status, 'pending')
+    })
+
+    it('at 09:00 the card rolls over: yesterday folds to one ticked row, today opens', () => {
+      const j = journey(
+        [
+          imm,
+          paidSlot('s1', 1, 100_000, 16, 13, 5),
+          paidSlot('s2', 2, 200_000, 16, 15, 5),
+          paidSlot('s3', 3, 300_000, 16, 17, 5),
+          openSlot('d1', 4, 400_000, 17, 9),
+          openSlot('d2', 5, 500_000, 17, 11),
+        ],
+        tag
+      )
+      // 09:30 on day 2, nothing paid yet today: the rollover card exists on its own.
+      const cards = buildJourneyStreamCards(j, T(9, 30, 17))
+      const day = cards[cards.length - 1]!
+      assert.equal(day.title, 'Day 2 is on its way.')
+      assert.match(day.subtitle, /^Wednesday\u2019s R.*610.*landed\.$/)
+      const g = rws(day)
+      assert.deepEqual(g.map(([l]) => l), ['Earlier', 'Today'])
+      assert.equal(g[0]![1][0]!.status, 'paid')
+      assert.equal(g[0]![1][0]!.timeLabel, 'Wed')
+      assert.equal(g[0]![1][0]!.foldParts, '4 parts')
+      assert.deepEqual(g[1]![1].map((r) => r.timeLabel), ['09:00', '11:00'])
+      assert.equal(g[1]![1][0]!.status, 'active')
+      // Before 09:00 there is no day-2 card yet.
+      const before = buildJourneyStreamCards(j, T(8, 59, 17))
+      assert.ok(!before.some((c) => c.title.startsWith('Day 2')))
+      // A day-2 payment: its card also leads with Day 2.
+      const j2 = journey(
+        [
+          imm,
+          paidSlot('s1', 1, 100_000, 16, 13, 5),
+          paidSlot('s2', 2, 200_000, 16, 15, 5),
+          paidSlot('s3', 3, 300_000, 16, 17, 5),
+          paidSlot('d1', 4, 400_000, 17, 9, 12),
+          openSlot('d2', 5, 500_000, 17, 11),
+        ],
+        tag
+      )
+      const last = buildJourneyStreamCards(j2, T(10, 0, 17)).at(-1)!
+      assert.equal(last.title, 'Day 2 is on its way.')
+      assert.equal(last.timerLabel, 'All of it lands in', 'lands today: hours kept')
+    })
+
+    it('completion lists one ticked row per day', () => {
+      const j = journey(
+        [
+          imm,
+          paidSlot('s1', 1, 100_000, 16, 13, 5),
+          paidSlot('d1', 2, 400_000, 17, 9, 12),
+          paidSlot('d2', 3, 500_000, 17, 11, 7),
+        ],
+        { ...tag, complete: true, completedAtMs: T(11, 7, 17) }
+      )
+      const done = buildJourneyStreamCards(j, T(12, 0, 17)).at(-1)!
+      assert.equal(done.kind, 'all_paid')
+      assert.equal(done.subtitle, '4 parts over 2 days · Thu 11:07')
+      const rowsByDay = rws(done)[0]![1]
+      assert.deepEqual(rowsByDay.map((r) => [r.timeLabel, r.foldParts, r.status]), [
+        ['Wed', '2 parts', 'paid'],
+        ['Thu', '2 parts', 'paid'],
+      ])
+    })
+
+    it('a pay-in that fits in one day is unchanged', () => {
+      const j = journey([imm, paidSlot('s1', 1, 15_000, 16, 13, 5), openSlot('s2', 2, 25_000, 16, 15)], tag)
+      const card = buildJourneyStreamCards(j, T(14)).find((c) => c.kind === 'progress')!
+      assert.equal(card.subtitle, '2 of 3 landed.')
+      assert.equal(card.timerLabel, 'All of it lands in')
+      assert.ok(card.groups.every((g) => ['Today'].includes(g.label)))
+    })
+  })
+
   it('no journey yet: "planning", with no times', () => {
     const c = buildPlanningCard('p1')
     assert.equal(c.title, 'Planning the rest.')
