@@ -108,12 +108,10 @@ function rowFor(view: SlotView, t: number, destSrc: string | undefined): Multipa
 const DAY_MS = 86_400_000
 const CYCLE_SHIFT_MS = 7 * 3_600_000 // 09:00 SAST = 07:00 UTC
 const WD_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
-const WD_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
 
 const cycleOrdinal = (ms: number) => Math.floor((ms - CYCLE_SHIFT_MS) / DAY_MS)
 const cycleStartOf = (ord: number) => ord * DAY_MS + CYCLE_SHIFT_MS
 const dayShort = (ord: number) => WD_SHORT[sastParts(cycleStartOf(ord)).weekday]!
-const dayLong = (ord: number) => WD_LONG[sastParts(cycleStartOf(ord)).weekday]!
 
 type DaySpan = {
   firstOrd: number
@@ -220,20 +218,13 @@ function groupsAt(journey: PayoutJourney, t: number): MultipartStreamGroup[] {
 
 /** Multi-day wording for a card as of `t`: null for a pay-in that fits in one day. */
 function dayCopy(journey: PayoutJourney, t: number) {
-  const { views, span } = spanAt(journey, t)
+  const { span } = spanAt(journey, t)
   if (!isMultiDay(span)) return null
   const days = span.lastOrd - span.firstOrd + 1
   const dayNo = span.curOrd - span.firstOrd + 1
+  // "N parts over D days." is for the first card only; later cards say "X of N landed.".
   const overview = `${journey.slots.length} parts over ${days} days.`
-  if (dayNo < 2) return { overview, lead: null }
-  const prev = span.curOrd - 1
-  return {
-    overview,
-    lead: {
-      title: `Day ${dayNo} is on its way.`,
-      subtitle: `${dayLong(prev)}\u2019s ${formatDeskMajorZar(landedIn(views, span, prev))} landed.`,
-    },
-  }
+  return { overview, leadTitle: dayNo < 2 ? null : `Day ${dayNo} is on its way.` }
 }
 
 /** When the last part lands, per the record at time `t` (last open slot, else the last paid). */
@@ -379,8 +370,8 @@ export function buildJourneyStreamCards(
       cards.push({
         id: `day-${journey.journeyId}-${e.ord}`,
         kind: 'progress',
-        title: copy?.lead?.title ?? 'A new day begins.',
-        subtitle: copy?.lead?.subtitle ?? '',
+        title: copy?.leadTitle ?? 'A new day begins.',
+        subtitle: `${viewsAt(journey, snap).filter((v) => v.paid).length} of ${total} landed.`,
         timerLabel: timer.label,
         timerValue: timer.value,
         progressPct: timer.pct,
@@ -395,13 +386,13 @@ export function buildJourneyStreamCards(
       const next = views.find((v) => !v.paid)
       const part = next?.part ?? total
       const timer = timerAt(journey, t, snap)
-      // Multi-day: "Day 2 is on its way." from the second day, else "N parts over D days."
+      // Multi-day: "Day 2 is on its way." from the second day; the subtitle stays "X of N landed.".
       const copy = dayCopy(journey, snap)
       cards.push({
         id: `progress-${journey.journeyId}-${e.slotId}-${snap}`,
         kind: 'progress',
-        title: copy?.lead?.title ?? `Part ${part} is on its way.`,
-        subtitle: copy?.lead?.subtitle ?? copy?.overview ?? `${landed} of ${total} landed.`,
+        title: copy?.leadTitle ?? `Part ${part} is on its way.`,
+        subtitle: `${landed} of ${total} landed.`,
         timerLabel: timer.label,
         timerValue: timer.value,
         progressPct: timer.pct,
@@ -485,7 +476,7 @@ export function buildJourneyStreamCards(
       groups: multi
         ? [
             {
-              label: 'By day',
+              label: 'Earlier',
               rows: dayRows(done.views, done.span, daysWithParts(done.views, done.span), 'paid'),
             },
           ]

@@ -264,7 +264,8 @@ describe('journey stream (rendered only from the record)', () => {
         tag
       )
       const card = buildJourneyStreamCards(j, T(14)).find((c) => c.kind === 'progress')!
-      assert.equal(card.subtitle, '6 parts over 2 days.')
+      assert.equal(card.subtitle, '2 of 6 landed.', '"N parts over D days." is only on the first card')
+      assert.equal(buildJourneyStreamCards(j, T(14))[0]!.subtitle, '6 parts over 2 days.')
       assert.equal(card.title, 'Part 3 is on its way.')
       assert.equal(card.timerLabel, 'All of it lands by')
       assert.equal(card.timerValue, 'Thu 11:00')
@@ -298,7 +299,7 @@ describe('journey stream (rendered only from the record)', () => {
       const cards = buildJourneyStreamCards(j, T(9, 30, 17))
       const day = cards[cards.length - 1]!
       assert.equal(day.title, 'Day 2 is on its way.')
-      assert.match(day.subtitle, /^Wednesday\u2019s R.*610.*landed\.$/)
+      assert.equal(day.subtitle, '4 of 6 landed.')
       const g = rws(day)
       assert.deepEqual(g.map(([l]) => l), ['Earlier', 'Today'])
       assert.equal(g[0]![1][0]!.status, 'paid')
@@ -323,6 +324,7 @@ describe('journey stream (rendered only from the record)', () => {
       )
       const last = buildJourneyStreamCards(j2, T(10, 0, 17)).at(-1)!
       assert.equal(last.title, 'Day 2 is on its way.')
+      assert.equal(last.subtitle, '5 of 6 landed.')
       assert.equal(last.timerLabel, 'All of it lands in', 'lands today: hours kept')
     })
 
@@ -339,6 +341,7 @@ describe('journey stream (rendered only from the record)', () => {
       const done = buildJourneyStreamCards(j, T(12, 0, 17)).at(-1)!
       assert.equal(done.kind, 'all_paid')
       assert.equal(done.subtitle, '4 parts over 2 days · Thu 11:07')
+      assert.equal(rws(done)[0]![0], 'Earlier')
       const rowsByDay = rws(done)[0]![1]
       assert.deepEqual(rowsByDay.map((r) => [r.timeLabel, r.foldParts, r.status]), [
         ['Wed', '2 parts', 'paid'],
