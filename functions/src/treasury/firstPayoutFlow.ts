@@ -36,6 +36,7 @@ import {
 } from './payoutJourney'
 import { publishJourneyWaitingPost, recordLiveAcceptance } from './payoutJourneyLive'
 import { isOpsUid } from './opsAccess'
+import { enqueuePayoutPaidSms } from '../notifications/payoutPaidSms'
 
 export {
   looksLikeBankDetails,
@@ -1722,6 +1723,15 @@ export async function confirmFirstPayout(params: {
         eventId: `payout-confirmed-${paidId}`.slice(0, 180),
       })
     )
+  }
+
+  // SMS with the proof link. After the journey match so it can say "part n of N".
+  // Exactly once per payout event; never affects the payout.
+  if (result.ok) {
+    await enqueuePayoutPaidSms({
+      userId: params.userId,
+      eventId: `payout-confirmed-${paidId}`.slice(0, 180),
+    })
   }
 
   // Board 54.2 — after liquid_now → save → pay (and auto-payout), publish the plan

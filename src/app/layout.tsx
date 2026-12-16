@@ -34,6 +34,7 @@ import PaymentDetailsSheetWrapper from '@/components/PaymentDetailsSheetWrapper'
 import WhatsAppClaimBootstrap from '@/components/WhatsAppClaimBootstrap'
 import ProfilePreviewSheetWrapper from '@/components/ProfilePreviewSheetWrapper'
 import FirebaseAuthListener from '@/components/FirebaseAuthListener'
+import LanguageSync from '@/components/LanguageSync'
 
 export const metadata: Metadata = {
   title: 'Dollars that find a way through',
@@ -187,6 +188,7 @@ export default function RootLayout({
         />
         <IosKeyboardShim />
         <FirebaseAuthListener />
+        <LanguageSync />
         <SplashOnceProvider>
             <WalletModeProvider>
               <WalletAllocProvider>

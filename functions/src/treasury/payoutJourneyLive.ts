@@ -25,6 +25,7 @@ import { residualEftOutboundAllowlist } from './residualEftBankEmail'
 import { allocateAndDebitReserve, ensureReserveAtLeast } from './reserveBooks'
 import { ROUTE_SOURCE_BANK_KEYS, parseRouteSourceBank, type RouteSourceBankKey } from './routeBanks'
 import { resolveUserPaymentReference } from './orderPayInRef'
+import { enqueuePayoutPaidSms } from '../notifications/payoutPaidSms'
 import { sastParts } from '../routing/routingTime'
 import {
   PAYOUT_JOURNEYS,
@@ -607,7 +608,7 @@ export async function confirmJourneySlotSent(params: {
   const wantZar = preSlot ? params.amountZar ?? slotRemainderZar(preSlot) : 0
   if (wantZar > 0) await safely('ensure ZAR reserve', () => ensureReserveAtLeast('ZAR', wantZar))
 
-  return db().runTransaction(async (t): Promise<ConfirmSentResult> => {
+  const result = await db().runTransaction(async (t): Promise<ConfirmSentResult> => {
     const snap = await t.get(ref)
     if (!snap.exists) return { ok: false, reason: 'not_found' }
     const j = snap.data() as PayoutJourney
@@ -785,6 +786,13 @@ export async function confirmJourneySlotSent(params: {
       journeyComplete: summary.complete,
     }
   })
+
+  // The payout is committed. Queue its SMS (exactly once per payout event; a failure
+  // here can never undo or delay the payout).
+  if (result.ok) {
+    await enqueuePayoutPaidSms({ userId: preJ.userId, eventId: result.eventId })
+  }
+  return result
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

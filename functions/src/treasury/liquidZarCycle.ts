@@ -13,6 +13,7 @@ import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { sastParts } from '../routing/routingTime'
 import { roundMajor } from './reserveBooks'
+import { enqueuePayoutPaidSms } from '../notifications/payoutPaidSms'
 import { userOwnsOpenLiveJourney, reconcilePayoutEvent, safely } from './payoutJourney'
 
 function db(): FirebaseFirestore.Firestore {
@@ -421,6 +422,10 @@ export async function payoutLiquidZarForUser(params: {
       await safely('reconcile daily payout', () =>
         reconcilePayoutEvent({ userId: result.userId, eventId: txId })
       )
+    }
+    // SMS with the proof link (once per payout event; never affects the payout).
+    if (result.txId) {
+      await enqueuePayoutPaidSms({ userId: result.userId, eventId: result.txId })
     }
     try {
       const { bumpYoureSetUpCumulative } = await import('./firstPayoutFlow')

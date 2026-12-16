@@ -59,6 +59,8 @@ export {
   ops_runJourneyReleaseTick,
   ops_setPayoutJourneySwitch,
 } from './treasury/payoutJourneyLive'
+export { onPayoutSmsQueued } from './notifications/payoutPaidSms'
+export { ops_listPayoutSms, ops_revokeProofLinks, ops_resendPayoutSms } from './notifications/payoutSmsOps'
 export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmail'
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'

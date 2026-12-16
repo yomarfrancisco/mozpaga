@@ -322,3 +322,130 @@ export type PublicPayoutProofRecord = {
   partTotal: number
   issuedAtMs: number
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Public proof links (SMS). The server freezes what was true when the payout was
+// confirmed (`proofLinks/{token}.snapshot`); the PDF is rendered from that, with the
+// same template as the in-app download. No activity feed is needed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ProofLinkPart = {
+  proofId: string
+  /** Journey part number (1-based). 1 for a payout that is not part of a journey. */
+  partNo: number
+  amountZar: number
+  paidAtMs: number
+}
+
+export type ProofLinkSnapshot = {
+  issuedAtMs: number
+  beneficiaryName: string | null
+  payerName: string | null
+  payinAmountMzn: number | null
+  receivedAtMs: number | null
+  /** MZN per ZAR, same meaning as routingPlan.rate. */
+  fxRate: number | null
+  paymentReference: string | null
+  payoutBankTag: string
+  /** Parts in the whole payout (1 when it is a single payout). */
+  partTotal: number
+  /** Every part paid when the link was made, in part order (the table on each page). */
+  parts: ProofLinkPart[]
+  /** Indexes into `parts` that get a page: one for a part link, all for the combined link. */
+  pages: number[]
+}
+
+/** One PDF page's fields per entry of `snapshot.pages`. */
+export function buildPayoutProofFieldsFromSnapshot(
+  snapshot: ProofLinkSnapshot,
+  origin = 'https://www.mozpaga.xyz'
+): PayoutProofFields[] {
+  const bankName = bankNameFromTag(snapshot.payoutBankTag)
+  const bankSlug = bankSlugFromName(bankName)
+  const last4 = last4FromBankTag(snapshot.payoutBankTag)
+  const cleanOrigin = origin.replace(/\/$/, '')
+  const ref = snapshot.paymentReference
+  const refDigits = String(ref || '').replace(/\D/g, '')
+  const payinId = refDigits.length >= 4 ? refDigits.slice(-4) : null
+  const multi = snapshot.partTotal > 1
+  const table: PayoutProofPart[] | null = multi
+    ? snapshot.parts.map((p) => ({
+        no: p.partNo,
+        paidAtLabel: formatPaidAt(p.paidAtMs),
+        amountZar: p.amountZar,
+        amountLabel: formatDeskMajorZar(p.amountZar),
+      }))
+    : null
+  const rate = snapshot.fxRate && snapshot.fxRate > 0 ? snapshot.fxRate : null
+  const receivedMs = snapshot.receivedAtMs && snapshot.receivedAtMs > 0 ? snapshot.receivedAtMs : null
+
+  return snapshot.pages
+    .map((i) => snapshot.parts[i])
+    .filter((p): p is ProofLinkPart => Boolean(p))
+    .map((part) => {
+      const proofId = part.proofId.replace(/[^\w-]+/g, '').slice(0, 64)
+      const verifyUrl = `${cleanOrigin}/v/${proofId}`
+      return {
+        proofId,
+        documentNo: payinId
+          ? `POP-${payinId}${multi ? `-${part.partNo}` : ''}`
+          : `POP-${proofId.slice(-8).toUpperCase()}`,
+        issuedAtLabel: formatIssuedAt(snapshot.issuedAtMs),
+        statusLabel: 'Paid',
+        payoutAmountZar: part.amountZar,
+        payoutAmountLabel: formatDeskMajorZar(part.amountZar),
+        beneficiaryName: String(snapshot.beneficiaryName || '').trim() || 'Account holder',
+        payoutBankName: bankName,
+        payoutBankSlug: bankSlug,
+        payoutAccountLast4: last4,
+        paidAtLabel: formatPaidAt(part.paidAtMs),
+        payinAmountMzn: snapshot.payinAmountMzn,
+        payinAmountLabel:
+          snapshot.payinAmountMzn != null ? formatDeskMajorMzn(snapshot.payinAmountMzn) : '—',
+        payerName: String(snapshot.payerName || '').trim() || 'You',
+        payinBankName: 'Moza Banco',
+        payinBankSlug: 'moza',
+        receivedAtLabel: receivedMs
+          ? `${formatPayInDayLabel(receivedMs)} · ${formatPaidAt(receivedMs).split(' · ')[1] || ''}`
+          : formatPayInDayLabel(part.paidAtMs),
+        settlementTimeLabel: null,
+        paymentReference: ref,
+        payinId,
+        partNo: part.partNo,
+        partTotal: snapshot.partTotal,
+        fxRateLabel:
+          rate != null
+            ? `R 1 = Mt ${rate.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}`
+            : null,
+        feesLine: 'Included in the rate',
+        payoutMethod: 'Real-time clearing (RTC)',
+        bankConfirmationRef: null,
+        parts: table,
+        verifyPath: `/v/${proofId}`,
+        verifyUrl,
+        verifyUrlDisplay: verifyUrl.replace(/^https?:\/\//, ''),
+        issuerLegalLine: POP_ISSUER_LEGAL,
+        supportContact: POP_SUPPORT_EMAIL,
+      }
+    })
+}
+
+/** The public verify-page record for a page (same shape the app publishes). */
+export function publicRecordFromFields(fields: PayoutProofFields, issuedAtMs: number): PublicPayoutProofRecord {
+  return {
+    id: fields.proofId,
+    documentNo: fields.documentNo,
+    statusLabel: fields.statusLabel,
+    payoutAmountLabel: fields.payoutAmountLabel,
+    payoutAmountZar: fields.payoutAmountZar,
+    beneficiaryName: fields.beneficiaryName,
+    payoutBankName: fields.payoutBankName,
+    payoutAccountLast4: fields.payoutAccountLast4,
+    paidAtLabel: fields.paidAtLabel,
+    paymentReference: fields.paymentReference,
+    payinId: fields.payinId,
+    partNo: fields.partNo,
+    partTotal: fields.partTotal,
+    issuedAtMs,
+  }
+}

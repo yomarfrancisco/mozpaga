@@ -22,7 +22,7 @@ function normalizePhone(raw: unknown): string | null {
   return phone
 }
 
-async function resolveUserPhone(userId: string): Promise<string | null> {
+export async function resolveUserPhone(userId: string): Promise<string | null> {
   try {
     const authUser = await admin.auth().getUser(userId)
     const fromAuth = normalizePhone(authUser.phoneNumber)
@@ -40,7 +40,10 @@ async function resolveUserPhone(userId: string): Promise<string | null> {
   )
 }
 
-async function sendTwilioSms(to: string, body: string): Promise<string | null> {
+export async function sendTwilioSmsDetailed(
+  to: string,
+  body: string
+): Promise<{ sid: string | null; segments: number | null }> {
   const accountSid = twilioAccountSid.value()
   const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`
   const auth = Buffer.from(
@@ -64,6 +67,7 @@ async function sendTwilioSms(to: string, body: string): Promise<string | null> {
     message?: string
     code?: number | string
     sid?: string
+    num_segments?: string
   }
   if (!res.ok) {
     console.error('[depositLandedSms] Twilio failed', {
@@ -73,7 +77,12 @@ async function sendTwilioSms(to: string, body: string): Promise<string | null> {
     })
     throw new Error(json.message || `twilio_sms_failed_${res.status}`)
   }
-  return json.sid ?? null
+  const segments = Number(json.num_segments)
+  return { sid: json.sid ?? null, segments: Number.isFinite(segments) ? segments : null }
+}
+
+async function sendTwilioSms(to: string, body: string): Promise<string | null> {
+  return (await sendTwilioSmsDetailed(to, body)).sid
 }
 
 export async function maybeSendDepositLandedSms(params: {

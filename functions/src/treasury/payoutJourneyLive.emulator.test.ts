@@ -904,3 +904,162 @@ describe('Part B — manual release by ops', () => {
     assert.equal(live.isOpsUid(undefined), false)
   })
 })
+
+describe('SMS for every payout (with the proof link)', () => {
+  let sms: typeof import('../notifications/payoutPaidSms')
+  const sentTexts: string[] = []
+  let twilioMode: 'ok' | 'fail' = 'ok'
+  const outerFetch = globalThis.fetch
+
+  before(async () => {
+    sms = await import('../notifications/payoutPaidSms')
+    process.env.TWILIO_ACCOUNT_SID = 'ACtest'
+    process.env.TWILIO_API_KEY_SID = 'SKtest'
+    process.env.TWILIO_API_KEY_SECRET = 'secret'
+    process.env.TWILIO_MESSAGING_FROM = '+15550001111'
+    // No auth emulator: the phone comes from the user doc.
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:1'
+    globalThis.fetch = (async (input: unknown, init?: { body?: string }) => {
+      const url = String(input)
+      if (url.includes('api.twilio.com')) {
+        if (twilioMode === 'fail') {
+          return new Response(JSON.stringify({ code: 21608, message: 'Account balance too low' }), { status: 400 })
+        }
+        const body = new URLSearchParams(String(init?.body || ''))
+        sentTexts.push(body.get('Body') || '')
+        return new Response(JSON.stringify({ sid: `SM${sentTexts.length}`, num_segments: '3' }), { status: 201 })
+      }
+      return outerFetch(input as never)
+    }) as typeof fetch
+  })
+  after(() => {
+    globalThis.fetch = outerFetch
+  })
+
+  const logDoc = async (uid: string, eventId: string) =>
+    (await db().collection('payoutSmsLog').doc(`${uid}__${eventId}`).get()).data()
+  const claimDoc = async (uid: string, eventId: string) =>
+    (await db().collection('users').doc(uid).collection('smsClaims').doc(`payout_paid_${eventId}`).get()).data()
+
+  it('immediate part, each confirmed slot, and the final part: one SMS each, right wording, right links', async () => {
+    await clearDb()
+    sentTexts.length = 0
+    twilioMode = 'ok'
+    const ref = 'WOLFMOZASMS2026'
+    await fundFirst('u-sms', ref, 50_000)
+    await db().collection('users').doc('u-sms').set({ phoneE164: '+27821234567', language: 'pt' }, { merge: true })
+
+    const first = (await realPayouts('u-sms'))[0]!
+    // Queued at payout time, once.
+    const q = await logDoc('u-sms', first.id)
+    assert.equal(q?.status, 'queued')
+    assert.equal((await claimDoc('u-sms', first.id))?.status, 'queued')
+    // Processing the same confirmation twice never queues a second SMS.
+    assert.deepEqual(await sms.enqueuePayoutPaidSms({ userId: 'u-sms', eventId: first.id }), {
+      queued: false,
+      skipped: 'already_claimed',
+    })
+    assert.equal((await db().collection('payoutSmsLog').get()).size, 1)
+
+    const j0 = await getJourney(ref)
+    const total = j0.slots.length
+    assert.ok(total > 1)
+
+    assert.equal((await sms.processPayoutSms('u-sms', first.id)).status, 'sent')
+    assert.equal(sentTexts.length, 1)
+    assert.match(sentTexts[0]!, new RegExp(`^PAGA: R 10 000 pagos na sua conta FNB ··5678 às \\d\\d:\\d\\d \\(parte 1 de ${total}\\)\\. Comprovativo: https://www\\.mozpaga\\.xyz/p/[\\w-]{43}$`))
+    assert.ok(!sentTexts[0]!.includes('\n'), 'first part has no all-paid line')
+    const l1 = await logDoc('u-sms', first.id)
+    assert.equal(l1?.status, 'sent')
+    assert.equal(l1?.links.length, 1)
+    assert.equal((await claimDoc('u-sms', first.id))?.status, 'sent')
+    const link1 = (await db().collection('proofLinks').doc(l1!.links[0].token).get()).data()!
+    assert.equal(link1.revoked, false)
+    assert.equal(link1.userId, 'u-sms')
+    assert.deepEqual(link1.snapshot.pages, [0])
+    assert.equal(link1.snapshot.partTotal, total)
+
+    // Ops confirms every slot: each gets its own SMS, only the last is "final".
+    const slots = j0.slots.filter((s) => s.kind === 'slot')
+    const lastAt = Math.max(...slots.map((s) => s.plannedAtMs))
+    for (const s of slots) {
+      await live.runJourneyReleaseTick({ nowMs: lastAt, send: async () => undefined })
+      const c = await live.confirmJourneySlotSent({ journeyId: ref, slotId: s.id, actorUid: OPS, nowMs: lastAt + 60_000 })
+      assert.equal(c.ok, true)
+      if (!c.ok) return
+      assert.equal((await logDoc('u-sms', c.eventId))?.status, 'queued', 'queued only after confirmed paid')
+      // A second confirmation of the same slot queues nothing new.
+      await live.confirmJourneySlotSent({ journeyId: ref, slotId: s.id, actorUid: OPS, nowMs: lastAt + 90_000 })
+      assert.equal((await sms.processPayoutSms('u-sms', c.eventId)).status, 'sent')
+    }
+    assert.equal(sentTexts.length, total)
+    assert.equal((await db().collection('payoutSmsLog').get()).size, total, 'one log row per payout')
+    const finalText = sentTexts[total - 1]!
+    assert.match(finalText, new RegExp(`\\(parte ${total} de ${total}\\)`))
+    assert.match(finalText, /\nTodos os R 50 000 pagos\. Todos os comprovativos: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{43}$/)
+    for (const t of sentTexts.slice(0, total - 1)) assert.ok(!t.includes('Todos os'), 'only the final part has it')
+    // Combined link covers every part.
+    const logs = (await db().collection('payoutSmsLog').get()).docs.map((d) => d.data())
+    const finalLog = logs.find((l) => l.final === true)!
+    const combined = finalLog.links.find((l: { kind: string }) => l.kind === 'combined')
+    const cdoc = (await db().collection('proofLinks').doc(combined.token).get()).data()!
+    assert.equal(cdoc.snapshot.pages.length, total)
+    assert.equal(cdoc.snapshot.parts.length, total)
+    assert.equal(logs.filter((l) => l.final === true).length, 1)
+    console.log(`  SMS: ${total} payouts → ${sentTexts.length} SMS; final part carries the combined link`)
+    console.log('  ' + finalText.replace(/\n/g, '\n  '))
+  })
+
+  it('English by default, and a single payout has no part count', async () => {
+    await clearDb()
+    sentTexts.length = 0
+    await fundFirst('u-sms5', 'WOLFMOZASMS5K', 5_000)
+    await db().collection('users').doc('u-sms5').set({ phoneE164: '+27821234567' }, { merge: true })
+    const ev = (await realPayouts('u-sms5'))[0]!
+    assert.equal((await sms.processPayoutSms('u-sms5', ev.id)).status, 'sent')
+    assert.match(sentTexts[0]!, /^PAGA: R 5 000 paid to your FNB ··5678 at \d\d:\d\d\. Proof: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{43}$/)
+  })
+
+  it('never for a scheduled payout', async () => {
+    await clearDb()
+    await seedUser('u-sch', null, 0)
+    await db().collection('users').doc('u-sch').collection('activityEvents').doc('sched-1').set({
+      id: 'sched-1',
+      routingAction: 'daily_liquid_zar_payout',
+      payoutScheduled: true,
+      deskPendingChip: 'Scheduled',
+      amountValue: 1000,
+    })
+    assert.deepEqual(await sms.enqueuePayoutPaidSms({ userId: 'u-sch', eventId: 'sched-1' }), {
+      queued: false,
+      skipped: 'not_a_paid_payout',
+    })
+    assert.equal((await db().collection('payoutSmsLog').get()).size, 0)
+  })
+
+  it('a failed send is logged, shown to ops, and the payout is unaffected; no phone is skipped', async () => {
+    await clearDb()
+    sentTexts.length = 0
+    await fundFirst('u-smsf', 'WOLFMOZASMSFAIL', 5_000)
+    await db().collection('users').doc('u-smsf').set({ phoneE164: '+27821234567' }, { merge: true })
+    const paidBefore = (await wallet('u-smsf', 'cashZAR')).fiatBalance
+    const ev = (await realPayouts('u-smsf'))[0]!
+    twilioMode = 'fail'
+    const r = await sms.processPayoutSms('u-smsf', ev.id)
+    twilioMode = 'ok'
+    assert.equal(r.status, 'failed')
+    const l = await logDoc('u-smsf', ev.id)
+    assert.equal(l?.status, 'failed')
+    assert.match(String(l?.error), /balance too low/i)
+    assert.equal((await claimDoc('u-smsf', ev.id))?.status, 'failed')
+    assert.equal(sentTexts.length, 0)
+    assert.equal((await realPayouts('u-smsf')).length, 1, 'payout untouched')
+    assert.equal((await wallet('u-smsf', 'cashZAR')).fiatBalance, paidBefore)
+    assert.equal((await getJourney('WOLFMOZASMSFAIL')).complete, true)
+
+    await fundFirst('u-smsn', 'WOLFMOZASMSNOPHONE', 5_000)
+    const ev2 = (await realPayouts('u-smsn'))[0]!
+    assert.equal((await sms.processPayoutSms('u-smsn', ev2.id)).status, 'skipped_no_phone')
+    assert.equal((await logDoc('u-smsn', ev2.id))?.status, 'skipped_no_phone')
+  })
+})

@@ -31,6 +31,32 @@ type Release = {
   } | null
 }
 
+type SmsRow = {
+  id: string
+  userId: string
+  status: 'queued' | 'sending' | 'sent' | 'failed' | 'skipped_no_phone' | 'skipped'
+  error: string | null
+  amountZar: number
+  partNo: number | null
+  partTotal: number | null
+  final: boolean
+  segments: number | null
+  toSuffix: string | null
+  bankName: string | null
+  last4: string | null
+  createdAtMs: number
+  links: Array<{ kind: 'part' | 'combined'; tail: string; revoked: boolean; lastOpenedAtMs: number | null }>
+}
+
+const SMS_STATUS_LABEL: Record<SmsRow['status'], string> = {
+  queued: 'Queued',
+  sending: 'Sending',
+  sent: 'Sent',
+  failed: 'FAILED',
+  skipped_no_phone: 'No phone number',
+  skipped: 'Skipped',
+}
+
 const BANK_LABELS: Record<string, string> = {
   ABSA: 'Absa',
   FNB: 'FNB',
@@ -73,6 +99,9 @@ export default function ReleaseDeskPage() {
   const [sourceBanks, setSourceBanks] = useState<string[]>([])
   const [lastBank, setLastBank] = useState('')
   const [pickedBank, setPickedBank] = useState<Record<string, string>>({})
+  // Payout SMS log (what was texted, what failed, link kill switch).
+  const [smsRows, setSmsRows] = useState<SmsRow[]>([])
+  const [smsError, setSmsError] = useState('')
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
     const fn = httpsCallable(getFunctions(getFirebaseApp(), 'us-central1'), name)
@@ -93,6 +122,14 @@ export default function ReleaseDeskPage() {
       setError('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load')
+    }
+    // Separate on purpose: the SMS list failing must never hide the release list.
+    try {
+      const sms = (await call('ops_listPayoutSms')) as { rows: SmsRow[] }
+      setSmsRows(sms.rows || [])
+      setSmsError('')
+    } catch (err) {
+      setSmsError(err instanceof Error ? err.message : 'Could not load the SMS list')
     }
   }, [call])
 
@@ -120,6 +157,31 @@ export default function ReleaseDeskPage() {
       await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Confirm failed')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const revokeLinks = async (r: SmsRow) => {
+    if (!window.confirm('Turn off the proof link(s) in this SMS? Opening them will show "withdrawn".')) return
+    setBusy(`sms-${r.id}`)
+    try {
+      await call('ops_revokeProofLinks', { id: r.id })
+      await refresh()
+    } catch (err) {
+      setSmsError(err instanceof Error ? err.message : 'Revoke failed')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const resendSms = async (r: SmsRow) => {
+    setBusy(`sms-${r.id}`)
+    try {
+      await call('ops_resendPayoutSms', { id: r.id })
+      await refresh()
+    } catch (err) {
+      setSmsError(err instanceof Error ? err.message : 'Re-send failed')
     } finally {
       setBusy(null)
     }
@@ -269,6 +331,70 @@ export default function ReleaseDeskPage() {
           </div>
         )
       })}
+      <h2 style={{ fontSize: 17, margin: '28px 0 4px' }}>Payout SMS</h2>
+      <p style={{ color: '#666', marginTop: 0 }}>
+        One text per paid payout, with its proof link. A failed text never affects the payout; re-send it once
+        the cause (e.g. Twilio balance) is fixed.
+      </p>
+      {smsError ? <p style={{ color: '#b00020' }}>{smsError}</p> : null}
+      {smsRows.length === 0 && !smsError ? <p>No payout SMS yet.</p> : null}
+      {[...smsRows]
+        .sort((a, b) => Number(b.status === 'failed') - Number(a.status === 'failed') || b.createdAtMs - a.createdAtMs)
+        .map((r) => {
+          const bad = r.status === 'failed' || r.status === 'skipped_no_phone'
+          const anyLive = r.links.some((l) => !l.revoked)
+          return (
+            <div
+              key={r.id}
+              style={{
+                border: `1px solid ${bad ? '#b00020' : '#ddd'}`,
+                borderRadius: 10,
+                padding: 12,
+                margin: '0 0 10px',
+                background: bad ? '#fff5f5' : '#fff',
+              }}
+            >
+              <div>
+                <strong style={{ color: bad ? '#b00020' : undefined }}>{SMS_STATUS_LABEL[r.status] || r.status}</strong>{' '}
+                · {fmtZar(r.amountZar)}
+                {r.partTotal && r.partTotal > 1 ? ` · part ${r.partNo} of ${r.partTotal}${r.final ? ' (final)' : ''}` : ''}
+                {r.bankName || r.last4 ? ` · ${r.bankName || ''} ··${r.last4 || ''}` : ''}
+              </div>
+              <div style={{ color: '#666', fontSize: 12 }}>
+                {fmtTime(r.createdAtMs)} SAST · user {r.userId.slice(0, 8)}
+                {r.toSuffix ? ` · to …${r.toSuffix}` : ''}
+                {r.segments ? ` · ${r.segments} segment${r.segments === 1 ? '' : 's'}` : ''}
+              </div>
+              {r.error ? <div style={{ color: '#b00020', marginTop: 4 }}>{r.error}</div> : null}
+              {r.links.length ? (
+                <div style={{ marginTop: 4, fontSize: 12, color: '#444' }}>
+                  {r.links.map((l) => (
+                    <span key={l.tail} style={{ marginRight: 12 }}>
+                      {l.kind === 'combined' ? 'All proofs' : 'Proof'} …{l.tail}
+                      {l.revoked ? ' · REVOKED' : l.lastOpenedAtMs ? ` · opened ${fmtTime(l.lastOpenedAtMs)}` : ' · not opened'}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              <div style={{ marginTop: 8 }}>
+                {r.status === 'failed' ? (
+                  <button style={btn} disabled={busy !== null} onClick={() => void resendSms(r)}>
+                    {busy === `sms-${r.id}` ? 'Re-sending…' : 'Re-send'}
+                  </button>
+                ) : null}{' '}
+                {r.links.length && anyLive ? (
+                  <button
+                    style={{ ...btn, background: '#fff', color: '#111' }}
+                    disabled={busy !== null}
+                    onClick={() => void revokeLinks(r)}
+                  >
+                    Revoke link
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
     </main>
     </div>
   )
