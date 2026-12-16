@@ -382,23 +382,25 @@ export default function HomeMenuSheet() {
                   <span className={styles.routeTint} aria-hidden />
                   <span className={styles.routeTop}>
                     <span className={styles.routeKicker}>Route</span>
-                    <ChevronIcon size={15} stroke="#ffffff" />
+                    <ChevronIcon size={13} stroke="#ffffff" />
                   </span>
-                  <span className={styles.routeHeadline}>
-                    {CURRENT_ROUTE.from.name}
-                    <br />
-                    to {CURRENT_ROUTE.to.name}
-                  </span>
-                  <span className={styles.routeFlags} aria-hidden>
-                    <Image src={CURRENT_ROUTE.from.flag} alt="" width={40} height={40} className={styles.routeFlag} unoptimized />
-                    <Image
-                      src={CURRENT_ROUTE.to.flag}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className={`${styles.routeFlag} ${styles.routeFlagOverlap}`}
-                      unoptimized
-                    />
+                  <span className={styles.routeBottom}>
+                    <span className={styles.routeHeadline}>
+                      {CURRENT_ROUTE.from.name}
+                      <br />
+                      to {CURRENT_ROUTE.to.name}
+                    </span>
+                    <span className={styles.routeFlags} aria-hidden>
+                      <Image src={CURRENT_ROUTE.from.flag} alt="" width={38} height={38} className={styles.routeFlag} unoptimized />
+                      <Image
+                        src={CURRENT_ROUTE.to.flag}
+                        alt=""
+                        width={38}
+                        height={38}
+                        className={`${styles.routeFlag} ${styles.routeFlagOverlap}`}
+                        unoptimized
+                      />
+                    </span>
                   </span>
                 </button>
 
@@ -411,7 +413,7 @@ export default function HomeMenuSheet() {
                   >
                     <span className={styles.midTop}>
                       <span className={styles.midKicker}>Language</span>
-                      <ChevronIcon size={15} stroke="#18181B" />
+                      <ChevronIcon size={13} stroke="#18181B" />
                     </span>
                     <span className={styles.midWord}>{languageValue}</span>
                   </button>
@@ -431,7 +433,7 @@ export default function HomeMenuSheet() {
                       ) : (
                         <span className={`${styles.cursorStatus} ${styles.cursorConnect}`}>Connect</span>
                       )}
-                      <ChevronIcon size={15} stroke="#18181B" />
+                      <ChevronIcon size={13} stroke="#18181B" />
                     </span>
                     <span className={styles.midWord}>Cursor</span>
                   </button>
@@ -447,7 +449,7 @@ export default function HomeMenuSheet() {
                   >
                     <span className={styles.smallTop}>
                       <span className={`${styles.smallIcon} ${styles.smallIconDocs}`} aria-hidden>
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
                           <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
                         </svg>
@@ -467,7 +469,7 @@ export default function HomeMenuSheet() {
                     <span className={styles.smallTop}>
                       <span className={styles.smallIcon} aria-hidden>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={MENU_WHATSAPP} alt="" className={styles.smallIconImgWa} width={32} height={32} />
+                        <img src={MENU_WHATSAPP} alt="" className={styles.smallIconImgWa} width={30} height={30} />
                       </span>
                       <ExternalIcon stroke="#18181B" size={13} />
                     </span>
@@ -484,7 +486,7 @@ export default function HomeMenuSheet() {
                     <span className={styles.smallTop}>
                       <span className={styles.smallIcon} aria-hidden>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={MENU_TELEGRAM} alt="" className={styles.smallIconImg} width={32} height={32} />
+                        <img src={MENU_TELEGRAM} alt="" className={styles.smallIconImg} width={30} height={30} />
                       </span>
                       <ExternalIcon stroke="#18181B" size={13} />
                     </span>
