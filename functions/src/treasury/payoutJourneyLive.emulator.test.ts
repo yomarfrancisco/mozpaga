@@ -401,6 +401,52 @@ describe('Every pay-in gets its own sequence', () => {
   })
 })
 
+describe('The same credit twice is processed once', () => {
+  it('exactly one payout, one journey, one budget commitment, one received post', async () => {
+    await clearDb()
+    const mzn = mznFor(50_000)
+    await seedUser('u-dup', 'WOLFDUP2026', mzn)
+    const args = { userId: 'u-dup', deltaMzn: mzn, afterBalanceMzn: mzn, creditKey: 'dup-1' }
+    const first = await flow.handleCashMznCredit(args)
+    const budgetAfterFirst = (await db().collection('payoutBudgets').get()).docs
+      .map((d) => [d.id, d.data().committedZar] as const)
+      .sort()
+    // Same credit again, and twice at once (a duplicated delivery).
+    const [b, c] = await Promise.all([flow.handleCashMznCredit(args), flow.handleCashMznCredit(args)])
+    assert.equal(first.converted, true)
+    assert.equal(b.skipped, 'duplicate_credit')
+    assert.equal(c.skipped, 'duplicate_credit')
+
+    const payouts = (await realPayouts('u-dup')).filter((e) => e.routingAction === 'payout_confirmed')
+    assert.equal(payouts.length, 1, 'exactly one payout')
+    assert.equal((await db().collection('payoutJourneys').where('userId', '==', 'u-dup').get()).size, 1)
+    const budgetNow = (await db().collection('payoutBudgets').get()).docs
+      .map((d) => [d.id, d.data().committedZar] as const)
+      .sort()
+    assert.deepEqual(budgetNow, budgetAfterFirst, 'budget committed once')
+    assert.equal((await events('u-dup')).filter((e) => String(e.id).startsWith('mzn-recv-')).length, 1)
+    const claim = (await db().collection('mznCreditClaims').get()).docs
+    assert.equal(claim.length, 1)
+    assert.equal(claim[0]!.data().status, 'done')
+  })
+
+  it('a run that failed can be taken again; a different credit is never blocked', async () => {
+    await clearDb()
+    const mzn = mznFor(5_000)
+    await seedUser('u-dup2', 'WOLFDUP22026', mzn)
+    const key = `u-dup2__dup-2`
+    await db().collection('mznCreditClaims').doc(key).set({ status: 'failed', startedAtMs: Date.now() })
+    const r = await flow.handleCashMznCredit({
+      userId: 'u-dup2',
+      deltaMzn: mzn,
+      afterBalanceMzn: mzn,
+      creditKey: 'dup-2',
+    })
+    assert.equal(r.converted, true)
+    assert.equal((await db().collection('mznCreditClaims').doc(key).get()).data()?.status, 'done')
+  })
+})
+
 describe('Default for everyone, in-progress pay-ins stay on the old flow', () => {
   it('a user with no switch document gets a live journey (default on)', async () => {
     await clearDb()

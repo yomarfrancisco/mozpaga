@@ -18,7 +18,7 @@ import {
   journeyWithHostPaid,
 } from '@/lib/payoutJourney/journeyTypes'
 import { resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
-import { buildJourneyStreamCards, buildPlanningCard } from '@/lib/payoutJourney/journeyStream'
+import { buildJourneyStreamCards } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import styles from './MultipartPayoutStream.module.css'
 
@@ -218,7 +218,9 @@ export function MultipartPayoutStream({
   const cards = useMemo(() => {
     // Until the journey record has reported, show nothing rather than a guess.
     if (!journeys.ready) return []
-    const now = nowMs || Date.now()
+    // The tick is quantised (it can be up to 15 s behind), so never read time from it
+    // alone: a payment made a moment ago must not look like it is in the future.
+    const now = Math.max(nowMs || 0, Date.now())
     const anchorMs =
       typeof part1.payoutPaidAtMs === 'number' && part1.payoutPaidAtMs > 0
         ? part1.payoutPaidAtMs
@@ -248,9 +250,9 @@ export function MultipartPayoutStream({
           : journey
       return buildJourneyStreamCards(asRecorded, now)
     }
-    // Just accepted, record not here yet.
+    // Just accepted, record not here yet: show no card until it can show the right state.
     if (!journey && (part1.journeyId || (anchorMs != null && now - anchorMs < 2 * 60_000))) {
-      return [buildPlanningCard(part1.id)]
+      return []
     }
     // Pay-ins that were already in progress on the earlier flow: only real payouts.
     return buildMultipartStreamCards(part1, deskFeed, now)

@@ -48,7 +48,7 @@ const SRC_ROOT = path.resolve(__dirname, '..')
 const LEGACY_ROOT = process.env.LEGACY_SRC_ROOT ? path.resolve(process.env.LEGACY_SRC_ROOT) : SRC_ROOT
 const SNAPSHOT_ONLY = process.env.SNAPSHOT_ONLY === '1'
 
-const NEW_COLLECTIONS = ['payoutJourneys', 'payoutBudgets', 'payoutJourneyFlags', 'payoutJourneySwitch']
+const NEW_COLLECTIONS = ['payoutJourneys', 'payoutBudgets', 'payoutJourneyFlags', 'payoutJourneySwitch', 'mznCreditClaims']
 
 type LegacyFlow = typeof import('./firstPayoutFlow')
 type LegacyCycle = typeof import('./liquidZarCycle')

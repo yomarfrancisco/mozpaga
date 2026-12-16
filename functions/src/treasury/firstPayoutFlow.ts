@@ -937,14 +937,75 @@ export async function bumpYoureSetUpCumulative(params: {
  * min(want, daily R100k left) against reserve. Residual MZN stays queued.
  * Day-1 without a SA payout account → Routing Manager "Liquid now" / partial / queued.
  */
-export async function handleCashMznCredit(params: {
+type CreditParams = {
   userId: string
   deltaMzn: number
   afterBalanceMzn: number
   creditKey: string
   /** Catch-up / ops: skip adding another Moza "received" row. */
   skipDailyNotice?: boolean
-}): Promise<{ converted: boolean; zarAmount: number; skipped?: string; mode?: LiquidNowMode }> {
+}
+type CreditResult = { converted: boolean; zarAmount: number; skipped?: string; mode?: LiquidNowMode }
+
+const CREDIT_CLAIMS = 'mznCreditClaims'
+/** A claim still "processing" after this long belongs to a dead run (functions stop at 9 min). */
+const CREDIT_CLAIM_STALE_MS = 10 * 60_000
+
+function creditClaimRef(userId: string, creditKey: string): FirebaseFirestore.DocumentReference {
+  const id = `${userId}__${String(creditKey)}`.replace(/[^\w.-]+/g, '-').slice(0, 180)
+  return db().collection(CREDIT_CLAIMS).doc(id)
+}
+
+/**
+ * One credit is processed exactly once. The same credit arriving twice (a duplicated
+ * trigger delivery, a retry) is dropped here — before any payout, journey or budget
+ * commitment. A run that failed, or died long ago, may be taken again.
+ */
+async function claimCredit(params: CreditParams): Promise<boolean> {
+  const ref = creditClaimRef(params.userId, params.creditKey)
+  const nowMs = Date.now()
+  return db().runTransaction(async (t) => {
+    const snap = await t.get(ref)
+    if (snap.exists) {
+      const d = snap.data() || {}
+      const stale = d.status === 'processing' && nowMs - Number(d.startedAtMs || 0) > CREDIT_CLAIM_STALE_MS
+      if (d.status !== 'failed' && !stale) return false
+    }
+    t.set(ref, {
+      userId: params.userId,
+      creditKey: params.creditKey,
+      deltaMzn: roundMajor(params.deltaMzn),
+      status: 'processing',
+      startedAtMs: nowMs,
+      attempts: admin.firestore.FieldValue.increment(1),
+    })
+    return true
+  })
+}
+
+export async function handleCashMznCredit(params: CreditParams): Promise<CreditResult> {
+  if (!(roundMajor(params.deltaMzn) > 0.005)) return { converted: false, zarAmount: 0, skipped: 'no_delta' }
+  if (!(await claimCredit(params))) {
+    functions.logger.warn('[handleCashMznCredit] duplicate credit dropped', {
+      userId: params.userId,
+      creditKey: params.creditKey,
+    })
+    return { converted: false, zarAmount: 0, skipped: 'duplicate_credit' }
+  }
+  const ref = creditClaimRef(params.userId, params.creditKey)
+  try {
+    const result = await processCashMznCredit(params)
+    await ref.set({ status: 'done', finishedAtMs: Date.now() }, { merge: true })
+    return result
+  } catch (err) {
+    await ref
+      .set({ status: 'failed', failedAtMs: Date.now(), error: String(err).slice(0, 300) }, { merge: true })
+      .catch(() => undefined)
+    throw err
+  }
+}
+
+async function processCashMznCredit(params: CreditParams): Promise<CreditResult> {
   const delta = roundMajor(params.deltaMzn)
   if (!(delta > 0.005)) return { converted: false, zarAmount: 0, skipped: 'no_delta' }
 

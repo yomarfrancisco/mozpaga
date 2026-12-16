@@ -679,6 +679,9 @@ function isJourneyOwnedKind(item: ActivityItem): boolean {
   return Boolean(item.journeyId)
 }
 
+/** Within this distance of the bottom the reader counts as "at the bottom". */
+const NEAR_BOTTOM_PX = 120
+
 function FundIntroFillGate({
   item,
   liveSellMznPerZar,
@@ -2183,6 +2186,9 @@ export function NotificationsList({
   const listRootRef = useRef<HTMLDivElement>(null)
   const skipScrollRef = useRef(false)
   const bottomPinnedRef = useRef(true)
+  /** While a smooth scroll to a new post runs, its own scroll events must not unpin the feed. */
+  const smoothUntilRef = useRef(0)
+  const lastLatestRef = useRef<string | null>(null)
   const pendingFundScrollDoneRef = useRef(false)
   /** Funding sent, credit not yet on the desk — open at the funding tile. */
   const awaitingFundCredit = useMemo(() => {
@@ -2330,7 +2336,10 @@ export function NotificationsList({
 
     const onScroll = () => {
       const distanceFromBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight
-      bottomPinnedRef.current = distanceFromBottom <= 48
+      // Our own smooth scroll passes through positions that are not "near the bottom".
+      if (performance.now() >= smoothUntilRef.current) {
+        bottomPinnedRef.current = distanceFromBottom <= NEAR_BOTTOM_PX
+      }
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
@@ -2402,6 +2411,11 @@ export function NotificationsList({
     const scrollToBottom = () => {
       if (!bottomPinnedRef.current) return
       if (feed.getAttribute('data-earn-panel') === 'true') return
+      // A new post is easing into view: keep easing toward the (growing) bottom.
+      if (performance.now() < smoothUntilRef.current) {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' })
+        return
+      }
       feed.scrollTop = feed.scrollHeight
     }
     const scheduleBottom = () => {
@@ -2425,10 +2439,19 @@ export function NotificationsList({
       skipScrollRef.current = false
       return
     }
+    const arrived = lastLatestRef.current != null && latestActivityId !== lastLatestRef.current
+    lastLatestRef.current = latestActivityId
     if (!bottomPinnedRef.current) return
     const feed = listRootRef.current?.closest('[data-desk-feed]')
     if (!(feed instanceof HTMLElement)) return
     if (feed.getAttribute('data-earn-panel') === 'true') return
+    // A new post while the reader is at (or near) the bottom eases into view like a
+    // chat. Anyone who scrolled up to read is never moved (the pin is released above).
+    if (arrived && !prefersReducedMotion()) {
+      smoothUntilRef.current = performance.now() + 900
+      feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' })
+      return
+    }
     feed.scrollTop = feed.scrollHeight
   }, [latestActivityId, thinkingItem?.id, pagedItems.length, reveal.typingId, reveal.showDots])
 

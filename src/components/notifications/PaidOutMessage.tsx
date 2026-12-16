@@ -120,7 +120,7 @@ export function PaidOutMessage({
                 amountZar: resolvePartPaidZar(item),
               })
             : null
-        const meta = journeyPartOneMeta(asOfPost, nowTick || paidAt)
+        const meta = journeyPartOneMeta(asOfPost, Math.max(nowTick || 0, paidAt, Date.now()))
         multiFigs = {
           ...baseMultiFigs,
           elapsedLabel: meta.celebrationLine,

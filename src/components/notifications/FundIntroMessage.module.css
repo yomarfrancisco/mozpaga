@@ -149,6 +149,9 @@
 }
 
 .video {
+  /* Own compositing layer: a playing video can never paint over the text or tint (iOS). */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -160,6 +163,9 @@
 }
 
 .tint {
+  /* Own compositing layer: a playing video can never paint over the text or tint (iOS). */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -173,6 +179,9 @@
 }
 
 .tileContent {
+  /* Own compositing layer: a playing video can never paint over the text or tint (iOS). */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
   position: relative;
   z-index: 2;
   display: flex;
