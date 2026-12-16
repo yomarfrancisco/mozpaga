@@ -12,6 +12,9 @@ import {
   type MultipartStreamCard,
   type MultipartStreamRow,
 } from '@/lib/notifications/multipartPayoutStream'
+import { findJourneyForPayout } from '@/lib/payoutJourney/journeyTypes'
+import { buildJourneyStreamCards, buildPlanningCard } from '@/lib/payoutJourney/journeyStream'
+import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import styles from './MultipartPayoutStream.module.css'
 
 const CARD_W = 322
@@ -202,10 +205,30 @@ export function MultipartPayoutStream({
   part1: ActivityItem
   deskFeed: ActivityItem[]
 }) {
-  const cards = useMemo(
-    () => buildMultipartStreamCards(part1, deskFeed),
-    [part1, deskFeed]
-  )
+  // Live clock: countdowns and progress move without waiting for a new event.
+  const nowMs = useNowTick(15_000)
+  const journeys = usePayoutJourneys()
+  const cards = useMemo(() => {
+    // Until we know whether this user follows the payout journey, show nothing
+    // rather than an estimated schedule.
+    if (!journeys.ready) return []
+    const now = nowMs || Date.now()
+    if (journeys.enabled) {
+      // Switched-on users: the stream is the journey record, nothing else.
+      const journey = findJourneyForPayout(journeys.journeys, {
+        id: part1.id,
+        paymentReference: part1.paymentReference,
+        paidAtMs:
+          typeof part1.payoutPaidAtMs === 'number' && part1.payoutPaidAtMs > 0
+            ? part1.payoutPaidAtMs
+            : typeof part1.createdAt === 'number'
+              ? part1.createdAt
+              : undefined,
+      })
+      return journey ? buildJourneyStreamCards(journey, now) : [buildPlanningCard(part1.id)]
+    }
+    return buildMultipartStreamCards(part1, deskFeed, now)
+  }, [part1, deskFeed, nowMs, journeys])
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(() => Math.max(0, cards.length - 1))
   const userBrowsingRef = useRef(false)
@@ -235,7 +258,7 @@ export function MultipartPayoutStream({
     requestAnimationFrame(() => scrollToIndex(latest, false))
     lastCountRef.current = cards.length
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [part1.id])
+  }, [part1.id, journeys.ready])
 
   // New card while on latest → slide to it; if user swiped back, only add the dot.
   useEffect(() => {

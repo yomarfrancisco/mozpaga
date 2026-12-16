@@ -4,6 +4,7 @@
 
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
+import { isJourneyUser } from './payoutJourney'
 import {
   fetchQuotedMznPerZar,
   MZN_ZAR_MARKUP,
@@ -418,10 +419,16 @@ export async function drainLiquidityQueues(params?: {
     })
   }
 
-  const rows = Array.from(byUser.values())
+  const queued = Array.from(byUser.values())
     .filter((r) => r.userId && r.queueMzn > 0.005)
     .sort((a, b) => a.queuedAtMs - b.queuedAtMs || a.userId.localeCompare(b.userId))
-    .slice(0, limit)
+  // Payout-journey users are paid only through their release slots (never by this sweep).
+  const rows: typeof queued = []
+  for (const r of queued) {
+    if (rows.length >= limit) break
+    if (await isJourneyUser(r.userId)) continue
+    rows.push(r)
+  }
 
   if (!rows.length) {
     // Leave unlocked so the next minute can retry if wallets are still indexing.

@@ -14,7 +14,7 @@ import { paidOutHasResidualQueued } from '@/lib/notifications/payoutCelebration'
 const NBSP = '\u00a0'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 const DAY_MS = 24 * 60 * 60 * 1000
-const MOZA_SRC = '/assets/banks/bank-moza.png'
+export const MOZA_SRC = '/assets/banks/bank-moza.png'
 
 export type MultipartRowStatus = 'paid' | 'active' | 'pending' | 'moved'
 
@@ -187,12 +187,12 @@ function paidAtMs(item: ActivityItem): number {
   return typeof item.createdAt === 'number' ? item.createdAt : Date.now()
 }
 
-function clockHm(ms: number): string {
+export function clockHm(ms: number): string {
   const p = sastParts(ms)
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
 }
 
-function dayBucketLabel(ms: number, nowMs: number): string {
+export function dayBucketLabel(ms: number, nowMs: number): string {
   const target = sastParts(ms)
   const now = sastParts(nowMs)
   const yesterday = sastParts(nowMs - DAY_MS)
@@ -221,20 +221,20 @@ function dayBucketLabel(ms: number, nowMs: number): string {
   return WD[target.weekday]
 }
 
-function formatWholeHoursLeft(ms: number): string {
+export function formatWholeHoursLeft(ms: number): string {
   const totalMin = Math.round(Math.max(0, ms) / 60_000)
   if (totalMin < 60) return `${Math.max(1, totalMin)} min`
   return `${Math.max(1, Math.round(totalMin / 60))}${NBSP}h`
 }
 
-function formatAboutHours(ms: number): string {
+export function formatAboutHours(ms: number): string {
   const totalMin = Math.round(Math.max(0, ms) / 60_000)
   if (totalMin < 60) return `about ${Math.max(1, totalMin)} min`
   const hours = Math.max(1, Math.round(totalMin / 60))
   return `about ${hours}${NBSP}h`
 }
 
-function formatEarlyOrLate(promiseMs: number, actualMs: number): string {
+export function formatEarlyOrLate(promiseMs: number, actualMs: number): string {
   const delta = promiseMs - actualMs
   const mins = Math.round(Math.abs(delta) / 60_000)
   if (mins < 1) return 'on time'
@@ -246,13 +246,13 @@ function formatEarlyOrLate(promiseMs: number, actualMs: number): string {
   return `${Math.round(mins / 60)}${NBSP}h late`
 }
 
-function formatDurationShort(ms: number): string {
+export function formatDurationShort(ms: number): string {
   const totalMin = Math.round(Math.max(0, ms) / 60_000)
   if (totalMin < 60) return `${Math.max(1, totalMin)} min`
   return `${Math.max(1, Math.round(totalMin / 60))}${NBSP}h`
 }
 
-function weekdayClock(ms: number): string {
+export function weekdayClock(ms: number): string {
   const p = sastParts(ms)
   return `${WD[p.weekday]} ${clockHm(ms)}`
 }
@@ -403,7 +403,7 @@ function resolvePartTotal(item: ActivityItem, feed: ActivityItem[], plan: NonNul
   return Math.max(siblings.length, plan?.legs?.length || 0, fromItem, 2)
 }
 
-function timerForJourney(
+export function timerForJourney(
   startMs: number,
   fullLiquidAtMs: number | null | undefined,
   nowMs: number,

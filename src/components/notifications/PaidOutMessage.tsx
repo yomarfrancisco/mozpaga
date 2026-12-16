@@ -19,7 +19,10 @@ import {
 import { markFirstPayoutRoutingDone } from '@/lib/notifications/firstPayoutRoutingGate'
 import { getFirebaseAuth } from '@/lib/firebase'
 import { isSinglePaymentPayout, resolveSinglePaidFigures } from '@/lib/notifications/singlePaymentPayout'
-import { multipartCelebrationFigures } from '@/lib/notifications/multipartPayoutStream'
+import { clockHm, multipartCelebrationFigures } from '@/lib/notifications/multipartPayoutStream'
+import { findJourneyForPayout } from '@/lib/payoutJourney/journeyTypes'
+import { journeyPartOneMeta } from '@/lib/payoutJourney/journeyStream'
+import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { MultipartPayoutStream } from '@/components/notifications/MultipartPayoutStream'
@@ -71,7 +74,37 @@ export function PaidOutMessage({
   const agent = DESK_TEAM[agentKey]
   const feed = deskFeed || []
   const multi = multipart || !isSinglePaymentPayout(item)
-  const multiFigs = multi ? multipartCelebrationFigures(item, feed) : null
+  // Switched-on users: part-1 copy comes from the payout journey (real next time, or
+  // "planning"), never from the estimated schedule. Held blank until we know which.
+  const journeys = usePayoutJourneys()
+  const nowTick = useNowTick(30_000)
+  const baseMultiFigs = multi ? multipartCelebrationFigures(item, feed) : null
+  let multiFigs = baseMultiFigs
+  if (baseMultiFigs && (journeys.enabled || !journeys.ready)) {
+    if (!journeys.ready) {
+      multiFigs = { ...baseMultiFigs, elapsedLabel: '', metaLine: '' }
+    } else {
+      const paidAt =
+        typeof item.payoutPaidAtMs === 'number' && item.payoutPaidAtMs > 0
+          ? item.payoutPaidAtMs
+          : typeof item.createdAt === 'number'
+            ? item.createdAt
+            : nowTick
+      const meta = journeyPartOneMeta(
+        findJourneyForPayout(journeys.journeys, {
+          id: item.id,
+          paymentReference: item.paymentReference,
+          paidAtMs: paidAt,
+        }),
+        nowTick || paidAt
+      )
+      multiFigs = {
+        ...baseMultiFigs,
+        elapsedLabel: meta.celebrationLine,
+        metaLine: `${meta.paidMetaLine} · ${clockHm(paidAt)}`,
+      }
+    }
+  }
   const singleFigs = multi ? null : resolveSinglePaidFigures(item)
   const zarLabel = multiFigs?.amountLabel || singleFigs?.zarLabel || 'Paid'
   const bankShort = multiFigs?.bankShort || singleFigs?.bankShort || 'Bank'
@@ -123,7 +156,9 @@ export function PaidOutMessage({
   }, [item.id])
 
   // Celebration once per payout (incl. confirmed while away → next desk open).
+  const journeyCopyReady = !multi || journeys.ready
   useEffect(() => {
+    if (!journeyCopyReady) return
     if (celebrationTriedRef.current) return
     celebrationTriedRef.current = true
     if (hasSeenPayoutCelebration(item.id)) {
@@ -141,7 +176,7 @@ export function PaidOutMessage({
     })
     if (!started) markPayoutCelebrationFinished(item.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id])
+  }, [item.id, journeyCopyReady])
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
     src: VIDEO_SRC,

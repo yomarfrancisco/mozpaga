@@ -13,6 +13,7 @@ import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { sastParts } from '../routing/routingTime'
 import { roundMajor } from './reserveBooks'
+import { isJourneyUser, reconcilePayoutEvent, safely } from './payoutJourney'
 
 function db(): FirebaseFirestore.Firestore {
   return admin.firestore()
@@ -239,6 +240,11 @@ export async function payoutLiquidZarForUser(params: {
     return true
   }
 
+  // Switched-on users are paid only through their journey's release slots.
+  if (await isJourneyUser(userId)) {
+    return { userId, amountZar: 0, cycleKey, txId: null, skipped: 'journey_user' }
+  }
+
   const existing = await eventRef.get()
   if (existing.exists && isAlreadyPaidEvent(existing.data())) {
     return {
@@ -408,6 +414,13 @@ export async function payoutLiquidZarForUser(params: {
         userId: result.userId,
         error: error instanceof Error ? error.message : String(error),
       })
+    }
+    // Payout journey (stage 1, record only): match this real payout to its slot.
+    if (result.txId) {
+      const txId = result.txId
+      await safely('reconcile daily payout', () =>
+        reconcilePayoutEvent({ userId: result.userId, eventId: txId })
+      )
     }
     try {
       const { bumpYoureSetUpCumulative } = await import('./firstPayoutFlow')

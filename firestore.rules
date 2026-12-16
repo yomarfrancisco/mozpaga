@@ -66,6 +66,19 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Per-user payout-journey switch. Read-only for the user; only ops / Cloud Functions write it.
+    match /payoutJourneySwitch/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // Payout journeys: the desk stream of switched-on users reads its own journey.
+    // Written only by Cloud Functions.
+    match /payoutJourneys/{journeyId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
     // Earn delivery-note ledger: users/{userId}/vault/position
     // Cloud Functions (Admin SDK) write credits; the client only listens.
     match /users/{userId}/vault/{docId} {

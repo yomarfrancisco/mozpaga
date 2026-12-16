@@ -51,6 +51,14 @@ export { tx_createInternalConversion } from './tx/createInternalConversion'
 export { tx_settleEnRouteSweep } from './tx/enRouteSettle'
 export { tx_dailyLiquidZarPayout } from './treasury/liquidZarCycle'
 export { tx_drainLiquidityQueues } from './treasury/liquidityOpen'
+export { tx_markPayoutJourneySlotsDue } from './treasury/payoutJourney'
+export {
+  tx_payoutJourneyReleaseTick,
+  ops_listJourneyReleases,
+  ops_confirmJourneySlotSent,
+  ops_runJourneyReleaseTick,
+  ops_setPayoutJourneySwitch,
+} from './treasury/payoutJourneyLive'
 export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmail'
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'

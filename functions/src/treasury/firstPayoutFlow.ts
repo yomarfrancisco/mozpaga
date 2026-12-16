@@ -26,6 +26,8 @@ import {
   parseZarPayoutSubject,
 } from './firstPayoutHelpers'
 import { sendResidualEftBankEmail } from './residualEftBankEmail'
+import { isJourneyUser, reconcilePayoutEvent, recordPayInAcceptance, safely } from './payoutJourney'
+import { recordLiveAcceptance } from './payoutJourneyLive'
 
 export {
   looksLikeBankDetails,
@@ -905,6 +907,38 @@ export async function handleCashMznCredit(params: {
   const wantZar = roundMajor(mznBalance / sellRate)
   if (!(wantZar > 0.005)) return { converted: false, zarAmount: 0, skipped: 'dust' }
 
+  // Payout journey: fix the plan for this pay-in.
+  //  - Everyone: record only (never alters conversion or payout; failures are ignored).
+  //  - Switched-on users: the journey drives the immediate part. A switched-on pay-in
+  //    must always get a journey; if recording fails after retries we flag it and
+  //    this pay-in follows the current flow.
+  let journeyImmediateZar: number | null = null
+  let journeyLive = false
+  if (!params.skipDailyNotice) {
+    journeyLive = (await safely('journey switch', () => isJourneyUser(params.userId))) === true
+    if (journeyLive) {
+      const live = await recordLiveAcceptance({
+        userId: params.userId,
+        creditKey: params.creditKey,
+        deltaMzn: delta,
+        sellRate,
+        atMs,
+      })
+      if (live.ok) journeyImmediateZar = live.journey.immediateZar
+      else journeyLive = false
+    } else {
+      await safely('recordPayInAcceptance', () =>
+        recordPayInAcceptance({
+          userId: params.userId,
+          creditKey: params.creditKey,
+          deltaMzn: delta,
+          sellRate,
+          atMs,
+        })
+      )
+    }
+  }
+
   const zarRef = db().collection('users').doc(params.userId).collection('wallets').doc('cashZAR')
   const mznRef = db().collection('users').doc(params.userId).collection('wallets').doc('cashMZN')
   const zarSnap = await zarRef.get()
@@ -917,7 +951,11 @@ export async function handleCashMznCredit(params: {
   // Routing Manager can publish the multi-part plan after the instant slice pays.
   // Vault same-day augment belongs on later liquidity opens, not first-fund credit
   // (it was swallowing the residual and skipping the plan entirely).
-  const instantTarget = roundMajor(Math.min(wantZar, dailyLeft))
+  // Journey users: the immediate part is the journey's (≤ R10k, and only what this
+  // cycle's budget still allowed). The rest waits for its release slots.
+  const instantTarget = roundMajor(
+    Math.min(wantZar, dailyLeft, journeyImmediateZar != null ? journeyImmediateZar : Infinity)
+  )
   const groupId = `first-payout-${params.creditKey}`.replace(/[^\w.-]+/g, '-').slice(0, 120)
 
   const finishDesk = async (args: {
@@ -1056,7 +1094,12 @@ export async function handleCashMznCredit(params: {
       mznResidual: mznBalance,
       mode: 'none',
     })
-    return { converted: false, zarAmount: 0, skipped: 'daily_cap', mode: 'none' }
+    return {
+      converted: false,
+      zarAmount: 0,
+      skipped: journeyImmediateZar != null ? 'journey_waits_for_slot' : 'daily_cap',
+      mode: 'none',
+    }
   }
 
   // Honour the daily liquid promise: refill reserve up to this slice (≤ R100k).
@@ -1304,6 +1347,8 @@ export async function confirmFirstPayout(params: {
   const paidId = `first-payout-confirmed-${params.userId.slice(0, 8)}-${Date.now()}`
     .replace(/[^\w.-]+/g, '-')
     .slice(0, 180)
+  // Switched-on users: the rest waits for its release slots, not "09:00".
+  const journeyUser = (await safely('journey switch', () => isJourneyUser(params.userId))) === true
 
   const result = await db().runTransaction(async (t): Promise<{
     ok: boolean
@@ -1440,7 +1485,9 @@ export async function confirmFirstPayout(params: {
               : '0 MZN',
           subtitle:
             Number(mznSnap.data()?.liquidityQueueMzn || mznSnap.data()?.fiatBalance || 0) > 0.005
-              ? 'residual · queued 09:00'
+              ? journeyUser
+                ? 'residual · waiting for its slots'
+                : 'residual · queued 09:00'
               : undefined,
           fillPct:
             Number(mznSnap.data()?.liquidityQueueMzn || mznSnap.data()?.fiatBalance || 0) > 0.005
@@ -1453,7 +1500,7 @@ export async function confirmFirstPayout(params: {
       ],
       deskPipeCaption:
         Number(mznSnap.data()?.liquidityQueueMzn || mznSnap.data()?.fiatBalance || 0) > 0.005
-          ? `${fmtMzn(Number(mznSnap.data()?.liquidityQueueMzn || mznSnap.data()?.fiatBalance || 0))} still queued for 09:00. Liquid ZAR is paid out.`
+          ? `${fmtMzn(Number(mznSnap.data()?.liquidityQueueMzn || mznSnap.data()?.fiatBalance || 0))} still ${journeyUser ? 'waiting for its payout slots' : 'queued for 09:00'}. Liquid ZAR is paid out.`
           : 'Pipes clear. Nothing waiting with us.',
       actorType: 'ai_manager',
       avatarKind: 'zar_withdrawn',
@@ -1515,9 +1562,22 @@ export async function confirmFirstPayout(params: {
     }
   }
 
+  // Payout journey (stage 1, record only): match this real payout to its slot.
+  if (result.ok) {
+    await safely('reconcile first payout', () =>
+      reconcilePayoutEvent({
+        userId: params.userId,
+        eventId: `payout-confirmed-${paidId}`.slice(0, 180),
+      })
+    )
+  }
+
   // Board 54.2 — after liquid_now → save → pay (and auto-payout), publish the plan
   // for whatever remains queued. AI offer on the client waits for this post.
-  if (result.ok && Number(result.mznResidual || 0) > 0.005) {
+  // Switched-on users get no synthetic routing-plan card: their stream is the journey.
+  const skipSyntheticPlan =
+    result.ok && (await safely('journey switch', () => isJourneyUser(params.userId))) === true
+  if (result.ok && !skipSyntheticPlan && Number(result.mznResidual || 0) > 0.005) {
     try {
       const sellRate =
         Number(result.sellRate || 0) > 0

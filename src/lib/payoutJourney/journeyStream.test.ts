@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { sastToUtcMs } from '@/lib/routing/routingTime'
+import { buildJourneyStreamCards, buildPlanningCard, journeyLandsByMs, journeyPartOneMeta } from './journeyStream'
+import { findJourneyForPayout, journeyFromDoc, type JourneySlot, type PayoutJourney } from './journeyTypes'
+
+const T = (h: number, m = 0, d = 16) => sastToUtcMs(2026, 12, d, h, m, 0)
+
+function slot(p: Partial<JourneySlot> & { id: string; plannedAmountZar: number; originalPlannedAtMs: number }): JourneySlot {
+  return {
+    kind: 'slot',
+    index: 1,
+    plannedAtMs: p.originalPlannedAtMs,
+    status: 'planned',
+    paidAmountZar: 0,
+    paidAtMs: null,
+    payments: [],
+    moves: [],
+    ...p,
+  }
+}
+
+function journey(slots: JourneySlot[], extra: Partial<PayoutJourney> = {}): PayoutJourney {
+  return {
+    journeyId: 'REF1',
+    userId: 'u1',
+    mode: 'live',
+    paymentReference: 'WOLFMOZA20261216123',
+    acceptedAtMs: T(10),
+    totalZar: slots.reduce((s, x) => s + x.plannedAmountZar, 0),
+    immediateZar: 10_000,
+    unplacedZar: 0,
+    slots,
+    paidZar: 0,
+    complete: false,
+    completedAtMs: null,
+    payoutBankTag: null,
+    ...extra,
+  }
+}
+
+const imm = slot({
+  id: 'imm',
+  kind: 'immediate',
+  index: 0,
+  plannedAmountZar: 10_000,
+  originalPlannedAtMs: T(9),
+  status: 'paid',
+  paidAmountZar: 10_000,
+  paidAtMs: T(10, 1),
+  payments: [{ eventId: 'p0', amountZar: 10_000, paidAtMs: T(10, 1) }],
+})
+const s1 = () => slot({ id: 's1', index: 1, plannedAmountZar: 15_000, originalPlannedAtMs: T(13) })
+const s2 = () => slot({ id: 's2', index: 2, plannedAmountZar: 25_000, originalPlannedAtMs: T(15) })
+
+const rows = (c: { groups: { rows: { status: string }[] }[] }) => c.groups.flatMap((g) => g.rows)
+
+describe('journey stream (rendered only from the record)', () => {
+  it('no events yet: one plan card; a passed slot is never shown paid on time alone', () => {
+    const j = journey([imm, s1(), s2()])
+    // 14:00 — s1 (13:00) has passed but nothing was paid.
+    const cards = buildJourneyStreamCards(j, T(14))
+    assert.equal(cards.length, 1)
+    assert.equal(cards[0]!.kind, 'plan')
+    const r = rows(cards[0]!)
+    assert.equal(r.filter((x) => x.status === 'paid').length, 1, 'only the immediate part is paid')
+    assert.equal(r.find((x) => x.status === 'active')?.timeLabel, '13:00', 'due and waiting on ops, not paid')
+    assert.ok(r.some((x) => x.status === 'pending'))
+  })
+
+  it('timer follows the journey: counts to the last slot and moves with the clock', () => {
+    const j = journey([imm, s1(), s2()])
+    assert.equal(journeyLandsByMs(j), T(15))
+    const a = buildJourneyStreamCards(j, T(11))[0]!
+    const b = buildJourneyStreamCards(j, T(12, 30))[0]!
+    assert.notEqual(a.timerValue, b.timerValue)
+    assert.ok(b.progressPct > a.progressPct)
+    assert.match(a.subtitle, /2 more parts, landing by 15:00/)
+  })
+
+  it('one card per real event: paid → progress card; all paid → all-paid card', () => {
+    const paid1 = {
+      ...s1(),
+      status: 'paid' as const,
+      paidAmountZar: 15_000,
+      paidAtMs: T(13, 20),
+      payments: [{ eventId: 'p1', amountZar: 15_000, paidAtMs: T(13, 20) }],
+    }
+    let j = journey([imm, paid1, s2()], { paidZar: 25_000 })
+    let cards = buildJourneyStreamCards(j, T(14))
+    assert.deepEqual(cards.map((c) => c.kind), ['plan', 'progress'])
+    assert.equal(cards[1]!.title, 'Part 3 is on its way.')
+    assert.equal(cards[1]!.subtitle, '2 of 3 landed.')
+    assert.equal(rows(cards[1]!).filter((x) => x.status === 'paid').length, 1, 'latest paid + open')
+
+    const paid2 = {
+      ...s2(),
+      status: 'paid' as const,
+      paidAmountZar: 25_000,
+      paidAtMs: T(15, 10),
+      payments: [{ eventId: 'p2', amountZar: 25_000, paidAtMs: T(15, 10) }],
+    }
+    j = journey([imm, paid1, paid2], { paidZar: 50_000, complete: true, completedAtMs: T(15, 10) })
+    cards = buildJourneyStreamCards(j, T(16))
+    assert.deepEqual(cards.map((c) => c.kind), ['plan', 'progress', 'all_paid'])
+    assert.equal(cards[2]!.proofsTotal, 3)
+    assert.match(cards[2]!.title, /All R.*50.*paid\./)
+  })
+
+  it('a moved slot gets exactly one reroute card that never changes afterwards', () => {
+    const moved = slot({
+      id: 's1',
+      index: 1,
+      plannedAmountZar: 15_000,
+      originalPlannedAtMs: T(13),
+      plannedAtMs: T(15),
+      status: 'moved',
+      moves: [{ fromMs: T(13), toMs: T(15), atMs: T(14, 5), eventId: 'journey-move-s1-1' }],
+    })
+    const j = journey([imm, moved, s2()])
+    const early = buildJourneyStreamCards(j, T(14, 10))
+    const late = buildJourneyStreamCards(j, T(18))
+    assert.deepEqual(early.map((c) => c.kind), ['plan', 'reroute'])
+    assert.deepEqual(late.map((c) => c.kind), ['plan', 'reroute'])
+    const reroute = (cards: typeof early) => cards.find((c) => c.kind === 'reroute')!
+    assert.equal(reroute(early).title, 'Part 2 moves to 15:00.')
+    assert.deepEqual(reroute(early).groups, reroute(late).groups, 'rows frozen at the event')
+    assert.equal(reroute(early).id, reroute(late).id)
+    const [from, to] = reroute(early).groups.flatMap((g) => g.rows)
+    assert.equal(from!.status, 'moved')
+    assert.equal(from!.struckTimeLabel, '13:00')
+    assert.equal(to!.status, 'pending')
+    assert.equal(to!.timeLabel, '15:00')
+    // The plan card (first) is a snapshot too once events exist: it still shows the original 13:00.
+    assert.ok(rows(early[0]!).some((x) => x.timeLabel === '13:00'))
+  })
+
+  it('bank logos only where the record has a real bank', () => {
+    const none = buildJourneyStreamCards(journey([imm, s1()]), T(11))[0]!
+    assert.ok(rows(none).every((r) => (r as unknown as { bankLogos: string[] }).bankLogos.length === 0))
+    const withBank = buildJourneyStreamCards(journey([imm, s1()], { payoutBankTag: 'FNB ··5678' }), T(11))[0]!
+    const logos = (rows(withBank) as unknown as { bankLogos: string[] }[]).map((r) => r.bankLogos)
+    assert.ok(logos.every((l) => l.length === 2 && l[0].includes('moza')))
+  })
+
+  it('no journey yet: "planning", with no times', () => {
+    const c = buildPlanningCard('p1')
+    assert.equal(c.title, 'Planning the rest.')
+    assert.deepEqual(c.groups, [])
+    assert.ok(!/\d{2}:\d{2}/.test(`${c.title}${c.subtitle}${c.timerValue}`))
+    assert.equal(journeyPartOneMeta(null).celebrationLine, 'Part 1 · planning the rest')
+  })
+
+  it('part-1 line shows the real next time', () => {
+    const j = journey([imm, s1(), s2()])
+    assert.equal(journeyPartOneMeta(j, T(11)).celebrationLine, 'Part 1 of 3 · next at 13:00')
+  })
+
+  it('matches a payout to its journey by recorded event, then by reference — never by guess', () => {
+    const j = journey([{ ...imm }, s1()])
+    const other = journey([s2()], { journeyId: 'OTHER', paymentReference: 'WOLFOTHER9999', slots: [s2()] })
+    assert.equal(findJourneyForPayout([other, j], { id: 'p0' })?.journeyId, 'REF1')
+    assert.equal(
+      findJourneyForPayout([other, j], { id: 'unknown', paymentReference: 'WOLFMOZA20261216123', paidAtMs: T(10, 1) })
+        ?.journeyId,
+      'REF1'
+    )
+    assert.equal(findJourneyForPayout([other, j], { id: 'unknown' }), null)
+    assert.equal(findJourneyForPayout([{ ...j, mode: 'record' }], { id: 'p0' }), null, 'record-only journeys are ignored')
+  })
+
+  it('journeyFromDoc tolerates a partial doc', () => {
+    const j = journeyFromDoc('X', { slots: [{ id: 'a', plannedAmountZar: 5 }], mode: 'live' })
+    assert.equal(j.slots[0]!.status, 'planned')
+    assert.equal(j.slots[0]!.payments.length, 0)
+    assert.equal(j.mode, 'live')
+  })
+})
