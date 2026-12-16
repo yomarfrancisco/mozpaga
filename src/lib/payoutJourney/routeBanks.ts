@@ -21,3 +21,13 @@ export function routeBankSrc(key: string | null | undefined): string | null {
   const k = String(key || '').trim().toUpperCase()
   return BANKS.find((b) => b.key === k)?.src ?? null
 }
+
+/** Pay-in banks (route start). Today every pay-in lands at Moza. */
+const PAY_IN_BANKS: Record<string, string> = {
+  MOZA: '/assets/banks/bank-moza.png',
+}
+
+/** Logo for the bank the pay-in landed at; older records carry none and were all Moza. */
+export function payInBankSrc(key: string | null | undefined): string {
+  return PAY_IN_BANKS[String(key || 'MOZA').trim().toUpperCase()] ?? PAY_IN_BANKS.MOZA!
+}

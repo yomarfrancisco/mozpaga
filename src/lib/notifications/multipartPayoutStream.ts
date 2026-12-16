@@ -27,6 +27,8 @@ export type MultipartStreamRow = {
   bankLogos: string[]
   /** Banks between source and payout bank (1–9): a dark "+N" tile after the first logo. */
   routePlus?: number
+  /** Route not yet travelled: a short dotted line between the first and last tile. */
+  routeDotted?: boolean
   amountLabel: string
 }
 
@@ -371,6 +373,7 @@ function paidGroups(siblings: ActivityItem[], nowMs: number): MultipartStreamGro
       timeLabel: clockHm(ms),
       bankLogos: route.bankLogos,
       routePlus: route.routePlus,
+      routeDotted: route.routeDotted,
       amountLabel: formatDeskMajorZar(resolvePartPaidZar(s)),
     })
     byDay.set(label, list)

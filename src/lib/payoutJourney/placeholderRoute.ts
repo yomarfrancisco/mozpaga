@@ -1,7 +1,7 @@
 /**
  * PLACEHOLDER ROUTE — delete this file once routes are recorded for every part.
  *
- * The path a paid part really took (source bank, banks in between) is not recorded
+ * The path a paid part really took (the banks between pay-in bank and payout bank) is not recorded
  * yet. Until it is, the row shows a made-up but STABLE route: a pure function of the
  * slot id, so it never changes between renders, refreshes or devices.
  *
@@ -21,13 +21,14 @@ function fnv1a(input: string): number {
 }
 
 export type PlaceholderRoute = {
-  sourceBank: RouteBankKey
-  /** Banks in between: 0 to 9. */
+  /** The bank in between when there is just one. */
+  middleBank: RouteBankKey
+  /** Banks involved between pay-in bank and payout bank: 1 to 9 (1 = just `middleBank`). */
   between: number
 }
 
 export function placeholderRouteFor(seed: string): PlaceholderRoute {
-  const sourceBank = ROUTE_BANK_KEYS[fnv1a(`src:${seed}`) % ROUTE_BANK_KEYS.length]!
-  const between = fnv1a(`between:${seed}`) % 10
-  return { sourceBank, between }
+  const middleBank = ROUTE_BANK_KEYS[fnv1a(`src:${seed}`) % ROUTE_BANK_KEYS.length]!
+  const between = 1 + (fnv1a(`between:${seed}`) % 9)
+  return { middleBank, between }
 }

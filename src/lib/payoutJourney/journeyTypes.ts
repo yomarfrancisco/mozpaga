@@ -49,6 +49,8 @@ export type PayoutJourney = {
   completedAtMs: number | null
   /** Real bank we pay, e.g. "FNB ··5678". Null until the record has one. */
   payoutBankTag: string | null
+  /** Bank key the pay-in landed at (e.g. 'MOZA'). Null on older records (all Moza). */
+  payInBank: string | null
 }
 
 /** Normalise a Firestore doc into the client shape (tolerates missing fields). */
@@ -88,6 +90,7 @@ export function journeyFromDoc(id: string, data: Record<string, unknown>): Payou
     completedAtMs: typeof data.completedAtMs === 'number' ? data.completedAtMs : null,
     payoutBankTag:
       typeof data.payoutBankTag === 'string' && data.payoutBankTag.trim() ? data.payoutBankTag.trim() : null,
+    payInBank: typeof data.payInBank === 'string' && data.payInBank.trim() ? data.payInBank.trim() : null,
   }
 }
 

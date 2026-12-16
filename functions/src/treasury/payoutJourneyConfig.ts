@@ -20,3 +20,6 @@ export const MIN_SLOT_ZAR = 1_000
 export const MAX_PLAN_CYCLES = 60
 /** A due slot ops has not confirmed "sent" within this long moves to the next release time. */
 export const MOVE_UNCONFIRMED_AFTER_MIN = 60
+
+/** Bank every pay-in lands at today (the Moza account in the fund instructions). Stored on the journey. */
+export const PAY_IN_BANK = 'MOZA'

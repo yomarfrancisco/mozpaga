@@ -22,6 +22,7 @@
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { resolveUserPaymentReference } from './orderPayInRef'
+import { PAY_IN_BANK } from './payoutJourneyConfig'
 import {
   DAILY_PAYOUT_BUDGET_ZAR,
   MAX_PLAN_CYCLES,
@@ -93,6 +94,8 @@ export type PayoutJourney = {
   releaseNextAtMs: number | null
   /** Real bank we pay (from the user's payout details / the first real payout). */
   payoutBankTag: string | null
+  /** Bank the pay-in landed at (route start on the stream). */
+  payInBank?: string
   matchedEventIds: string[]
   /** Real payout money the journey had no room for (kept so nothing is lost). */
   unmatchedEventIds: string[]
@@ -339,6 +342,7 @@ export async function recordPayInAcceptance(params: {
       nextPlannedAtMs: summary.nextPlannedAtMs,
       releaseNextAtMs: (params.mode ?? 'record') === 'live' ? releaseNextAtFor(plan.slots) : null,
       payoutBankTag: params.payoutBankTag ?? null,
+      payInBank: PAY_IN_BANK,
       matchedEventIds: [],
       unmatchedEventIds: [],
       unmatchedPayoutZar: 0,

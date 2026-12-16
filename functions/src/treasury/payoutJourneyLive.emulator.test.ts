@@ -569,6 +569,7 @@ describe('Budget full: the journey post, not the old queue card', () => {
     await fundFirst('u-src', ref, 500)
     const j = await getJourney(ref)
     const slotId = j.slots[0]!.id
+    assert.equal((j as unknown as { payInBank?: string }).payInBank, 'MOZA', 'the pay-in bank is on the record')
     await live.runJourneyReleaseTick({ nowMs: j.slots[0]!.plannedAtMs, send: async () => undefined })
 
     // Nothing remembered yet; the list offers the banks.

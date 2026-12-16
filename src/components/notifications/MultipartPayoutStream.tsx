@@ -82,18 +82,23 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
                       style={{ zIndex: 9 - li * 2 }}
                     />,
                   ]
-                  // Banks in between sit after the source tile: a dark "+N" (1–9).
-                  if (li === 0 && row.bankLogos.length > 1 && row.routePlus && row.routePlus > 0) {
-                    tiles.push(
-                      <span
-                        key="route-plus"
-                        className={[styles.logo, styles.logoMore].join(' ')}
-                        style={{ zIndex: 8 }}
-                        aria-hidden
-                      >
-                        +{Math.min(9, row.routePlus)}
-                      </span>
-                    )
+                  if (li === 0 && row.bankLogos.length > 1) {
+                    if (row.routeDotted) {
+                      // Not travelled yet: start and end known, a short quiet dotted line between.
+                      tiles.push(<span key="route-dots" className={styles.routeDots} aria-hidden />)
+                    } else if (row.routePlus && row.routePlus > 0) {
+                      // More than one bank in between: a dark "+N" (2–9).
+                      tiles.push(
+                        <span
+                          key="route-plus"
+                          className={[styles.logo, styles.logoMore].join(' ')}
+                          style={{ zIndex: 8 }}
+                          aria-hidden
+                        >
+                          +{Math.min(9, row.routePlus)}
+                        </span>
+                      )
+                    }
                   }
                   return tiles
                 })}

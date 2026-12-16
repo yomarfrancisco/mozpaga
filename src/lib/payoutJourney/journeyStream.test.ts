@@ -45,6 +45,7 @@ function journey(slots: JourneySlot[], extra: Partial<PayoutJourney> = {}): Payo
     complete: false,
     completedAtMs: null,
     payoutBankTag: null,
+    payInBank: null,
     ...extra,
   }
 }
@@ -145,40 +146,46 @@ describe('journey stream (rendered only from the record)', () => {
     assert.ok(rows(early[0]!).some((x) => x.timeLabel === '13:00'))
   })
 
-  it('routes: paid parts show source → (+N) → payout bank, open parts only the payout bank, never Moza', () => {
+  it('routes (version B): every row Moza → … → payout bank; paid fills the middle, open is dotted', () => {
     const none = buildJourneyStreamCards(journey([imm, s1()]), T(11))[0]!
     assert.ok(rows(none).every((r) => (r as unknown as { bankLogos: string[] }).bankLogos.length === 0), 'no bank, no tiles')
 
-    const paid1 = slot({
-      id: 's1',
-      index: 1,
-      plannedAmountZar: 15_000,
-      originalPlannedAtMs: T(13),
-      status: 'paid',
-      paidAmountZar: 15_000,
-      paidAtMs: T(13, 5),
-      payments: [{ eventId: 'p1', amountZar: 15_000, paidAtMs: T(13, 5) }],
-    })
-    const j = journey([imm, paid1, s2()], { payoutBankTag: 'ABSA ··5678' })
+    const paid = (id: string, at: number) =>
+      slot({
+        id,
+        index: 1,
+        plannedAmountZar: 15_000,
+        originalPlannedAtMs: at,
+        status: 'paid',
+        paidAmountZar: 15_000,
+        paidAtMs: at + 5 * 60_000,
+        payments: [{ eventId: `p-${id}`, amountZar: 15_000, paidAtMs: at + 5 * 60_000 }],
+      })
+    const j = journey([imm, paid('s1', T(13)), s2()], { payoutBankTag: 'ABSA ··5678' })
     const card = buildJourneyStreamCards(j, T(14))[0]!
-    const rs = rows(card) as unknown as { status: string; bankLogos: string[]; routePlus?: number }[]
-    for (const r of rs) {
-      assert.ok(r.bankLogos.every((l) => !l.includes('moza')), 'Moza is never on a row')
-      assert.ok((r.routePlus ?? 0) >= 0 && (r.routePlus ?? 0) <= 9)
+    type R = { status: string; bankLogos: string[]; routePlus?: number; routeDotted?: boolean }
+    for (const r of rows(card) as unknown as R[]) {
+      assert.equal(r.bankLogos[0], '/assets/banks/bank-moza.png', 'starts at the pay-in bank')
+      assert.equal(r.bankLogos[r.bankLogos.length - 1], '/assets/banks/bank-absa.png', 'ends at the payout bank')
       if (r.status === 'paid') {
-        assert.equal(r.bankLogos.length, 2)
-        assert.ok(r.bankLogos[1]!.includes('absa'), 'ends at the payout bank')
+        assert.ok(!r.routeDotted)
+        const plus = r.routePlus ?? 0
+        if (plus === 0) assert.equal(r.bankLogos.length, 3, 'one bank in between')
+        else {
+          assert.equal(r.bankLogos.length, 2)
+          assert.ok(plus >= 2 && plus <= 9)
+        }
       } else {
-        assert.deepEqual(r.bankLogos, ['/assets/banks/bank-absa.png'])
+        assert.deepEqual(r.bankLogos, ['/assets/banks/bank-moza.png', '/assets/banks/bank-absa.png'])
+        assert.equal(r.routeDotted, true)
         assert.equal(r.routePlus ?? 0, 0)
       }
     }
     // Stable: same record → same routes, again and again.
-    const again = buildJourneyStreamCards(j, T(14))[0]!
-    assert.deepEqual(card.groups, again.groups)
+    assert.deepEqual(card.groups, buildJourneyStreamCards(j, T(14))[0]!.groups)
   })
 
-  it('a recorded source bank replaces the placeholder (and invents nothing in between)', () => {
+  it('a recorded source bank is the single bank in between (no +N, no placeholder)', () => {
     const paid = slot({
       id: 's1',
       index: 1,
@@ -197,8 +204,18 @@ describe('journey stream (rendered only from the record)', () => {
       routePlus?: number
     }[]
     const r = rs.find((x) => x.timeLabel === '13:05')!
-    assert.deepEqual(r.bankLogos, ['/assets/banks/bank-nedbank.png', '/assets/banks/bank-absa.png'])
+    assert.deepEqual(r.bankLogos, [
+      '/assets/banks/bank-moza.png',
+      '/assets/banks/bank-nedbank.png',
+      '/assets/banks/bank-absa.png',
+    ])
     assert.equal(r.routePlus ?? 0, 0)
+  })
+
+  it('the pay-in bank comes from the journey record', () => {
+    const j = journey([imm, s1()], { payoutBankTag: 'ABSA ··5678', payInBank: 'MOZA' })
+    const r = rows(buildJourneyStreamCards(j, T(11))[0]!) as unknown as { bankLogos: string[] }[]
+    assert.ok(r.every((x) => x.bankLogos[0] === '/assets/banks/bank-moza.png'))
   })
 
   it('no journey yet: "planning", with no times', () => {
