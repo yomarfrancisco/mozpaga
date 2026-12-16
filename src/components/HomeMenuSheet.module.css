@@ -481,7 +481,7 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(24, 24, 27, 0.7);
+  color: #6f6f78;
 }
 
 .cursorDot {
@@ -492,9 +492,8 @@
   flex-shrink: 0;
 }
 
-.cursorConnect {
-  color: #6b5fd4;
-  font-weight: 600;
+.cursorDotOff {
+  background: #a1a1aa;
 }
 
 /* 3 — Docs, WhatsApp, Telegram. */

@@ -36,33 +36,6 @@ const MENU_MS = 250
 
 type MenuScreen = 'menu' | 'routes' | 'language'
 
-function ChevronIcon({
-  size = 14,
-  className,
-  stroke = '#A1A1AA',
-}: {
-  size?: number
-  className?: string
-  stroke?: string
-}) {
-  return (
-    <svg
-      className={className}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={stroke}
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M9 5l7 7-7 7" />
-    </svg>
-  )
-}
-
 function ExternalIcon({ stroke = '#A1A1AA', size = 14 }: { stroke?: string; size?: number }) {
   return (
     <svg
@@ -382,7 +355,6 @@ export default function HomeMenuSheet() {
                   <span className={styles.routeTint} aria-hidden />
                   <span className={styles.routeTop}>
                     <span className={styles.routeKicker}>Route</span>
-                    <ChevronIcon size={13} stroke="#ffffff" />
                   </span>
                   <span className={styles.routeBottom}>
                     <span className={styles.routeHeadline}>
@@ -413,7 +385,6 @@ export default function HomeMenuSheet() {
                   >
                     <span className={styles.midTop}>
                       <span className={styles.midKicker}>Language</span>
-                      <ChevronIcon size={13} stroke="#18181B" />
                     </span>
                     <span className={styles.midWord}>{languageValue}</span>
                   </button>
@@ -425,15 +396,13 @@ export default function HomeMenuSheet() {
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
                     <span className={styles.midTop}>
-                      {cursorConnected ? (
-                        <span className={styles.cursorStatus}>
-                          <span className={styles.cursorDot} aria-hidden />
-                          Connected
-                        </span>
-                      ) : (
-                        <span className={`${styles.cursorStatus} ${styles.cursorConnect}`}>Connect</span>
-                      )}
-                      <ChevronIcon size={13} stroke="#18181B" />
+                      <span className={styles.cursorStatus}>
+                        <span
+                          className={`${styles.cursorDot}${cursorConnected ? '' : ` ${styles.cursorDotOff}`}`}
+                          aria-hidden
+                        />
+                        {cursorConnected ? 'Connected' : 'Not connected'}
+                      </span>
                     </span>
                     <span className={styles.midWord}>Cursor</span>
                   </button>
