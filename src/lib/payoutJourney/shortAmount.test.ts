@@ -46,23 +46,22 @@ describe('short rand amounts (boards 95.7 / 95.9, lowercase k m b)', () => {
     assert.match(p.amountFull.replace(/\s/g, ''), /^R3050000$/)
   })
 
-  it('full amounts are the default: no k or m, no cents (board 95.13)', () => {
-    assert.equal(SHORT_ROUTING_AMOUNTS, false)
-    assert.deepEqual(amountPair(3_050_000), { amountLabel: 'R 3 050 000', amountFull: 'R 3 050 000' })
-    assert.equal(amountPair(10_000_000).amountLabel, 'R 10 000 000')
-    assert.equal(amountPair(10_000).amountLabel, 'R 10 000')
-    assert.equal(amountPair(738.68).amountLabel, 'R 739')
-    assert.equal(amountPair(750).amountLabel, 'R 750')
-    assert.equal(routingHeadlineAmount(23_522_000), 'R\u00a023\u00a0522\u00a0000')
-    assert.equal(formatFullZar(117_485.4), 'R 117 485')
-    // Nothing more to reveal, so the row is not tappable.
+  it('short amounts are the default, with the full amount for the tap', () => {
+    assert.equal(SHORT_ROUTING_AMOUNTS, true)
     const p = amountPair(3_050_000)
-    assert.equal(p.amountLabel, p.amountFull)
+    assert.equal(p.amountLabel, 'R 3.1m')
+    assert.equal(p.amountFull, 'R 3 050 000')
+    assert.equal(amountPair(10_000_000).amountLabel, 'R 10m')
+    assert.equal(amountPair(750).amountLabel, 'R 750')
+    assert.equal(routingHeadlineAmount(23_500_000), 'R\u00a023.5m')
   })
 
-  it('the setting brings the short form and tap-to-expand back', () => {
-    const p = amountPair(3_050_000, true)
-    assert.notEqual(p.amountLabel, p.amountFull)
-    assert.equal(routingHeadlineAmount(23_500_000, true), 'R\u00a023.5m')
+  it('the setting off gives full amounts, no cents, and rows that are not tappable (board 95.13)', () => {
+    const p = amountPair(3_050_000, false)
+    assert.deepEqual(p, { amountLabel: 'R 3 050 000', amountFull: 'R 3 050 000' })
+    assert.equal(amountPair(10_000_000, false).amountLabel, 'R 10 000 000')
+    assert.equal(amountPair(738.68, false).amountLabel, 'R 739')
+    assert.equal(routingHeadlineAmount(23_522_000, false), 'R\u00a023\u00a0522\u00a0000')
+    assert.equal(formatFullZar(117_485.4), 'R 117 485')
   })
 })

@@ -279,7 +279,7 @@ describe('journey stream (rendered only from the record)', () => {
       assert.equal(next[0]!.timeLabel, 'Thu')
       assert.equal(next[0]!.foldParts, '2 parts')
       assert.match(next[0]!.amountLabel, /900/, 'day total from the record')
-      assert.equal(next[0]!.amountLabel, 'R 900 000', 'rows show the full amount (short amounts are switched off)')
+      assert.equal(next[0]!.amountLabel, 'R 900k', 'rows show the short amount')
       assert.match(String((next[0] as { amountFull?: string }).amountFull).replace(/\s/g, ''), /^R900000$/, 'full amount for the tap')
       assert.equal(next[0]!.bankLogos.length, 0, 'no tiles on folded rows')
       assert.equal(next[0]!.status, 'pending')
