@@ -216,6 +216,19 @@
   margin-left: -5px;
 }
 
+/* "+N": banks the rand passed through between source and payout bank. */
+.logoMore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1c1c1e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.2px;
+}
+
 .amount {
   margin-left: auto;
   font-weight: 700;

@@ -23,6 +23,7 @@ import { isOpsUid, OPS_UID } from './opsAccess'
 import { sendEmailViaResend } from '../utils/resendEmail'
 import { residualEftOutboundAllowlist } from './residualEftBankEmail'
 import { allocateAndDebitReserve, ensureReserveAtLeast } from './reserveBooks'
+import { ROUTE_SOURCE_BANK_KEYS, parseRouteSourceBank, type RouteSourceBankKey } from './routeBanks'
 import { resolveUserPaymentReference } from './orderPayInRef'
 import { sastParts } from '../routing/routingTime'
 import {
@@ -53,6 +54,8 @@ import {
 
 export { isJourneyUser }
 export const PAYOUT_RELEASE_INSTRUCTIONS = 'payoutReleaseInstructions'
+/** The bank ops last said a release was sent from (prefills the next confirmation). */
+const LAST_SOURCE_BANK_DOC = 'treasury/lastReleaseSourceBank'
 
 export { isOpsUid, OPS_UID }
 
@@ -589,6 +592,8 @@ export async function confirmJourneySlotSent(params: {
   amountZar?: number
   nowMs?: number
   bankReference?: string
+  /** Bank key the rand was sent from (optional; see routeBanks.ts). */
+  sourceBank?: RouteSourceBankKey | null
 }): Promise<ConfirmSentResult> {
   const nowMs = params.nowMs ?? Date.now()
   const ref = journeyRef(params.journeyId)
@@ -745,6 +750,7 @@ export async function confirmJourneySlotSent(params: {
             payments: [...s.payments, { eventId, amountZar: amount, paidAtMs: nowMs }],
             status: full ? ('paid' as const) : s.status,
             paidAtMs: full ? nowMs : s.paidAtMs,
+            ...(params.sourceBank ? { sourceBank: params.sourceBank } : {}),
           }
     )
     const summary = summarizeJourney(slots, j.totalZar, j.unplacedZar)
@@ -803,7 +809,13 @@ export const ops_listJourneyReleases = functions
     const rows = snap.docs
       .map((d) => d.data() as ReleaseInstruction)
       .sort((a, b) => a.plannedAtMs - b.plannedAtMs)
-    return { releases: rows, nowMs: Date.now() }
+    const last = (await db().doc(LAST_SOURCE_BANK_DOC).get()).data()
+    return {
+      releases: rows,
+      nowMs: Date.now(),
+      sourceBanks: ROUTE_SOURCE_BANK_KEYS,
+      lastSourceBank: parseRouteSourceBank(last?.bank),
+    }
   })
 
 export const ops_confirmJourneySlotSent = functions
@@ -817,7 +829,28 @@ export const ops_confirmJourneySlotSent = functions
     }
     const amountZar = typeof data?.amountZar === 'number' ? data.amountZar : undefined
     const bankReference = typeof data?.bankReference === 'string' ? data.bankReference : undefined
-    return confirmJourneySlotSent({ journeyId, slotId, actorUid: actor, amountZar, bankReference })
+    // Optional. Anything not on the list is refused rather than stored.
+    const rawBank = typeof data?.sourceBank === 'string' ? data.sourceBank.trim() : ''
+    const sourceBank = rawBank ? parseRouteSourceBank(rawBank) : null
+    if (rawBank && !sourceBank) {
+      throw new functions.https.HttpsError('invalid-argument', 'Unknown source bank')
+    }
+    const res = await confirmJourneySlotSent({
+      journeyId,
+      slotId,
+      actorUid: actor,
+      amountZar,
+      bankReference,
+      sourceBank,
+    })
+    // Remember it so the next confirmation is prefilled. Never blocks the confirmation.
+    if (res.ok && sourceBank) {
+      await db()
+        .doc(LAST_SOURCE_BANK_DOC)
+        .set({ bank: sourceBank, by: actor, atMs: Date.now() }, { merge: true })
+        .catch((err) => functions.logger.warn('[ops_confirmJourneySlotSent] last bank not saved', err))
+    }
+    return res
   })
 
 /**

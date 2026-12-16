@@ -12,11 +12,10 @@
  */
 
 import { formatDeskMajorZar } from '@/lib/desk/deskMoneyFormat'
-import { bankTileForBankName } from '@/lib/activity/bankTiles'
-import { shortBankLabel } from '@/lib/notifications/mznReceivedRowStates'
+import { partRoute } from './partRoute'
 import {
-  MOZA_SRC,
   clockHm,
+  payoutBankSrc,
   dayBucketLabel,
   formatDurationShort,
   formatEarlyOrLate,
@@ -33,13 +32,9 @@ const WD_ORDER = ['Yesterday', 'Today', 'Tomorrow', 'Sun', 'Mon', 'Tue', 'Wed', 
 const MAX_ROWS = 4
 const PAY_EPS = 0.004
 
-/** Logos only where the record has a real bank (source = Moza, destination = recorded bank). */
-export function journeyBankLogos(journey: PayoutJourney): string[] {
-  const tag = journey.payoutBankTag
-  if (!tag) return []
-  const name = shortBankLabel(tag.split(/\s+/)[0] || '')
-  const dest = name ? bankTileForBankName(name)?.src : undefined
-  return dest ? [MOZA_SRC, dest] : []
+/** Logo of the user's payout bank, only where the record has one. */
+export function journeyPayoutBankSrc(journey: PayoutJourney): string | undefined {
+  return payoutBankSrc(journey.payoutBankTag)
 }
 
 type SlotView = {
@@ -84,22 +79,29 @@ function viewsAt(journey: PayoutJourney, t: number): SlotView[] {
     .sort((a, b) => a.atMs - b.atMs || a.part - b.part)
 }
 
-function rowFor(view: SlotView, t: number, logos: string[]): MultipartStreamRow {
+function rowFor(view: SlotView, t: number, destSrc: string | undefined): MultipartStreamRow {
   const remaining = Math.max(0, view.slot.plannedAmountZar - view.paidAmountZar)
   let status: MultipartRowStatus = 'pending'
   if (view.paid) status = 'paid'
   // Due and waiting on ops is "active" — it is never "paid" because the time passed.
   else if (view.atMs <= t) status = 'active'
+  const route = partRoute({
+    paid: view.paid,
+    seed: view.slot.id,
+    sourceBank: view.slot.sourceBank,
+    destSrc,
+  })
   return {
     status,
     timeLabel: clockHm(view.atMs),
-    bankLogos: logos,
+    bankLogos: route.bankLogos,
+    routePlus: route.routePlus,
     amountLabel: formatDeskMajorZar(view.paid ? view.slot.plannedAmountZar : remaining),
   }
 }
 
 function groupsAt(journey: PayoutJourney, t: number): MultipartStreamGroup[] {
-  const logos = journeyBankLogos(journey)
+  const destSrc = journeyPayoutBankSrc(journey)
   const views = viewsAt(journey, t)
   const paid = views.filter((v) => v.paid)
   const open = views.filter((v) => !v.paid)
@@ -109,7 +111,7 @@ function groupsAt(journey: PayoutJourney, t: number): MultipartStreamGroup[] {
   for (const v of picked) {
     const label = dayBucketLabel(v.atMs, t)
     const list = byDay.get(label) || []
-    list.push(rowFor(v, t, logos))
+    list.push(rowFor(v, t, destSrc))
     byDay.set(label, list)
   }
   return WD_ORDER.filter((k) => byDay.has(k)).map((label) => ({ label, rows: byDay.get(label)! }))
@@ -250,7 +252,8 @@ export function buildJourneyStreamCards(
         slot.payments.filter((p) => p.paidAtMs <= snap).reduce((s, p) => s + p.amountZar, 0)
     )
     const amountLabel = formatDeskMajorZar(remaining)
-    const logos = journeyBankLogos(journey)
+    // A moved part is not paid yet: only the payout bank.
+    const logos = partRoute({ paid: false, seed: slot.id, destSrc: journeyPayoutBankSrc(journey) }).bankLogos
     const timer = timerAt(journey, t, snap)
     const past = e.toMs > promiseMs(journey) + 5 * 60_000
     cards.push({

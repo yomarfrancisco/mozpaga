@@ -83,6 +83,8 @@ export type JourneySlot = {
   moves: SlotMove[]
   /** When ops was told to release this slot at its current planned time. */
   instructedAtMs: number | null
+  /** Bank key the rand was sent from (see routeBanks.ts), set when ops confirms "sent". */
+  sourceBank?: string | null
 }
 
 export type CycleCommitment = {

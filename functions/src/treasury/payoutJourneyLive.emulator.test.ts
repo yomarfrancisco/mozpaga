@@ -558,6 +558,51 @@ describe('Budget full: the journey post, not the old queue card', () => {
     assert.equal((await getJourney(ref)).complete, true)
   })
 
+  it('"sent from" is optional, validated, stored on the slot, and remembered for the next one', async () => {
+    type Callable = { run: (data: unknown, ctx: unknown) => Promise<Record<string, unknown>> }
+    const confirm = live.ops_confirmJourneySlotSent as unknown as Callable
+    const list = live.ops_listJourneyReleases as unknown as Callable
+    const ctx = { auth: { uid: OPS, token: {} } }
+    await clearDb()
+    await fullBudget()
+    const ref = 'WOLFSRCBANK2026'
+    await fundFirst('u-src', ref, 500)
+    const j = await getJourney(ref)
+    const slotId = j.slots[0]!.id
+    await live.runJourneyReleaseTick({ nowMs: j.slots[0]!.plannedAtMs, send: async () => undefined })
+
+    // Nothing remembered yet; the list offers the banks.
+    const before = await list.run({}, ctx)
+    assert.equal(before.lastSourceBank, null)
+    assert.ok(Array.isArray(before.sourceBanks) && (before.sourceBanks as string[]).includes('FNB'))
+
+    // A bank that is not on the list is refused, and nothing is paid.
+    await assert.rejects(
+      () => confirm.run({ journeyId: ref, slotId, sourceBank: 'MOZA' }, ctx),
+      (e: { code?: string }) => e.code === 'invalid-argument'
+    )
+    assert.equal((await getJourney(ref)).slots[0]!.paidAmountZar, 0)
+
+    const res = await confirm.run({ journeyId: ref, slotId, sourceBank: 'fnb' }, ctx)
+    assert.equal(res.ok, true)
+    const slot = (await getJourney(ref)).slots.find((s) => s.id === slotId) as unknown as { sourceBank?: string }
+    assert.equal(slot.sourceBank, 'FNB')
+    assert.equal((await list.run({}, ctx)).lastSourceBank, 'FNB')
+  })
+
+  it('confirming without a source bank still works and records none', async () => {
+    await clearDb()
+    await fullBudget()
+    const ref = 'WOLFNOSRC2026'
+    await fundFirst('u-nosrc', ref, 500)
+    const j = await getJourney(ref)
+    const at = j.slots[0]!.plannedAtMs
+    await live.runJourneyReleaseTick({ nowMs: at, send: async () => undefined })
+    const c = await live.confirmJourneySlotSent({ journeyId: ref, slotId: j.slots[0]!.id, actorUid: OPS, nowMs: at + 60_000 })
+    assert.equal(c.ok, true)
+    assert.equal(((await getJourney(ref)).slots[0] as unknown as { sourceBank?: string }).sourceBank, undefined)
+  })
+
   it('a user with no bank details yet still gets the card that asks for them', async () => {
     await clearDb()
     await fullBudget()

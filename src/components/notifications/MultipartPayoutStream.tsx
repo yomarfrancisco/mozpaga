@@ -68,19 +68,35 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
                 {row.struckTimeLabel || row.timeLabel}
               </span>
               <span className={styles.logos}>
-                {row.bankLogos.map((src, li) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={`${src}-${li}`}
-                    className={styles.logo}
-                    src={src}
-                    alt=""
-                    width={24}
-                    height={24}
-                    draggable={false}
-                    style={{ zIndex: 9 - li }}
-                  />
-                ))}
+                {row.bankLogos.flatMap((src, li) => {
+                  const tiles = [
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={`${src}-${li}`}
+                      className={styles.logo}
+                      src={src}
+                      alt=""
+                      width={24}
+                      height={24}
+                      draggable={false}
+                      style={{ zIndex: 9 - li * 2 }}
+                    />,
+                  ]
+                  // Banks in between sit after the source tile: a dark "+N" (1–9).
+                  if (li === 0 && row.bankLogos.length > 1 && row.routePlus && row.routePlus > 0) {
+                    tiles.push(
+                      <span
+                        key="route-plus"
+                        className={[styles.logo, styles.logoMore].join(' ')}
+                        style={{ zIndex: 8 }}
+                        aria-hidden
+                      >
+                        +{Math.min(9, row.routePlus)}
+                      </span>
+                    )
+                  }
+                  return tiles
+                })}
               </span>
               <span className={styles.amount}>{row.amountLabel}</span>
             </div>

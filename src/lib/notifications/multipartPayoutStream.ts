@@ -11,6 +11,7 @@ import { sastParts } from '@/lib/routing/routingTime'
 import { isSinglePaymentPayout, resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
 import { paidOutHasResidualQueued } from '@/lib/notifications/payoutCelebration'
 import { journeyRoleFor, type PayoutJourney } from '@/lib/payoutJourney/journeyTypes'
+import { partRoute } from '@/lib/payoutJourney/partRoute'
 
 const NBSP = '\u00a0'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -24,6 +25,8 @@ export type MultipartStreamRow = {
   timeLabel: string
   struckTimeLabel?: string
   bankLogos: string[]
+  /** Banks between source and payout bank (1–9): a dark "+N" tile after the first logo. */
+  routePlus?: number
   amountLabel: string
 }
 
@@ -339,13 +342,21 @@ export function resolveMultipartPartMeta(
   return { index, total: Math.max(siblings.length, index), celebrationLine, paidMetaLine }
 }
 
-/** Real bank tile for the payout account, or none (never a guessed bank). */
-function realPayoutLogos(item: ActivityItem): string[] {
-  const tag = String(item.payoutBankTag || item.routingPlan?.payoutBankTag || '').trim()
-  if (!tag) return []
+/** Real bank tile for the payout account, or undefined (never a guessed bank). */
+export function payoutBankSrc(tagRaw: string | undefined | null): string | undefined {
+  const tag = String(tagRaw || '').trim()
+  if (!tag) return undefined
   const name = shortBankLabel(tag.split(/\s+/)[0] || '')
-  const src = name ? bankTileForBankName(name)?.src : undefined
-  return src ? [MOZA_SRC, src] : []
+  return name ? bankTileForBankName(name)?.src : undefined
+}
+
+/** Route on a paid part's row (older payments: seeded by the paid post's id). */
+function paidRowRoute(item: ActivityItem) {
+  return partRoute({
+    paid: true,
+    seed: item.id,
+    destSrc: payoutBankSrc(item.payoutBankTag || item.routingPlan?.payoutBankTag),
+  })
 }
 
 function paidGroups(siblings: ActivityItem[], nowMs: number): MultipartStreamGroup[] {
@@ -354,10 +365,12 @@ function paidGroups(siblings: ActivityItem[], nowMs: number): MultipartStreamGro
     const ms = paidAtMs(s)
     const label = dayBucketLabel(ms, nowMs)
     const list = byDay.get(label) || []
+    const route = paidRowRoute(s)
     list.push({
       status: 'paid',
       timeLabel: clockHm(ms),
-      bankLogos: realPayoutLogos(s),
+      bankLogos: route.bankLogos,
+      routePlus: route.routePlus,
       amountLabel: formatDeskMajorZar(resolvePartPaidZar(s)),
     })
     byDay.set(label, list)

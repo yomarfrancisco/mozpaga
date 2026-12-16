@@ -31,6 +31,16 @@ type Release = {
   } | null
 }
 
+const BANK_LABELS: Record<string, string> = {
+  ABSA: 'Absa',
+  FNB: 'FNB',
+  NEDBANK: 'Nedbank',
+  STANDARD: 'Standard Bank',
+  DISCOVERY: 'Discovery Bank',
+  INVESTEC: 'Investec',
+  TYME: 'TymeBank',
+}
+
 const fmtZar = (n: number) =>
   `R${n.toLocaleString('en-ZA', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`
 
@@ -59,6 +69,10 @@ export default function ReleaseDeskPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
+  // Where the rand was sent from (optional). Prefilled with the last one used.
+  const [sourceBanks, setSourceBanks] = useState<string[]>([])
+  const [lastBank, setLastBank] = useState('')
+  const [pickedBank, setPickedBank] = useState<Record<string, string>>({})
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
     const fn = httpsCallable(getFunctions(getFirebaseApp(), 'us-central1'), name)
@@ -67,8 +81,15 @@ export default function ReleaseDeskPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const res = (await call('ops_listJourneyReleases')) as { releases: Release[] }
+      const res = (await call('ops_listJourneyReleases')) as {
+        releases: Release[]
+        sourceBanks?: string[]
+        lastSourceBank?: string | null
+      }
       setRows(res.releases || [])
+      if (res.sourceBanks?.length) setSourceBanks(res.sourceBanks)
+      // Only fill from the server before this session has chosen one itself.
+      setLastBank((cur) => cur || res.lastSourceBank || '')
       setError('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load')
@@ -85,14 +106,17 @@ export default function ReleaseDeskPage() {
   }, [refresh])
 
   const confirm = async (r: Release) => {
+    const bank = pickedBank[r.id] ?? lastBank
     if (!window.confirm(`Confirm ${fmtZar(r.amountZar)} was SENT to ${r.userHandle}?`)) return
     setBusy(r.id)
     try {
       const res = (await call('ops_confirmJourneySlotSent', {
         journeyId: r.journeyId,
         slotId: r.slotId,
+        ...(bank ? { sourceBank: bank } : {}),
       })) as { ok: boolean; reason?: string }
       if (!res.ok) setError(`Not confirmed: ${res.reason}`)
+      else if (bank) setLastBank(bank)
       await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Confirm failed')
@@ -203,6 +227,25 @@ export default function ReleaseDeskPage() {
               Reference: <strong>{r.reference}</strong>
             </div>
             <div style={{ color: '#888', fontSize: 12 }}>{r.slotId}</div>
+            {sourceBanks.length ? (
+              <div style={{ marginTop: 8 }}>
+                <label>
+                  Sent from (optional){' '}
+                  <select
+                    value={pickedBank[r.id] ?? lastBank}
+                    onChange={(e) => setPickedBank((m) => ({ ...m, [r.id]: e.target.value }))}
+                    style={{ padding: 6, borderRadius: 6, border: '1px solid #bbb' }}
+                  >
+                    <option value="">Not recorded</option>
+                    {sourceBanks.map((k) => (
+                      <option key={k} value={k}>
+                        {BANK_LABELS[k] || k}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : null}
             <p style={{ marginBottom: 0 }}>
               <button style={btn} disabled={busy !== null} onClick={() => void confirm(r)}>
                 {busy === r.id ? 'Confirming…' : 'Sent'}

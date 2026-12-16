@@ -30,6 +30,8 @@ export type JourneySlot = {
   paidAtMs: number | null
   payments: JourneySlotPayment[]
   moves: JourneySlotMove[]
+  /** Bank the rand was sent from, recorded by ops when the slot was confirmed sent. */
+  sourceBank: string | null
 }
 
 export type PayoutJourney = {
@@ -79,6 +81,7 @@ export function journeyFromDoc(id: string, data: Record<string, unknown>): Payou
       paidAtMs: typeof s.paidAtMs === 'number' ? s.paidAtMs : null,
       payments: Array.isArray(s.payments) ? (s.payments as JourneySlotPayment[]) : [],
       moves: Array.isArray(s.moves) ? (s.moves as JourneySlotMove[]) : [],
+      sourceBank: typeof s.sourceBank === 'string' && s.sourceBank ? s.sourceBank : null,
     })),
     paidZar: num(data.paidZar),
     complete: data.complete === true,
