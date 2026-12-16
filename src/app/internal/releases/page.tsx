@@ -159,11 +159,26 @@ export default function ReleaseDeskPage() {
   }
 
   return (
+    // The app shell locks the page (html/body are overflow:hidden), so this page is its own
+    // scroll container: pinned to the viewport and scrolling vertically inside itself.
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        touchAction: 'pan-y',
+        overscrollBehavior: 'contain',
+        background: '#fff',
+        zIndex: 50,
+      }}
+    >
     <main
       style={{
         maxWidth: 760,
-        margin: '40px auto',
-        padding: '0 16px 48px',
+        margin: '0 auto',
+        padding: '24px 16px calc(96px + env(safe-area-inset-bottom))',
         fontFamily: 'system-ui, sans-serif',
         fontSize: 14,
         lineHeight: 1.45,
@@ -255,5 +270,6 @@ export default function ReleaseDeskPage() {
         )
       })}
     </main>
+    </div>
   )
 }
