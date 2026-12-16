@@ -12,7 +12,12 @@ import {
   type MultipartStreamCard,
   type MultipartStreamRow,
 } from '@/lib/notifications/multipartPayoutStream'
-import { findJourneyForPayout } from '@/lib/payoutJourney/journeyTypes'
+import {
+  findJourneyForPayout,
+  journeyRoleFor,
+  journeyWithHostPaid,
+} from '@/lib/payoutJourney/journeyTypes'
+import { resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
 import { buildJourneyStreamCards, buildPlanningCard } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import styles from './MultipartPayoutStream.module.css'
@@ -224,13 +229,25 @@ export function MultipartPayoutStream({
     // event, then by payment reference.
     const journey = part1.journeyId
       ? journeys.journeys.find((j) => j.journeyId === part1.journeyId) || null
-      : findJourneyForPayout(journeys.journeys, {
+      : journeyRoleFor(journeys.journeys, part1)?.journey ??
+        findJourneyForPayout(journeys.journeys, {
           id: part1.id,
           paymentReference: part1.paymentReference,
           paidAtMs: anchorMs,
         })
-    // The stream is the journey record, nothing else.
-    if (journey?.mode === 'live') return buildJourneyStreamCards(journey, now)
+    // The stream is the journey record, nothing else. The paid post IS the immediate
+    // payment, so the list shows it paid at its real time even if the record lags.
+    if (journey?.mode === 'live') {
+      const asRecorded =
+        part1.routingAction === 'payout_confirmed' && anchorMs != null
+          ? journeyWithHostPaid(journey, {
+              id: part1.id,
+              paidAtMs: anchorMs,
+              amountZar: resolvePartPaidZar(part1),
+            })
+          : journey
+      return buildJourneyStreamCards(asRecorded, now)
+    }
     // Just accepted, record not here yet.
     if (!journey && (part1.journeyId || (anchorMs != null && now - anchorMs < 2 * 60_000))) {
       return [buildPlanningCard(part1.id)]

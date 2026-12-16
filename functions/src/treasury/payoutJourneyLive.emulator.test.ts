@@ -337,6 +337,70 @@ describe('Part A — payouts follow the journey (default for every user)', () =>
   })
 })
 
+describe('Every pay-in gets its own sequence', () => {
+  it('two pay-ins the same day: two received posts, in time order, each with its own amount', async () => {
+    await clearDb()
+    const ref = 'WOLFSEQ2026'
+    const m1 = mznFor(50_000)
+    await seedUser('u-seq', ref, m1)
+    await flow.handleCashMznCredit({ userId: 'u-seq', deltaMzn: m1, afterBalanceMzn: m1, creditKey: 'c1' })
+    await new Promise((r) => setTimeout(r, 30))
+    const m2 = mznFor(40_000)
+    await db().collection('users').doc('u-seq').collection('wallets').doc('cashMZN').set({ fiatBalance: m2 }, { merge: true })
+    await flow.handleCashMznCredit({ userId: 'u-seq', deltaMzn: m2, afterBalanceMzn: m2, creditKey: 'c2' })
+    // Writing the same credit's received post again adds nothing.
+    await flow.writeCreditMznReceived({ userId: 'u-seq', amountMzn: m2, creditKey: 'c2' })
+
+    const all = await events('u-seq')
+    const received = all
+      .filter((e) => String(e.id).startsWith('mzn-recv-'))
+      .sort(
+        (a, b) =>
+          (a.createdAt as FirebaseFirestore.Timestamp).toMillis() -
+          (b.createdAt as FirebaseFirestore.Timestamp).toMillis()
+      )
+    assert.equal(received.length, 2, 'one received post per pay-in')
+    assert.ok(!received.some((e) => String(e.id).startsWith('mzn-recv-day-')))
+    assert.ok(Math.abs(Number(received[0]!.amountValue) - m1) < 0.01)
+    assert.ok(Math.abs(Number(received[1]!.amountValue) - m2) < 0.01)
+
+    // Two journeys, each with its own immediate payout post for its own pay-in.
+    const journeys = await db().collection('payoutJourneys').where('userId', '==', 'u-seq').get()
+    assert.equal(journeys.size, 2)
+    const paid = (await realPayouts('u-seq')).filter((e) => e.routingAction === 'payout_confirmed')
+    assert.equal(paid.length, 2, 'a paid post for every pay-in')
+    for (const d of journeys.docs) {
+      const imm = (d.data() as import('./payoutJourney').PayoutJourney).slots.find((x) => x.kind === 'immediate')!
+      assert.equal(imm.status, 'paid', `${d.id}: immediate part paid on its own journey`)
+      assert.equal(imm.payments.length, 1)
+    }
+  })
+
+  it('a live journey takes the payout before an older record-only journey with the same reference', async () => {
+    await clearDb()
+    const ref = 'WOLFPICK2026'
+    await seedUser('u-pick', ref, 0)
+    // Older record-only shadow that never paid its immediate slot.
+    await journey.recordPayInAcceptance({
+      userId: 'u-pick',
+      creditKey: 'old',
+      deltaMzn: mznFor(5_000),
+      sellRate: 4.2548,
+      atMs: Date.now() - 60 * 60_000,
+      mode: 'record',
+      paymentReference: ref,
+    })
+    const mzn = mznFor(50_000)
+    await db().collection('users').doc('u-pick').collection('wallets').doc('cashMZN').set({ fiatBalance: mzn }, { merge: true })
+    await flow.handleCashMznCredit({ userId: 'u-pick', deltaMzn: mzn, afterBalanceMzn: mzn, creditKey: 'new' })
+    const js = (await db().collection('payoutJourneys').where('userId', '==', 'u-pick').get()).docs.map((d) =>
+      d.data() as import('./payoutJourney').PayoutJourney
+    )
+    const liveJ = js.find((j) => j.mode === 'live')!
+    assert.equal(liveJ.slots.find((x) => x.kind === 'immediate')!.status, 'paid')
+  })
+})
+
 describe('Default for everyone, in-progress pay-ins stay on the old flow', () => {
   it('a user with no switch document gets a live journey (default on)', async () => {
     await clearDb()

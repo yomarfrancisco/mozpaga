@@ -9,7 +9,6 @@ import {
   formatDeskMinorZar,
   formatDeskRateMtPerZar,
 } from '@/lib/desk/deskMoneyFormat'
-import { DAILY_LIQUID_ZAR_CAP } from '@/lib/fx/transitDayClock'
 
 export type FundIntroLocale = 'en' | 'pt'
 
@@ -50,8 +49,11 @@ function resolveLiveSell(sellMznPerZarProp?: number | null): number {
     : sellMznPerZar(MZN_PER_ZAR)
 }
 
-/** Instant cap as board 51.1: "R100 000" with non-breaking spaces. */
-export function formatFundIntroInstantCap(zar = DAILY_LIQUID_ZAR_CAP): string {
+/** The part of a pay-in paid straight away (matches the backend immediate cap). */
+export const IMMEDIATE_PAYOUT_ZAR = 10_000
+
+/** Instant cap as board 51.1: "R10 000" with non-breaking spaces. */
+export function formatFundIntroInstantCap(zar = IMMEDIATE_PAYOUT_ZAR): string {
   const n = Math.round(Math.max(0, Number(zar) || 0))
   const grouped = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)
   return `R${grouped}`
@@ -92,13 +94,13 @@ export function fundIntroLine(
   }
 
   const rate = formatDeskRateMtPerZar(resolveLiveSell(opts?.sellMznPerZar))
-  const cap = formatFundIntroInstantCap(opts?.instantCapZar ?? DAILY_LIQUID_ZAR_CAP)
+  const cap = formatFundIntroInstantCap(opts?.instantCapZar ?? IMMEDIATE_PAYOUT_ZAR)
   const claimFastest =
     typeof opts?.claimFastest === 'boolean'
       ? opts.claimFastest
       : FUND_MZN_ACCOUNTS.length > 1
-  const restEn = `${cap} is instant; the rest in parts that all land within 24${NBSP}h.`
-  const restPt = `${cap} é instantâneo; o resto em partes que chegam todas em 24${NBSP}h.`
+  const restEn = `${cap} is instant; the rest follows in parts, at fixed times.`
+  const restPt = `${cap} é instantâneo; o resto segue em partes, a horas fixas.`
 
   if (locale === 'pt') {
     return claimFastest

@@ -127,7 +127,7 @@ export async function downloadFundQuotePdf(params: {
   doc.setFontSize(10)
   doc.setTextColor(94, 94, 102)
   const note = doc.splitTextToSize(
-    'Always include the reference. The first R100,000 a day is instant; the rest lands in bank windows within 24 h on the plan we show you.',
+    'Always include the reference. The first R10,000 is instant; the rest follows in parts, at the times we show you.',
     PAGE_W - MARGIN * 2
   )
   doc.text(note, MARGIN, y)

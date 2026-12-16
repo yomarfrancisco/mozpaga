@@ -147,6 +147,8 @@ import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessag
 import { PaidOutMessage } from '@/components/notifications/PaidOutMessage'
 import { DeskPayoutStepsMessage } from '@/components/notifications/DeskPayoutStepsMessage'
 import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
+import { usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
+import { journeyRoleFor } from '@/lib/payoutJourney/journeyTypes'
 import {
   isAbsorbedIntoMultipartStream,
   isMultiPartPart1PaidOut,
@@ -158,7 +160,7 @@ import {
   indexForFundAccountNumber,
 } from '@/lib/notifications/fundMznAccounts'
 import { useConnectivityStore } from '@/store/connectivity'
-import { DAILY_LIQUID_ZAR_CAP } from '@/lib/fx/transitDayClock'
+import { IMMEDIATE_PAYOUT_ZAR } from '@/lib/notifications/fundIntroCopy'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { TypewriterText } from '@/components/desk/TypewriterText'
 import { highlightDeskText } from '@/lib/desk/highlightDeskText'
@@ -671,6 +673,12 @@ function isSupersededLiquidityOpen(item: ActivityItem, allItems: ActivityItem[])
   })
 }
 
+/** Posts whose place in the feed depends on the payout journey records. */
+function isJourneyOwnedKind(item: ActivityItem): boolean {
+  if (item.routingAction === 'payout_confirmed') return true
+  return Boolean(item.journeyId)
+}
+
 function FundIntroFillGate({
   item,
   liveSellMznPerZar,
@@ -738,6 +746,7 @@ function ActivityItemCard({
   const closeNotifications = useNotificationsStore((s) => s.closeNotifications)
   const profile = useUserProfileStore((s) => s.profile)
   const routingAiState = useRoutingAiStore((s) => s.aiState)
+  const { journeys: payoutJourneys } = usePayoutJourneys()
   const isCopied = isCopiedActivity(item)
   // Persist-only — never infer from planMode (bank notices must stay clean).
   const planChip = item.simulated === true && item.deskPlanChip ? item.deskPlanChip : null
@@ -761,7 +770,7 @@ function ActivityItemCard({
   const fundIntroOpts = {
     bankFull: inboundBank.bankFull,
     sellMznPerZar: liveSellMznPerZar,
-    instantCapZar: DAILY_LIQUID_ZAR_CAP,
+    instantCapZar: IMMEDIATE_PAYOUT_ZAR,
     claimFastest: FUND_MZN_ACCOUNTS.length > 1,
   }
   const actionsUnlocked = entranceSettled !== false
@@ -1275,6 +1284,21 @@ function ActivityItemCard({
 
   // Board 87.14 / 87.15 — single-payment paid video tile (≤ R100k).
   // Board 87.16+ — part 1 of a multi-part order (+ stream under the tile).
+  // A live payout journey decides its own paid posts: the immediate paid post hosts
+  // that pay-in's stream (or stands alone when there is only one part).
+  const paidJourney = isPaidOut ? journeyRoleFor(payoutJourneys, item) : null
+  if (paidJourney?.role === 'host') {
+    return (
+      <PaidOutMessage
+        item={item}
+        deskFeed={deskFeed || paidOutItems || null}
+        multipart={paidJourney.journey.slots.length > 1}
+        journeyOwned
+        onReady={() => onEntranceComplete?.(item.id)}
+        liveArrival={animateEntrance === true}
+      />
+    )
+  }
   if (isPaidOut && isSinglePaymentPayout(item)) {
     return (
       <PaidOutMessage
@@ -1285,7 +1309,7 @@ function ActivityItemCard({
       />
     )
   }
-  if (isPaidOut && isMultiPartPart1PaidOut(item, deskFeed || paidOutItems || null)) {
+  if (isPaidOut && isMultiPartPart1PaidOut(item, deskFeed || paidOutItems || null, payoutJourneys)) {
     return (
       <PaidOutMessage
         item={item}
@@ -2064,6 +2088,7 @@ export function NotificationsList({
   
   const localItems = useActivityStore((s) => s.all())
   // Bumps when Paying… finishes so titles/visuals settle into paid-out.
+  const { journeys: payoutJourneys, ready: journeysReady } = usePayoutJourneys()
   const [routingGateTick, setRoutingGateTick] = useState(0)
   useEffect(() => onFirstPayoutRoutingChange(() => setRoutingGateTick((n) => n + 1)), [])
   const [celebrationTick, setCelebrationTick] = useState(0)
@@ -2118,14 +2143,17 @@ export function NotificationsList({
       if (isSupersededLiquidityOpen(item, allItems)) return false
       if (shouldDeferDeskItemForPayoutSequence(item, allItems)) return false
       // Board 87.16 — later parts / residual plan / reroute / complete live in the part-1 stream.
-      if (isAbsorbedIntoMultipartStream(item, allItems)) return false
+      // Until the journey records have loaded we cannot tell which post hosts which
+      // stream — hold journey-owned posts back instead of showing then swapping them.
+      if (!journeysReady && isJourneyOwnedKind(item)) return false
+      if (isAbsorbedIntoMultipartStream(item, allItems, payoutJourneys)) return false
       if (item.thinking) return !normalizedQuery || searchableText(item).includes(normalizedQuery)
       if (!isPaymentActivity(item)) return false
       return !normalizedQuery || searchableText(item).includes(normalizedQuery)
     })
     if (!deskBlocked) return items
     return [buildKycGateItem(kycCta, kycGateStampRef.current), ...items]
-  }, [allItems, searchQuery, deskBlocked, kycCta, celebrationTick, routingGateTick])
+  }, [allItems, searchQuery, deskBlocked, kycCta, celebrationTick, routingGateTick, payoutJourneys, journeysReady])
   /** Same-day same-source ledger groups (client-side; no Firestore rewrite). */
   const feedItems = useMemo(() => {
     const kyc = filteredItems.filter((item) => item.id === KYC_GATE_ID)

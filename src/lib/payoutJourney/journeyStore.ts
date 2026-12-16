@@ -25,7 +25,10 @@ let refs = 0
 let teardown: (() => void) | null = null
 
 function set(next: Partial<JourneyState>) {
-  state = { ...state, ...next }
+  const merged = { ...state, ...next }
+  // No change → no notification, so nothing re-renders for an identical snapshot.
+  if (merged.ready === state.ready && merged.journeys === state.journeys) return
+  state = merged
   listeners.forEach((fn) => fn())
 }
 
@@ -39,12 +42,19 @@ function start(): () => void {
     unsubJourneys = onSnapshot(
       query(collection(getFirestoreDb(), 'payoutJourneys'), where('userId', '==', uid), limit(200)),
       (snap) => {
-        set({
-          journeys: snap.docs
-            .map((d) => journeyFromDoc(d.id, d.data() as Record<string, unknown>))
-            .sort((a, b) => a.acceptedAtMs - b.acceptedAtMs),
-        })
-        settle()
+        // A journey whose content did not change keeps the same object, so the stream
+        // only updates the cards that actually changed.
+        const prev = new Map(state.journeys.map((j) => [j.journeyId, j] as const))
+        const next = snap.docs
+          .map((d) => {
+            const fresh = journeyFromDoc(d.id, d.data() as Record<string, unknown>)
+            const old = prev.get(fresh.journeyId)
+            return old && JSON.stringify(old) === JSON.stringify(fresh) ? old : fresh
+          })
+          .sort((a, b) => a.acceptedAtMs - b.acceptedAtMs)
+        const same =
+          next.length === state.journeys.length && next.every((j, i) => j === state.journeys[i])
+        set(same ? { ready: true } : { journeys: next, ready: true })
       },
       () => {
         set({ journeys: [] })
@@ -79,6 +89,7 @@ export function usePayoutJourneys(): JourneyState {
         teardown = start()
       } catch {
         teardown = null
+        set({ ready: true })
       }
     }
     return () => {

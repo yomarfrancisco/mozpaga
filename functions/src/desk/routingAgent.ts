@@ -538,7 +538,7 @@ export async function executeDeskRoutingTool(params: {
         if (
           !lastPayIn &&
           (routingAction === 'mzn_received' ||
-            String(d.id).startsWith('mzn-recv-day-') ||
+            String(d.id).startsWith('mzn-recv-') ||
             String(x.kind || '') === 'mzn_received')
         ) {
           lastPayIn = {

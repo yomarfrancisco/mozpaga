@@ -10,6 +10,7 @@ import { shortBankLabel } from '@/lib/notifications/mznReceivedRowStates'
 import { sastParts } from '@/lib/routing/routingTime'
 import { isSinglePaymentPayout, resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
 import { paidOutHasResidualQueued } from '@/lib/notifications/payoutCelebration'
+import { journeyRoleFor, type PayoutJourney } from '@/lib/payoutJourney/journeyTypes'
 
 const NBSP = '\u00a0'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -52,12 +53,16 @@ function isPaidOutRow(item: ActivityItem): boolean {
 
 export function siblingPaidPartsForPayIn(
   item: ActivityItem,
-  feed: ActivityItem[] | null | undefined
+  feed: ActivityItem[] | null | undefined,
+  journeys: PayoutJourney[] = []
 ): ActivityItem[] {
   if (!feed?.length) return isPaidOutRow(item) ? [item] : []
   const payIn = resolvePayInShortId(item, feed)
   return feed
     .filter(isPaidOutRow)
+    // Posts owned by a live journey never pair up by payment reference: one user
+    // reuses one reference for every pay-in.
+    .filter((row) => !journeyRoleFor(journeys, row))
     .filter((row) => {
       if (!payIn) return row.id === item.id
       return resolvePayInShortId(row, feed) === payIn
@@ -81,10 +86,15 @@ export function isMultiPartPayoutOrder(item: ActivityItem): boolean {
 
 export function isMultiPartPart1PaidOut(
   item: ActivityItem,
-  feed?: ActivityItem[] | null
+  feed?: ActivityItem[] | null,
+  journeys: PayoutJourney[] = []
 ): boolean {
   if (!isPaidOutRow(item)) return false
-  const siblings = siblingPaidPartsForPayIn(item, feed)
+  // A live journey decides for its own posts: the immediate paid post of a pay-in with
+  // more than one part hosts the stream; later parts live inside it.
+  const owned = journeyRoleFor(journeys, item)
+  if (owned) return owned.role === 'host' && owned.journey.slots.length > 1
+  const siblings = siblingPaidPartsForPayIn(item, feed, journeys)
   const plan = resolvePlan(item, feed || [])
   const legs = plan?.legs?.length || item.routingPlan?.legs?.length || 0
   const multi =
@@ -107,8 +117,13 @@ function samePayIn(a: ActivityItem, b: ActivityItem, feed: ActivityItem[]): bool
 /** Hide later part posts / plan / reroute / complete — they live in the stream. */
 export function isAbsorbedIntoMultipartStream(
   item: ActivityItem,
-  feed: ActivityItem[]
+  feed: ActivityItem[],
+  journeys: PayoutJourney[] = []
 ): boolean {
+  // Live journey: each pay-in has its own stream. Later parts and reroutes are absorbed
+  // into it; the immediate paid post is the host and always stays in the feed.
+  const owned = journeyRoleFor(journeys, item)
+  if (owned) return owned.role === 'member' && owned.journey.slots.length > 1
   // A journey that opened with nothing to pay now has its own post as the stream
   // host: its slot payouts / reroutes live in that post, not as separate posts.
   if (
@@ -118,7 +133,9 @@ export function isAbsorbedIntoMultipartStream(
   ) {
     return true
   }
-  const part1 = feed.find((row) => isMultiPartPart1PaidOut(row, feed))
+  const part1 = feed.find(
+    (row) => !journeyRoleFor(journeys, row) && isMultiPartPart1PaidOut(row, feed, journeys)
+  )
   if (!part1) return false
   if (item.id === part1.id) return false
 

@@ -19,7 +19,7 @@ describe('fund intro board 51.1 copy', () => {
   })
 
   it('formats instant cap with non-breaking spaces', () => {
-    assert.equal(formatFundIntroInstantCap(100_000), 'R100\u00a0000')
+    assert.equal(formatFundIntroInstantCap(10_000), 'R10\u00a0000')
   })
 
   it('uses the same sell rate source as the received card pill', () => {
@@ -28,13 +28,13 @@ describe('fund intro board 51.1 copy', () => {
     const line = fundIntroLine('en', { routingAction: 'fund_intro' } as never, {
       sellMznPerZar: mid,
       claimFastest: true,
-      instantCapZar: 100_000,
+      instantCapZar: 10_000,
     })
     assert.match(line, new RegExp(formatDeskRateMtPerZar(live).replace('.', '\\.')))
     assert.match(line, /^Fastest way in today, at /)
     assert.match(
       line,
-      /R100\u00a0000 is instant; the rest in parts that all land within 24\u00a0h\.$/
+      /R10\u00a0000 is instant; the rest follows in parts, at fixed times\.$/
     )
   })
 
@@ -42,7 +42,7 @@ describe('fund intro board 51.1 copy', () => {
     const line = fundIntroLine('en', { routingAction: 'fund_intro' } as never, {
       sellMznPerZar: MZN_PER_ZAR,
       claimFastest: false,
-      instantCapZar: 100_000,
+      instantCapZar: 10_000,
     })
     assert.match(line, /^Today's rate /)
     assert.doesNotMatch(line, /Fastest way/)

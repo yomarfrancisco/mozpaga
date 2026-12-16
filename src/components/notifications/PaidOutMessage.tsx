@@ -18,9 +18,17 @@ import {
 } from '@/lib/notifications/payoutCelebration'
 import { markFirstPayoutRoutingDone } from '@/lib/notifications/firstPayoutRoutingGate'
 import { getFirebaseAuth } from '@/lib/firebase'
-import { isSinglePaymentPayout, resolveSinglePaidFigures } from '@/lib/notifications/singlePaymentPayout'
+import {
+  isSinglePaymentPayout,
+  resolvePartPaidZar,
+  resolveSinglePaidFigures,
+} from '@/lib/notifications/singlePaymentPayout'
 import { clockHm, multipartCelebrationFigures } from '@/lib/notifications/multipartPayoutStream'
-import { findJourneyForPayout } from '@/lib/payoutJourney/journeyTypes'
+import {
+  findJourneyForPayout,
+  journeyRoleFor,
+  journeyWithHostPaid,
+} from '@/lib/payoutJourney/journeyTypes'
 import { journeyPartOneMeta } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
@@ -61,6 +69,7 @@ export function PaidOutMessage({
   liveArrival = false,
   deskFeed,
   multipart = false,
+  journeyOwned = false,
 }: {
   item: ActivityItem
   onReady?: () => void
@@ -68,12 +77,14 @@ export function PaidOutMessage({
   deskFeed?: ActivityItem[] | null
   /** Board 87.16 — part 1 of a multi-part order. */
   multipart?: boolean
+  /** A live payout journey owns this post; `multipart` already says if it has more parts. */
+  journeyOwned?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
   const agentKey = deskAgentFor(item)
   const agent = DESK_TEAM[agentKey]
   const feed = deskFeed || []
-  const multi = multipart || !isSinglePaymentPayout(item)
+  const multi = journeyOwned ? multipart : multipart || !isSinglePaymentPayout(item)
   // Part-1 copy comes from the payout journey record (real next time, or "planning"),
   // never from an estimated schedule. Held blank until we know which journey.
   // Pay-ins that were already in progress on the earlier flow show only what was paid.
@@ -91,14 +102,25 @@ export function PaidOutMessage({
           : typeof item.createdAt === 'number'
             ? item.createdAt
             : nowTick
-      const journey = findJourneyForPayout(journeys.journeys, {
-        id: item.id,
-        paymentReference: item.paymentReference,
-        paidAtMs: paidAt,
-      })
+      const journey =
+        journeyRoleFor(journeys.journeys, item)?.journey ??
+        findJourneyForPayout(journeys.journeys, {
+          id: item.id,
+          paymentReference: item.paymentReference,
+          paidAtMs: paidAt,
+        })
       const fresh = (nowTick || paidAt) - paidAt < 2 * 60_000
       if (journey?.mode === 'live' || (!journey && fresh)) {
-        const meta = journeyPartOneMeta(journey?.mode === 'live' ? journey : null, nowTick || paidAt)
+        // This post is the immediate payment, even if the record has not caught up yet.
+        const asOfPost =
+          journey?.mode === 'live'
+            ? journeyWithHostPaid(journey, {
+                id: item.id,
+                paidAtMs: paidAt,
+                amountZar: resolvePartPaidZar(item),
+              })
+            : null
+        const meta = journeyPartOneMeta(asOfPost, nowTick || paidAt)
         multiFigs = {
           ...baseMultiFigs,
           elapsedLabel: meta.celebrationLine,

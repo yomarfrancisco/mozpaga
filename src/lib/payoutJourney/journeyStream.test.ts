@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { sastToUtcMs } from '@/lib/routing/routingTime'
 import { buildJourneyStreamCards, buildPlanningCard, journeyLandsByMs, journeyPartOneMeta } from './journeyStream'
-import { findJourneyForPayout, journeyFromDoc, type JourneySlot, type PayoutJourney } from './journeyTypes'
+import {
+  findJourneyForPayout,
+  journeyFromDoc,
+  journeyRoleFor,
+  journeyWithHostPaid,
+  type JourneySlot,
+  type PayoutJourney,
+} from './journeyTypes'
+import { isAbsorbedIntoMultipartStream, isMultiPartPart1PaidOut } from '@/lib/notifications/multipartPayoutStream'
+import type { ActivityItem } from '@/store/activity'
 
 const T = (h: number, m = 0, d = 16) => sastToUtcMs(2026, 12, d, h, m, 0)
 
@@ -176,5 +185,89 @@ describe('journey stream (rendered only from the record)', () => {
     assert.equal(j.slots[0]!.status, 'planned')
     assert.equal(j.slots[0]!.payments.length, 0)
     assert.equal(j.mode, 'live')
+  })
+
+  it('part-1 line names the next later part, never the immediate slot (09:00)', () => {
+    // The record has not caught up with the paid post yet: immediate still "due" at 09:00.
+    const lagging = journey([{ ...imm, status: 'due', paidAtMs: null, paidAmountZar: 0, payments: [] }, s1(), s2()])
+    const asOfPost = journeyWithHostPaid(lagging, { id: 'p0', paidAtMs: T(10, 59), amountZar: 10_000 })
+    assert.equal(journeyPartOneMeta(asOfPost, T(11)).celebrationLine, 'Part 1 of 3 · next at 13:00')
+    assert.equal(journeyPartOneMeta(lagging, T(11)).celebrationLine, 'Part 1 of 3 · next at 13:00')
+  })
+
+  it('the immediate part shows paid with its real time, not pending at its slot time', () => {
+    const lagging = journey([{ ...imm, status: 'due', paidAtMs: null, paidAmountZar: 0, payments: [] }, s1()])
+    const asOfPost = journeyWithHostPaid(lagging, { id: 'p0', paidAtMs: T(10, 59), amountZar: 10_000 })
+    const card = buildJourneyStreamCards(asOfPost, T(11))[0]!
+    const first = rows(card)[0]!
+    assert.equal(first.status, 'paid')
+    assert.equal(first.timeLabel, '10:59')
+  })
+
+  it('every pay-in owns its stream: two pay-ins that share one payment reference do not merge', () => {
+    const ref = 'WOLFMOZA20261216639'
+    const mk = (id: string, eventId: string, paidAt: number, acceptedAt: number) =>
+      journey(
+        [
+          {
+            ...imm,
+            id: `${id}-imm`,
+            payments: [{ eventId, amountZar: 10_000, paidAtMs: paidAt }],
+            paidAtMs: paidAt,
+          },
+          slot({ id: `${id}-s1`, index: 1, plannedAmountZar: 50_000, originalPlannedAtMs: T(13) }),
+        ],
+        { journeyId: id, paymentReference: ref, acceptedAtMs: acceptedAt }
+      )
+    const j1 = mk('J1', 'e1', T(9, 55), T(9, 54))
+    const j2 = mk('J2', 'e2', T(10, 59), T(10, 58))
+    const ev = (id: string, at: number, extra: Partial<ActivityItem> = {}) =>
+      ({
+        id,
+        routingAction: 'payout_confirmed',
+        paymentReference: ref,
+        payoutPaidAtMs: at,
+        createdAt: at,
+        title: 'paid',
+        ...extra,
+      }) as unknown as ActivityItem
+    const e1 = ev('e1', T(9, 55))
+    const e2 = ev('e2', T(10, 59))
+    const feed = [e1, e2]
+    const journeys = [j1, j2]
+    assert.equal(journeyRoleFor(journeys, e1)?.journey.journeyId, 'J1')
+    assert.equal(journeyRoleFor(journeys, e2)?.journey.journeyId, 'J2')
+    assert.equal(journeyRoleFor(journeys, e2)?.role, 'host')
+    // Both are hosts; neither is absorbed into the other's stream.
+    assert.equal(isMultiPartPart1PaidOut(e1, feed, journeys), true)
+    assert.equal(isMultiPartPart1PaidOut(e2, feed, journeys), true)
+    assert.equal(isAbsorbedIntoMultipartStream(e1, feed, journeys), false)
+    assert.equal(isAbsorbedIntoMultipartStream(e2, feed, journeys), false)
+    // A later part of J2 lives in J2's stream only.
+    const later = {
+      id: 'later',
+      routingAction: 'daily_liquid_zar_payout',
+      journeyId: 'J2',
+      createdAt: T(13, 5),
+      title: 'x',
+    } as unknown as ActivityItem
+    assert.equal(isAbsorbedIntoMultipartStream(later, [...feed, later], journeys), true)
+    // Before the journeys load nothing is claimed.
+    assert.equal(journeyRoleFor([], e2), null)
+  })
+
+  it('a pay-in of one part (10 000 or less) is its own single post, never absorbed', () => {
+    const single = journey([{ ...imm, id: 'only-imm' }], { journeyId: 'S1' })
+    const e = {
+      id: 'p0',
+      routingAction: 'payout_confirmed',
+      paymentReference: single.paymentReference,
+      payoutPaidAtMs: T(10, 1),
+      createdAt: T(10, 1),
+      title: 'paid',
+    } as unknown as ActivityItem
+    assert.equal(journeyRoleFor([single], e)?.role, 'host')
+    assert.equal(isMultiPartPart1PaidOut(e, [e], [single]), false)
+    assert.equal(isAbsorbedIntoMultipartStream(e, [e], [single]), false)
   })
 })

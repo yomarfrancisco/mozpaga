@@ -318,7 +318,8 @@ export function journeyPartOneMeta(
   }
   const total = journey.slots.length
   const views = viewsAt(journey, nowMs)
-  const next = views.find((v) => !v.paid)
+  // Part 1 is the immediate payment itself; "next" is the next open later part.
+  const next = views.find((v) => !v.paid && v.slot.kind !== 'immediate')
   const celebrationLine = next
     ? `Part 1 of ${total} · next at ${clockHm(next.atMs)}`
     : `Part 1 of ${total} · all paid`

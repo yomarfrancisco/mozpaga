@@ -780,6 +780,9 @@ export function subscribeToActivityEvents(
     eventsUnsub?.()
     activeUid = uid
     let hydrated = false
+    // Unchanged docs keep the very same item object between snapshots, so a new post
+    // only re-renders what changed — never the whole stream.
+    const itemCache = new Map<string, ActivityItem>()
     const eventsRef = query(
       collection(getFirestoreDb(), 'users', uid, 'activityEvents'),
       orderBy('createdAt', 'desc'),
@@ -789,9 +792,22 @@ export function subscribeToActivityEvents(
     eventsUnsub = onSnapshot(
       eventsRef,
       (snap) => {
-        const items = snap.docs.map((docSnap) =>
-          activityEventToItem(docSnap.id, docSnap.data() as ActivityEventDoc)
-        )
+        const fresh = new Set<string>()
+        if (!hydrated) {
+          itemCache.clear()
+        } else {
+          for (const change of snap.docChanges()) {
+            if (change.type === 'removed') itemCache.delete(change.doc.id)
+            else fresh.add(change.doc.id)
+          }
+        }
+        const items = snap.docs.map((docSnap) => {
+          const cached = itemCache.get(docSnap.id)
+          if (cached && !fresh.has(docSnap.id)) return cached
+          const next = activityEventToItem(docSnap.id, docSnap.data() as ActivityEventDoc)
+          itemCache.set(docSnap.id, next)
+          return next
+        })
         onChange(items)
         if (!hydrated) {
           hydrated = true

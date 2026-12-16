@@ -22,7 +22,7 @@ function parseMajor(raw: string | undefined | null): number | null {
 }
 
 export function isMznReceivedNotice(item: ActivityItem): boolean {
-  if (typeof item.id === 'string' && item.id.startsWith('mzn-recv-day-')) return true
+  if (typeof item.id === 'string' && item.id.startsWith('mzn-recv-')) return true
   if (item.routingAction !== 'bank_notice') return false
   const title = String(item.title || item.dropdownTitle || '')
   return /^MZN received$/i.test(title) || /^Mt .+ received\.?$/i.test(title)

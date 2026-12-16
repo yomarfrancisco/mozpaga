@@ -446,10 +446,12 @@ function pickJourney(
     if (byRef.length) {
       // Several pay-ins can share a reference: the real payout goes to the one
       // still waiting for its immediate part, else the oldest unfinished one.
-      const waitingImmediate = byRef.find((r) =>
+      // A live journey owns its own immediate part, so it is preferred over an older
+      // record-only journey that shares the reference and never paid its immediate slot.
+      const waits = (r: (typeof byRef)[number]) =>
         r.data.slots.some((s) => s.kind === 'immediate' && s.status !== 'paid')
-      )
-      const open = byRef.find((r) => !r.data.complete)
+      const waitingImmediate = byRef.find((r) => r.data.mode === 'live' && waits(r)) || byRef.find(waits)
+      const open = byRef.find((r) => r.data.mode === 'live' && !r.data.complete) || byRef.find((r) => !r.data.complete)
       return { id: (waitingImmediate || open || byRef[byRef.length - 1]!).id, ambiguous: false }
     }
   }

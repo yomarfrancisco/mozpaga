@@ -20,6 +20,11 @@ const LIVE_DOTS_MS = 600
 
 /** Whole payout amount for the CTA (87.13 — one confirm for the full order). */
 function resolveZarAmount(item: ActivityItem): number {
+  // The amount the server will pay now — the same figure as the card headline.
+  // Never re-derive it from rounded display rows (Mt 10 000 ÷ 4.25 ≠ the real R2 350).
+  if (typeof item.amount?.value === 'number' && item.amount.value > 0) {
+    return Math.abs(item.amount.value)
+  }
   const planTotal = item.routingPlan?.zarTotal
   if (typeof planTotal === 'number' && planTotal > 0) return planTotal
 

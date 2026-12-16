@@ -300,6 +300,63 @@ export async function upsertDailyMznReceived(params: {
   return { dayKey, totalMzn }
 }
 
+/**
+ * One Moza "MZN received" post per credit (payout-journey users). Each pay-in gets its
+ * own post, stamped at its own time, so it lands at the bottom of the stream in order.
+ * Idempotent per credit: a retried wallet trigger never writes a second post.
+ */
+export async function writeCreditMznReceived(params: {
+  userId: string
+  amountMzn: number
+  creditKey: string
+  atMs?: number
+}): Promise<void> {
+  const atMs = params.atMs ?? Date.now()
+  const { dayKey, clock } = await sastDayAndClock(atMs)
+  const key = String(params.creditKey || atMs).replace(/[^\w.-]+/g, '-').slice(0, 120)
+  const id = `mzn-recv-${key}`
+  const ref = db().collection('users').doc(params.userId).collection('activityEvents').doc(id)
+  const amount = roundMajor(params.amountMzn)
+  const title = `${fmtMznMajor(amount)} received.`
+  const body = 'In Mozambique. Converting to Rand now.'
+  await db().runTransaction(async (t) => {
+    const snap = await t.get(ref)
+    if (snap.exists) return
+    t.set(ref, {
+      id,
+      kind: CONVERSION_ROUTING_KIND,
+      title,
+      body,
+      deskSentence: body,
+      dropdownTitle: title,
+      dropdownBody: `${fmtMzn(amount)} · Moza`,
+      deskLedgerRows: [
+        {
+          label: `${clock} Transfer · ref ..${String(atMs).slice(-4)}`,
+          value: fmtMzn(amount),
+          valueStrong: true,
+        },
+      ],
+      actorType: 'ai_manager',
+      avatarKind: 'convert_mzn',
+      amountCurrency: 'MZN',
+      amountValue: amount,
+      amountSign: 'credit',
+      txId: id,
+      hasDownloadButton: false,
+      awaitingConfirm: false,
+      routingBlocked: false,
+      status: 'recorded',
+      routingAction: 'bank_notice',
+      deskSpeaker: 'amina',
+      dayKey,
+      recordingSource: 'SYSTEM',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    })
+  })
+}
+
 type LiquidNowMode = 'full' | 'partial' | 'none'
 
 /** Routing Manager: liquid ZAR ready (or queued) — ask for payout account once. */
@@ -894,13 +951,27 @@ export async function handleCashMznCredit(params: {
   const atMs = Date.now()
   const { dayKey } = await sastDayAndClock(atMs)
   let totalMzn = roundMajor(params.afterBalanceMzn)
+  // Decide the mode first: a payout-journey pay-in gets its own received post (own
+  // time, own amount); the earlier flow keeps its one-per-day card.
+  let journeyLive = false
   if (!params.skipDailyNotice) {
-    const upserted = await upsertDailyMznReceived({
-      userId: params.userId,
-      amountMzn: delta,
-      atMs,
-    })
-    totalMzn = upserted.totalMzn
+    journeyLive = (await safely('journey mode', () => journeyModeForNewPayIn(params.userId))) === 'live'
+    if (journeyLive) {
+      await writeCreditMznReceived({
+        userId: params.userId,
+        amountMzn: delta,
+        creditKey: params.creditKey,
+        atMs,
+      })
+      totalMzn = delta
+    } else {
+      const upserted = await upsertDailyMznReceived({
+        userId: params.userId,
+        amountMzn: delta,
+        atMs,
+      })
+      totalMzn = upserted.totalMzn
+    }
   }
 
   const costRate = await fetchQuotedMznPerZar(MZN_ZAR_MARKUP_RECEIVE_MZN)
@@ -920,10 +991,8 @@ export async function handleCashMznCredit(params: {
   //    must always get a journey; if recording fails after retries we flag it and
   //    this pay-in follows the current flow.
   let journeyImmediateZar: number | null = null
-  let journeyLive = false
   let liveJourney: PayoutJourney | null = null
   if (!params.skipDailyNotice) {
-    journeyLive = (await safely('journey mode', () => journeyModeForNewPayIn(params.userId))) === 'live'
     if (journeyLive) {
       const live = await recordLiveAcceptance({
         userId: params.userId,

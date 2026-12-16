@@ -112,3 +112,90 @@ export function findJourneyForPayout(
   const before = sameRef.filter((j) => j.acceptedAtMs <= at + 60_000)
   return (before.length ? before[before.length - 1] : sameRef[0]) ?? null
 }
+
+/** Events a live journey owns after its first payment: later parts, reroutes, completion. */
+const MEMBER_ACTIONS = new Set([
+  'daily_liquid_zar_payout',
+  'part_rerouted',
+  'part_estimate_updated',
+  'payout_complete',
+])
+
+export type JourneyRole = {
+  journey: PayoutJourney
+  /** `host` = the immediate paid post (stream hangs under it); `member` = lives in that stream. */
+  role: 'host' | 'member'
+}
+
+type RoleItem = {
+  id: string
+  routingAction?: string
+  journeyId?: string
+  paymentReference?: string | null
+  payoutPaidAtMs?: number
+  createdAt?: number
+}
+
+/**
+ * Which live journey (if any) owns a feed event. Decided from the journey record —
+ * never from the payment reference alone, because one user reuses one reference for
+ * every pay-in. Returns null for anything on the earlier flow.
+ */
+export function journeyRoleFor(journeys: PayoutJourney[], item: RoleItem): JourneyRole | null {
+  if (!journeys.length) return null
+  const action = item.routingAction || ''
+  if (item.journeyId && MEMBER_ACTIONS.has(action)) {
+    const j = journeys.find((x) => x.journeyId === item.journeyId && x.mode === 'live')
+    return j ? { journey: j, role: 'member' } : null
+  }
+  if (action === 'payout_confirmed') {
+    const paidAt =
+      typeof item.payoutPaidAtMs === 'number' && item.payoutPaidAtMs > 0
+        ? item.payoutPaidAtMs
+        : item.createdAt ?? null
+    const j = findJourneyForPayout(journeys, {
+      id: item.id,
+      paymentReference: item.paymentReference,
+      paidAtMs: paidAt,
+    })
+    return j && j.mode === 'live' ? { journey: j, role: 'host' } : null
+  }
+  if (action === 'daily_liquid_zar_payout') {
+    const j = journeys.find(
+      (x) =>
+        x.mode === 'live' &&
+        x.slots.some((s) => s.kind === 'slot' && s.payments.some((p) => p.eventId === item.id))
+    )
+    return j ? { journey: j, role: 'member' } : null
+  }
+  return null
+}
+
+/**
+ * The record may lag the paid post by a moment. The paid post IS the immediate payment,
+ * so until the record shows it, treat the immediate part as paid at the post's own time.
+ */
+export function journeyWithHostPaid(
+  journey: PayoutJourney,
+  host: { id: string; paidAtMs: number; amountZar?: number }
+): PayoutJourney {
+  const imm = journey.slots.find((s) => s.kind === 'immediate')
+  if (!imm || (imm.status === 'paid' && imm.paidAtMs != null)) return journey
+  const amount = host.amountZar && host.amountZar > 0 ? host.amountZar : imm.plannedAmountZar
+  return {
+    ...journey,
+    slots: journey.slots.map((s) =>
+      s.id === imm.id
+        ? {
+            ...s,
+            status: 'paid' as const,
+            paidAmountZar: amount,
+            paidAtMs: host.paidAtMs,
+            payments: s.payments.length
+              ? s.payments
+              : [{ eventId: host.id, amountZar: amount, paidAtMs: host.paidAtMs }],
+          }
+        : s
+    ),
+  }
+}
