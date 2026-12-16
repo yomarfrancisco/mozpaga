@@ -26,10 +26,27 @@ export type PlaceholderRoute = {
   sourceBank: RouteBankKey
   /** Banks the rand passed through before the payout bank (the source included): 1 to 9. */
   banks: number
+  /** The banks themselves, in path order (length = `banks`); the first is `sourceBank`. */
+  bankKeys: RouteBankKey[]
 }
 
-export function placeholderRouteFor(seed: string): PlaceholderRoute {
-  const sourceBank = ROUTE_BANK_KEYS[fnv1a(`src:${seed}`) % ROUTE_BANK_KEYS.length]!
+/**
+ * `avoid`: the payout bank. It is never one of the banks before it, and no bank
+ * follows itself in the path.
+ */
+export function placeholderRouteFor(seed: string, avoid?: RouteBankKey | null): PlaceholderRoute {
+  const n = ROUTE_BANK_KEYS.length
   const banks = (fnv1a(`banks:${seed}`) % 9) + 1
-  return { sourceBank, banks }
+  const bankKeys: RouteBankKey[] = []
+  for (let i = 0; i < banks; i++) {
+    const start = fnv1a(i === 0 ? `src:${seed}` : `bank${i}:${seed}`) % n
+    const prev = bankKeys[i - 1]
+    for (let k = 0; k < n; k++) {
+      const key = ROUTE_BANK_KEYS[(start + k) % n]!
+      if (key === avoid || key === prev) continue
+      bankKeys.push(key)
+      break
+    }
+  }
+  return { sourceBank: bankKeys[0]!, banks, bankKeys }
 }

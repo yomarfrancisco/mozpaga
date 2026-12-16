@@ -19,8 +19,13 @@ import {
 } from '@/lib/payoutJourney/journeyTypes'
 import { resolvePartPaidZar } from '@/lib/notifications/singlePaymentPayout'
 import { buildJourneyStreamCards } from '@/lib/payoutJourney/journeyStream'
+import { payInBankSrc } from '@/lib/payoutJourney/routeBanks'
+import { routeTiles } from '@/lib/payoutJourney/routeTiles'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import styles from './MultipartPayoutStream.module.css'
+
+/** A tapped row folds back after this long (also on another tap or a scroll). */
+const OPEN_ROW_MS = 3000
 
 // Boards 95.19 / 95.20. The scroller bleeds to the screen edges (the stream sits in a
 // 16pt-margin column). One card: full column width. Two or more: each ~350 on a 390 phone
@@ -70,7 +75,96 @@ function StatusIcon({ status }: { status: MultipartStreamRow['status'] }) {
   return <span className={[styles.statusIcon, styles.statusPending].join(' ')} aria-hidden />
 }
 
-/** Taps on a row reveal its full amount (board 95.8). The key names one row on the whole stream. */
+/**
+ * The tiles of a tappable row. Every tile of both states is always rendered; the ones
+ * not in the current state collapse to nothing, so opening slides the path out from
+ * behind the two closed tiles (and closing tucks it back).
+ */
+function RouteTiles({
+  banks,
+  destSrc,
+  open,
+  faint,
+}: {
+  banks: string[]
+  destSrc: string
+  open: boolean
+  faint: boolean
+}) {
+  const tiles = routeTiles({ payInSrc: payInBankSrc(null), banks, destSrc })
+  const visible = tiles.filter((t) => (open ? t.open : t.closed))
+  const dense = open && visible.length >= 5
+  let seen = 0
+  return (
+    <>
+      {tiles.map((t, ti) => {
+        const shown = open ? t.open : t.closed
+        const order = shown ? seen++ : 0
+        const cls = [
+          styles.logo,
+          styles.logoTile,
+          dense ? styles.logoDense : '',
+          t.kind === 'more' ? styles.logoMore : '',
+          faint ? styles.logoFaint : '',
+          shown ? '' : styles.logoHidden,
+        ]
+          .filter(Boolean)
+          .join(' ')
+        const style = {
+          zIndex: 20 - ti,
+          marginLeft: !shown || order === 0 ? 0 : open ? (dense ? -1 : 1) : -5,
+          transitionDelay: open && shown ? `${40 + order * 45}ms` : '0ms',
+        }
+        return t.kind === 'more' ? (
+          <span key={t.key} className={cls} style={style} aria-hidden>
+            +{t.n}
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={t.key} className={cls} style={style} src={t.src} alt="" draggable={false} />
+        )
+      })}
+    </>
+  )
+}
+
+/** Rows with no route detail to open (older payments, folded days): the two folded tiles as before. */
+function LegacyTiles({ row }: { row: MultipartStreamRow }) {
+  const faint = row.routeFaint === true
+  const plus = row.routePlus && row.routePlus > 0 ? Math.min(9, row.routePlus) : 0
+  const offset = plus ? 1 : 0
+  return (
+    <>
+      {plus ? (
+        <span
+          className={[styles.logo, styles.logoMore, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
+          style={{ zIndex: 9 }}
+          aria-hidden
+        >
+          +{plus}
+        </span>
+      ) : null}
+      {row.bankLogos.map((src, li) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={`${src}-${li}`}
+          className={[styles.logo, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
+          src={src}
+          alt=""
+          width={24}
+          height={24}
+          draggable={false}
+          style={{ zIndex: 9 - (li + offset) * 2 }}
+        />
+      ))}
+    </>
+  )
+}
+
+/**
+ * Tapping a part row opens its route (board 95.21): the two tiles unfold into the whole
+ * path and the amount rolls up to its short form. The key names one row on the whole stream.
+ */
 function PartsList({
   card,
   openKey,
@@ -88,8 +182,12 @@ function PartsList({
           <p className={styles.groupLabel}>{group.label}</p>
           {group.rows.map((row, i) => {
             const rowKey = `${card.id}|${group.label}|${i}`
-            const tappable = Boolean(row.amountFull) && row.amountFull !== row.amountLabel
+            // Part rows with a route open; folded day rows do not.
+            const destSrc = row.bankLogos[row.bankLogos.length - 1]
+            const banks = row.routeBanks || []
+            const tappable = !row.foldParts && Boolean(destSrc) && banks.length > 0
             const open = tappable && openKey === rowKey
+            const amountOpen = row.amountOpen && row.amountOpen !== row.amountLabel ? row.amountOpen : null
             // Parts still to come (planned or on their way, folded future days too) are
             // faded; paid parts and past days are at full strength. An open row is too.
             const faded = (row.status === 'pending' || row.status === 'active') && !open
@@ -104,7 +202,7 @@ function PartsList({
                     role: 'button',
                     tabIndex: 0,
                     'aria-expanded': open,
-                    'aria-label': `${row.foldParts ? `${row.timeLabel}, ${row.foldParts}` : row.timeLabel}, ${row.amountFull}`,
+                    'aria-label': `${row.foldParts ? `${row.timeLabel}, ${row.foldParts}` : row.timeLabel}, ${row.amountFull || row.amountLabel}, route`,
                     onClick: () => onToggle(rowKey),
                     onKeyDown: (e: React.KeyboardEvent) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -128,55 +226,27 @@ function PartsList({
               </span>
               {row.foldParts ? <span className={styles.foldParts}>{row.foldParts}</span> : null}
               <span className={styles.logos}>
-                {(() => {
-                  // Exactly two tiles: a bank (or a dark "+N" when more than one bank was
-                  // involved), then the user's payout bank. Faint until the part is paid.
-                  const faint = row.routeFaint === true && !open
-                  const plus = row.routePlus && row.routePlus > 0 ? Math.min(9, row.routePlus) : 0
-                  const offset = plus ? 1 : 0
-                  const tiles: React.ReactNode[] = []
-                  if (plus) {
-                    tiles.push(
-                      <span
-                        key="route-plus"
-                        className={[styles.logo, styles.logoMore, faint ? styles.logoFaint : '']
-                          .filter(Boolean)
-                          .join(' ')}
-                        style={{ zIndex: 9 }}
-                        aria-hidden
-                      >
-                        +{plus}
-                      </span>
-                    )
-                  }
-                  row.bankLogos.forEach((src, li) => {
-                    tiles.push(
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={`${src}-${li}`}
-                        className={[styles.logo, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
-                        src={src}
-                        alt=""
-                        width={24}
-                        height={24}
-                        draggable={false}
-                        style={{ zIndex: 9 - (li + offset) * 2 }}
-                      />
-                    )
-                  })
-                  return tiles
-                })()}
+                {tappable ? (
+                  <RouteTiles
+                    banks={banks}
+                    destSrc={destSrc!}
+                    open={open}
+                    faint={row.routeFaint === true}
+                  />
+                ) : (
+                  <LegacyTiles row={row} />
+                )}
               </span>
-              {tappable ? (
+              {tappable && amountOpen ? (
                 <span className={styles.amountBox}>
-                  <span className={[styles.amountShort, open ? styles.amountShortOut : ''].filter(Boolean).join(' ')}>
+                  <span className={[styles.amountClosed, open ? styles.amountOut : ''].filter(Boolean).join(' ')}>
                     {row.amountLabel}
                   </span>
                   <span
-                    className={[styles.amountFull, open ? styles.amountFullIn : ''].filter(Boolean).join(' ')}
+                    className={[styles.amountOpened, open ? styles.amountIn : ''].filter(Boolean).join(' ')}
                     aria-hidden
                   >
-                    {row.amountFull}
+                    {amountOpen}
                   </span>
                 </span>
               ) : (
@@ -366,7 +436,7 @@ export function MultipartPayoutStream({
     return buildMultipartStreamCards(part1, deskFeed, now)
   }, [part1, deskFeed, nowMs, journeys])
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  // One row shows its full amount at a time, across every card in the stream.
+  // One row is open (its route unfolded) at a time, across every card in the stream.
   const [openKey, setOpenKey] = useState<string | null>(null)
   const onToggleRow = useCallback((key: string) => setOpenKey((cur) => (cur === key ? null : key)), [])
   const [active, setActive] = useState(() => Math.max(0, cards.length - 1))
@@ -433,11 +503,11 @@ export function MultipartPayoutStream({
     return () => el.removeEventListener('scroll', onScroll)
   }, [cards.length, single])
 
-  // The open row returns after ~2 s, on another tap, or when anything scrolls.
+  // The open row folds back after ~3 s, on another tap, or when anything scrolls.
   useEffect(() => {
     if (!openKey) return
     const close = () => setOpenKey(null)
-    const timer = window.setTimeout(close, 2000)
+    const timer = window.setTimeout(close, OPEN_ROW_MS)
     const el = scrollerRef.current
     el?.addEventListener('scroll', close, { passive: true })
     // Scroll events do not bubble: capture catches the feed scrolling around the stream too.

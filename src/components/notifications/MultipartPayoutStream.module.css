@@ -208,8 +208,11 @@
 .time,
 .amount,
 .amountBox,
-.foldParts,
-.logo {
+.foldParts {
+  transition: opacity 0.3s ease;
+}
+
+.logo:not(.logoTile) {
   transition: opacity 0.3s ease;
 }
 
@@ -228,7 +231,7 @@
   .amount,
   .amountBox,
   .foldParts,
-  .logo {
+  .logo:not(.logoTile) {
     transition: none;
   }
 }
@@ -301,11 +304,47 @@
   background: #fff;
 }
 
-/* Short and full amounts share one cell, so nothing on the card moves when they swap. */
+/*
+ * Route tiles (board 95.21). Both states' tiles are always in the row; the ones not in
+ * the current state collapse to nothing. Opening slides the path out from behind the
+ * closed pair and spaces it apart a little; closing tucks it back.
+ */
+.logoTile {
+  flex: 0 0 auto;
+  overflow: hidden;
+  transition:
+    width 0.38s cubic-bezier(0.3, 0.7, 0.2, 1),
+    margin-left 0.38s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.3s ease,
+    transform 0.38s cubic-bezier(0.3, 0.7, 0.2, 1),
+    border-width 0.38s ease;
+}
+
+/* Five tiles open: a touch smaller so the amount still fits on a narrow phone. */
+.logoDense {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+
+.logoHidden {
+  width: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+
+/*
+ * One amount cell, two texts: the one for the current state is in the flow (it sets the
+ * width, so the room made by the short form goes to the route); the other waits, out of
+ * the flow, and rolls in. The right edge never moves.
+ */
 .amountBox {
   margin-left: auto;
-  display: inline-grid;
-  justify-items: end;
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
   align-items: center;
   font-weight: 700;
   font-size: 16px;
@@ -313,42 +352,48 @@
   flex-shrink: 0;
 }
 
-.amountShort,
-.amountFull {
-  grid-area: 1 / 1;
+.amountClosed,
+.amountOpened {
   transition:
     opacity 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
     transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
-.amountShort {
+.amountClosed {
   opacity: 1;
   transform: translateY(0);
 }
 
-.amountShortOut {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-
-.amountFull {
+.amountOpened {
+  position: absolute;
+  right: 0;
   opacity: 0;
   transform: translateY(8px);
 }
 
-.amountFullIn {
+/* Open: the short form takes the flow, the closed text rolls up and out. */
+.amountOut {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.amountIn {
+  position: static;
   opacity: 1;
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rowTap,
-  .amountShort,
-  .amountFull {
+  .logoTile,
+  .amountClosed,
+  .amountOpened {
     transition: none;
   }
-  .amountShortOut,
-  .amountFull {
+  .amountOut,
+  .amountOpened {
     transform: none;
   }
 }

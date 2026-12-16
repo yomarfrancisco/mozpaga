@@ -10,7 +10,7 @@
  * The banks are placeholder until real routes are recorded.
  */
 import { placeholderRouteFor } from './placeholderRoute'
-import { routeBankSrc } from './routeBanks'
+import { routeBankKeyForSrc, routeBankSrc } from './routeBanks'
 
 export type PartRoute = {
   /**
@@ -20,11 +20,16 @@ export type PartRoute = {
   bankLogos: string[]
   /** More than one bank involved: N (2–9) shown as a dark "+N" first tile. 0: a single bank. */
   routePlus: number
+  /**
+   * Every bank between the pay-in bank and the payout bank, in order (1–9 logos).
+   * Used when a row is opened to show the whole path (board 95.21).
+   */
+  routeBanks: string[]
   /** Expected route (not yet paid): every tile is faint. */
   routeFaint: boolean
 }
 
-const NONE: PartRoute = { bankLogos: [], routePlus: 0, routeFaint: false }
+const NONE: PartRoute = { bankLogos: [], routePlus: 0, routeBanks: [], routeFaint: false }
 
 export function partRoute(args: {
   paid: boolean
@@ -40,15 +45,16 @@ export function partRoute(args: {
   if (paid) {
     // Recorded: the real source bank, a single bank (nothing invented about others).
     const recorded = routeBankSrc(sourceBank)
-    if (recorded) return { bankLogos: [recorded, destSrc], routePlus: 0, routeFaint: false }
+    if (recorded) return { bankLogos: [recorded, destSrc], routePlus: 0, routeBanks: [recorded], routeFaint: false }
   }
   // Placeholder. The expected route and the paid route are seeded differently, so they
   // may differ; each is fixed for a given slot id.
-  const ph = placeholderRouteFor(paid ? seed : `expected:${seed}`)
-  const src = routeBankSrc(ph.sourceBank)
-  if (!src) return { bankLogos: [destSrc], routePlus: 0, routeFaint: false }
-  if (ph.banks >= 2) {
-    return { bankLogos: [destSrc], routePlus: Math.min(9, ph.banks), routeFaint: !paid }
+  const ph = placeholderRouteFor(paid ? seed : `expected:${seed}`, routeBankKeyForSrc(destSrc))
+  const routeBanks = ph.bankKeys.map((k) => routeBankSrc(k)).filter((x): x is string => !!x)
+  const src = routeBanks[0]
+  if (!src) return { bankLogos: [destSrc], routePlus: 0, routeBanks: [], routeFaint: false }
+  if (routeBanks.length >= 2) {
+    return { bankLogos: [destSrc], routePlus: Math.min(9, routeBanks.length), routeBanks, routeFaint: !paid }
   }
-  return { bankLogos: [src, destSrc], routePlus: 0, routeFaint: !paid }
+  return { bankLogos: [src, destSrc], routePlus: 0, routeBanks, routeFaint: !paid }
 }

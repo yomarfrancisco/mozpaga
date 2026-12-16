@@ -28,14 +28,18 @@ export type MultipartStreamRow = {
   bankLogos: string[]
   /** Banks between source and payout bank (1–9): a dark "+N" tile after the first logo. */
   routePlus?: number
+  /** Every bank between the pay-in bank and the payout bank: what an opened row unfolds (95.21). */
+  routeBanks?: string[]
   /** Expected route (part not yet paid): all tiles but the last are faint. */
   routeFaint?: boolean
   /** Folded day row (multi-day pay-ins): "5 parts". `timeLabel` is then the day name. */
   foldParts?: string
   /** Short form shown on the row (R 2.1m). */
   amountLabel: string
-  /** Full figure revealed on tap (R 3 050 000). */
+  /** Full figure (R 3 050 000). */
   amountFull?: string
+  /** What the amount shows while the row is open: the short form ("R 2.1m"), or the full figure when short is on. */
+  amountOpen?: string
 }
 
 export type MultipartStreamGroup = {
@@ -379,6 +383,7 @@ function paidGroups(siblings: ActivityItem[], nowMs: number): MultipartStreamGro
       timeLabel: clockHm(ms),
       bankLogos: route.bankLogos,
       routePlus: route.routePlus,
+      routeBanks: route.routeBanks,
       routeFaint: route.routeFaint,
       ...amountPair(resolvePartPaidZar(s)),
     })

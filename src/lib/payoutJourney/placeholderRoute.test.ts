@@ -21,10 +21,25 @@ describe('placeholder route', () => {
     assert.equal(plus.size, 9)
   })
 
+  it('lists every bank in order: 1–9 of them, none repeating its neighbour, never the payout bank', () => {
+    for (let i = 0; i < 300; i++) {
+      for (const avoid of [null, 'ABSA' as const]) {
+        const r = placeholderRouteFor(`seed-${i}`, avoid)
+        assert.equal(r.bankKeys.length, r.banks)
+        assert.equal(r.bankKeys[0], r.sourceBank)
+        r.bankKeys.forEach((k, j) => {
+          if (avoid) assert.notEqual(k, avoid)
+          if (j > 0) assert.notEqual(k, r.bankKeys[j - 1])
+        })
+      }
+    }
+  })
+
   it('paid: full colour; open: whole expected route faint; both end at the payout bank, none shows Moza', () => {
     assert.deepEqual(partRoute({ paid: true, seed: 'x', destSrc: undefined }), {
       bankLogos: [],
       routePlus: 0,
+      routeBanks: [],
       routeFaint: false,
     })
     let differ = 0
@@ -42,6 +57,8 @@ describe('placeholder route', () => {
       }
       assert.equal(paid.routeFaint, false)
       assert.equal(open.routeFaint, true)
+      assert.equal(paid.routeBanks.length >= 1 && paid.routeBanks.length <= 9, true)
+      assert.equal(paid.routePlus === 0 ? paid.routeBanks.length === 1 : paid.routeBanks.length === paid.routePlus, true)
       assert.deepEqual(paid, partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' }))
       if (paid.bankLogos[0] !== open.bankLogos[0] || paid.routePlus !== open.routePlus) differ++
       if (paid.routePlus === 0) single++

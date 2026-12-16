@@ -22,6 +22,11 @@ export function routeBankSrc(key: string | null | undefined): string | null {
   return BANKS.find((b) => b.key === k)?.src ?? null
 }
 
+/** Key of the bank whose logo is `src`, if it is one of ours. */
+export function routeBankKeyForSrc(src: string | null | undefined): RouteBankKey | null {
+  return BANKS.find((b) => b.src === src)?.key ?? null
+}
+
 /** Pay-in banks (route start). Today every pay-in lands at Moza. */
 const PAY_IN_BANKS: Record<string, string> = {
   MOZA: '/assets/banks/bank-moza.png',

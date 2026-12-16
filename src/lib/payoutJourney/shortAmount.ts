@@ -98,12 +98,15 @@ export function formatFullZar(amount: number, sep = ' '): string {
 export function amountPair(
   amountZar: number,
   short: boolean = SHORT_ROUTING_AMOUNTS
-): { amountLabel: string; amountFull: string } {
+): { amountLabel: string; amountFull: string; amountOpen: string } {
   const full = formatFullZar(amountZar)
-  if (!short) return { amountLabel: full, amountFull: full }
+  // Opening a row to show its route (board 95.21) rolls the amount to the short form to
+  // make room; with short amounts on, the row is already short and a tap shows the full one.
+  if (!short) return { amountLabel: full, amountFull: full, amountOpen: formatShortZar(amountZar) }
   const amountLabel = formatShortZar(amountZar)
   // Under R1 000 the row already shows the whole figure: nothing more to reveal.
-  return { amountLabel, amountFull: Math.abs(amountZar) < 1000 ? amountLabel : full }
+  const amountFull = Math.abs(amountZar) < 1000 ? amountLabel : full
+  return { amountLabel, amountFull, amountOpen: amountFull }
 }
 
 /** Card headline amount ("All R 23 522 000 paid."), non-breaking so it never wraps off its R. */

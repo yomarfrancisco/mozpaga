@@ -97,6 +97,7 @@ function rowFor(view: SlotView, t: number, destSrc: string | undefined): Multipa
     timeLabel: clockHm(view.atMs),
     bankLogos: route.bankLogos,
     routePlus: route.routePlus,
+    routeBanks: route.routeBanks,
     routeFaint: route.routeFaint,
     ...amountPair(view.paid ? view.slot.plannedAmountZar : remaining),
   }
@@ -435,6 +436,7 @@ export function buildJourneyStreamCards(
               struckTimeLabel: clockHm(e.fromMs),
               bankLogos: route.bankLogos,
               routePlus: route.routePlus,
+              routeBanks: route.routeBanks,
               routeFaint: route.routeFaint,
               ...amounts,
             },
@@ -448,6 +450,7 @@ export function buildJourneyStreamCards(
               timeLabel: clockHm(e.toMs),
               bankLogos: route.bankLogos,
               routePlus: route.routePlus,
+              routeBanks: route.routeBanks,
               routeFaint: route.routeFaint,
               ...amounts,
             },
