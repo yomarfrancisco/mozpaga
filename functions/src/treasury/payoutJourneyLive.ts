@@ -19,7 +19,7 @@
 
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
-import { ROUTING_ADMIN_UID } from '../routing/conversionRouter'
+import { isOpsUid, OPS_UID } from './opsAccess'
 import { sendEmailViaResend } from '../utils/resendEmail'
 import { residualEftOutboundAllowlist } from './residualEftBankEmail'
 import { allocateAndDebitReserve, ensureReserveAtLeast } from './reserveBooks'
@@ -54,11 +54,7 @@ import {
 export { isJourneyUser }
 export const PAYOUT_RELEASE_INSTRUCTIONS = 'payoutReleaseInstructions'
 
-const OPS_UIDS = new Set<string>([ROUTING_ADMIN_UID, 'xHKmkizXhPOU25vwTIB6dxhMzSH2'])
-
-export function isOpsUid(uid: string | undefined | null): boolean {
-  return Boolean(uid && OPS_UIDS.has(uid))
-}
+export { isOpsUid, OPS_UID }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Part A — switch + guaranteed journey

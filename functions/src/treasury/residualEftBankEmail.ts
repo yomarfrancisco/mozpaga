@@ -8,6 +8,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
+import { isOpsUid } from './opsAccess'
 import PDFDocument from 'pdfkit'
 import { sendEmailViaResend } from '../utils/resendEmail'
 import { formatPtDate, formatPtZar } from '../routing/bankEmailRound'
@@ -491,6 +492,9 @@ export const ops_sendResidualEftBankEmailTest = functions
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'Login required')
+    }
+    if (!isOpsUid(context.auth.uid)) {
+      throw new functions.https.HttpsError('permission-denied', 'Ops only')
     }
     const residualMzn = roundMajor(Number(data?.residualMzn ?? 1000))
     const sellRate = Number(data?.sellRate ?? 4.47)

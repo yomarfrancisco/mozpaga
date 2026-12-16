@@ -39,7 +39,7 @@ let journey: typeof import('./payoutJourney')
 let live: typeof import('./payoutJourneyLive')
 let plan: typeof import('./payoutJourneyPlan')
 
-const OPS = 'xHKmkizXhPOU25vwTIB6dxhMzSH2'
+const OPS = 'jL7u8ZYZJweR05AYJutSSL7m3fp1'
 const cents = (n: number) => Math.round(n * 100)
 const sum = (xs: number[]) => xs.reduce((s, x) => s + cents(x), 0) / 100
 const mznFor = (zar: number) => Math.round(zar * SELL_RATE * 100) / 100
@@ -519,6 +519,25 @@ describe('Ops release: one ops inbox, no user emails; ops-only callables', () =>
         `${name}: claims do not make a user ops`
       )
     }
+    // The former ops account is refused everywhere, including the first-payout confirmation
+    // for another user and the residual-EFT test email.
+    const FORMER = 'xHKmkizXhPOU25vwTIB6dxhMzSH2'
+    for (const [name, fn] of callables) {
+      assert.equal(await codeOf(fn, { auth: { uid: FORMER, token: {} } }), 'permission-denied', `${name}: former ops`)
+    }
+    const confirmFirst = (await import('./firstPayoutFlow')).ops_confirmFirstPayout as unknown as Callable
+    const eftTest = (await import('./residualEftBankEmail')).ops_sendResidualEftBankEmailTest as unknown as Callable
+    for (const uid of [FORMER, 'some-regular-user']) {
+      try {
+        await confirmFirst.run({ userId: 'someone-else' }, { auth: { uid, token: {} } })
+        assert.fail('allowed')
+      } catch (e) {
+        assert.equal((e as { code?: string }).code, 'permission-denied', `ops_confirmFirstPayout for another user: ${uid}`)
+      }
+      assert.equal(await codeOf(eftTest, { auth: { uid, token: {} } }), 'permission-denied', `ops_sendResidualEftBankEmailTest: ${uid}`)
+    }
+    assert.equal(live.isOpsUid(FORMER), false)
+    assert.equal(live.isOpsUid(OPS), true)
     // An actual ops uid gets past the guard (and then fails on the bogus data, not on permission).
     assert.notEqual(await codeOf(callables[1]![1], { auth: { uid: OPS, token: {} } }), 'permission-denied')
   })

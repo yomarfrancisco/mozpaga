@@ -8,7 +8,7 @@
 
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
-import { CONVERSION_ROUTING_KIND, ROUTING_ADMIN_UID } from '../routing/conversionRouter'
+import { CONVERSION_ROUTING_KIND } from '../routing/conversionRouter'
 import {
   fetchQuotedMznPerZar,
   MZN_ZAR_MARKUP,
@@ -35,6 +35,7 @@ import {
   type PayoutJourney,
 } from './payoutJourney'
 import { publishJourneyWaitingPost, recordLiveAcceptance } from './payoutJourneyLive'
+import { isOpsUid } from './opsAccess'
 
 export {
   looksLikeBankDetails,
@@ -49,7 +50,6 @@ export const FIRST_PAYOUT_DETAILS_FIELD = 'firstPayoutDetails'
 
 export type FirstPayoutStatus = 'awaiting_details' | 'awaiting_payout' | 'done'
 
-const CORE_AGENT_UID = 'xHKmkizXhPOU25vwTIB6dxhMzSH2'
 
 function db(): FirebaseFirestore.Firestore {
   return admin.firestore()
@@ -1840,11 +1840,7 @@ export const ops_confirmFirstPayout = functions
         ? data.userId.trim()
         : actor
     // Ops can confirm any user; every account can confirm its own first payout.
-    if (
-      userId !== actor &&
-      actor !== CORE_AGENT_UID &&
-      actor !== ROUTING_ADMIN_UID
-    ) {
+    if (userId !== actor && !isOpsUid(actor)) {
       throw new functions.https.HttpsError('permission-denied', 'Ops only')
     }
     const proofNote = typeof data?.proofNote === 'string' ? data.proofNote.trim() : undefined
