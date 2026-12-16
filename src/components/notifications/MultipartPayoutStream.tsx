@@ -69,11 +69,13 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
               </span>
               <span className={styles.logos}>
                 {row.bankLogos.flatMap((src, li) => {
+                  // Expected route: every tile but the last (the payout bank) is faint.
+                  const faint = row.routeFaint === true && li < row.bankLogos.length - 1
                   const tiles = [
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       key={`${src}-${li}`}
-                      className={styles.logo}
+                      className={[styles.logo, faint ? styles.logoFaint : ''].filter(Boolean).join(' ')}
                       src={src}
                       alt=""
                       width={24}
@@ -82,23 +84,20 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
                       style={{ zIndex: 9 - li * 2 }}
                     />,
                   ]
-                  if (li === 0 && row.bankLogos.length > 1) {
-                    if (row.routeDotted) {
-                      // Not travelled yet: start and end known, a short quiet dotted line between.
-                      tiles.push(<span key="route-dots" className={styles.routeDots} aria-hidden />)
-                    } else if (row.routePlus && row.routePlus > 0) {
-                      // More than one bank in between: a dark "+N" (2–9).
-                      tiles.push(
-                        <span
-                          key="route-plus"
-                          className={[styles.logo, styles.logoMore].join(' ')}
-                          style={{ zIndex: 8 }}
-                          aria-hidden
-                        >
-                          +{Math.min(9, row.routePlus)}
-                        </span>
-                      )
-                    }
+                  // Banks in between: a dark "+N" tile after the source.
+                  if (li === 0 && row.bankLogos.length > 1 && row.routePlus && row.routePlus > 0) {
+                    tiles.push(
+                      <span
+                        key="route-plus"
+                        className={[styles.logo, styles.logoMore, row.routeFaint ? styles.logoFaint : '']
+                          .filter(Boolean)
+                          .join(' ')}
+                        style={{ zIndex: 8 }}
+                        aria-hidden
+                      >
+                        +{Math.min(9, row.routePlus)}
+                      </span>
+                    )
                   }
                   return tiles
                 })}

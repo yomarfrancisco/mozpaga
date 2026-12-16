@@ -79,12 +79,7 @@ function viewsAt(journey: PayoutJourney, t: number): SlotView[] {
     .sort((a, b) => a.atMs - b.atMs || a.part - b.part)
 }
 
-function rowFor(
-  view: SlotView,
-  t: number,
-  journey: PayoutJourney,
-  destSrc: string | undefined
-): MultipartStreamRow {
+function rowFor(view: SlotView, t: number, destSrc: string | undefined): MultipartStreamRow {
   const remaining = Math.max(0, view.slot.plannedAmountZar - view.paidAmountZar)
   let status: MultipartRowStatus = 'pending'
   if (view.paid) status = 'paid'
@@ -94,7 +89,6 @@ function rowFor(
     paid: view.paid,
     seed: view.slot.id,
     sourceBank: view.slot.sourceBank,
-    payInBank: journey.payInBank,
     destSrc,
   })
   return {
@@ -102,7 +96,7 @@ function rowFor(
     timeLabel: clockHm(view.atMs),
     bankLogos: route.bankLogos,
     routePlus: route.routePlus,
-    routeDotted: route.routeDotted,
+    routeFaint: route.routeFaint,
     amountLabel: formatDeskMajorZar(view.paid ? view.slot.plannedAmountZar : remaining),
   }
 }
@@ -118,7 +112,7 @@ function groupsAt(journey: PayoutJourney, t: number): MultipartStreamGroup[] {
   for (const v of picked) {
     const label = dayBucketLabel(v.atMs, t)
     const list = byDay.get(label) || []
-    list.push(rowFor(v, t, journey, destSrc))
+    list.push(rowFor(v, t, destSrc))
     byDay.set(label, list)
   }
   return WD_ORDER.filter((k) => byDay.has(k)).map((label) => ({ label, rows: byDay.get(label)! }))
@@ -259,12 +253,11 @@ export function buildJourneyStreamCards(
         slot.payments.filter((p) => p.paidAtMs <= snap).reduce((s, p) => s + p.amountZar, 0)
     )
     const amountLabel = formatDeskMajorZar(remaining)
-    // A moved part is not paid yet: pay-in bank ··· payout bank.
+    // A moved part is not paid yet: its expected route, faint.
     const route = partRoute({
       paid: false,
       seed: slot.id,
-      payInBank: journey.payInBank,
-      destSrc: journeyPayoutBankSrc(journey),
+        destSrc: journeyPayoutBankSrc(journey),
     })
     const timer = timerAt(journey, t, snap)
     const past = e.toMs > promiseMs(journey) + 5 * 60_000
@@ -285,7 +278,8 @@ export function buildJourneyStreamCards(
               timeLabel: clockHm(e.fromMs),
               struckTimeLabel: clockHm(e.fromMs),
               bankLogos: route.bankLogos,
-              routeDotted: route.routeDotted,
+              routePlus: route.routePlus,
+              routeFaint: route.routeFaint,
               amountLabel,
             },
           ],
@@ -297,7 +291,8 @@ export function buildJourneyStreamCards(
               status: 'pending',
               timeLabel: clockHm(e.toMs),
               bankLogos: route.bankLogos,
-              routeDotted: route.routeDotted,
+              routePlus: route.routePlus,
+              routeFaint: route.routeFaint,
               amountLabel,
             },
           ],

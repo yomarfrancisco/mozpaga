@@ -216,14 +216,9 @@
   margin-left: -5px;
 }
 
-/* Not travelled yet: start and end known, route still to come. */
-.routeDots {
-  display: block;
-  flex-shrink: 0;
-  width: 14px;
-  height: 0;
-  margin: 0 4px;
-  border-top: 2px dotted #b9b9c4;
+/* Expected route (not yet paid): the expected banks are faint, the payout bank is not. */
+.logoFaint {
+  opacity: 0.35;
 }
 
 /* "+N": banks the rand passed through between source and payout bank. */

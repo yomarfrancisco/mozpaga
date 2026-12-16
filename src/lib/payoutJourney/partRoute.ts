@@ -1,23 +1,26 @@
 /**
- * The route tiles on a routing-card row (board 95.3, version B). Every row shows where
- * the money started and where it ends: the pay-in bank first, the payout bank last.
- *  - Paid part:   pay-in bank → the one bank in between, or a dark "+N" (2–9) → payout bank.
- *  - Unpaid part: pay-in bank ··· payout bank (dotted: start and end known, not yet travelled).
- * Only the middle is placeholder until real routes are recorded.
+ * The route tiles on a routing-card row (board 95.3, version C). The pay-in bank
+ * (Moza) is never shown.
+ *  - Paid part:   source bank → (dark "+N" if more banks in between) → payout bank,
+ *                 all in full colour: the route it really took.
+ *  - Unpaid part: its EXPECTED route in the same layout, the expected banks faint and
+ *                 the payout bank in full colour (that end is certain).
+ * When a part is paid its row switches to the real route, which may differ.
+ * The source bank and the banks in between are placeholder until real routes are recorded.
  */
 import { placeholderRouteFor } from './placeholderRoute'
-import { payInBankSrc, routeBankSrc } from './routeBanks'
+import { routeBankSrc } from './routeBanks'
 
 export type PartRoute = {
-  /** Logo sources in order: [start, middle, end] | [start, end]. */
+  /** Logo sources in order: [source, payout bank]. */
   bankLogos: string[]
-  /** More than one bank in between (2–9): a dark "+N" tile between start and end. */
+  /** Banks in between (1–9): a dark "+N" tile after the source. 0: none. */
   routePlus: number
-  /** Not yet travelled: a short dotted line between start and end. */
-  routeDotted: boolean
+  /** Expected route (not yet paid): every tile except the last is faint. */
+  routeFaint: boolean
 }
 
-const NONE: PartRoute = { bankLogos: [], routePlus: 0, routeDotted: false }
+const NONE: PartRoute = { bankLogos: [], routePlus: 0, routeFaint: false }
 
 export function partRoute(args: {
   paid: boolean
@@ -25,23 +28,24 @@ export function partRoute(args: {
   seed: string
   /** Bank key recorded by ops as the bank this part was sent from, if any. */
   sourceBank?: string | null
-  /** Pay-in bank key from the pay-in record (absent on older records: Moza). */
-  payInBank?: string | null
   /** Logo of the user's payout bank; without it there is no route to show. */
   destSrc: string | undefined
 }): PartRoute {
   const { paid, seed, sourceBank, destSrc } = args
   if (!destSrc) return NONE
-  const start = payInBankSrc(args.payInBank)
-  if (!paid) return { bankLogos: [start, destSrc], routePlus: 0, routeDotted: true }
-  // Recorded: the bank ops sent it from is the bank in between; nothing else is invented.
-  const recorded = routeBankSrc(sourceBank)
-  if (recorded) return { bankLogos: [start, recorded, destSrc], routePlus: 0, routeDotted: false }
-  const ph = placeholderRouteFor(seed)
-  const between = Math.max(1, Math.min(9, ph.between))
-  if (between >= 2) return { bankLogos: [start, destSrc], routePlus: between, routeDotted: false }
-  const middle = routeBankSrc(ph.middleBank)
-  return middle
-    ? { bankLogos: [start, middle, destSrc], routePlus: 0, routeDotted: false }
-    : { bankLogos: [start, destSrc], routePlus: 0, routeDotted: true }
+  if (paid) {
+    // Recorded: the real source bank, and nothing invented about banks in between.
+    const recorded = routeBankSrc(sourceBank)
+    if (recorded) return { bankLogos: [recorded, destSrc], routePlus: 0, routeFaint: false }
+  }
+  // Placeholder. The expected route and the paid route are seeded differently, so they
+  // may differ; each is fixed for a given slot id.
+  const ph = placeholderRouteFor(paid ? seed : `expected:${seed}`)
+  const src = routeBankSrc(ph.sourceBank)
+  if (!src) return { bankLogos: [destSrc], routePlus: 0, routeFaint: false }
+  return {
+    bankLogos: [src, destSrc],
+    routePlus: Math.max(0, Math.min(9, ph.between)),
+    routeFaint: !paid,
+  }
 }

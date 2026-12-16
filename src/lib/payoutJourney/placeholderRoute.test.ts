@@ -12,43 +12,36 @@ describe('placeholder route', () => {
       const a = placeholderRouteFor(`WOLFMOZA2026121${i}-s${i % 7}`)
       const b = placeholderRouteFor(`WOLFMOZA2026121${i}-s${i % 7}`)
       assert.deepEqual(a, b)
-      assert.ok(ROUTE_BANK_KEYS.includes(a.middleBank))
-      assert.ok(a.between >= 1 && a.between <= 9)
-      seen.add(a.middleBank)
+      assert.ok(ROUTE_BANK_KEYS.includes(a.sourceBank))
+      assert.ok(a.between >= 0 && a.between <= 9)
+      seen.add(a.sourceBank)
       plus.add(a.between)
     }
     assert.equal(seen.size, ROUTE_BANK_KEYS.length)
-    assert.equal(plus.size, 9)
+    assert.equal(plus.size, 10)
   })
 
-  it('open parts are dotted; paid parts have a middle; no payout bank, no route', () => {
-    const moza = '/assets/banks/bank-moza.png'
-    assert.deepEqual(partRoute({ paid: false, seed: 'x', destSrc: '/d.png' }), {
-      bankLogos: [moza, '/d.png'],
-      routePlus: 0,
-      routeDotted: true,
-    })
+  it('paid: full colour; open: faint expected route; both end at the payout bank, none shows Moza', () => {
     assert.deepEqual(partRoute({ paid: true, seed: 'x', destSrc: undefined }), {
       bankLogos: [],
       routePlus: 0,
-      routeDotted: false,
+      routeFaint: false,
     })
-    let singles = 0
-    let pluses = 0
+    let differ = 0
     for (let i = 0; i < 200; i++) {
-      const r = partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' })
-      assert.equal(r.routeDotted, false)
-      assert.equal(r.bankLogos[0], moza)
-      assert.equal(r.bankLogos[r.bankLogos.length - 1], '/d.png')
-      if (r.routePlus > 0) {
-        pluses++
+      const paid = partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' })
+      const open = partRoute({ paid: false, seed: `s${i}`, destSrc: '/d.png' })
+      for (const r of [paid, open]) {
         assert.equal(r.bankLogos.length, 2)
-        assert.ok(r.routePlus >= 2 && r.routePlus <= 9)
-      } else {
-        singles++
-        assert.equal(r.bankLogos.length, 3)
+        assert.equal(r.bankLogos[1], '/d.png')
+        assert.ok(!r.bankLogos[0]!.includes('moza'))
+        assert.ok(r.routePlus >= 0 && r.routePlus <= 9)
       }
+      assert.equal(paid.routeFaint, false)
+      assert.equal(open.routeFaint, true)
+      assert.deepEqual(paid, partRoute({ paid: true, seed: `s${i}`, destSrc: '/d.png' }))
+      if (paid.bankLogos[0] !== open.bankLogos[0] || paid.routePlus !== open.routePlus) differ++
     }
-    assert.ok(singles > 0 && pluses > 0)
+    assert.ok(differ > 0, 'expected and paid routes are seeded separately, so they can differ')
   })
 })

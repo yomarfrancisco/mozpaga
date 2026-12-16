@@ -146,7 +146,7 @@ describe('journey stream (rendered only from the record)', () => {
     assert.ok(rows(early[0]!).some((x) => x.timeLabel === '13:00'))
   })
 
-  it('routes (version B): every row Moza → … → payout bank; paid fills the middle, open is dotted', () => {
+  it('routes (version C): paid in full colour, open parts an expected route (faint) ending in the payout bank; never Moza', () => {
     const none = buildJourneyStreamCards(journey([imm, s1()]), T(11))[0]!
     assert.ok(rows(none).every((r) => (r as unknown as { bankLogos: string[] }).bankLogos.length === 0), 'no bank, no tiles')
 
@@ -163,29 +163,51 @@ describe('journey stream (rendered only from the record)', () => {
       })
     const j = journey([imm, paid('s1', T(13)), s2()], { payoutBankTag: 'ABSA ··5678' })
     const card = buildJourneyStreamCards(j, T(14))[0]!
-    type R = { status: string; bankLogos: string[]; routePlus?: number; routeDotted?: boolean }
-    for (const r of rows(card) as unknown as R[]) {
-      assert.equal(r.bankLogos[0], '/assets/banks/bank-moza.png', 'starts at the pay-in bank')
-      assert.equal(r.bankLogos[r.bankLogos.length - 1], '/assets/banks/bank-absa.png', 'ends at the payout bank')
-      if (r.status === 'paid') {
-        assert.ok(!r.routeDotted)
-        const plus = r.routePlus ?? 0
-        if (plus === 0) assert.equal(r.bankLogos.length, 3, 'one bank in between')
-        else {
-          assert.equal(r.bankLogos.length, 2)
-          assert.ok(plus >= 2 && plus <= 9)
-        }
-      } else {
-        assert.deepEqual(r.bankLogos, ['/assets/banks/bank-moza.png', '/assets/banks/bank-absa.png'])
-        assert.equal(r.routeDotted, true)
-        assert.equal(r.routePlus ?? 0, 0)
-      }
+    type R = { status: string; bankLogos: string[]; routePlus?: number; routeFaint?: boolean }
+    const rs = rows(card) as unknown as R[]
+    assert.ok(rs.some((r) => r.status === 'paid') && rs.some((r) => r.status !== 'paid'))
+    for (const r of rs) {
+      assert.ok(r.bankLogos.every((l) => !l.includes('moza')), 'Moza is never on a row')
+      assert.equal(r.bankLogos.length, 2, 'source → payout bank')
+      assert.equal(r.bankLogos[1], '/assets/banks/bank-absa.png', 'ends at the payout bank')
+      assert.ok((r.routePlus ?? 0) >= 0 && (r.routePlus ?? 0) <= 9)
+      assert.equal(r.routeFaint === true, r.status !== 'paid', 'only unpaid rows are faint')
     }
     // Stable: same record → same routes, again and again.
     assert.deepEqual(card.groups, buildJourneyStreamCards(j, T(14))[0]!.groups)
   })
 
-  it('a recorded source bank is the single bank in between (no +N, no placeholder)', () => {
+  it('when a part is paid its row switches to the route it took (seeded by the same slot id)', () => {
+    const open = slot({ id: 'sX', index: 1, plannedAmountZar: 15_000, originalPlannedAtMs: T(13) })
+    const paid = slot({
+      id: 'sX',
+      index: 1,
+      plannedAmountZar: 15_000,
+      originalPlannedAtMs: T(13),
+      status: 'paid',
+      paidAmountZar: 15_000,
+      paidAtMs: T(13, 5),
+      payments: [{ eventId: 'pX', amountZar: 15_000, paidAtMs: T(13, 5) }],
+    })
+    const tag = { payoutBankTag: 'ABSA ··5678' }
+    const row = (sl: JourneySlot, t: number, label: string) => {
+      const cards = buildJourneyStreamCards(journey([imm, sl, s2()], tag), t)
+      return rows(cards[cards.length - 1]!).find((r) => r.timeLabel === label) as unknown as {
+        status: string
+        bankLogos: string[]
+        routePlus?: number
+        routeFaint?: boolean
+      }
+    }
+    const before = row(open, T(12), '13:00')
+    const after = row(paid, T(14), '13:05')
+    assert.equal(before.routeFaint, true)
+    assert.equal(after.routeFaint, false)
+    assert.equal(after.status, 'paid')
+    assert.deepEqual(row(paid, T(15), '13:05'), { ...after }, 'paid route is stable')
+  })
+
+  it('a recorded source bank replaces the placeholder on the paid row (no invented +N)', () => {
     const paid = slot({
       id: 's1',
       index: 1,
@@ -202,20 +224,12 @@ describe('journey stream (rendered only from the record)', () => {
       timeLabel: string
       bankLogos: string[]
       routePlus?: number
+      routeFaint?: boolean
     }[]
     const r = rs.find((x) => x.timeLabel === '13:05')!
-    assert.deepEqual(r.bankLogos, [
-      '/assets/banks/bank-moza.png',
-      '/assets/banks/bank-nedbank.png',
-      '/assets/banks/bank-absa.png',
-    ])
+    assert.deepEqual(r.bankLogos, ['/assets/banks/bank-nedbank.png', '/assets/banks/bank-absa.png'])
     assert.equal(r.routePlus ?? 0, 0)
-  })
-
-  it('the pay-in bank comes from the journey record', () => {
-    const j = journey([imm, s1()], { payoutBankTag: 'ABSA ··5678', payInBank: 'MOZA' })
-    const r = rows(buildJourneyStreamCards(j, T(11))[0]!) as unknown as { bankLogos: string[] }[]
-    assert.ok(r.every((x) => x.bankLogos[0] === '/assets/banks/bank-moza.png'))
+    assert.equal(r.routeFaint, false)
   })
 
   it('no journey yet: "planning", with no times', () => {
