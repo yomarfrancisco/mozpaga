@@ -12,7 +12,7 @@
  *      text, creates the proof links and sends it. Any failure is logged on the claim
  *      and the log doc; the payout itself is never touched.
  *
- * Links are `https://www.mozpaga.xyz/p/<token>` (256 random bits, no expiry, no login).
+ * Links are `https://www.mozpaga.xyz/p/<token>` (192 random bits, no expiry, no login).
  * `proofLinks/{token}` holds a frozen snapshot of the payout; ops revoke by flipping
  * `revoked`. The Next route renders the PDF from the snapshot with the app's template.
  */
@@ -50,8 +50,12 @@ export function payoutSmsLogId(userId: string, eventId: string): string {
   return `${userId}__${eventId}`
 }
 
+/**
+ * 192 random bits as 32 URL-safe characters: unguessable (2^192), and short enough that
+ * the whole SMS stays inside one 160-character GSM-7 segment.
+ */
 export function newProofToken(): string {
-  return crypto.randomBytes(32).toString('base64url')
+  return crypto.randomBytes(24).toString('base64url')
 }
 
 function proofUrl(token: string): string {

@@ -1,10 +1,15 @@
 /**
  * Wording of the "your payout was paid" SMS. Pure: no I/O, so it is unit-tested.
  *
- *   PAGA: R 10 000 paid to your Absa ··4666 at 12:33 (part 1 of 3). Proof: <link>
+ *   PAGA: R 10 000 paid to your Absa ...4666 at 12:33 (part 1 of 3). Proof: <link>
  *   All R 117 485 paid. All proofs: <link>          (final part only, second line)
  *
  * A single payout has no part count and no second line.
+ *
+ * Every text is plain GSM-7 (ordinary spaces and full stops, no curly quotes, no
+ * a-tilde / c-cedilla...), so it bills as 160-character segments instead of the
+ * 70-character Unicode ones. `toGsm7` is applied to the finished text as a safety net
+ * for values that come from data (a bank name with an odd character).
  */
 
 import { sastParts } from '../routing/routingTime'
@@ -60,7 +65,7 @@ export function buildPayoutSmsText(input: PayoutSmsInput): string {
   const bank = parseBankTag(input.bankTag)
   const amount = formatSmsZar(input.amountZar)
   const time = formatSmsTime(input.paidAtMs)
-  const dest = bank.name && bank.last4 ? `${bank.name} ··${bank.last4}` : bank.last4 ? `··${bank.last4}` : bank.name || ''
+  const dest = bank.name && bank.last4 ? `${bank.name} ...${bank.last4}` : bank.last4 ? `...${bank.last4}` : bank.name || ''
   const multi = input.part && input.part.total > 1 ? input.part : null
 
   let first: string
@@ -73,18 +78,80 @@ export function buildPayoutSmsText(input: PayoutSmsInput): string {
     const part = multi ? ` (part ${multi.no} of ${multi.total})` : ''
     first = `PAGA: ${amount} paid ${to} at ${time}${part}. Proof: ${input.proofUrl}`
   }
-  if (!input.final || !multi) return first
+  if (!input.final || !multi) return toGsm7(first)
   const total = formatSmsZar(input.final.totalZar)
-  return lang === 'pt'
-    ? `${first}\nTodos os ${total} pagos. Todos os comprovativos: ${input.final.allProofsUrl}`
-    : `${first}\nAll ${total} paid. All proofs: ${input.final.allProofsUrl}`
+  return toGsm7(
+    lang === 'pt'
+      ? `${first}\nTodos os ${total} pagos. Todos os comprovativos: ${input.final.allProofsUrl}`
+      : `${first}\nAll ${total} paid. All proofs: ${input.final.allProofsUrl}`
+  )
 }
 
-/** True when the text is plain GSM-7 (160 chars/segment); otherwise UCS-2 (70/segment). Used for cost logging. */
+// ─── GSM-7 ──────────────────────────────────────────────────────────────────
+
+/** GSM 03.38 basic set (1 unit each). Includes a-grave, e-acute and friends; not a-tilde, o-tilde, e-circumflex, lowercase c-cedilla. */
+const GSM7_BASIC =
+  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+/** Extension table (escape + char = 2 units). */
+const GSM7_EXT = '^{}\\[~]|€\f'
+
+const BASIC = new Set(Array.from(GSM7_BASIC))
+const EXT = new Set(Array.from(GSM7_EXT))
+
+export function isGsm7(text: string): boolean {
+  for (const ch of Array.from(text)) if (!BASIC.has(ch) && !EXT.has(ch)) return false
+  return true
+}
+
+/** First character that is not GSM-7 (for test failure messages), or null. */
+export function firstNonGsm7(text: string): string | null {
+  for (const ch of Array.from(text)) if (!BASIC.has(ch) && !EXT.has(ch)) return ch
+  return null
+}
+
+const REPLACEMENTS: Record<string, string> = {
+  '\u00a0': ' ',
+  '\u202f': ' ',
+  '\u2009': ' ',
+  '\u2013': '-',
+  '\u2014': '-',
+  '\u2018': "'",
+  '\u2019': "'",
+  '\u201c': '"',
+  '\u201d': '"',
+  '\u2026': '...',
+  '\u00b7': '.',
+  '\u2022': '*',
+}
+
+/**
+ * Make any text GSM-7: swap look-alikes (nbsp, curly quotes, middle dot), strip the
+ * accent off letters GSM-7 lacks (a-tilde → a, c-cedilla → c), drop what is left.
+ */
+export function toGsm7(text: string): string {
+  let out = ''
+  for (const ch of Array.from(text)) {
+    if (BASIC.has(ch) || EXT.has(ch)) {
+      out += ch
+      continue
+    }
+    const rep = REPLACEMENTS[ch]
+    if (rep !== undefined) {
+      out += rep
+      continue
+    }
+    const base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    out += Array.from(base).every((c) => BASIC.has(c) || EXT.has(c)) ? base : ''
+  }
+  return out
+}
+
+/** Billing estimate: GSM-7 is 160 per segment (153 when joined), Unicode 70 (67). */
 export function estimateSmsSegments(text: string): { segments: number; ucs2: boolean } {
-  const gsm =
-    /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-./:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\[~\]|€]*$/.test(text)
+  if (isGsm7(text)) {
+    const units = Array.from(text).reduce((n, ch) => n + (EXT.has(ch) ? 2 : 1), 0)
+    return { segments: units <= 160 ? 1 : Math.ceil(units / 153), ucs2: false }
+  }
   const len = Array.from(text).length
-  if (gsm) return { segments: len <= 160 ? 1 : Math.ceil(len / 153), ucs2: false }
   return { segments: len <= 70 ? 1 : Math.ceil(len / 67), ucs2: true }
 }

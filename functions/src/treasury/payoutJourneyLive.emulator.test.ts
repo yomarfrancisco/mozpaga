@@ -967,7 +967,7 @@ describe('SMS for every payout (with the proof link)', () => {
 
     assert.equal((await sms.processPayoutSms('u-sms', first.id)).status, 'sent')
     assert.equal(sentTexts.length, 1)
-    assert.match(sentTexts[0]!, new RegExp(`^PAGA: R 10 000 pagos na sua conta FNB ··5678 às \\d\\d:\\d\\d \\(parte 1 de ${total}\\)\\. Comprovativo: https://www\\.mozpaga\\.xyz/p/[\\w-]{43}$`))
+    assert.match(sentTexts[0]!, new RegExp(`^PAGA: R 10 000 pagos na sua conta FNB \\.\\.\\.5678 às \\d\\d:\\d\\d \\(parte 1 de ${total}\\)\\. Comprovativo: https://www\\.mozpaga\\.xyz/p/[\\w-]{32}$`))
     assert.ok(!sentTexts[0]!.includes('\n'), 'first part has no all-paid line')
     const l1 = await logDoc('u-sms', first.id)
     assert.equal(l1?.status, 'sent')
@@ -996,7 +996,7 @@ describe('SMS for every payout (with the proof link)', () => {
     assert.equal((await db().collection('payoutSmsLog').get()).size, total, 'one log row per payout')
     const finalText = sentTexts[total - 1]!
     assert.match(finalText, new RegExp(`\\(parte ${total} de ${total}\\)`))
-    assert.match(finalText, /\nTodos os R 50 000 pagos\. Todos os comprovativos: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{43}$/)
+    assert.match(finalText, /\nTodos os R 50 000 pagos\. Todos os comprovativos: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{32}$/)
     for (const t of sentTexts.slice(0, total - 1)) assert.ok(!t.includes('Todos os'), 'only the final part has it')
     // Combined link covers every part.
     const logs = (await db().collection('payoutSmsLog').get()).docs.map((d) => d.data())
@@ -1006,6 +1006,7 @@ describe('SMS for every payout (with the proof link)', () => {
     assert.equal(cdoc.snapshot.pages.length, total)
     assert.equal(cdoc.snapshot.parts.length, total)
     assert.equal(logs.filter((l) => l.final === true).length, 1)
+    for (const t of sentTexts) assert.ok(!/[^\x20-\x7e\n\u00e0]/.test(t), `plain GSM-7 only: ${JSON.stringify(t)}`)
     console.log(`  SMS: ${total} payouts → ${sentTexts.length} SMS; final part carries the combined link`)
     console.log('  ' + finalText.replace(/\n/g, '\n  '))
   })
@@ -1017,7 +1018,7 @@ describe('SMS for every payout (with the proof link)', () => {
     await db().collection('users').doc('u-sms5').set({ phoneE164: '+27821234567' }, { merge: true })
     const ev = (await realPayouts('u-sms5'))[0]!
     assert.equal((await sms.processPayoutSms('u-sms5', ev.id)).status, 'sent')
-    assert.match(sentTexts[0]!, /^PAGA: R 5 000 paid to your FNB ··5678 at \d\d:\d\d\. Proof: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{43}$/)
+    assert.match(sentTexts[0]!, /^PAGA: R 5 000 paid to your FNB \.\.\.5678 at \d\d:\d\d\. Proof: https:\/\/www\.mozpaga\.xyz\/p\/[\w-]{32}$/)
   })
 
   it('never for a scheduled payout', async () => {
