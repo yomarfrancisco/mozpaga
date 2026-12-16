@@ -40,7 +40,12 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  overflow-x: hidden;
+  /*
+   * Not clipped here: .conversationList (the sheet's own edges, overflow-x hidden)
+   * already stops sideways overflow. Clipping at the feed's padding box cut the routing
+   * card strip 16pt inside the sheet, so the neighbouring card showed only a hairline.
+   */
+  overflow-x: visible;
 }
 
 .deskFeed .activitySection {
