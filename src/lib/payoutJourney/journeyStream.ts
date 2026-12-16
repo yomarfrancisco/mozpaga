@@ -11,7 +11,7 @@
  *  - Bank logos appear only when the record has a real bank.
  */
 
-import { formatDeskMajorZar } from '@/lib/desk/deskMoneyFormat'
+import { amountPair, formatShortZarHeadline } from '@/lib/payoutJourney/shortAmount'
 import { sastParts } from '@/lib/routing/routingTime'
 import { partRoute } from './partRoute'
 import {
@@ -98,7 +98,7 @@ function rowFor(view: SlotView, t: number, destSrc: string | undefined): Multipa
     bankLogos: route.bankLogos,
     routePlus: route.routePlus,
     routeFaint: route.routeFaint,
-    amountLabel: formatDeskMajorZar(view.paid ? view.slot.plannedAmountZar : remaining),
+    ...amountPair(view.paid ? view.slot.plannedAmountZar : remaining),
   }
 }
 
@@ -159,7 +159,7 @@ function foldedRow(
     timeLabel: label,
     foldParts: partsWord(parts),
     bankLogos: [],
-    amountLabel: formatDeskMajorZar(totalZar),
+    ...amountPair(totalZar),
   }
 }
 
@@ -408,7 +408,7 @@ export function buildJourneyStreamCards(
       slot.plannedAmountZar -
         slot.payments.filter((p) => p.paidAtMs <= snap).reduce((s, p) => s + p.amountZar, 0)
     )
-    const amountLabel = formatDeskMajorZar(remaining)
+    const amounts = amountPair(remaining)
     // A moved part is not paid yet: its expected route, faint.
     const route = partRoute({
       paid: false,
@@ -436,7 +436,7 @@ export function buildJourneyStreamCards(
               bankLogos: route.bankLogos,
               routePlus: route.routePlus,
               routeFaint: route.routeFaint,
-              amountLabel,
+              ...amounts,
             },
           ],
         },
@@ -449,7 +449,7 @@ export function buildJourneyStreamCards(
               bankLogos: route.bankLogos,
               routePlus: route.routePlus,
               routeFaint: route.routeFaint,
-              amountLabel,
+              ...amounts,
             },
           ],
         },
@@ -466,7 +466,7 @@ export function buildJourneyStreamCards(
     cards.push({
       id: `allpaid-${journey.journeyId}`,
       kind: 'all_paid',
-      title: journey.totalZar > 0 ? `All ${formatDeskMajorZar(journey.totalZar)} paid.` : 'All paid.',
+      title: journey.totalZar > 0 ? `All ${formatShortZarHeadline(journey.totalZar)} paid.` : 'All paid.',
       subtitle: multi
         ? `${total} parts over ${done.span.lastOrd - done.span.firstOrd + 1} days · ${weekdayClock(finished)}`
         : `${total} parts in ${door} · ${weekdayClock(finished)}`,

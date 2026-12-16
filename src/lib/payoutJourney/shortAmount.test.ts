@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { amountPair, formatShortZar, formatShortZarHeadline } from './shortAmount'
+
+describe('short rand amounts (board 95.7)', () => {
+  it('under R1 000 stays in full', () => {
+    assert.equal(formatShortZar(750), 'R 750')
+    assert.equal(formatShortZar(999), 'R 999')
+  })
+  it('thousands', () => {
+    assert.equal(formatShortZar(1000), 'R 1.0K')
+    assert.equal(formatShortZar(2500), 'R 2.5K')
+    assert.equal(formatShortZar(10_000), 'R 10K')
+    assert.equal(formatShortZar(12_400), 'R 12K')
+    assert.equal(formatShortZar(999_000), 'R 999K')
+  })
+  it('millions, round half up', () => {
+    assert.equal(formatShortZar(2_100_000), 'R 2.1M')
+    assert.equal(formatShortZar(3_050_000), 'R 3.1M')
+    assert.equal(formatShortZar(3_000_000), 'R 3.0M')
+    assert.equal(formatShortZar(1_949_999), 'R 1.9M')
+    assert.equal(formatShortZar(10_000_000), 'R 10M')
+    assert.equal(formatShortZar(23_400_000), 'R 23M')
+  })
+  it('rounding up into the next unit moves to it', () => {
+    assert.equal(formatShortZar(9_960), 'R 10K')
+    assert.equal(formatShortZar(999_960), 'R 1.0M')
+    assert.equal(formatShortZar(9_960_000), 'R 10M')
+  })
+  it('headline keeps its decimal', () => {
+    assert.equal(formatShortZarHeadline(23_500_000), 'All'.slice(0, 0) + 'R\u00a023.5M')
+    assert.equal(formatShortZarHeadline(10_000_000), 'R\u00a010M')
+    assert.equal(formatShortZarHeadline(2_100_000), 'R\u00a02.1M')
+    assert.equal(formatShortZarHeadline(5000), 'R\u00a05.0K')
+  })
+  it('the full amount is kept for the tap', () => {
+    const p = amountPair(3_050_000)
+    assert.equal(p.amountLabel, 'R 3.1M')
+    assert.match(p.amountFull.replace(/\s/g, ''), /^R3050000$/)
+  })
+})

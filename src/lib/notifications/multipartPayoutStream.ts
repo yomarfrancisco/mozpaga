@@ -4,6 +4,7 @@
 
 import type { ActivityItem } from '@/store/activity'
 import { formatDeskMajorZar } from '@/lib/desk/deskMoneyFormat'
+import { amountPair } from '@/lib/payoutJourney/shortAmount'
 import { resolvePayInShortId } from '@/lib/desk/payInRef'
 import { bankTileForBankName } from '@/lib/activity/bankTiles'
 import { shortBankLabel } from '@/lib/notifications/mznReceivedRowStates'
@@ -31,7 +32,10 @@ export type MultipartStreamRow = {
   routeFaint?: boolean
   /** Folded day row (multi-day pay-ins): "5 parts". `timeLabel` is then the day name. */
   foldParts?: string
+  /** Short form shown on the row (R 2.1M). */
   amountLabel: string
+  /** Full figure revealed on tap (R 3 050 000). */
+  amountFull?: string
 }
 
 export type MultipartStreamGroup = {
@@ -376,7 +380,7 @@ function paidGroups(siblings: ActivityItem[], nowMs: number): MultipartStreamGro
       bankLogos: route.bankLogos,
       routePlus: route.routePlus,
       routeFaint: route.routeFaint,
-      amountLabel: formatDeskMajorZar(resolvePartPaidZar(s)),
+      ...amountPair(resolvePartPaidZar(s)),
     })
     byDay.set(label, list)
   }

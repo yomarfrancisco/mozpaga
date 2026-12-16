@@ -47,15 +47,48 @@ function StatusIcon({ status }: { status: MultipartStreamRow['status'] }) {
   return <span className={[styles.statusIcon, styles.statusPending].join(' ')} aria-hidden />
 }
 
-function PartsList({ card }: { card: MultipartStreamCard }) {
+/** Taps on a row reveal its full amount (board 95.8). The key names one row on the whole stream. */
+function PartsList({
+  card,
+  openKey,
+  onToggle,
+}: {
+  card: MultipartStreamCard
+  openKey: string | null
+  onToggle: (key: string) => void
+}) {
   if (!card.groups.length) return null
   return (
     <div className={styles.partsBox}>
       {card.groups.map((group) => (
         <div key={group.label}>
           <p className={styles.groupLabel}>{group.label}</p>
-          {group.rows.map((row, i) => (
-            <div key={`${group.label}-${row.timeLabel}-${i}`} className={styles.row}>
+          {group.rows.map((row, i) => {
+            const rowKey = `${card.id}|${group.label}|${i}`
+            const tappable = Boolean(row.amountFull) && row.amountFull !== row.amountLabel
+            const open = tappable && openKey === rowKey
+            return (
+            <div
+              key={`${group.label}-${row.timeLabel}-${i}`}
+              className={[styles.row, tappable ? styles.rowTap : '', open ? styles.rowOpen : '']
+                .filter(Boolean)
+                .join(' ')}
+              {...(tappable
+                ? {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-expanded': open,
+                    'aria-label': `${row.foldParts ? `${row.timeLabel}, ${row.foldParts}` : row.timeLabel}, ${row.amountFull}`,
+                    onClick: () => onToggle(rowKey),
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        onToggle(rowKey)
+                      }
+                    },
+                  }
+                : {})}
+            >
               <StatusIcon status={row.status} />
               <span
                 className={[
@@ -103,9 +136,24 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
                   return tiles
                 })}
               </span>
-              <span className={styles.amount}>{row.amountLabel}</span>
+              {tappable ? (
+                <span className={styles.amountBox}>
+                  <span className={[styles.amountShort, open ? styles.amountShortOut : ''].filter(Boolean).join(' ')}>
+                    {row.amountLabel}
+                  </span>
+                  <span
+                    className={[styles.amountFull, open ? styles.amountFullIn : ''].filter(Boolean).join(' ')}
+                    aria-hidden
+                  >
+                    {row.amountFull}
+                  </span>
+                </span>
+              ) : (
+                <span className={styles.amount}>{row.amountLabel}</span>
+              )}
             </div>
-          ))}
+            )
+          })}
         </div>
       ))}
     </div>
@@ -181,11 +229,15 @@ function StreamCardView({
   single,
   part1,
   deskFeed,
+  openKey,
+  onToggle,
 }: {
   card: MultipartStreamCard
   single: boolean
   part1: ActivityItem
   deskFeed: ActivityItem[]
+  openKey: string | null
+  onToggle: (key: string) => void
 }) {
   const tone =
     card.kind === 'plan'
@@ -217,11 +269,11 @@ function StreamCardView({
       {card.kind === 'all_paid' ? (
         <>
           {/* Multi-day pay-ins list one ticked row per day above the proofs. */}
-          <PartsList card={card} />
+          <PartsList card={card} openKey={openKey} onToggle={onToggle} />
           <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
         </>
       ) : (
-        <PartsList card={card} />
+        <PartsList card={card} openKey={openKey} onToggle={onToggle} />
       )}
     </article>
   )
@@ -283,6 +335,9 @@ export function MultipartPayoutStream({
     return buildMultipartStreamCards(part1, deskFeed, now)
   }, [part1, deskFeed, nowMs, journeys])
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  // One row shows its full amount at a time, across every card in the stream.
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const onToggleRow = useCallback((key: string) => setOpenKey((cur) => (cur === key ? null : key)), [])
   const [active, setActive] = useState(() => Math.max(0, cards.length - 1))
   const userBrowsingRef = useRef(false)
   const lastCountRef = useRef(cards.length)
@@ -345,6 +400,22 @@ export function MultipartPayoutStream({
     return () => el.removeEventListener('scroll', onScroll)
   }, [cards.length, single])
 
+  // The open row returns after ~2 s, on another tap, or when anything scrolls.
+  useEffect(() => {
+    if (!openKey) return
+    const close = () => setOpenKey(null)
+    const timer = window.setTimeout(close, 2000)
+    const el = scrollerRef.current
+    el?.addEventListener('scroll', close, { passive: true })
+    // Scroll events do not bubble: capture catches the feed scrolling around the stream too.
+    window.addEventListener('scroll', close, { passive: true, capture: true })
+    return () => {
+      window.clearTimeout(timer)
+      el?.removeEventListener('scroll', close)
+      window.removeEventListener('scroll', close, { capture: true })
+    }
+  }, [openKey])
+
   if (!cards.length) return null
 
   return (
@@ -360,6 +431,8 @@ export function MultipartPayoutStream({
             single={single}
             part1={part1}
             deskFeed={deskFeed}
+            openKey={openKey}
+            onToggle={onToggleRow}
           />
         ))}
       </div>

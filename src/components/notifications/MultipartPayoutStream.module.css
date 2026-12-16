@@ -242,6 +242,73 @@
   letter-spacing: -0.2px;
 }
 
+.rowTap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  /* Room for the white highlight without moving the row: padding in, margin out. */
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.rowOpen {
+  background: #fff;
+}
+
+/* Short and full amounts share one cell, so nothing on the card moves when they swap. */
+.amountBox {
+  margin-left: auto;
+  display: inline-grid;
+  justify-items: end;
+  align-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.amountShort,
+.amountFull {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
+    transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.amountShort {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.amountShortOut {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.amountFull {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.amountFullIn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowTap,
+  .amountShort,
+  .amountFull {
+    transition: none;
+  }
+  .amountShortOut,
+  .amountFull {
+    transform: none;
+  }
+}
+
 .amount {
   margin-left: auto;
   font-weight: 700;
