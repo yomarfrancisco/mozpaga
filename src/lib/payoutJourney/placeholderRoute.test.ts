@@ -21,7 +21,7 @@ describe('placeholder route', () => {
     assert.equal(plus.size, 10)
   })
 
-  it('paid: full colour; open: faint expected route; both end at the payout bank, none shows Moza', () => {
+  it('paid: full colour; open: whole expected route faint; both end at the payout bank, none shows Moza', () => {
     assert.deepEqual(partRoute({ paid: true, seed: 'x', destSrc: undefined }), {
       bankLogos: [],
       routePlus: 0,

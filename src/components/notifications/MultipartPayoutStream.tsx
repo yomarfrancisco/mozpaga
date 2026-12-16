@@ -69,8 +69,8 @@ function PartsList({ card }: { card: MultipartStreamCard }) {
               </span>
               <span className={styles.logos}>
                 {row.bankLogos.flatMap((src, li) => {
-                  // Expected route: every tile but the last (the payout bank) is faint.
-                  const faint = row.routeFaint === true && li < row.bankLogos.length - 1
+                  // Expected route: the whole route is provisional, every tile faint.
+                  const faint = row.routeFaint === true
                   const tiles = [
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

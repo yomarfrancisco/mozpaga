@@ -1,10 +1,10 @@
 /**
- * The route tiles on a routing-card row (board 95.3, version C). The pay-in bank
+ * The route tiles on a routing-card row (board 95.3, version D). The pay-in bank
  * (Moza) is never shown.
  *  - Paid part:   source bank → (dark "+N" if more banks in between) → payout bank,
  *                 all in full colour: the route it really took.
- *  - Unpaid part: its EXPECTED route in the same layout, the expected banks faint and
- *                 the payout bank in full colour (that end is certain).
+ *  - Unpaid part: its EXPECTED route in the same layout, every tile faint (payout bank
+ *                 included): the whole route is provisional until the part is paid.
  * When a part is paid its row switches to the real route, which may differ.
  * The source bank and the banks in between are placeholder until real routes are recorded.
  */
@@ -16,7 +16,7 @@ export type PartRoute = {
   bankLogos: string[]
   /** Banks in between (1–9): a dark "+N" tile after the source. 0: none. */
   routePlus: number
-  /** Expected route (not yet paid): every tile except the last is faint. */
+  /** Expected route (not yet paid): every tile is faint. */
   routeFaint: boolean
 }
 

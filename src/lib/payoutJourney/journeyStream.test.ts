@@ -146,7 +146,7 @@ describe('journey stream (rendered only from the record)', () => {
     assert.ok(rows(early[0]!).some((x) => x.timeLabel === '13:00'))
   })
 
-  it('routes (version C): paid in full colour, open parts an expected route (faint) ending in the payout bank; never Moza', () => {
+  it('routes (version D): paid in full colour, open parts the whole expected route faint, ending at the payout bank; never Moza', () => {
     const none = buildJourneyStreamCards(journey([imm, s1()]), T(11))[0]!
     assert.ok(rows(none).every((r) => (r as unknown as { bankLogos: string[] }).bankLogos.length === 0), 'no bank, no tiles')
 

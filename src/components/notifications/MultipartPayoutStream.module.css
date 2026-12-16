@@ -216,7 +216,7 @@
   margin-left: -5px;
 }
 
-/* Expected route (not yet paid): the expected banks are faint, the payout bank is not. */
+/* Expected route (not yet paid): every tile faint, the payout bank included. */
 .logoFaint {
   opacity: 0.35;
 }
