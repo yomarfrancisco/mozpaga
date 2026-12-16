@@ -26,8 +26,15 @@ import {
   parseZarPayoutSubject,
 } from './firstPayoutHelpers'
 import { sendResidualEftBankEmail } from './residualEftBankEmail'
-import { isJourneyUser, reconcilePayoutEvent, recordPayInAcceptance, safely } from './payoutJourney'
-import { recordLiveAcceptance } from './payoutJourneyLive'
+import {
+  journeyModeForNewPayIn,
+  reconcilePayoutEvent,
+  recordPayInAcceptance,
+  safely,
+  userOwnsOpenLiveJourney,
+  type PayoutJourney,
+} from './payoutJourney'
+import { publishJourneyWaitingPost, recordLiveAcceptance } from './payoutJourneyLive'
 
 export {
   looksLikeBankDetails,
@@ -914,8 +921,9 @@ export async function handleCashMznCredit(params: {
   //    this pay-in follows the current flow.
   let journeyImmediateZar: number | null = null
   let journeyLive = false
+  let liveJourney: PayoutJourney | null = null
   if (!params.skipDailyNotice) {
-    journeyLive = (await safely('journey switch', () => isJourneyUser(params.userId))) === true
+    journeyLive = (await safely('journey mode', () => journeyModeForNewPayIn(params.userId))) === 'live'
     if (journeyLive) {
       const live = await recordLiveAcceptance({
         userId: params.userId,
@@ -924,8 +932,10 @@ export async function handleCashMznCredit(params: {
         sellRate,
         atMs,
       })
-      if (live.ok) journeyImmediateZar = live.journey.immediateZar
-      else journeyLive = false
+      if (live.ok) {
+        journeyImmediateZar = live.journey.immediateZar
+        liveJourney = live.journey
+      } else journeyLive = false
     } else {
       await safely('recordPayInAcceptance', () =>
         recordPayInAcceptance({
@@ -963,6 +973,8 @@ export async function handleCashMznCredit(params: {
     mznConverted: number
     mznResidual: number
     mode: LiquidNowMode
+    /** Journey pay-in with nothing to pay now: its own post replaces the queue card. */
+    suppressQueueCard?: boolean
   }) => {
     await zarRef.set(
       {
@@ -1074,6 +1086,9 @@ export async function handleCashMznCredit(params: {
         { merge: true }
       )
     }
+    // The queue card is also how a first-time user hands over bank details; keep it
+    // only until we have them.
+    if (args.suppressQueueCard && hasPayoutAccount) return
     await publishLiquidNow({
       userId: params.userId,
       zarAmount: args.zarAmount,
@@ -1088,11 +1103,18 @@ export async function handleCashMznCredit(params: {
 
   // Option 3: daily liquid already exhausted.
   if (!(instantTarget > 0.005)) {
+    // Journey pay-in, budget full: the journey's own post ("R… lands tomorrow at 09:00").
+    const waitingForSlot = journeyImmediateZar != null && liveJourney != null
+    if (waitingForSlot) {
+      const lj = liveJourney as PayoutJourney
+      await safely('journey waiting post', () => publishJourneyWaitingPost(lj))
+    }
     await finishDesk({
       zarAmount: 0,
       mznConverted: 0,
       mznResidual: mznBalance,
       mode: 'none',
+      suppressQueueCard: waitingForSlot,
     })
     return {
       converted: false,
@@ -1348,7 +1370,7 @@ export async function confirmFirstPayout(params: {
     .replace(/[^\w.-]+/g, '-')
     .slice(0, 180)
   // Switched-on users: the rest waits for its release slots, not "09:00".
-  const journeyUser = (await safely('journey switch', () => isJourneyUser(params.userId))) === true
+  const journeyUser = (await safely('journey owner', () => userOwnsOpenLiveJourney(params.userId))) === true
 
   const result = await db().runTransaction(async (t): Promise<{
     ok: boolean
@@ -1575,8 +1597,7 @@ export async function confirmFirstPayout(params: {
   // Board 54.2 — after liquid_now → save → pay (and auto-payout), publish the plan
   // for whatever remains queued. AI offer on the client waits for this post.
   // Switched-on users get no synthetic routing-plan card: their stream is the journey.
-  const skipSyntheticPlan =
-    result.ok && (await safely('journey switch', () => isJourneyUser(params.userId))) === true
+  const skipSyntheticPlan = result.ok && journeyUser
   if (result.ok && !skipSyntheticPlan && Number(result.mznResidual || 0) > 0.005) {
     try {
       const sellRate =

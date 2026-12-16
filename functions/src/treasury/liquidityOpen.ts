@@ -4,7 +4,7 @@
 
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
-import { isJourneyUser } from './payoutJourney'
+import { userOwnsOpenLiveJourney } from './payoutJourney'
 import {
   fetchQuotedMznPerZar,
   MZN_ZAR_MARKUP,
@@ -426,7 +426,7 @@ export async function drainLiquidityQueues(params?: {
   const rows: typeof queued = []
   for (const r of queued) {
     if (rows.length >= limit) break
-    if (await isJourneyUser(r.userId)) continue
+    if (await userOwnsOpenLiveJourney(r.userId)) continue
     rows.push(r)
   }
 

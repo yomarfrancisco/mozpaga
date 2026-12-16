@@ -1568,6 +1568,7 @@ function ActivityItemCard({
               item.routingAction === 'payout_complete' ||
               item.routingAction === 'part_rerouted' ||
               item.routingAction === 'part_estimate_updated' ||
+              item.routingAction === 'journey_waiting' ||
               Boolean(item.routingPlan) ||
               isScheduledPayout ||
               isPaidOut ||

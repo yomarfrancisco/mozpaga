@@ -158,7 +158,7 @@ export default function ReleaseDeskPage() {
       <div style={{ border: '1px solid #ddd', borderRadius: 10, padding: 14, margin: '0 0 16px' }}>
         <strong>Payout journey switch</strong>
         <p style={{ margin: '4px 0 8px', color: '#666' }}>
-          Only switched-on users follow the journey. Leave the field empty for your own account.
+          The journey is on for everyone by default. Turn it off for a user to keep their new pay-ins on the earlier flow (pay-ins already in progress always finish where they started). Leave the field empty for your own account.
         </p>
         <input
           value={switchTarget}
@@ -167,7 +167,7 @@ export default function ReleaseDeskPage() {
           style={{ padding: 8, borderRadius: 6, border: '1px solid #bbb', marginRight: 8 }}
         />
         <button style={btn} disabled={busy !== null} onClick={() => void setSwitch(true)}>
-          Turn on
+          Back to default (on)
         </button>{' '}
         <button style={{ ...btn, background: '#fff', color: '#111' }} disabled={busy !== null} onClick={() => void setSwitch(false)}>
           Turn off

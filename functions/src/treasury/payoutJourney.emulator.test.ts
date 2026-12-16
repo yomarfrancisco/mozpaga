@@ -48,7 +48,7 @@ const SRC_ROOT = path.resolve(__dirname, '..')
 const LEGACY_ROOT = process.env.LEGACY_SRC_ROOT ? path.resolve(process.env.LEGACY_SRC_ROOT) : SRC_ROOT
 const SNAPSHOT_ONLY = process.env.SNAPSHOT_ONLY === '1'
 
-const NEW_COLLECTIONS = ['payoutJourneys', 'payoutBudgets', 'payoutJourneyFlags']
+const NEW_COLLECTIONS = ['payoutJourneys', 'payoutBudgets', 'payoutJourneyFlags', 'payoutJourneySwitch']
 
 type LegacyFlow = typeof import('./firstPayoutFlow')
 type LegacyCycle = typeof import('./liquidZarCycle')
@@ -72,6 +72,10 @@ const mznFor = (zar: number) => Math.round(zar * SELL_RATE * 100) / 100
 
 async function seedUser(userId: string, reference: string | null, mznBalance = 0): Promise<void> {
   const u = db().collection('users').doc(userId)
+  // These are the record-only (stage 1) checks: the journey is the default for everyone
+  // now, so these users are explicitly switched OFF — the earlier flow plus the shadow
+  // record, which is also what the whole-DB baseline diff compares.
+  await db().collection('payoutJourneySwitch').doc(userId).set({ enabled: false })
   await u.set({
     uid: userId,
     handle: userId,

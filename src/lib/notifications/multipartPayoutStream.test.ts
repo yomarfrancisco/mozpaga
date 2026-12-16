@@ -192,9 +192,19 @@ describe('multipart stream', () => {
       routingPlan: planLegs,
     })
     const feedOnlyPart1 = [fund, part1]
+    // Earlier-flow pay-in: only what really happened. Nothing planned, no countdown,
+    // no invented reroute — even though the stored plan has estimated times and part 1's
+    // "next" leg time (5_000) is already in the past at now=6_000.
     const cardsClockOnly = buildMultipartStreamCards(part1, feedOnlyPart1, 6_000)
-    assert.equal(cardsClockOnly.filter((c) => c.kind === 'progress').length, 0)
-    assert.ok(cardsClockOnly.some((c) => c.kind === 'reroute'))
+    assert.equal(cardsClockOnly.length, 1)
+    assert.equal(cardsClockOnly[0]!.kind, 'plan')
+    assert.equal(cardsClockOnly[0]!.timerValue, '')
+    assert.equal(cardsClockOnly.filter((c) => c.kind === 'reroute').length, 0)
+    const rows = cardsClockOnly[0]!.groups.flatMap((g) => g.rows)
+    assert.deepEqual(
+      rows.map((r) => r.status),
+      ['paid']
+    )
 
     const part2 = item({
       id: 'liquid-zar-payout-2026-12-15',
@@ -206,6 +216,39 @@ describe('multipart stream', () => {
     })
     const cards = buildMultipartStreamCards(part1, [fund, part1, part2], 6_000)
     assert.equal(cards.filter((c) => c.kind === 'progress').length, 1)
-    assert.equal(cards.find((c) => c.kind === 'progress')?.subtitle, '2 of 3 landed.')
+    assert.equal(cards.find((c) => c.kind === 'progress')?.subtitle, '2 parts paid so far.')
+    assert.equal(cards.filter((c) => c.kind === 'reroute' || c.kind === 'all_paid').length, 0)
+    // Only real paid rows, no pending/active rows.
+    for (const card of cards) {
+      for (const row of card.groups.flatMap((g) => g.rows)) assert.equal(row.status, 'paid')
+    }
+  })
+
+  it('hides a journey\'s slot payouts inside its own waiting post', () => {
+    const waiting = item({
+      id: 'journey-post-J1',
+      routingAction: 'journey_waiting',
+      journeyId: 'J1',
+      paymentReference: 'REF1',
+    })
+    const paid = item({
+      id: 'journey-payout-J1-s1-1',
+      routingAction: 'daily_liquid_zar_payout',
+      journeyId: 'J1',
+      paymentReference: 'REF1',
+      payoutPaidAtMs: 5_000,
+    })
+    const moved = item({ id: 'journey-move-J1-s1-1', routingAction: 'part_rerouted', journeyId: 'J1' })
+    const other = item({
+      id: 'journey-payout-J2-s1-1',
+      routingAction: 'daily_liquid_zar_payout',
+      journeyId: 'J2',
+      payoutPaidAtMs: 6_000,
+    })
+    const feed = [waiting, paid, moved, other]
+    assert.equal(isAbsorbedIntoMultipartStream(paid, feed), true)
+    assert.equal(isAbsorbedIntoMultipartStream(moved, feed), true)
+    assert.equal(isAbsorbedIntoMultipartStream(waiting, feed), false)
+    assert.equal(isAbsorbedIntoMultipartStream(other, feed), false)
   })
 })

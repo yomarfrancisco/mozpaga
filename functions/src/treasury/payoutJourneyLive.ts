@@ -20,10 +20,11 @@
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { ROUTING_ADMIN_UID } from '../routing/conversionRouter'
-import { sendEmailViaResend, getCoreAgentEmail } from '../utils/resendEmail'
+import { sendEmailViaResend } from '../utils/resendEmail'
 import { residualEftOutboundAllowlist } from './residualEftBankEmail'
 import { allocateAndDebitReserve, ensureReserveAtLeast } from './reserveBooks'
 import { resolveUserPaymentReference } from './orderPayInRef'
+import { sastParts } from '../routing/routingTime'
 import {
   PAYOUT_JOURNEYS,
   PAYOUT_JOURNEY_FLAGS,
@@ -182,6 +183,79 @@ export async function recordLiveAcceptance(params: {
       )
   })
   return { ok: false, reason: lastError }
+}
+
+/** "today" / "tomorrow" / "Friday", judged in SAST, relative to `fromMs`. */
+export function sastDayWord(targetMs: number, fromMs: number): string {
+  const day = (ms: number) => {
+    const p = sastParts(ms)
+    return Math.floor(Date.UTC(p.year, p.month - 1, p.day) / 86_400_000)
+  }
+  const diff = day(targetMs) - day(fromMs)
+  if (diff <= 0) return 'today'
+  if (diff === 1) return 'tomorrow'
+  return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][
+    sastParts(targetMs).weekday
+  ]!
+}
+
+export function sastClockLabel(ms: number): string {
+  const p = sastParts(ms)
+  return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
+}
+
+export function journeyWaitingPostId(journeyId: string): string {
+  return `journey-post-${journeyId}`.replace(/[^\w.-]+/g, '-').slice(0, 180)
+}
+
+/**
+ * The budget is full and nothing pays now: the journey's own post in the stream,
+ * written once from the record ("R… lands tomorrow at 09:00"). The slot cards
+ * under it come from the journey as ops releases them. Idempotent.
+ */
+export async function publishJourneyWaitingPost(journey: PayoutJourney): Promise<string | null> {
+  const open = journey.slots.filter((s) => s.kind === 'slot').sort((a, b) => a.plannedAtMs - b.plannedAtMs)
+  const first = open[0]
+  if (!first) return null
+  const eventId = journeyWaitingPostId(journey.journeyId)
+  const ref = db().collection('users').doc(journey.userId).collection('activityEvents').doc(eventId)
+  const day = sastDayWord(first.plannedAtMs, journey.acceptedAtMs)
+  const sentence = `${fmtZar(first.plannedAmountZar)} lands ${day} at ${sastClockLabel(first.plannedAtMs)}.`
+  const rest = open.length > 1 ? ' The rest follows at the next release times.' : ''
+  const now = admin.firestore.Timestamp.fromMillis(journey.acceptedAtMs)
+  try {
+    await ref.create({
+      id: eventId,
+      kind: 'WITHDRAWAL_INSTRUCTED',
+      title: 'On its way',
+      body: sentence + rest,
+      deskSentence: sentence + rest,
+      deskStatusChip: 'Scheduled',
+      actorType: 'ai_manager',
+      avatarKind: 'zar_withdrawn',
+      amountCurrency: 'ZAR',
+      amountValue: journey.totalZar,
+      amountSign: 'debit',
+      txId: eventId,
+      groupId: eventId,
+      hasDownloadButton: false,
+      awaitingConfirm: false,
+      routingBlocked: false,
+      status: 'recorded',
+      routingAction: 'journey_waiting',
+      deskSpeaker: 'leo',
+      journeyId: journey.journeyId,
+      ...(journey.paymentReference ? { paymentReference: journey.paymentReference } : {}),
+      createdAt: now,
+      updatedAt: now,
+      recordingSource: 'SYSTEM',
+    })
+  } catch (error) {
+    // already exists → fine (idempotent)
+    const code = (error as { code?: number | string })?.code
+    if (code !== 6 && code !== 'already-exists') throw error
+  }
+  return eventId
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -376,10 +450,25 @@ export async function runJourneyReleaseTick(
   return out
 }
 
+/**
+ * Release instructions go to ONE ops inbox, never to users: the same ops inbox the
+ * residual-EFT bank instructions use (first allow-listed address, `ygor@brics.ninja`),
+ * unless `email.ops_release_to` is set. If the email can't be sent the instruction
+ * is still on the release page (`/internal/releases`).
+ */
+export function opsReleaseRecipient(): string {
+  let configured = ''
+  try {
+    configured = String(functions.config().email?.ops_release_to || '').trim().toLowerCase()
+  } catch {
+    configured = ''
+  }
+  return configured || residualEftOutboundAllowlist()[0] || ''
+}
+
 function opsRecipients(): string[] {
-  const primary = residualEftOutboundAllowlist()[0]
-  const fallback = getCoreAgentEmail()
-  return [...new Set([primary, fallback].filter(Boolean) as string[])]
+  const to = opsReleaseRecipient()
+  return to ? [to] : []
 }
 
 function esc(s: string): string {

@@ -103,8 +103,9 @@ export type PayoutJourney = {
 }
 
 /**
- * Per-user switch: only users with `payoutJourneySwitch/{uid}.enabled === true`
- * follow the journey; everyone else stays on the current flow. It lives in its own
+ * Per-user OFF switch. The journey is the default for every user and every new
+ * pay-in; only `payoutJourneySwitch/{uid}.enabled === false` turns it off (that
+ * user's new pay-ins then stay on the current flow). It lives in its own
  * collection (clients can read their own doc, only Cloud Functions / ops can write)
  * because a user can edit their own `users/{uid}` document.
  */
@@ -113,10 +114,58 @@ export const JOURNEY_SWITCH_COLLECTION = 'payoutJourneySwitch'
 export async function isJourneyUser(userId: string): Promise<boolean> {
   try {
     const snap = await admin.firestore().collection(JOURNEY_SWITCH_COLLECTION).doc(userId).get()
-    return snap.data()?.enabled === true
+    return snap.data()?.enabled !== false
+  } catch {
+    // Can't read the switch → don't start a new journey; the current flow is the safe path.
+    return false
+  }
+}
+
+/**
+ * True while the user has a live journey that is not finished. Its money (queued
+ * MZN, held ZAR) belongs to the journey: the legacy sweep, drain and synthetic plan
+ * must leave it alone.
+ */
+export async function userOwnsOpenLiveJourney(userId: string): Promise<boolean> {
+  try {
+    const snap = await db().collection(PAYOUT_JOURNEYS).where('userId', '==', userId).get()
+    return snap.docs.some((d) => {
+      const j = d.data() as Partial<PayoutJourney>
+      return j.mode === 'live' && j.complete !== true
+    })
   } catch {
     return false
   }
+}
+
+/**
+ * A pay-in that was already in progress on the current flow when the journey became
+ * the default: queued MZN residual, or a first payout still waiting for details /
+ * payout. Those finish on the current flow, and so does anything this user pays in
+ * until they do (the queue is one balance — mixing the two flows on it would pay the
+ * same money twice).
+ */
+export async function userHasLegacyPayInInProgress(userId: string): Promise<boolean> {
+  try {
+    const wallets = db().collection('users').doc(userId).collection('wallets')
+    const [mzn, zar] = await Promise.all([wallets.doc('cashMZN').get(), wallets.doc('cashZAR').get()])
+    const queued = Number(mzn.data()?.liquidityQueueMzn || 0)
+    if (queued > 0.005) return true
+    const z = zar.data() || {}
+    const status = String(z.firstPayoutStatus || '')
+    return z.firstPayoutHold === true || status === 'awaiting_details' || status === 'awaiting_payout'
+  } catch {
+    return true
+  }
+}
+
+/** How a brand-new pay-in is handled. */
+export async function journeyModeForNewPayIn(userId: string): Promise<JourneyMode> {
+  if (!(await isJourneyUser(userId))) return 'record'
+  // The user's own open live journey owns the queue: more money joins it.
+  if (await userOwnsOpenLiveJourney(userId)) return 'live'
+  if (await userHasLegacyPayInInProgress(userId)) return 'record'
+  return 'live'
 }
 
 export function db(): FirebaseFirestore.Firestore {

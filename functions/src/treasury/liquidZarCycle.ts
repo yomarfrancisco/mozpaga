@@ -13,7 +13,7 @@ import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { sastParts } from '../routing/routingTime'
 import { roundMajor } from './reserveBooks'
-import { isJourneyUser, reconcilePayoutEvent, safely } from './payoutJourney'
+import { userOwnsOpenLiveJourney, reconcilePayoutEvent, safely } from './payoutJourney'
 
 function db(): FirebaseFirestore.Firestore {
   return admin.firestore()
@@ -241,7 +241,7 @@ export async function payoutLiquidZarForUser(params: {
   }
 
   // Switched-on users are paid only through their journey's release slots.
-  if (await isJourneyUser(userId)) {
+  if (await userOwnsOpenLiveJourney(userId)) {
     return { userId, amountZar: 0, cycleKey, txId: null, skipped: 'journey_user' }
   }
 

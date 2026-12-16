@@ -1,27 +1,23 @@
 'use client'
 
 /**
- * One shared listener for the signed-in user's payout journeys + the per-user
- * switch. Components read it via `usePayoutJourneys()`.
- *
- * Only users with `payoutJourneySwitch/{uid}.enabled` render the journey stream; everyone
- * else keeps the current stream.
+ * One shared listener for the signed-in user's payout journeys. Components read it
+ * via `usePayoutJourneys()`. Which pay-ins follow a journey is decided by the
+ * server and recorded on the journey (`mode: 'live'`); the client never guesses.
  */
 
 import { useEffect, useSyncExternalStore } from 'react'
-import { collection, doc, limit, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore'
+import { collection, limit, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore'
 import { getFirebaseAuth, getFirestoreDb } from '@/lib/firebase'
 import { journeyFromDoc, type PayoutJourney } from './journeyTypes'
 
 export type JourneyState = {
-  /** The user's payout-journey switch. */
-  enabled: boolean
-  /** Switch and journeys have both reported at least once. */
+  /** Journeys have reported at least once. */
   ready: boolean
   journeys: PayoutJourney[]
 }
 
-const EMPTY: JourneyState = { enabled: false, ready: false, journeys: [] }
+const EMPTY: JourneyState = { ready: false, journeys: [] }
 
 let state: JourneyState = EMPTY
 const listeners = new Set<() => void>()
@@ -35,36 +31,14 @@ function set(next: Partial<JourneyState>) {
 
 function start(): () => void {
   const auth = getFirebaseAuth()
-  let unsubUser: Unsubscribe | null = null
   let unsubJourneys: Unsubscribe | null = null
-  let flagSeen = false
-  let journeysSeen = false
-  const settle = () => {
-    if (flagSeen && journeysSeen) set({ ready: true })
-  }
+  const settle = () => set({ ready: true })
 
   const listen = (uid: string) => {
-    unsubUser?.()
     unsubJourneys?.()
-    flagSeen = false
-    journeysSeen = false
-    unsubUser = onSnapshot(
-      doc(getFirestoreDb(), 'payoutJourneySwitch', uid),
-      (snap) => {
-        flagSeen = true
-        set({ enabled: snap.data()?.enabled === true })
-        settle()
-      },
-      () => {
-        flagSeen = true
-        set({ enabled: false })
-        settle()
-      }
-    )
     unsubJourneys = onSnapshot(
-      query(collection(getFirestoreDb(), 'payoutJourneys'), where('userId', '==', uid), limit(50)),
+      query(collection(getFirestoreDb(), 'payoutJourneys'), where('userId', '==', uid), limit(200)),
       (snap) => {
-        journeysSeen = true
         set({
           journeys: snap.docs
             .map((d) => journeyFromDoc(d.id, d.data() as Record<string, unknown>))
@@ -73,7 +47,6 @@ function start(): () => void {
         settle()
       },
       () => {
-        journeysSeen = true
         set({ journeys: [] })
         settle()
       }
@@ -83,9 +56,7 @@ function start(): () => void {
   if (auth.currentUser?.uid) listen(auth.currentUser.uid)
   const authUnsub = auth.onAuthStateChanged((user) => {
     if (!user) {
-      unsubUser?.()
       unsubJourneys?.()
-      unsubUser = null
       unsubJourneys = null
       state = EMPTY
       listeners.forEach((fn) => fn())
@@ -95,7 +66,6 @@ function start(): () => void {
   })
   return () => {
     authUnsub()
-    unsubUser?.()
     unsubJourneys?.()
     state = EMPTY
   }

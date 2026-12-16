@@ -116,6 +116,8 @@ export type ActivityItem = {
   payoutCumulativeZar?: number
   payoutScheduled?: boolean
   payoutPaidAtMs?: number
+  /** Payout journey this event belongs to (live journeys). */
+  journeyId?: string
   liquidCycleKey?: string
   /** MZN receive / liquid time used for “N h after it arrived”. */
   payoutArrivedAtMs?: number

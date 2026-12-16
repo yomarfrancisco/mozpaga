@@ -28,6 +28,7 @@ import {
 import { BankEmailRoundBlock, BankExpectedRepliesBlock } from './BankEmailRoundBlock'
 import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
 import { isMultiPartPart1PaidOut } from '@/lib/notifications/multipartPayoutStream'
+import { MultipartPayoutStream } from './MultipartPayoutStream'
 
 const SERIES_COLOR = ['#111111', '#8aa31a', '#8a8a8a']
 
@@ -233,6 +234,9 @@ export function DeskCardVisuals({
   }
   if (item.routingAction === 'part_rerouted') {
     return <PartReroutedVisual item={item} />
+  }
+  if (item.routingAction === 'journey_waiting') {
+    return <MultipartPayoutStream part1={item} deskFeed={deskFeed || []} />
   }
   if (item.routingAction === 'part_estimate_updated') {
     return <PartEstimateVisual item={item} />

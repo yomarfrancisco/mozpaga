@@ -91,18 +91,19 @@ export function journeyFromDoc(id: string, data: Record<string, unknown>): Payou
 /**
  * The journey a paid-out post belongs to. Exact match first (the journey's own
  * record of that payout event), then the same payment reference. No guessing:
- * returns null (→ "planning") when neither matches.
+ * returns null when neither matches. Callers check `mode`: only `live` journeys
+ * drive what the user sees; `record` journeys are the shadow record of a pay-in that
+ * finished on the earlier flow.
  */
 export function findJourneyForPayout(
   journeys: PayoutJourney[],
   payout: { id: string; paymentReference?: string | null; paidAtMs?: number | null }
 ): PayoutJourney | null {
-  const live = journeys.filter((j) => j.mode === 'live')
-  const byEvent = live.find((j) => j.slots.some((s) => s.payments.some((p) => p.eventId === payout.id)))
+  const byEvent = journeys.find((j) => j.slots.some((s) => s.payments.some((p) => p.eventId === payout.id)))
   if (byEvent) return byEvent
   const ref = String(payout.paymentReference || '').trim()
   if (!ref) return null
-  const sameRef = live
+  const sameRef = journeys
     .filter((j) => j.paymentReference === ref)
     .sort((a, b) => a.acceptedAtMs - b.acceptedAtMs)
   if (!sameRef.length) return null

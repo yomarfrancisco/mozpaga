@@ -57,7 +57,9 @@ async function seedUser(
   userId: string,
   reference: string | null,
   mznBalance: number,
-  opts: { switchedOn?: boolean } = {}
+  // The journey is the default: no switch document at all. `switchedOn` writes an explicit
+  // "on" (same as default); `switchedOff` is the per-user off switch.
+  opts: { switchedOn?: boolean; switchedOff?: boolean } = {}
 ): Promise<void> {
   const u = db().collection('users').doc(userId)
   await u.set({
@@ -76,6 +78,9 @@ async function seedUser(
   })
   if (opts.switchedOn) {
     await db().collection('payoutJourneySwitch').doc(userId).set({ enabled: true })
+  }
+  if (opts.switchedOff) {
+    await db().collection('payoutJourneySwitch').doc(userId).set({ enabled: false })
   }
   await u.collection('wallets').doc('cashMZN').set({
     walletId: 'cashMZN',
@@ -128,7 +133,7 @@ async function wallet(userId: string, id: 'cashMZN' | 'cashZAR') {
 
 async function fundFirst(userId: string, reference: string, zar: number) {
   const mzn = mznFor(zar)
-  await seedUser(userId, reference, mzn, { switchedOn: true })
+  await seedUser(userId, reference, mzn) // no switch document: the journey is the default
   const result = await flow.handleCashMznCredit({
     userId,
     deltaMzn: mzn,
@@ -151,7 +156,7 @@ after(async () => {
   await db().terminate().catch(() => undefined)
 })
 
-describe('Part A — payouts follow the journey (switched-on users only)', () => {
+describe('Part A — payouts follow the journey (default for every user)', () => {
   it('R5k: one immediate payout through the existing flow; journey complete; no synthetic plan', async () => {
     await clearDb()
     const ref = 'WOLFMOZALIVE5K2026'
@@ -314,10 +319,10 @@ describe('Part A — payouts follow the journey (switched-on users only)', () =>
     console.log(`  fallback: recording failed → current flow paid R${credit.zarAmount}, flagged journey_record_failed`)
   })
 
-  it('an unswitched user is exactly as before (R50k pays R50k in one go, record only)', async () => {
+  it('a user switched OFF is exactly as before (R50k pays R50k in one go, record only)', async () => {
     await clearDb()
     const mzn = mznFor(50_000)
-    await seedUser('u-plain', 'WOLFPLAIN2026', mzn)
+    await seedUser('u-plain', 'WOLFPLAIN2026', mzn, { switchedOff: true })
     const r = await flow.handleCashMznCredit({
       userId: 'u-plain',
       deltaMzn: mzn,
@@ -329,6 +334,193 @@ describe('Part A — payouts follow the journey (switched-on users only)', () =>
     const j = await getJourney('WOLFPLAIN2026')
     assert.equal(j.mode, 'record')
     assert.equal(j.releaseNextAtMs, null)
+  })
+})
+
+describe('Default for everyone, in-progress pay-ins stay on the old flow', () => {
+  it('a user with no switch document gets a live journey (default on)', async () => {
+    await clearDb()
+    const { result } = await fundFirst('u-default', 'WOLFDEFAULT2026', 50_000)
+    assert.ok(Math.abs(result.zarAmount - 10_000) < 0.01)
+    assert.equal((await getJourney('WOLFDEFAULT2026')).mode, 'live')
+    assert.equal(await journey.isJourneyUser('u-default'), true)
+    assert.equal(await journey.isJourneyUser('u-never-seen'), true)
+    await db().collection('payoutJourneySwitch').doc('u-off').set({ enabled: false })
+    assert.equal(await journey.isJourneyUser('u-off'), false)
+  })
+
+  it('a pay-in already in progress on the old flow finishes on the old flow; the old sweep/drain still serve it', async () => {
+    await clearDb()
+    // Old-flow pay-in in progress: MZN queued for the 09:00 drain.
+    await seedUser('u-inflight', 'WOLFINFLIGHT2026', 0)
+    await db().collection('users').doc('u-inflight').collection('wallets').doc('cashMZN').set(
+      { fiatBalance: mznFor(30_000), liquidityQueueMzn: mznFor(30_000), liquidityQueuedAtMs: Date.now() },
+      { merge: true }
+    )
+    await db().collection('liquidityQueueMzn').doc('u-inflight').set({ uid: 'u-inflight', queueMzn: mznFor(30_000) })
+    assert.equal(await journey.userHasLegacyPayInInProgress('u-inflight'), true)
+    assert.equal(await journey.journeyModeForNewPayIn('u-inflight'), 'record')
+    assert.equal(await journey.userOwnsOpenLiveJourney('u-inflight'), false)
+
+    // The 09:00 drain still serves it (it is not a journey user).
+    const drained = await open.drainLiquidityQueues({ nowMs: plan.cycleStartMs(Date.now()) + 5 * 60_000 })
+    assert.ok(
+      drained.some((d) => d.userId === 'u-inflight' && !d.skipped),
+      `old queue still drained: ${JSON.stringify(drained)}`
+    )
+
+    // A new pay-in by that user while the old one is in progress also stays on the old flow.
+    await clearDb()
+    await seedUser('u-inflight2', 'WOLFINFLIGHT22026', 0)
+    await db().collection('users').doc('u-inflight2').collection('wallets').doc('cashMZN').set(
+      { liquidityQueueMzn: mznFor(20_000), liquidityQueuedAtMs: Date.now() },
+      { merge: true }
+    )
+    const mzn = mznFor(20_000) + mznFor(50_000)
+    await db().collection('users').doc('u-inflight2').collection('wallets').doc('cashMZN').set({ fiatBalance: mzn }, { merge: true })
+    await flow.handleCashMznCredit({
+      userId: 'u-inflight2',
+      deltaMzn: mznFor(50_000),
+      afterBalanceMzn: mzn,
+      creditKey: 'inflight2',
+    })
+    const rec = (await db().collection('payoutJourneys').get()).docs.map((d) => d.data())
+    assert.equal(rec.length, 1)
+    assert.equal(rec[0]!.mode, 'record', 'shadow record only; money follows the old flow')
+
+    // Once nothing is in progress on the old flow, the next pay-in is a journey.
+    await clearDb()
+    await seedUser('u-clean', 'WOLFCLEAN2026', 0)
+    assert.equal(await journey.journeyModeForNewPayIn('u-clean'), 'live')
+  })
+
+  it("a user's own open journey keeps owning their queue: more money joins it, never the old sweep", async () => {
+    await clearDb()
+    await fundFirst('u-own', 'WOLFOWN2026', 50_000)
+    assert.equal(await journey.userOwnsOpenLiveJourney('u-own'), true)
+    assert.equal(await journey.journeyModeForNewPayIn('u-own'), 'live')
+  })
+})
+
+describe('Budget full: the journey post, not the old queue card', () => {
+  async function fullBudget() {
+    const now = Date.now()
+    const thisCycle = plan.cycleKeyAt(now)
+    await db().collection('payoutBudgets').doc(thisCycle).set({
+      cycleKey: thisCycle,
+      startMs: plan.cycleStartMs(now),
+      endMs: plan.cycleStartMs(now) + 24 * 3_600_000,
+      budgetZar: 10_000_000,
+      committedZar: 10_000_000,
+    })
+    return now
+  }
+
+  it('writes "R… lands <day> at 09:00" once, shows no queue card, and slot payouts stay inside it', async () => {
+    await clearDb()
+    const now = await fullBudget()
+    const ref = 'WOLFPOSTFULL2026'
+    await fundFirst('u-post', ref, 500)
+    const j = await getJourney(ref)
+    const evs = await events('u-post')
+    const post = evs.find((e) => e.routingAction === 'journey_waiting')!
+    assert.ok(post, 'journey post exists')
+    const day = live.sastDayWord(j.slots[0]!.plannedAtMs, j.acceptedAtMs)
+    assert.equal(post.deskSentence, `R500 lands ${day} at ${live.sastClockLabel(j.slots[0]!.plannedAtMs)}.`)
+    assert.equal(live.sastClockLabel(j.slots[0]!.plannedAtMs), '09:00')
+    assert.equal(post.journeyId, ref)
+    assert.equal(post.paymentReference, ref)
+    assert.equal(evs.filter((e) => e.routingAction === 'liquid_now').length, 0, 'no old queue card')
+    assert.equal(evs.filter((e) => e.routingAction === 'routing_plan').length, 0)
+    // idempotent
+    await live.publishJourneyWaitingPost(j)
+    assert.equal((await events('u-post')).filter((e) => e.routingAction === 'journey_waiting').length, 1)
+    void now
+
+    // Release: the paid event carries the journey id (the app folds it into the post).
+    const at = j.slots[0]!.plannedAtMs
+    await live.runJourneyReleaseTick({ nowMs: at, send: async () => undefined })
+    const c = await live.confirmJourneySlotSent({ journeyId: ref, slotId: j.slots[0]!.id, actorUid: OPS, nowMs: at + 60_000 })
+    assert.equal(c.ok, true)
+    const paid = (await events('u-post')).filter((e) => e.routingAction === 'daily_liquid_zar_payout')
+    assert.equal(paid.length, 1)
+    assert.equal(paid[0]!.journeyId, ref)
+    assert.equal((await getJourney(ref)).complete, true)
+  })
+
+  it('a user with no bank details yet still gets the card that asks for them', async () => {
+    await clearDb()
+    await fullBudget()
+    await seedUser('u-nobank', 'WOLFNOBANK2026', mznFor(500))
+    await db().collection('users').doc('u-nobank').set({ linkedBanks: [] }, { merge: true })
+    await flow.handleCashMznCredit({
+      userId: 'u-nobank',
+      deltaMzn: mznFor(500),
+      afterBalanceMzn: mznFor(500),
+      creditKey: 'nobank',
+    })
+    const evs = await events('u-nobank')
+    assert.equal(evs.filter((e) => e.routingAction === 'journey_waiting').length, 1)
+    assert.equal(evs.filter((e) => e.routingAction === 'liquid_now').length, 1, 'details prompt kept')
+  })
+})
+
+describe('Ops release: one ops inbox, no user emails; ops-only callables', () => {
+  it('release instructions go to exactly one ops inbox and never to a user', async () => {
+    await clearDb()
+    await seedUser('u-mail', 'WOLFMAIL2026', 0)
+    await db().collection('users').doc('u-mail').set({ email: 'user@example.com' }, { merge: true })
+    const at = sastToUtcMs(2026, 12, 16, 10, 0, 0)
+    await db().collection('users').doc('u-mail').collection('wallets').doc('cashMZN').set(
+      { fiatBalance: mznFor(5_000), liquidityQueueMzn: mznFor(5_000), liquidityQueuedAtMs: at },
+      { merge: true }
+    )
+    await journey.recordPayInAcceptance({
+      userId: 'u-mail', creditKey: 'm1', deltaMzn: mznFor(15_000), sellRate: SELL_RATE, atMs: at, mode: 'live',
+    })
+    const recipients: string[] = []
+    await live.runJourneyReleaseTick({
+      nowMs: at + 48 * 3_600_000,
+      send: async (to) => {
+        recipients.push(to)
+      },
+    })
+    assert.deepEqual(recipients, [live.opsReleaseRecipient()], 'one email, to the ops inbox')
+    assert.equal(live.opsReleaseRecipient(), 'ygor@brics.ninja')
+    assert.ok(!recipients.includes('user@example.com'))
+  })
+
+  it('every ops callable refuses a signed-out caller and any non-ops user, server-side', async () => {
+    type Callable = { run: (data: unknown, ctx: unknown) => Promise<unknown> }
+    const callables: Array<[string, Callable]> = [
+      ['ops_listJourneyReleases', live.ops_listJourneyReleases as unknown as Callable],
+      ['ops_confirmJourneySlotSent', live.ops_confirmJourneySlotSent as unknown as Callable],
+      ['ops_runJourneyReleaseTick', live.ops_runJourneyReleaseTick as unknown as Callable],
+      ['ops_setPayoutJourneySwitch', live.ops_setPayoutJourneySwitch as unknown as Callable],
+    ]
+    const codeOf = async (fn: Callable, ctx: unknown) => {
+      try {
+        await fn.run({ journeyId: 'x', slotId: 'y', enabled: false }, ctx)
+        return 'allowed'
+      } catch (e) {
+        return (e as { code?: string }).code || 'error'
+      }
+    }
+    for (const [name, fn] of callables) {
+      assert.equal(await codeOf(fn, {}), 'unauthenticated', `${name}: signed out`)
+      assert.equal(
+        await codeOf(fn, { auth: { uid: 'some-regular-user', token: {} } }),
+        'permission-denied',
+        `${name}: regular user`
+      )
+      assert.equal(
+        await codeOf(fn, { auth: { uid: 'u-with-ops-claim', token: { admin: true, ops: true, isAdmin: true } } }),
+        'permission-denied',
+        `${name}: claims do not make a user ops`
+      )
+    }
+    // An actual ops uid gets past the guard (and then fails on the bogus data, not on permission).
+    assert.notEqual(await codeOf(callables[1]![1], { auth: { uid: OPS, token: {} } }), 'permission-denied')
   })
 })
 

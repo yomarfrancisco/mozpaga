@@ -115,6 +115,8 @@ export type ActivityEventDoc = {
   payoutCumulativeZar?: number
   payoutScheduled?: boolean
   payoutPaidAtMs?: number
+  /** Payout journey this event belongs to (live journeys). */
+  journeyId?: string
   payoutArrivedAtMs?: number
   liquidCycleKey?: string
   deskSubsumedIntoPlan?: boolean
@@ -752,6 +754,8 @@ export function activityEventToItem(eventId: string, data: ActivityEventDoc): Ac
       typeof data.payoutPaidAtMs === 'number' && data.payoutPaidAtMs > 0
         ? data.payoutPaidAtMs
         : undefined,
+    journeyId:
+      typeof data.journeyId === 'string' && data.journeyId.trim() ? data.journeyId.trim() : undefined,
     payoutArrivedAtMs:
       typeof data.payoutArrivedAtMs === 'number' && data.payoutArrivedAtMs > 0
         ? data.payoutArrivedAtMs

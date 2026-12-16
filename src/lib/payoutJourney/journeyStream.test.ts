@@ -53,7 +53,7 @@ const imm = slot({
 const s1 = () => slot({ id: 's1', index: 1, plannedAmountZar: 15_000, originalPlannedAtMs: T(13) })
 const s2 = () => slot({ id: 's2', index: 2, plannedAmountZar: 25_000, originalPlannedAtMs: T(15) })
 
-const rows = (c: { groups: { rows: { status: string }[] }[] }) => c.groups.flatMap((g) => g.rows)
+const rows = (c: { groups: { rows: { status: string; timeLabel: string }[] }[] }) => c.groups.flatMap((g) => g.rows)
 
 describe('journey stream (rendered only from the record)', () => {
   it('no events yet: one plan card; a passed slot is never shown paid on time alone', () => {
@@ -166,7 +166,9 @@ describe('journey stream (rendered only from the record)', () => {
       'REF1'
     )
     assert.equal(findJourneyForPayout([other, j], { id: 'unknown' }), null)
-    assert.equal(findJourneyForPayout([{ ...j, mode: 'record' }], { id: 'p0' }), null, 'record-only journeys are ignored')
+    // Record-mode journeys are found too (callers check `mode`): they are the shadow
+    // record of a pay-in that finished on the earlier flow, and are never rendered.
+    assert.equal(findJourneyForPayout([{ ...j, mode: 'record' }], { id: 'p0' })?.mode, 'record')
   })
 
   it('journeyFromDoc tolerates a partial doc', () => {

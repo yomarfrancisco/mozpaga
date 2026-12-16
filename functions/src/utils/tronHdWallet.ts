@@ -71,6 +71,17 @@ export async function deriveTronAddress(mnemonic: string, index: number): Promis
 }
 
 /**
+ * Which master seed the configured `tron.master_seed` is. Bump `tron.seed_version`
+ * in the functions config whenever the seed is rotated: every user's address that was
+ * derived from an older seed is retired (kept in `chain_addresses.tron_retired`) and
+ * replaced with one derived from the new seed the next time it is requested.
+ * Addresses from a rotated-out seed must never be shown or used again.
+ */
+export function currentTronSeedVersion(): string {
+  return String(functions.config().tron?.seed_version || '1')
+}
+
+/**
  * Get or create TRON address for user
  * Uses system/counters doc to track tronIndex
  */
@@ -83,7 +94,25 @@ export async function ensureTronAddress(userId: string): Promise<{ address: stri
     const userData = userSnap.data()
     const chainAddresses = userData?.chain_addresses as any
     
-    if (chainAddresses?.tron?.address) {
+    const storedVersion = String(chainAddresses?.tron?.seedVersion || '1')
+    if (chainAddresses?.tron?.address && storedVersion !== currentTronSeedVersion()) {
+      // Derived from a rotated-out seed: retire it, then fall through to a fresh one.
+      await userRef.set(
+        {
+          chain_addresses: {
+            tron_retired: admin.firestore.FieldValue.arrayUnion({
+              address: chainAddresses.tron.address,
+              index: chainAddresses.tron.index ?? null,
+              path: chainAddresses.tron.path ?? null,
+              seedVersion: storedVersion,
+              retiredAtMs: Date.now(),
+            }),
+            tron: admin.firestore.FieldValue.delete(),
+          },
+        },
+        { merge: true }
+      )
+    } else if (chainAddresses?.tron?.address) {
       // User already has address, return it
       return {
         address: chainAddresses.tron.address,
@@ -128,6 +157,7 @@ export async function ensureTronAddress(userId: string): Promise<{ address: stri
         address,
         index: tronIndex,
         path,
+        seedVersion: currentTronSeedVersion(),
         createdAt: now,
       },
     },

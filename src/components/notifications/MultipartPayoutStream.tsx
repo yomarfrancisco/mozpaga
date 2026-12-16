@@ -179,13 +179,15 @@ function StreamCardView({
         <h3 className={styles.title}>{card.title}</h3>
         <p className={styles.subtitle}>{card.subtitle}</p>
       </div>
-      <div className={styles.timerBlock}>
-        <p className={styles.timerLabel}>{card.timerLabel}</p>
-        <p className={styles.timerValue}>{card.timerValue}</p>
-        <div className={styles.barTrack} aria-hidden>
-          <div className={styles.barFill} style={{ width: `${card.progressPct}%` }} />
+      {card.timerValue ? (
+        <div className={styles.timerBlock}>
+          <p className={styles.timerLabel}>{card.timerLabel}</p>
+          <p className={styles.timerValue}>{card.timerValue}</p>
+          <div className={styles.barTrack} aria-hidden>
+            <div className={styles.barFill} style={{ width: `${card.progressPct}%` }} />
+          </div>
         </div>
-      </div>
+      ) : null}
       {card.kind === 'all_paid' ? (
         <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
       ) : (
@@ -209,24 +211,31 @@ export function MultipartPayoutStream({
   const nowMs = useNowTick(15_000)
   const journeys = usePayoutJourneys()
   const cards = useMemo(() => {
-    // Until we know whether this user follows the payout journey, show nothing
-    // rather than an estimated schedule.
+    // Until the journey record has reported, show nothing rather than a guess.
     if (!journeys.ready) return []
     const now = nowMs || Date.now()
-    if (journeys.enabled) {
-      // Switched-on users: the stream is the journey record, nothing else.
-      const journey = findJourneyForPayout(journeys.journeys, {
-        id: part1.id,
-        paymentReference: part1.paymentReference,
-        paidAtMs:
-          typeof part1.payoutPaidAtMs === 'number' && part1.payoutPaidAtMs > 0
-            ? part1.payoutPaidAtMs
-            : typeof part1.createdAt === 'number'
-              ? part1.createdAt
-              : undefined,
-      })
-      return journey ? buildJourneyStreamCards(journey, now) : [buildPlanningCard(part1.id)]
+    const anchorMs =
+      typeof part1.payoutPaidAtMs === 'number' && part1.payoutPaidAtMs > 0
+        ? part1.payoutPaidAtMs
+        : typeof part1.createdAt === 'number'
+          ? part1.createdAt
+          : undefined
+    // A journey post names its journey; a paid-out post is matched by its own payout
+    // event, then by payment reference.
+    const journey = part1.journeyId
+      ? journeys.journeys.find((j) => j.journeyId === part1.journeyId) || null
+      : findJourneyForPayout(journeys.journeys, {
+          id: part1.id,
+          paymentReference: part1.paymentReference,
+          paidAtMs: anchorMs,
+        })
+    // The stream is the journey record, nothing else.
+    if (journey?.mode === 'live') return buildJourneyStreamCards(journey, now)
+    // Just accepted, record not here yet.
+    if (!journey && (part1.journeyId || (anchorMs != null && now - anchorMs < 2 * 60_000))) {
+      return [buildPlanningCard(part1.id)]
     }
+    // Pay-ins that were already in progress on the earlier flow: only real payouts.
     return buildMultipartStreamCards(part1, deskFeed, now)
   }, [part1, deskFeed, nowMs, journeys])
   const scrollerRef = useRef<HTMLDivElement | null>(null)

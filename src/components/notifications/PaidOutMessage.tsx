@@ -74,13 +74,14 @@ export function PaidOutMessage({
   const agent = DESK_TEAM[agentKey]
   const feed = deskFeed || []
   const multi = multipart || !isSinglePaymentPayout(item)
-  // Switched-on users: part-1 copy comes from the payout journey (real next time, or
-  // "planning"), never from the estimated schedule. Held blank until we know which.
+  // Part-1 copy comes from the payout journey record (real next time, or "planning"),
+  // never from an estimated schedule. Held blank until we know which journey.
+  // Pay-ins that were already in progress on the earlier flow show only what was paid.
   const journeys = usePayoutJourneys()
   const nowTick = useNowTick(30_000)
   const baseMultiFigs = multi ? multipartCelebrationFigures(item, feed) : null
   let multiFigs = baseMultiFigs
-  if (baseMultiFigs && (journeys.enabled || !journeys.ready)) {
+  if (baseMultiFigs) {
     if (!journeys.ready) {
       multiFigs = { ...baseMultiFigs, elapsedLabel: '', metaLine: '' }
     } else {
@@ -90,18 +91,19 @@ export function PaidOutMessage({
           : typeof item.createdAt === 'number'
             ? item.createdAt
             : nowTick
-      const meta = journeyPartOneMeta(
-        findJourneyForPayout(journeys.journeys, {
-          id: item.id,
-          paymentReference: item.paymentReference,
-          paidAtMs: paidAt,
-        }),
-        nowTick || paidAt
-      )
-      multiFigs = {
-        ...baseMultiFigs,
-        elapsedLabel: meta.celebrationLine,
-        metaLine: `${meta.paidMetaLine} · ${clockHm(paidAt)}`,
+      const journey = findJourneyForPayout(journeys.journeys, {
+        id: item.id,
+        paymentReference: item.paymentReference,
+        paidAtMs: paidAt,
+      })
+      const fresh = (nowTick || paidAt) - paidAt < 2 * 60_000
+      if (journey?.mode === 'live' || (!journey && fresh)) {
+        const meta = journeyPartOneMeta(journey?.mode === 'live' ? journey : null, nowTick || paidAt)
+        multiFigs = {
+          ...baseMultiFigs,
+          elapsedLabel: meta.celebrationLine,
+          metaLine: `${meta.paidMetaLine} · ${clockHm(paidAt)}`,
+        }
       }
     }
   }
