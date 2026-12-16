@@ -189,6 +189,37 @@
   flex-shrink: 0;
 }
 
+/* Parts still to come: time / day, amount ~40%, "N parts" ~25%. The status circle and
+   (separately) the route tiles keep their own treatment. Paid rows and an open row are
+   at full strength; the opacity eases so a paid row "comes up" with its route. */
+.time,
+.amount,
+.amountBox,
+.foldParts,
+.logo {
+  transition: opacity 0.3s ease;
+}
+
+.rowFaded .time,
+.rowFaded .amount,
+.rowFaded .amountBox {
+  opacity: 0.4;
+}
+
+.rowFaded .foldParts {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time,
+  .amount,
+  .amountBox,
+  .foldParts,
+  .logo {
+    transition: none;
+  }
+}
+
 .timeStruck {
   text-decoration: line-through;
   opacity: 0.55;

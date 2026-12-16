@@ -67,10 +67,13 @@ function PartsList({
             const rowKey = `${card.id}|${group.label}|${i}`
             const tappable = Boolean(row.amountFull) && row.amountFull !== row.amountLabel
             const open = tappable && openKey === rowKey
+            // Parts still to come (planned or on their way, folded future days too) are
+            // faded; paid parts and past days are at full strength. An open row is too.
+            const faded = (row.status === 'pending' || row.status === 'active') && !open
             return (
             <div
               key={`${group.label}-${row.timeLabel}-${i}`}
-              className={[styles.row, tappable ? styles.rowTap : '', open ? styles.rowOpen : '']
+              className={[styles.row, tappable ? styles.rowTap : '', open ? styles.rowOpen : '', faded ? styles.rowFaded : '']
                 .filter(Boolean)
                 .join(' ')}
               {...(tappable
@@ -104,7 +107,7 @@ function PartsList({
               <span className={styles.logos}>
                 {row.bankLogos.flatMap((src, li) => {
                   // Expected route: the whole route is provisional, every tile faint.
-                  const faint = row.routeFaint === true
+                  const faint = row.routeFaint === true && !open
                   const tiles = [
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -123,7 +126,7 @@ function PartsList({
                     tiles.push(
                       <span
                         key="route-plus"
-                        className={[styles.logo, styles.logoMore, row.routeFaint ? styles.logoFaint : '']
+                        className={[styles.logo, styles.logoMore, row.routeFaint && !open ? styles.logoFaint : '']
                           .filter(Boolean)
                           .join(' ')}
                         style={{ zIndex: 8 }}
