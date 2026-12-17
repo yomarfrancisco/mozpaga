@@ -753,59 +753,190 @@
   color: #8a8a92;
 }
 
-/* Language (93.10) */
-.langCard {
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 4px 16px;
+/* Language (board 102.2): stack of cards, front = in use */
+.panelLang {
+  padding: 22px 14px 14px;
+  overflow: hidden;
 }
 
-.langRow {
+.langHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  width: 100%;
-  min-height: 58px;
-  margin: 0;
+  padding: 0 2px 2px;
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+}
+
+.langBack {
+  width: 42px;
+  height: 42px;
   padding: 0;
   border: none;
-  background: transparent;
-  text-align: left;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  color: inherit;
-  font: inherit;
+  flex-shrink: 0;
 }
 
-.langRow:active {
-  opacity: 0.85;
+.langBack:active {
+  transform: scale(0.96);
 }
 
-.langName {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.4px;
+.langTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
   color: #18181b;
 }
 
-.langNative {
+.langStack {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: 6px;
+}
+
+.langItem {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 28px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+  color: #18181b;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    top 380ms cubic-bezier(0.2, 0, 0, 1),
+    height 380ms cubic-bezier(0.2, 0, 0, 1),
+    left 380ms cubic-bezier(0.2, 0, 0, 1),
+    right 380ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 380ms ease;
+}
+
+.langItemFront {
+  cursor: default;
+  box-shadow:
+    0 -8px 18px rgba(24, 24, 27, 0.08),
+    0 14px 28px rgba(91, 75, 196, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.langBgStrip,
+.langBgFront {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.langBgStrip {
+  transition: background-color 380ms ease;
+}
+
+.langBgFront {
+  background: linear-gradient(160deg, #d6d0fa 0%, #c6bef6 100%);
+  opacity: 0;
+  transition: opacity 380ms ease;
+}
+
+.langItemFront .langBgFront {
+  opacity: 1;
+}
+
+.langStripBody,
+.langFrontBody {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  transition: opacity 300ms ease;
+}
+
+.langStripBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 20px 0;
+}
+
+.langStripName {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.langStripNative {
+  margin-top: 5px;
   font-size: 14px;
   font-weight: 500;
   color: #8a8a92;
 }
 
-.langTick {
-  width: 28px;
-  height: 28px;
+.langRing {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: #9bdbc1;
-  color: #18181b;
+  border: 2px solid #d9d7e0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.langFrontBody {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.langFrontTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.langInUse {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.langTick {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #18181b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.langFrontName {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -1.5px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .langItem,
+  .langBgStrip,
+  .langBgFront,
+  .langStripBody,
+  .langFrontBody {
+    transition: none;
+  }
 }

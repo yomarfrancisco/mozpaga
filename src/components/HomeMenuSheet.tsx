@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { Check } from 'lucide-react'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
 import { useProfileEditSheet } from '@/store/useProfileEditSheet'
 import { useUserProfileStore } from '@/store/userProfile'
@@ -34,6 +33,22 @@ const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
 
 type MenuScreen = 'menu' | 'routes' | 'language'
+
+/** Languages in the stack. A new language is one more entry here. */
+const LANGUAGE_OPTIONS: { code: AppLanguage; name: string; native?: string }[] = [
+  { code: 'en', name: 'English' },
+  { code: 'pt', name: 'Português', native: 'Portuguese' },
+]
+
+/** Strip look by depth behind the front card (1 = nearest): paler and quieter further back. */
+const STRIP_TONES = [
+  { bg: '#faf9fe', ink: 1 },
+  { bg: '#faf9fe', ink: 1 },
+  { bg: '#f6f4fc', ink: 0.78 },
+  { bg: '#f2f0fa', ink: 0.6 },
+  { bg: '#eeecf7', ink: 0.46 },
+  { bg: '#eae8f4', ink: 0.36 },
+]
 
 function LogoutDoorIcon() {
   return (
@@ -261,8 +276,12 @@ export default function HomeMenuSheet() {
   }
 
   const selectLanguage = (next: AppLanguage) => {
-    setLanguage(next)
+    if (next !== language) setLanguage(next)
   }
+
+  // Language stack: others sit behind the front card, nearest first.
+  const langOthers = LANGUAGE_OPTIONS.filter((o) => o.code !== language).map((o) => o.code)
+  const langPeek = langOthers.length <= 3 ? 56 : langOthers.length <= 5 ? 46 : 40
 
   if (!mounted) return null
 
@@ -503,55 +522,86 @@ export default function HomeMenuSheet() {
               <p className={styles.rateLine}>{rateLine}</p>
             </div>
 
-            {/* —— Language (93.10) —— */}
+            {/* —— Language (board 102.2): stacked cards, front = in use —— */}
             <div
-              className={`${styles.panel} ${styles.panelSub} ${panelClass(screen === 'language', subOff)}`}
+              className={`${styles.panel} ${styles.panelLang} ${panelClass(screen === 'language', subOff)}`}
               aria-hidden={screen !== 'language'}
             >
-              <button
-                type="button"
-                className={styles.backBtn}
-                aria-label="Back"
-                onClick={() => setScreen('menu')}
-                tabIndex={screen === 'language' ? 0 : -1}
-              >
-                <BackChevronIcon />
-              </button>
-              <h2 className={styles.screenTitle}>Language</h2>
-              <p className={styles.screenSub}>For the app and the Routing Manager.</p>
+              <div className={styles.langHeader}>
+                <button
+                  type="button"
+                  className={styles.langBack}
+                  aria-label="Back"
+                  onClick={() => setScreen('menu')}
+                  tabIndex={screen === 'language' ? 0 : -1}
+                >
+                  <BackChevronIcon />
+                </button>
+                <h2 className={styles.langTitle}>{language === 'pt' ? 'Idioma' : 'Language'}</h2>
+              </div>
 
-              <div className={styles.langCard}>
-                <button
-                  type="button"
-                  className={styles.langRow}
-                  onClick={() => selectLanguage('en')}
-                  aria-pressed={language === 'en'}
-                  tabIndex={screen === 'language' ? 0 : -1}
-                >
-                  <span className={styles.langName}>English</span>
-                  {language === 'en' ? (
-                    <span className={styles.langTick} aria-hidden>
-                      <Check size={16} strokeWidth={3} />
-                    </span>
-                  ) : null}
-                </button>
-                <button
-                  type="button"
-                  className={styles.langRow}
-                  onClick={() => selectLanguage('pt')}
-                  aria-pressed={language === 'pt'}
-                  tabIndex={screen === 'language' ? 0 : -1}
-                >
-                  <span className={styles.langName}>
-                    Português
-                    <span className={styles.langNative}>Portuguese</span>
-                  </span>
-                  {language === 'pt' ? (
-                    <span className={styles.langTick} aria-hidden>
-                      <Check size={16} strokeWidth={3} />
-                    </span>
-                  ) : null}
-                </button>
+              <div
+                className={styles.langStack}
+                style={{ ['--peek' as string]: `${langPeek}px` }}
+                role="group"
+                aria-label={language === 'pt' ? 'Idioma' : 'Language'}
+              >
+                {LANGUAGE_OPTIONS.map((opt) => {
+                  const isFront = opt.code === language
+                  const depth = isFront ? 0 : langOthers.indexOf(opt.code) + 1
+                  const fromBack = langOthers.length - depth
+                  const itemStyle = isFront
+                    ? {
+                        top: `${langOthers.length * langPeek}px`,
+                        height: `calc(100% - ${langOthers.length * langPeek}px)`,
+                        left: 0,
+                        right: 0,
+                        zIndex: langOthers.length + 2,
+                      }
+                    : {
+                        top: `${fromBack * langPeek}px`,
+                        height: `${langPeek + 28}px`,
+                        left: depth * 9,
+                        right: depth * 9,
+                        zIndex: fromBack + 1,
+                      }
+                  const tone = STRIP_TONES[Math.min(depth, STRIP_TONES.length - 1)]
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      className={`${styles.langItem} ${isFront ? styles.langItemFront : ''}`}
+                      style={itemStyle}
+                      onClick={() => selectLanguage(opt.code)}
+                      aria-pressed={isFront}
+                      aria-label={opt.native ? `${opt.name}, ${opt.native}` : opt.name}
+                      tabIndex={screen === 'language' ? 0 : -1}
+                    >
+                      <span
+                        className={styles.langBgStrip}
+                        style={{ background: isFront ? '#faf9fe' : tone.bg }}
+                        aria-hidden
+                      />
+                      <span className={styles.langBgFront} aria-hidden />
+                      <span className={styles.langStripBody} style={{ opacity: isFront ? 0 : tone.ink }} aria-hidden>
+                        <span className={styles.langStripName}>{opt.name}</span>
+                        {opt.native ? <span className={styles.langStripNative}>{opt.native}</span> : null}
+                        <span className={styles.langRing} />
+                      </span>
+                      <span className={styles.langFrontBody} style={{ opacity: isFront ? 1 : 0 }} aria-hidden>
+                        <span className={styles.langFrontTop}>
+                          <span className={styles.langInUse}>{language === 'pt' ? 'Em uso' : 'In use'}</span>
+                          <span className={styles.langTick}>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M5 12l5 5 9-10" />
+                            </svg>
+                          </span>
+                        </span>
+                        <span className={styles.langFrontName}>{opt.name}</span>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
