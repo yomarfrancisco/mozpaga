@@ -4,40 +4,12 @@ import { useNotificationStore } from '@/store/notifications'
 import { useEarnAgentStore } from '@/store/earnAgent'
 import { useRoutingAiStore } from '@/store/routingAi'
 import { createAgentPairing, revokeAgent } from '@/lib/vault/earnAgentClient'
+import { copyTextEventually, deferredText } from '@/lib/clipboard/copyTextEventually'
 
 const FRESH_MS = 30_000
 
 function pairingStillFresh(expiresAtMs: number | null | undefined): boolean {
   return expiresAtMs != null && expiresAtMs - Date.now() >= FRESH_MS
-}
-
-async function copyText(value: string): Promise<boolean> {
-  if (!value) return false
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-      return true
-    }
-  } catch {
-    // fall through
-  }
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = value
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.top = '0'
-    ta.style.left = '-9999px'
-    document.body.appendChild(ta)
-    ta.focus()
-    ta.select()
-    ta.setSelectionRange(0, ta.value.length)
-    const ok = document.execCommand('copy')
-    document.body.removeChild(ta)
-    return ok
-  } catch {
-    return false
-  }
 }
 
 export type CopyVaultAiResult = {
@@ -70,6 +42,10 @@ export async function copyVaultAiPrompt(opts?: {
   let prompt = earn.waitingPrompt
   let upgraded = false
 
+  // Start the clipboard write inside the tap; it completes once the prompt exists (iOS needs this).
+  const promptText = deferredText()
+  const clipboardWrite = copyTextEventually(promptText.promise)
+
   try {
     const needsFresh =
       opts?.forceFresh ||
@@ -86,6 +62,7 @@ export async function copyVaultAiPrompt(opts?: {
           skipActivityStore: true,
           actor: { type: 'system', name: 'PAGA' },
         })
+        promptText.reject()
         return { paired: false, copied: false }
       }
       prompt = res.prompt
@@ -98,7 +75,8 @@ export async function copyVaultAiPrompt(opts?: {
       }
     }
 
-    const copied = await copyText(prompt || '')
+    promptText.resolve(prompt || '')
+    const copied = await clipboardWrite
 
     if (advanceSheet) {
       sheet.setAiSheet(upgraded ? 'agent' : 'waiting')
@@ -124,6 +102,7 @@ export async function copyVaultAiPrompt(opts?: {
 
     return { paired: true, copied, upgraded }
   } catch (err: unknown) {
+    promptText.reject()
     useNotificationStore.getState().pushNotification({
       kind: 'payment_sent',
       title: 'Could not start pairing',

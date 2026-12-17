@@ -7,41 +7,12 @@ import {
   revokeDeskAgent,
 } from '@/lib/desk/routingAgentClient'
 import { DESK_ROUTING_AI_ENABLED } from '@/config/featureFlags'
+import { copyTextEventually, deferredText } from '@/lib/clipboard/copyTextEventually'
 
 const FRESH_MS = 30_000
 
 function pairingStillFresh(expiresAtMs: number | null | undefined): boolean {
   return expiresAtMs != null && expiresAtMs - Date.now() >= FRESH_MS
-}
-
-/** Clipboard write with textarea fallback (helps after async work / older WebKit). */
-async function copyText(value: string): Promise<boolean> {
-  if (!value) return false
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-      return true
-    }
-  } catch {
-    // fall through to execCommand
-  }
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = value
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.top = '0'
-    ta.style.left = '-9999px'
-    document.body.appendChild(ta)
-    ta.focus()
-    ta.select()
-    ta.setSelectionRange(0, ta.value.length)
-    const ok = document.execCommand('copy')
-    document.body.removeChild(ta)
-    return ok
-  } catch {
-    return false
-  }
 }
 
 function needsNewPairing(opts?: { forceFresh?: boolean }): boolean {
@@ -86,6 +57,10 @@ export async function copyDeskAiPrompt(opts?: {
   const advanceSheet = opts?.advanceSheet !== false
   let prompt = store.lastPrompt
 
+  // Start the clipboard write inside the tap; it completes once the prompt exists (iOS needs this).
+  const promptText = deferredText()
+  const clipboardWrite = copyTextEventually(promptText.promise)
+
   let upgraded = false
   try {
     if (needsNewPairing(opts) && DESK_ROUTING_AI_ENABLED) {
@@ -110,7 +85,8 @@ export async function copyDeskAiPrompt(opts?: {
       store.setLastPrompt(prompt)
     }
 
-    const copied = await copyText(prompt || '')
+    promptText.resolve(prompt || '')
+    const copied = await clipboardWrite
 
     if (upgraded) {
       if (advanceSheet) store.setAiSheet('agent')
@@ -140,6 +116,7 @@ export async function copyDeskAiPrompt(opts?: {
 
     return { paired: true, copied, upgraded }
   } catch (err: unknown) {
+    promptText.reject()
     useNotificationStore.getState().pushNotification({
       kind: 'payment_sent',
       title: 'Could not start pairing',
