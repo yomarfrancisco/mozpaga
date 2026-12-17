@@ -14,23 +14,22 @@ import { isAgentConnected, isAgentWaiting } from '@/lib/agent/agentConnection'
 import { CURRENT_ROUTE, routeHeadline } from '@/lib/menu/currentRoute'
 import { appLanguageLabel, useAppLanguage, type AppLanguage } from '@/store/useAppLanguage'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
-import { formatPhoneDisplay } from '@/lib/phone/formatPhoneDisplay'
-import { getFirebaseAuth } from '@/lib/firebase'
+import { doc, onSnapshot } from 'firebase/firestore'
+import { isKycApproved } from '@/lib/restrictions'
+import { getFirebaseAuth, getFirestoreDb } from '@/lib/firebase'
 import { logout } from '@/lib/logout'
 import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import styles from './HomeMenuSheet.module.css'
 
-const DEVELOPER_DOCS_URL = 'https://docs.mozpaga.xyz'
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
-const TELEGRAM_TEAM_URL = 'https://t.me/ygorOF'
 const FLAG_MZ = CURRENT_ROUTE.from.flag
 const FLAG_ZA = CURRENT_ROUTE.to.flag
 const ROUTE_VIDEO = '/assets/menu/route-beach.mp4'
 const ROUTE_POSTER = '/assets/menu/route-beach-poster.jpg'
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
-const MENU_TELEGRAM = '/assets/icons/menu-telegram.svg'
+const CURSOR_ICON = '/assets/agents/cursor.png'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
 
@@ -128,7 +127,8 @@ export default function HomeMenuSheet() {
   const cursorWaiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
   const [reducedMotion, setReducedMotion] = useState(false)
 
-  const [phoneLabel, setPhoneLabel] = useState('')
+  const [maskedPhone, setMaskedPhone] = useState('··· ····')
+  const [kycApproved, setKycApproved] = useState(false)
   const [screen, setScreen] = useState<MenuScreen>('menu')
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -161,8 +161,27 @@ export default function HomeMenuSheet() {
 
   useEffect(() => {
     if (!isOpen) return
-    const phone = getFirebaseAuth().currentUser?.phoneNumber || null
-    setPhoneLabel(formatPhoneDisplay(phone) || 'Your number')
+    const user = getFirebaseAuth().currentUser
+    // Only the last four digits are ever shown.
+    const last4 = String(user?.phoneNumber || '').replace(/\D/g, '').slice(-4)
+    setMaskedPhone(last4 ? `··· ${last4}` : '···')
+    if (!user?.uid) {
+      setKycApproved(false)
+      return
+    }
+    return onSnapshot(
+      doc(getFirestoreDb(), 'users', user.uid),
+      (snap) => {
+        const d = snap.data()
+        setKycApproved(
+          isKycApproved(
+            typeof d?.kycStatus === 'string' ? d.kycStatus : null,
+            typeof d?.kycSessionStatus === 'string' ? d.kycSessionStatus : null
+          )
+        )
+      },
+      () => setKycApproved(false)
+    )
   }, [isOpen])
 
   useEffect(() => {
@@ -291,24 +310,51 @@ export default function HomeMenuSheet() {
               aria-hidden={screen !== 'menu'}
             >
               <div className={styles.inner}>
-                <button
-                  type="button"
-                  className={styles.youRow}
-                  onClick={openAccount}
-                  aria-label="Account"
-                  tabIndex={screen === 'menu' ? 0 : -1}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={face} alt="" className={styles.youAvatar} />
-                  <div className={styles.youText}>
-                    <span className={styles.phone}>{phoneLabel}</span>
-                    <span className={styles.statusLine}>
-                      <span className={styles.verified}>● Verified</span>
+                {/* Account row (board 104.3): avatar, masked number + status, WhatsApp, Log out. */}
+                <div className={styles.accountRow}>
+                  <button
+                    type="button"
+                    className={styles.youRow}
+                    onClick={openAccount}
+                    aria-label="Account"
+                    tabIndex={screen === 'menu' ? 0 : -1}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={face} alt="" className={styles.youAvatar} />
+                    <span className={styles.youText}>
+                      <span className={styles.phone}>{maskedPhone}</span>
+                      <span className={`${styles.statusLine} ${kycApproved ? '' : styles.statusOff}`}>
+                        <span className={styles.statusDot} aria-hidden />
+                        {kycApproved ? 'Verified' : 'Not verified'}
+                      </span>
                     </span>
+                  </button>
+                  <div className={styles.accountActions}>
+                    <button
+                      type="button"
+                      className={styles.roundBtn}
+                      aria-label="WhatsApp support"
+                      onClick={() => openExternal(WHATSAPP_TEAM_URL)}
+                      tabIndex={screen === 'menu' ? 0 : -1}
+                    >
+                      <span className={styles.waIcon} aria-hidden>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={MENU_WHATSAPP} alt="" className={styles.waIconImg} width={24} height={24} />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.roundBtn} ${styles.logoutBtn}`}
+                      aria-label="Log out"
+                      onClick={() => setConfirmLogout(true)}
+                      tabIndex={screen === 'menu' ? 0 : -1}
+                    >
+                      <LogoutDoorIcon />
+                    </button>
                   </div>
-                </button>
+                </div>
 
-                {/* Tile menu (board 103.1): Route, Language + Cursor, Docs + WhatsApp + Telegram. */}
+                {/* Tile menu (boards 103.1 / 104.3): Route, then Language + Cursor. */}
                 <button
                   type="button"
                   className={styles.routeTile}
@@ -375,84 +421,25 @@ export default function HomeMenuSheet() {
                     type="button"
                     className={`${styles.midTile} ${styles.cursorTile}`}
                     onClick={openCursor}
+                    aria-label={cursorConnected ? 'Cursor, connected' : 'Cursor, not connected'}
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
                     <span className={styles.midTop}>
-                      <span className={styles.cursorStatus}>
+                      <span className={styles.cursorIconWrap} aria-hidden>
+                        <span className={styles.cursorIcon}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={CURSOR_ICON} alt="" className={styles.cursorIconImg} width={34} height={34} />
+                        </span>
                         <span
                           className={`${styles.cursorDot}${cursorConnected ? '' : ` ${styles.cursorDotOff}`}`}
                           aria-hidden
                         />
-                        {cursorConnected ? 'Connected' : 'Not connected'}
                       </span>
                     </span>
                     <span className={styles.midWord}>Cursor</span>
                   </button>
                 </div>
 
-                <div className={styles.smallRow}>
-                  <button
-                    type="button"
-                    className={styles.smallTile}
-                    onClick={() => openExternal(DEVELOPER_DOCS_URL)}
-                    aria-label="Docs"
-                    tabIndex={screen === 'menu' ? 0 : -1}
-                  >
-                    <span className={styles.smallTop}>
-                      <span className={`${styles.smallIcon} ${styles.smallIconDocs}`} aria-hidden>
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
-                          <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
-                        </svg>
-                      </span>
-                    </span>
-                    <span className={styles.smallLabel}>Docs</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.smallTile}
-                    onClick={() => openExternal(WHATSAPP_TEAM_URL)}
-                    aria-label="WhatsApp"
-                    tabIndex={screen === 'menu' ? 0 : -1}
-                  >
-                    <span className={styles.smallTop}>
-                      <span className={styles.smallIcon} aria-hidden>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={MENU_WHATSAPP} alt="" className={styles.smallIconImgWa} width={30} height={30} />
-                      </span>
-                    </span>
-                    <span className={styles.smallLabel}>WhatsApp</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.smallTile}
-                    onClick={() => openExternal(TELEGRAM_TEAM_URL)}
-                    aria-label="Telegram"
-                    tabIndex={screen === 'menu' ? 0 : -1}
-                  >
-                    <span className={styles.smallTop}>
-                      <span className={styles.smallIcon} aria-hidden>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={MENU_TELEGRAM} alt="" className={styles.smallIconImg} width={30} height={30} />
-                      </span>
-                    </span>
-                    <span className={styles.smallLabel}>Telegram</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.footer}>
-                <button
-                  type="button"
-                  className={styles.logoutBtn}
-                  aria-label="Log out"
-                  onClick={() => setConfirmLogout(true)}
-                  tabIndex={screen === 'menu' ? 0 : -1}
-                >
-                  <LogoutDoorIcon />
-                </button>
               </div>
             </div>
 
