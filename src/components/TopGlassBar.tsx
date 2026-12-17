@@ -5,6 +5,9 @@ import { usePathname } from 'next/navigation'
 import { useAuthStore } from '@/store/auth'
 import { useUserProfileStore } from '@/store/userProfile'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
+import { useRoutingAiStore } from '@/store/routingAi'
+import { useEarnAgentStore } from '@/store/earnAgent'
+import { isAgentConnected } from '@/lib/agent/agentConnection'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import HomeOfflinePill from '@/components/HomeOfflinePill'
@@ -27,6 +30,10 @@ export default function TopGlassBar({
   const openAuthEntrySignup = useAuthStore((s) => s.openAuthEntrySignup)
   const avatarUrl = useUserProfileStore((s) => s.profile.avatarUrl)
   const openMenu = useHomeMenuSheet((s) => s.open)
+  const deskAiState = useRoutingAiStore((s) => s.aiState)
+  const earnAgent = useEarnAgentStore((s) => s.agent)
+  /** While Cursor is connected the avatar is Cursor's icon (same ring, no dot). */
+  const cursorConnected = isAgentConnected({ deskAiState, earnAgent })
 
   const defaultGlassShard = '/assets/core/glass-top-4.png'
   const glassShard = glassShardSrc || defaultGlassShard
@@ -112,8 +119,13 @@ export default function TopGlassBar({
           aria-label="Open menu"
           onClick={() => openMenu()}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- circular crop; matches board */}
-          <img src={face} alt="" className="home-menu-avatar-img" />
+          {cursorConnected ? (
+            // eslint-disable-next-line @next/next/no-img-element -- circular crop; matches board
+            <img src="/assets/agents/cursor.png" alt="" className="home-menu-avatar-img home-menu-avatar-img--cursor" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- circular crop; matches board
+            <img src={face} alt="" className="home-menu-avatar-img" />
+          )}
         </button>
       ) : null}
       {!hideLogo && isHome ? <HomeOfflinePill /> : null}

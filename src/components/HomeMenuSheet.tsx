@@ -9,7 +9,7 @@ import { useUserProfileStore } from '@/store/userProfile'
 import { useNotificationsStore } from '@/state/notifications'
 import { useRoutingAiStore } from '@/store/routingAi'
 import { useEarnAgentStore } from '@/store/earnAgent'
-import { isAgentConnected, isAgentWaiting } from '@/lib/agent/agentConnection'
+import { isAgentConnected } from '@/lib/agent/agentConnection'
 import {
   FROM_COUNTRIES,
   TO_COUNTRIES,
@@ -19,6 +19,10 @@ import {
 } from '@/lib/menu/currentRoute'
 import { useMenuRoute } from '@/store/useMenuRoute'
 import RouteStack from './RouteStack'
+import CursorMenuPage from './CursorMenuPage'
+import { useDeskChromeStore } from '@/store/deskChrome'
+import { disconnectAgent } from '@/lib/agent/disconnectAgent'
+import { unlockVaultInPhantom } from '@/lib/vault/unlockVaultInPhantom'
 import { appLanguageLabel, useAppLanguage, type AppLanguage } from '@/store/useAppLanguage'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { doc, onSnapshot } from 'firebase/firestore'
@@ -38,7 +42,7 @@ const CURSOR_ICON = '/assets/agents/cursor.png'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
 
-type MenuScreen = 'menu' | 'routes' | 'language'
+type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor'
 
 /** Languages in the stack. A new language is one more entry here. */
 const LANGUAGE_OPTIONS: { code: AppLanguage; name: string; native?: string }[] = [
@@ -122,9 +126,7 @@ export default function HomeMenuSheet() {
   const openDesk = useNotificationsStore((s) => s.openNotifications)
   const deskAiState = useRoutingAiStore((s) => s.aiState)
   const earnAgent = useEarnAgentStore((s) => s.agent)
-  const waitingPrompt = useEarnAgentStore((s) => s.waitingPrompt)
   const cursorConnected = isAgentConnected({ deskAiState, earnAgent })
-  const cursorWaiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
   const [reducedMotion, setReducedMotion] = useState(false)
 
   const [maskedPhone, setMaskedPhone] = useState('··· ····')
@@ -134,6 +136,7 @@ export default function HomeMenuSheet() {
   const [visible, setVisible] = useState(false)
   const [openClass, setOpenClass] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
   const languageValue = appLanguageLabel(language)
@@ -207,6 +210,7 @@ export default function HomeMenuSheet() {
     if (isOpen) {
       setVisible(true)
       setConfirmLogout(false)
+      setConfirmDisconnect(false)
       setScreen('menu')
       document.documentElement.dataset.homeMenu = 'open'
       const raf = window.requestAnimationFrame(() => {
@@ -219,6 +223,7 @@ export default function HomeMenuSheet() {
     const t = window.setTimeout(() => {
       setVisible(false)
       setConfirmLogout(false)
+      setConfirmDisconnect(false)
       setScreen('menu')
       delete document.documentElement.dataset.homeMenu
     }, MENU_MS)
@@ -229,8 +234,9 @@ export default function HomeMenuSheet() {
     if (!visible) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (confirmLogout) {
+      if (confirmLogout || confirmDisconnect) {
         setConfirmLogout(false)
+        setConfirmDisconnect(false)
         return
       }
       if (screen !== 'menu') {
@@ -241,7 +247,7 @@ export default function HomeMenuSheet() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visible, confirmLogout, screen, close])
+  }, [visible, confirmLogout, confirmDisconnect, screen, close])
 
   const openExternal = (href: string) => {
     close()
@@ -250,20 +256,25 @@ export default function HomeMenuSheet() {
     }, MENU_MS)
   }
 
-  /**
-   * Cursor tile: the same connect flow as the desk's agent button (offer → waiting →
-   * your agent). That flow lives in the desk, so open the desk and show the right step.
-   */
-  const openCursor = () => {
+  /** "Go to vault": close the menu, open the desk on the Earn side. */
+  const goToVault = () => {
     close()
     window.setTimeout(() => {
+      useDeskChromeStore.getState().setMode('earn')
       openDesk()
-      window.setTimeout(() => {
-        useRoutingAiStore
-          .getState()
-          .setAiSheet(cursorConnected ? 'agent' : cursorWaiting ? 'waiting' : 'offer')
-      }, 450)
     }, MENU_MS + 40)
+  }
+
+  /** "Unlock vault": the wallet connects in Phantom's browser (here directly if already inside it). */
+  const unlockVault = async () => {
+    const result = await unlockVaultInPhantom()
+    if (result === 'connected') goToVault()
+  }
+
+  const confirmAndDisconnect = async () => {
+    setConfirmDisconnect(false)
+    await disconnectAgent()
+    setScreen('menu')
   }
 
   const openAccount = () => {
@@ -443,7 +454,7 @@ export default function HomeMenuSheet() {
                   <button
                     type="button"
                     className={`${styles.midTile} ${styles.cursorTile}`}
-                    onClick={openCursor}
+                    onClick={() => setScreen('cursor')}
                     aria-label={cursorConnected ? 'Cursor, connected' : 'Cursor, not connected'}
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
@@ -517,6 +528,21 @@ export default function HomeMenuSheet() {
                 <span className={styles.rateLabel}>Today’s rate</span>
                 <span className={styles.rateFigure}>{routeHasRate(routeFrom, routeTo) ? rateLine : '—'}</span>
               </div>
+            </div>
+
+            {/* —— Cursor (boards 103.4–103.7) —— */}
+            <div
+              className={`${styles.panel} ${styles.panelLang} ${styles.panelCursor} ${panelClass(screen === 'cursor', subOff)}`}
+              aria-hidden={screen !== 'cursor'}
+            >
+              <CursorMenuPage
+                active={screen === 'cursor'}
+                onBack={() => setScreen('menu')}
+                onUnlock={unlockVault}
+                onGoToVault={goToVault}
+                onDisconnect={() => setConfirmDisconnect(true)}
+                backIcon={<BackChevronIcon />}
+              />
             </div>
 
             {/* —— Language (board 102.2): stacked cards, front = in use —— */}
@@ -602,6 +628,24 @@ export default function HomeMenuSheet() {
               </div>
             </div>
           </div>
+
+          {confirmDisconnect ? (
+            <div className={styles.confirmBackdrop} role="presentation">
+              <div className={styles.confirmCard} role="alertdialog" aria-labelledby="home-menu-disconnect-title">
+                <p id="home-menu-disconnect-title" className={styles.confirmTitle}>
+                  Disconnect Cursor?
+                </p>
+                <div className={styles.confirmActions}>
+                  <button type="button" className={styles.confirmCancel} onClick={() => setConfirmDisconnect(false)}>
+                    Cancel
+                  </button>
+                  <button type="button" className={styles.confirmLogout} onClick={() => void confirmAndDisconnect()}>
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {confirmLogout ? (
             <div className={styles.confirmBackdrop} role="presentation">

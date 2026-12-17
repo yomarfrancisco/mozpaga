@@ -79,3 +79,15 @@ export async function phantomSignSiwsMessage(message: string): Promise<{
   }
   return { address, signature }
 }
+
+/** Connect Phantom (no signature). Only works where Phantom is injected (its in-app browser or desktop extension). */
+export async function phantomConnectWallet(): Promise<string> {
+  const provider = getPhantomProvider()
+  if (!provider) throw new Error('Phantom not found')
+  const connected = await provider.connect()
+  const address = String(
+    connected.publicKey?.toString() || provider.publicKey?.toString() || ''
+  ).trim()
+  if (!address) throw new Error('Phantom connected but no address returned')
+  return address
+}

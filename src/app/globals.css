@@ -284,6 +284,12 @@ html[data-home-menu='open'] .home-menu-avatar {
   display: block;
 }
 
+/* Cursor's app icon as the avatar: dark circle, icon enlarged so the cube fills it. */
+.home-menu-avatar-img--cursor {
+  background: #18181b;
+  transform: scale(1.35);
+}
+
 /* Signup-code → home / launch splash: hide the parked G until the flying G lands. */
 html[data-home-arrival='cover'] .gobankless-logo,
 html[data-home-arrival='pulse'] .gobankless-logo,

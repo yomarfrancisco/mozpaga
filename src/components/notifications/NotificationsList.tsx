@@ -36,9 +36,7 @@ import { useRoutingAiStore } from '@/store/routingAi'
 import { EarnVaultVisual } from '@/components/notifications/EarnVaultVisual'
 import { AiOfferMessage } from '@/components/notifications/AiOfferMessage'
 import { YourAiPage } from '@/components/notifications/YourAiPage'
-import { AgentHeaderButton } from '@/components/notifications/AgentHeaderButton'
 import { AiDeskToast } from '@/components/notifications/AiDeskToast'
-import { AiConnectSheet } from '@/components/notifications/AiConnectSheet'
 import { SignPhantomSiwsSheet } from '@/components/notifications/SignPhantomSiwsSheet'
 import { RoutingAiConnectedFeed } from '@/components/notifications/RoutingAiConnectedFeed'
 import { DESK_AI_HOLD_CONVERT_ENABLED } from '@/config/featureFlags'
@@ -2615,9 +2613,6 @@ export function NotificationsList({
     deskFeed: allItems,
   }
 
-  const showAgentHeader =
-    !yourAiOpen && !manageAgentOpen && !hideHeaderChrome
-
   return (
     <>
       <div
@@ -2778,7 +2773,6 @@ export function NotificationsList({
       )}
       {hideHeaderChrome || showYourAiBack ? null : (
         <div className={listStyles.deskCloseDock}>
-          {showAgentHeader ? <AgentHeaderButton /> : null}
           <button
             type="button"
             className={listStyles.deskAskClose}
@@ -2793,7 +2787,6 @@ export function NotificationsList({
           </button>
         </div>
       )}
-      <AiConnectSheet />
       {deskChromeMode === 'earn' ? <SignPhantomSiwsSheet /> : null}
       <AiDeskToast />
     </>

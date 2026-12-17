@@ -926,3 +926,10 @@
   letter-spacing: -0.8px;
   line-height: 1;
 }
+
+/* Cursor page: stacked blocks 10px apart, scrolls inside if the screen is very short */
+.panelCursor {
+  gap: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
