@@ -36,24 +36,6 @@ const MENU_MS = 250
 
 type MenuScreen = 'menu' | 'routes' | 'language'
 
-function ExternalIcon({ stroke = '#A1A1AA', size = 14 }: { stroke?: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={stroke}
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M7 17L17 7M9 7h8v8" />
-    </svg>
-  )
-}
-
 function LogoutDoorIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -423,7 +405,6 @@ export default function HomeMenuSheet() {
                           <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
                         </svg>
                       </span>
-                      <ExternalIcon stroke="#18181B" size={13} />
                     </span>
                     <span className={styles.smallLabel}>Docs</span>
                   </button>
@@ -440,7 +421,6 @@ export default function HomeMenuSheet() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={MENU_WHATSAPP} alt="" className={styles.smallIconImgWa} width={30} height={30} />
                       </span>
-                      <ExternalIcon stroke="#18181B" size={13} />
                     </span>
                     <span className={styles.smallLabel}>WhatsApp</span>
                   </button>
@@ -457,7 +437,6 @@ export default function HomeMenuSheet() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={MENU_TELEGRAM} alt="" className={styles.smallIconImg} width={30} height={30} />
                       </span>
-                      <ExternalIcon stroke="#18181B" size={13} />
                     </span>
                     <span className={styles.smallLabel}>Telegram</span>
                   </button>
