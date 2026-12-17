@@ -140,8 +140,8 @@
   left: 12px;
   right: 12px;
   top: 124px;
-  /* Fits its content (board 104.3); never taller than the screen, then it scrolls inside. */
-  max-height: calc(100% - 124px - 28px);
+  /* Full height, as before: the card keeps its vertical length. */
+  bottom: 28px;
   box-sizing: border-box;
   background: #f4f2fb;
   border-radius: 28px;
@@ -187,10 +187,8 @@
 /* Slide stack for menu ↔ Routes / Language (93.15 / 93.10). */
 .panels {
   position: relative;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
 }
 
@@ -205,11 +203,7 @@
 }
 
 .panelMenu {
-  /* In the flow: it sets the card's height. Routes / Language slide over it. */
-  position: relative;
-  inset: auto;
-  flex: 0 1 auto;
-  min-height: 0;
+  /* 14 sides, 28 top, 20 bottom. */
   padding: 28px 14px 20px;
 }
 
@@ -406,7 +400,9 @@
 /* 1 — Route: the beach loop with a tint, label + chevron, headline, flags. */
 .routeTile {
   width: 100%;
-  flex: 0 0 193px;
+  /* Takes up the spare height so the card stays full length. */
+  flex: 1 1 193px;
+  min-height: 150px;
   padding: 18px 20px;
   border-radius: 28px;
   overflow: hidden;
