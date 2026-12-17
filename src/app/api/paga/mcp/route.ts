@@ -98,7 +98,7 @@ async function handleJsonRpc(
       capabilities: { tools: { listChanged: true } },
       serverInfo: { name: 'paga-unified-agent', version: '1.0.0' },
       instructions:
-        'PAGA one MCP for routing + Phantom. Pair once. Corridor reads always. USDC allocation tools appear when the key has vault.allocate (approved wallet + active mandate). Payouts disabled. Prefer Cursor, OpenClaw, or Claude.',
+        'PAGA one MCP for routing + Phantom. Pair once. Corridor reads always. USDC allocation tools appear when the key has vault.allocate (approved wallet + active mandate). Payouts disabled. Prefer Cursor, OpenClaw, or Claude. Payouts: R10 000 immediately; the rest at 09:00/11:00/13:00/15:00/17:00 SAST. When money lands, quote get_payments.journeys — not a 15:00 cut-off.',
     })
   }
   if (method === 'notifications/initialized' || method === 'initialized') {

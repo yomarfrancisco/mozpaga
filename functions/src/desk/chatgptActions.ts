@@ -94,7 +94,7 @@ export function buildDeskChatgptOpenApi() {
       '/get_rates': {
         post: {
           operationId: 'get_rates',
-          summary: 'Live sell rate, cut-off, delivery, pay-in accounts, conversion helpers',
+          summary: 'Live sell rate, payout rules, pay-in accounts, conversion helpers',
           'x-openai-isConsequential': false,
           requestBody: {
             required: true,
@@ -123,7 +123,7 @@ export function buildDeskChatgptOpenApi() {
       '/get_payments': {
         post: {
           operationId: 'get_payments',
-          summary: 'Operator ref, balances, liquidity left, last pay-in/payout, recent activity',
+          summary: 'Operator ref, balances, payout journeys (landing times), last pay-in/payout',
           'x-openai-isConsequential': false,
           requestBody: {
             required: true,
@@ -276,7 +276,7 @@ const MCP_TOOLS = [
   {
     name: 'get_rates',
     description:
-      'Live sell rate (2dp), next pay cut-off 15:00 SAST, delivery 09:00, shared pay-in accounts, ZAR↔MZN conversion helpers. Re-call for every price question.',
+      'Live sell rate (2dp), payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST; R10m 09:00–09:00 budget), shared pay-in accounts, ZAR↔MZN conversion helpers. Re-call for every price question. Landing times are on get_payments.journeys.',
     inputSchema: {
       type: 'object',
       required: ['api_key'],
@@ -286,7 +286,7 @@ const MCP_TOOLS = [
   {
     name: 'get_payments',
     description:
-      'Operator ref, yourWallet vs instantLiquidity (Tem ZAR? = yourInstantHeadroomZar), residual queue, pay-in schedule, activity. Wallet R0 ≠ no desk liquidity.',
+      'Operator ref, yourWallet, payout rules, this cycle’s budget, payment journeys (when each part lands), activity. Quote journeys for landing times — never a 15:00 cut-off.',
     inputSchema: {
       type: 'object',
       required: ['api_key'],
@@ -341,7 +341,7 @@ const PUBLIC_MCP_TOOLS = [
     name: 'get_rates',
     title: 'Get live rates',
     description:
-      'Returns the live MZN/ZAR sell rate (2 decimal places), next pay cut-off (15:00 SAST), pay-in delivery morning, shared pay-in bank accounts, and ZAR↔MZN conversion helpers. Call again for every price question. Does not move money.',
+      'Returns the live MZN/ZAR sell rate (2 decimal places), payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST; R10m daily budget), shared pay-in bank accounts, and ZAR↔MZN conversion helpers. Call again for every price question. Does not move money. Landing times are on get_payments.journeys.',
     annotations: { title: 'Get live rates', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
   },
@@ -349,7 +349,7 @@ const PUBLIC_MCP_TOOLS = [
     name: 'get_payments',
     title: 'Get payments status',
     description:
-      'Returns this signed-in operator’s payment reference, wallet balances, instant ZAR headroom (desk reserve ∩ daily cap), residual queue booking, pay-in schedule, last pay-in/payout, and recent activity. Wallet R0 does not mean the desk has no ZAR — use instantLiquidity. Does not move money.',
+      'Returns this signed-in operator’s payment reference, wallet balances, payout rules, this cycle’s budget, payment journeys (when each part lands), last pay-in/payout, and recent activity. Quote journeys for landing times — never a 15:00 cut-off. Does not move money.',
     annotations: { title: 'Get payments status', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
   },
@@ -401,7 +401,7 @@ async function handleMcpJsonRpc(
           version: '1.0.0',
         },
         instructions: publicConnector
-          ? 'PAGA public desk connector (Claude directory). User is signed in via OAuth. Use get_rates and get_payments for live answers. English by default; Portuguese only if the operator writes Portuguese. Read-only — never pay in or execute payouts. Re-fetch tools every question. Wallet R0 ≠ no desk ZAR — use instantLiquidity.'
+          ? 'PAGA public desk connector (Claude directory). User is signed in via OAuth. Use get_rates and get_payments for live answers. English by default; Portuguese only if the operator writes Portuguese. Read-only — never pay in or execute payouts. Re-fetch tools every question. When money lands: quote get_payments.journeys, not a 15:00 cut-off.'
           : 'PAGA operator desk agent. Pair with the user code, then use get_rates and get_payments for live answers. English by default; Portuguese only if the operator writes Portuguese. Read-only — never pay in or execute payouts. Re-fetch tools every question.',
       },
     }

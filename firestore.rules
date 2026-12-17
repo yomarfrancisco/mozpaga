@@ -98,6 +98,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Unified PAGA agent (canonical pairing). Admin SDK writes.
+    match /users/{userId}/paga/{docId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
     // Pending / confirmed Solana Pay supply requests for this user.
     match /users/{userId}/vaultSupplies/{supplyId} {
       allow read: if request.auth != null && request.auth.uid == userId;

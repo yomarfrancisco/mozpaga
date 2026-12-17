@@ -35,14 +35,14 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
   {
     name: 'get_rates',
     description:
-      'Live MZN/ZAR sell rate, cut-off 15:00 SAST, delivery 09:00, pay-in accounts, conversion helpers.',
+      'Live MZN/ZAR sell rate, payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST; R10m daily budget), pay-in accounts, conversion helpers. Landing times are on each payment in get_payments.',
     scope: SCOPE_CORRIDOR_READ,
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },
   {
     name: 'get_payments',
     description:
-      'Operator ref, wallet vs instantLiquidity, residual queue, schedule, recent activity.',
+      'Operator ref, wallets, payout rules, this cycle’s budget, payment journeys (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.',
     scope: SCOPE_CORRIDOR_READ,
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },

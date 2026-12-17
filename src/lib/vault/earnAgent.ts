@@ -94,7 +94,13 @@ export function parseEarnAgent(raw: unknown): EarnAgentState {
     statusRaw === 'revoked'
       ? statusRaw
       : 'none'
-  const m = o.mandate && typeof o.mandate === 'object' ? (o.mandate as Record<string, unknown>) : {}
+  const mandateRaw =
+    o.mandate && typeof o.mandate === 'object'
+      ? o.mandate
+      : o.vaultMandate && typeof o.vaultMandate === 'object'
+        ? o.vaultMandate
+        : null
+  const m = mandateRaw && typeof mandateRaw === 'object' ? (mandateRaw as Record<string, unknown>) : {}
   const corridors = Array.isArray(m.corridors)
     ? m.corridors.map((c) => String(c)).filter(Boolean)
     : [...DEFAULT_MANDATE.corridors]

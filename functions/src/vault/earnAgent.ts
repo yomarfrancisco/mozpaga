@@ -510,41 +510,12 @@ export const vault_revokeAgent = functions
     if (!context.auth?.uid) {
       throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
     }
-    const uid = context.auth.uid
-    const ref = agentRef(uid)
-    const snap = await ref.get()
-    const now = Date.now()
-    const keyHash = snap.data()?.keyHash
-    const pairingHash = snap.data()?.pairingCodeHash
-    if (keyHash) {
-      await db().collection('agentKeys').doc(String(keyHash)).delete().catch(() => undefined)
-    }
-    if (pairingHash) {
-      await db()
-        .collection('agentPairings')
-        .doc(String(pairingHash))
-        .delete()
-        .catch(() => undefined)
-    }
-    const agentDoc = {
-      status: 'none',
-      name: null,
-      keySuffix: null,
-      keyHash: null,
-      agentWallet: null,
-      agentWalletRegisteredAtMs: null,
-      pairingCodeHash: null,
-      pairingExpiresAtMs: null,
-      pendingSiws: null,
-      lastActionText: null,
-      lastActionAtMs: null,
-      mandate: asMandate(snap.data()?.mandate, snap.data()?.mandate?.redeemToWallet ?? null),
-      revokedAtMs: now,
-      updatedAtMs: now,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }
-    await ref.set(agentDoc, { merge: true })
-    return { ok: true, agent: publicAgent(agentDoc) }
+    const { revokeUnifiedPairing, publicUnifiedAgent, pagaAgentRef } = await import(
+      '../paga/unifiedAgentCore'
+    )
+    await revokeUnifiedPairing(context.auth.uid)
+    const fresh = await pagaAgentRef(context.auth.uid).get()
+    return { ok: true, agent: publicUnifiedAgent(fresh.data()) }
   })
 
 export const vault_updateAgentMandate = functions

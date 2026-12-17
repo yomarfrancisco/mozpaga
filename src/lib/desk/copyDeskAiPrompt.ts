@@ -89,6 +89,7 @@ export async function copyDeskAiPrompt(opts?: {
     const copied = await clipboardWrite
 
     if (upgraded) {
+      store.setAiState('connected')
       if (advanceSheet) store.setAiSheet('agent')
     } else {
       // Pairing is live on the server once created — mirror that in UI even if clipboard failed.
