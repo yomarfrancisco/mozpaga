@@ -474,10 +474,11 @@
 }
 
 .routeFlag {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   object-fit: cover;
+  flex-shrink: 0;
   display: block;
   box-shadow: 0 0 0 2px #ffffff;
 }
@@ -677,82 +678,6 @@
   line-height: 1.35;
 }
 
-/* Routes (93.15) */
-.routesCard {
-  position: relative;
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 4px 16px;
-}
-
-.routeRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding-right: 56px;
-}
-
-.routeFlag {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  display: block;
-}
-
-.routeText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.routeLabel {
-  font-size: 13px;
-  font-weight: 500;
-  color: #8a8a92;
-}
-
-.routeName {
-  font-size: 23px;
-  font-weight: 400;
-  letter-spacing: -0.4px;
-  color: #18181b;
-}
-
-.flipBtn {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: #ececef;
-  color: #c4c4c8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: not-allowed;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.flipBtn:disabled {
-  opacity: 1;
-}
-
-.rateLine {
-  margin: 14px 4px 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: #8a8a92;
-}
-
 /* Language (board 102.2): stack of cards, front = in use */
 .panelLang {
   padding: 22px 14px 14px;
@@ -939,4 +864,65 @@
   .langFrontBody {
     transition: none;
   }
+}
+
+/* Route (board 103.3): two stacks side by side, rate tile below */
+.panelRoute {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.routeStacks {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+}
+
+.swapBtn {
+  position: absolute;
+  left: 50%;
+  bottom: 110px;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: #d9d7e0;
+  border: 4px solid #f4f2fb;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.rateTile {
+  flex: 0 0 104px;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #d6d0fa 0%, #c6bef6 100%);
+  box-shadow:
+    0 12px 26px rgba(91, 75, 196, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #18181b;
+}
+
+.rateLabel {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.rateFigure {
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  line-height: 1;
 }

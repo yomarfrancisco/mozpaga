@@ -1,0 +1,115 @@
+.stack {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #ffffff;
+  text-align: left;
+  font: inherit;
+  color: #18181b;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    top 380ms cubic-bezier(0.2, 0, 0, 1),
+    height 380ms cubic-bezier(0.2, 0, 0, 1),
+    border-radius 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.lifted {
+  box-shadow: 0 -6px 16px rgba(24, 24, 27, 0.07);
+}
+
+.strip {
+  border-radius: 24px 24px 0 0;
+  cursor: pointer;
+}
+
+.strip[aria-disabled='true'] {
+  cursor: default;
+}
+
+.front {
+  border-radius: 28px;
+  cursor: default;
+}
+
+.stripBody,
+.frontBody {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  transition: opacity 300ms ease;
+}
+
+.stripBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px 0;
+}
+
+.stripFlag {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.stripName {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 24px;
+  color: #8a8a92;
+  white-space: nowrap;
+}
+
+.frontBody {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.frontFlag {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.frontLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.55;
+}
+
+.frontName {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(18px, 5.4vw, 21px);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .stripBody,
+  .frontBody {
+    transition: none;
+  }
+}

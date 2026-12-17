@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
@@ -10,7 +10,15 @@ import { useNotificationsStore } from '@/state/notifications'
 import { useRoutingAiStore } from '@/store/routingAi'
 import { useEarnAgentStore } from '@/store/earnAgent'
 import { isAgentConnected, isAgentWaiting } from '@/lib/agent/agentConnection'
-import { CURRENT_ROUTE, routeHeadline } from '@/lib/menu/currentRoute'
+import {
+  FROM_COUNTRIES,
+  TO_COUNTRIES,
+  menuRoute,
+  routeHasRate,
+  routeHeadline,
+} from '@/lib/menu/currentRoute'
+import { useMenuRoute } from '@/store/useMenuRoute'
+import RouteStack from './RouteStack'
 import { appLanguageLabel, useAppLanguage, type AppLanguage } from '@/store/useAppLanguage'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { doc, onSnapshot } from 'firebase/firestore'
@@ -23,8 +31,6 @@ import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import styles from './HomeMenuSheet.module.css'
 
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
-const FLAG_MZ = CURRENT_ROUTE.from.flag
-const FLAG_ZA = CURRENT_ROUTE.to.flag
 const ROUTE_VIDEO = '/assets/menu/route-beach.mp4'
 const ROUTE_POSTER = '/assets/menu/route-beach-poster.jpg'
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
@@ -98,27 +104,6 @@ function BackChevronIcon() {
   )
 }
 
-function FlipArrowsIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M7 8h11M15 5l3 3-3 3"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M17 16H6M9 13l-3 3 3 3"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 function panelClass(active: boolean, side: 'left' | 'right' | 'center') {
   if (active || side === 'center') return styles.panelActive
   return side === 'left' ? styles.panelLeft : styles.panelRight
@@ -153,12 +138,31 @@ export default function HomeMenuSheet() {
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
   const languageValue = appLanguageLabel(language)
 
+  const routeFrom = useMenuRoute((st) => st.from)
+  const routeTo = useMenuRoute((st) => st.to)
+  const setRouteFrom = useMenuRoute((st) => st.setFrom)
+  const setRouteTo = useMenuRoute((st) => st.setTo)
+  const route = menuRoute(routeFrom, routeTo)
+  const [soon, setSoon] = useState<string | null>(null)
+  const soonTimer = useRef<number | null>(null)
+  const showSoon = (key: string) => {
+    setSoon(key)
+    if (soonTimer.current) window.clearTimeout(soonTimer.current)
+    soonTimer.current = window.setTimeout(() => setSoon(null), 1500)
+  }
+  useEffect(
+    () => () => {
+      if (soonTimer.current) window.clearTimeout(soonTimer.current)
+    },
+    []
+  )
+
   const rateLine = useMemo(() => {
     const live =
       typeof fxRates?.rates?.MZN === 'number' && fxRates.rates.MZN > 0
         ? sellMznPerZar(fxRates.rates.MZN)
         : sellMznPerZar(MZN_PER_ZAR)
-    return `${formatDeskRateMtPerZar(live)} today`
+    return formatDeskRateMtPerZar(live)
   }, [fxRates])
 
   useEffect(() => {
@@ -378,7 +382,7 @@ export default function HomeMenuSheet() {
                   type="button"
                   className={styles.routeTile}
                   onClick={() => setScreen('routes')}
-                  aria-label={`Route: ${routeHeadline()}`}
+                  aria-label={`Route: ${routeHeadline(route)}`}
                   tabIndex={screen === 'menu' ? 0 : -1}
                 >
                   {reducedMotion ? (
@@ -405,14 +409,14 @@ export default function HomeMenuSheet() {
                   </span>
                   <span className={styles.routeBottom}>
                     <span className={styles.routeHeadline}>
-                      {CURRENT_ROUTE.from.name}
+                      {route.from.name}
                       <br />
-                      to {CURRENT_ROUTE.to.name}
+                      to {route.to.name}
                     </span>
                     <span className={styles.routeFlags} aria-hidden>
-                      <Image src={CURRENT_ROUTE.from.flag} alt="" width={38} height={38} className={styles.routeFlag} unoptimized />
+                      <Image src={route.from.flag} alt="" width={38} height={38} className={styles.routeFlag} unoptimized />
                       <Image
-                        src={CURRENT_ROUTE.to.flag}
+                        src={route.to.flag}
                         alt=""
                         width={38}
                         height={38}
@@ -462,64 +466,57 @@ export default function HomeMenuSheet() {
               </div>
             </div>
 
-            {/* —— Routes (93.15) —— */}
+            {/* —— Route (board 103.3): From / To stacks, rate below —— */}
             <div
-              className={`${styles.panel} ${styles.panelSub} ${panelClass(screen === 'routes', subOff)}`}
+              className={`${styles.panel} ${styles.panelLang} ${styles.panelRoute} ${panelClass(screen === 'routes', subOff)}`}
               aria-hidden={screen !== 'routes'}
             >
-              <button
-                type="button"
-                className={styles.backBtn}
-                aria-label="Back"
-                onClick={() => setScreen('menu')}
-                tabIndex={screen === 'routes' ? 0 : -1}
-              >
-                <BackChevronIcon />
-              </button>
-              <h2 className={styles.screenTitle}>Routes</h2>
-              <p className={styles.screenSub}>Where your money goes.</p>
-
-              <div className={styles.routesCard}>
-                <div className={styles.routeRow}>
-                  <Image
-                    src={FLAG_MZ}
-                    alt=""
-                    width={42}
-                    height={42}
-                    className={styles.routeFlag}
-                    unoptimized
-                  />
-                  <div className={styles.routeText}>
-                    <span className={styles.routeLabel}>From</span>
-                    <span className={styles.routeName}>{CURRENT_ROUTE.from.name}</span>
-                  </div>
-                </div>
-                <div className={styles.routeRow}>
-                  <Image
-                    src={FLAG_ZA}
-                    alt=""
-                    width={42}
-                    height={42}
-                    className={styles.routeFlag}
-                    unoptimized
-                  />
-                  <div className={styles.routeText}>
-                    <span className={styles.routeLabel}>To</span>
-                    <span className={styles.routeName}>{CURRENT_ROUTE.to.name}</span>
-                  </div>
-                </div>
+              <div className={styles.langHeader}>
                 <button
                   type="button"
-                  className={styles.flipBtn}
-                  aria-label="Flip route"
-                  disabled
-                  tabIndex={-1}
+                  className={styles.langBack}
+                  aria-label="Back"
+                  onClick={() => setScreen('menu')}
+                  tabIndex={screen === 'routes' ? 0 : -1}
                 >
-                  <FlipArrowsIcon />
+                  <BackChevronIcon />
                 </button>
+                <h2 className={styles.langTitle}>Route</h2>
               </div>
 
-              <p className={styles.rateLine}>{rateLine}</p>
+              <div className={styles.routeStacks}>
+                <RouteStack
+                  label="From"
+                  countries={FROM_COUNTRIES}
+                  selected={routeFrom}
+                  onSelect={setRouteFrom}
+                  soonCode={soon?.startsWith('from:') ? soon.slice(5) : null}
+                  onSoon={(code) => showSoon(`from:${code}`)}
+                  active={screen === 'routes'}
+                  soonText="Coming soon"
+                />
+                <RouteStack
+                  label="To"
+                  countries={TO_COUNTRIES}
+                  selected={routeTo}
+                  onSelect={setRouteTo}
+                  soonCode={soon?.startsWith('to:') ? soon.slice(3) : null}
+                  onSoon={(code) => showSoon(`to:${code}`)}
+                  active={screen === 'routes'}
+                  soonText="Coming soon"
+                />
+                <span className={styles.swapBtn} aria-disabled="true" role="img" aria-label="Flip route (not available yet)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M4 8h13M14 4l4 4-4 4" />
+                    <path d="M20 16H7M10 12l-4 4 4 4" />
+                  </svg>
+                </span>
+              </div>
+
+              <div className={styles.rateTile}>
+                <span className={styles.rateLabel}>Today’s rate</span>
+                <span className={styles.rateFigure}>{routeHasRate(routeFrom, routeTo) ? rateLine : '—'}</span>
+              </div>
             </div>
 
             {/* —— Language (board 102.2): stacked cards, front = in use —— */}
