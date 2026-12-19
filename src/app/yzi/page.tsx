@@ -879,6 +879,67 @@ export default function YziPage() {
               >
                 Ownership, capital efficiency, and scale
               </p>
+              {/* Live corridor row */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  marginTop: 6,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  {/* Mozambique flag */}
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      border: '2px solid rgba(255,255,255,0.9)',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      zIndex: 1,
+                      background: '#fff',
+                    }}
+                  >
+                    <img
+                      src="/assets/icons/flag-mz.png"
+                      alt="Mozambique"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                  {/* South Africa flag */}
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      border: '2px solid rgba(255,255,255,0.9)',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      marginLeft: -10,
+                      zIndex: 0,
+                      background: '#fff',
+                    }}
+                  >
+                    <img
+                      src="/assets/icons/flag-za.png"
+                      alt="South Africa"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                </div>
+                <span
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 600,
+                    color: '#fff',
+                    letterSpacing: '-0.1px',
+                  }}
+                >
+                  Live corridor
+                </span>
+              </div>
             </div>
           </div>
 
