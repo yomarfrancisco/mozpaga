@@ -445,6 +445,23 @@ const pageStyles = `
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 section { scroll-margin-top: 24px; }
+
+/* Hero video responsive switching */
+.yzi-hero-video-desktop { display: block; }
+.yzi-hero-video-mobile { display: none; }
+.yzi-hero-poster { display: none; }
+@media (max-width: 720px) {
+  .yzi-hero-video-desktop { display: none; }
+  .yzi-hero-video-mobile { display: block; }
+  .yzi-hero-poster { background-image: url(/assets/yzi-hero-mobile-poster.jpg) !important; }
+}
+
+/* Reduced motion: hide video, show poster */
+@media (prefers-reduced-motion: reduce) {
+  .yzi-hero-video-desktop,
+  .yzi-hero-video-mobile { display: none !important; }
+  .yzi-hero-poster { display: block !important; }
+}
 `
 
 function formatUSD(v: number): string {
@@ -760,15 +777,72 @@ export default function YziPage() {
               position: 'relative',
               borderRadius: 28,
               overflow: 'hidden',
-              minHeight: 'clamp(320px, 50vw, 540px)',
+              minHeight: 'clamp(560px, 60vw, 600px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-end',
-              background: `linear-gradient(180deg, rgba(14,12,10,.55) 0%, rgba(14,12,10,.45) 40%, rgba(14,12,10,.85) 100%), url('/assets/desk/desk-paid-poster.jpg')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
             }}
           >
+            {/* Video background - desktop */}
+            <video
+              className="yzi-hero-video-desktop"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/assets/yzi-hero-desktop-poster.jpg"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                zIndex: 0,
+              }}
+            >
+              <source src="/assets/yzi-hero-desktop.mp4" type="video/mp4" />
+            </video>
+            {/* Video background - mobile */}
+            <video
+              className="yzi-hero-video-mobile"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/assets/yzi-hero-mobile-poster.jpg"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                zIndex: 0,
+              }}
+            >
+              <source src="/assets/yzi-hero-mobile.mp4" type="video/mp4" />
+            </video>
+            {/* Poster fallback for reduced motion */}
+            <div
+              className="yzi-hero-poster"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage: 'url(/assets/yzi-hero-desktop-poster.jpg)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                zIndex: 0,
+              }}
+            />
+            {/* Dark tint overlay */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, rgba(14,12,10,.55) 0%, rgba(14,12,10,.45) 40%, rgba(14,12,10,.85) 100%)',
+                zIndex: 1,
+              }}
+            />
+            {/* Text content */}
             <div
               style={{
                 position: 'relative',
@@ -777,6 +851,7 @@ export default function YziPage() {
                 flexDirection: 'column',
                 gap: 18,
                 color: '#fff',
+                zIndex: 2,
               }}
             >
               <h1
