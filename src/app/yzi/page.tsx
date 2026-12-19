@@ -732,6 +732,7 @@ export default function YziPage() {
           >
             <Link
               href="https://www.mozpaga.xyz"
+              aria-label="PAGA home"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -742,7 +743,6 @@ export default function YziPage() {
               }}
             >
               <DeskLamp className="mk" />
-              <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: 0.2 }}>PAGA</span>
             </Link>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <PillButton href="https://drive.google.com/drive/folders/1sJPX6tmiJZB3CUZrHYrEpYGnNoVeTYOs?usp=sharing">
