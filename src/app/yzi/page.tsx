@@ -1047,6 +1047,25 @@ export default function YziPage() {
               }}
             >
               <SectionNumber num="01" label="Summary" />
+              <div
+                style={{
+                  borderTop: `1px solid ${BORDER}`,
+                  paddingTop: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 3,
+                }}
+              >
+                <span style={{ fontSize: 12, color: '#6E6E76' }}>Supporting documents</span>
+                <a
+                  href="https://drive.google.com/drive/folders/1fFuCeXimDqU645b8JfroxY2Upt_CxMYj?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, color: VIOLET, textDecoration: 'none' }}
+                >
+                  Data room ↗
+                </a>
+              </div>
             </div>
             <div
               style={{
