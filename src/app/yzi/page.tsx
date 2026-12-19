@@ -689,6 +689,7 @@ const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSele
   const cy = size / 2
   const r = 85
   const strokeWidth = 28
+  const gapDegrees = 4
 
   const arcPath = (startAngle: number, endAngle: number) => {
     const start = { x: cx + r * Math.sin((startAngle * Math.PI) / 180), y: cy - r * Math.cos((startAngle * Math.PI) / 180) }
@@ -698,9 +699,9 @@ const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSele
   }
 
   const arcs = [
-    { start: 0, end: 90, color: RING_LILAC, label: '0–6h' },
-    { start: 90, end: 225, color: RING_VIOLET, label: '6–15h' },
-    { start: 225, end: 360, color: RING_CHARCOAL, label: '15–24h' },
+    { start: 0 + gapDegrees / 2, end: 90 - gapDegrees / 2, color: RING_LILAC, label: '0–6h' },
+    { start: 90 + gapDegrees / 2, end: 225 - gapDegrees / 2, color: RING_VIOLET, label: '6–15h' },
+    { start: 225 + gapDegrees / 2, end: 360 - gapDegrees / 2, color: RING_CHARCOAL, label: '15–24h' },
   ]
 
   const stageNames = ['Before rate lock', 'Mozambique leg', 'South African leg']
@@ -716,7 +717,7 @@ const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSele
             fill="none"
             stroke={arc.color}
             strokeWidth={strokeWidth}
-            strokeLinecap="butt"
+            strokeLinecap="round"
             opacity={activeStage === i ? 1 : 0.25}
             style={{ cursor: 'pointer', transition: 'opacity 0.2s' }}
             onClick={() => onSelectStage(i)}
@@ -735,14 +736,14 @@ const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSele
   )
 }
 
-const UseOfFundsBar = ({ label, amount, percent, maxPercent }: { label: string; amount: string; percent: number; maxPercent: number }) => (
+const UseOfFundsBar = ({ label, amount, percent, maxPercent, color = '#D6D0FA' }: { label: string; amount: string; percent: number; maxPercent: number; color?: string }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 14, fontWeight: 500 }}>
       <span>{label}</span>
       <span style={{ color: MUTED }}>{amount} · {percent}%</span>
     </div>
     <div style={{ height: 10, background: '#E6E3F0', borderRadius: 5, overflow: 'hidden' }}>
-      <div style={{ width: `${(percent / maxPercent) * 100}%`, height: '100%', background: '#5B4BC4', borderRadius: 5 }} />
+      <div style={{ width: `${(percent / maxPercent) * 100}%`, height: '100%', background: color, borderRadius: 5 }} />
     </div>
   </div>
 )
@@ -1328,7 +1329,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="03" label="CAPITAL EFFICIENCY" matchReference />
+              <SectionNumber num="03" label="Capital efficiency" matchReference />
               <SidebarStatLarge label="For US$10m a quarter" value="50 rotations" />
             </div>
             <div
@@ -1354,7 +1355,7 @@ export default function YziPage() {
                 Float binds first, then bank allocation
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique&apos;s largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
+                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique's largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
               </p>
 
               <h3
@@ -1377,9 +1378,14 @@ export default function YziPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Table 1 · Operating surplus and reserves</span>
-                  <span style={{ fontSize: 12, color: '#6E6E76' }}>US$, August–November 2026</span>
                 </div>
                 <Table>
+                  <thead>
+                    <tr>
+                      <th scope="col">August–November 2026</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>US$</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     <tr>
                       <th scope="row" style={{ fontWeight: 500 }}>Revenue</th>
@@ -1435,7 +1441,7 @@ export default function YziPage() {
               {/* Table 2: PAGA against Mozambique's bank FX flow */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique&apos;s bank FX flow</span>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique's bank FX flow</span>
                   <span style={{ fontSize: 12, color: '#6E6E76' }}>Bank FX sales: Bank of Mozambique data, January–November 2026, annualised</span>
                 </div>
                 <Table>
@@ -1489,17 +1495,26 @@ export default function YziPage() {
               </h3>
 
               {/* Figure 1: Use of the US$500k raise */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div
+                style={{
+                  background: LILAC_BG,
+                  borderRadius: 24,
+                  padding: 'clamp(16px, 4vw, 24px)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                }}
+              >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Figure 1 · Use of the US$500k raise</span>
                   <span style={{ fontSize: 12, color: '#6E6E76' }}>Bar length relative to the largest allocation</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} />
-                  <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} />
-                  <UseOfFundsBar label="USDC facility, legal structuring and compliance" amount="US$100k" percent={20} maxPercent={40} />
-                  <UseOfFundsBar label="Engineering and operations" amount="US$75k" percent={15} maxPercent={40} />
-                  <UseOfFundsBar label="Second-corridor validation" amount="US$25k" percent={5} maxPercent={40} />
+                  <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} color="#8A7EDB" />
+                  <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} color="#D6D0FA" />
+                  <UseOfFundsBar label="USDC facility, legal structuring and compliance" amount="US$100k" percent={20} maxPercent={40} color="#D6D0FA" />
+                  <UseOfFundsBar label="Engineering and operations" amount="US$75k" percent={15} maxPercent={40} color="#D6D0FA" />
+                  <UseOfFundsBar label="Second-corridor validation" amount="US$25k" percent={5} maxPercent={40} color="#D6D0FA" />
                 </div>
               </div>
 
@@ -1524,6 +1539,7 @@ export default function YziPage() {
                 <ToolHeader
                   label="Try it"
                   title="Float × rotations = settlement capacity"
+                  description="Quarterly volume is the float multiplied by how many times it turns. A quarter is taken as 2,160 hours."
                 />
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <ToggleButton label="Today · ~US$10k × ~110" active={floatVal === 10 && rotVal === 110} onClick={presetToday} />
@@ -1583,6 +1599,7 @@ export default function YziPage() {
                 <ToolHeader
                   label="Try it"
                   title="One US$100k settlement cycle"
+                  description="Move the slider to change how much of the cycle our own capital covers. The document's example is US$80,000."
                 />
                 <SliderControl
                   id="prop"
@@ -1670,77 +1687,66 @@ export default function YziPage() {
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: 24,
+                    gap: 16,
                     alignItems: 'flex-start',
                   }}
                 >
-                  <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
-                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-                    {/* Compact Pills */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      <button
-                        type="button"
-                        onClick={() => setRingStage(0)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          padding: '8px 14px',
-                          background: ringStage === 0 ? CHARCOAL : '#fff',
-                          color: ringStage === 0 ? '#fff' : CHARCOAL,
-                          border: 0,
-                          borderRadius: 20,
-                          font: 'inherit',
-                          fontSize: 13,
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_LILAC, flex: 'none' }} />
-                        Before rate lock
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRingStage(1)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          padding: '8px 14px',
-                          background: ringStage === 1 ? CHARCOAL : '#fff',
-                          color: ringStage === 1 ? '#fff' : CHARCOAL,
-                          border: 0,
-                          borderRadius: 20,
-                          font: 'inherit',
-                          fontSize: 13,
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_VIOLET, flex: 'none' }} />
-                        Mozambique leg · 6–9 h
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRingStage(2)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          padding: '8px 14px',
-                          background: ringStage === 2 ? CHARCOAL : '#fff',
-                          color: ringStage === 2 ? '#fff' : CHARCOAL,
-                          border: 0,
-                          borderRadius: 20,
-                          font: 'inherit',
-                          fontSize: 13,
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_CHARCOAL, flex: 'none' }} />
-                        South African leg · 6–9 h
-                      </button>
+                  {/* Clock in white card */}
+                  <div
+                    style={{
+                      background: '#fff',
+                      borderRadius: 24,
+                      padding: 20,
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
+                  </div>
+                  {/* Pills + Info Card */}
+                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+                    {/* Vertical Pills in white holder */}
+                    <div
+                      style={{
+                        background: '#fff',
+                        borderRadius: 20,
+                        padding: 6,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                      }}
+                    >
+                      {[
+                        { idx: 0, label: 'Before rate lock', color: RING_LILAC },
+                        { idx: 1, label: 'Mozambique leg · 6–9 h', color: RING_VIOLET },
+                        { idx: 2, label: 'South African leg · 6–9 h', color: RING_CHARCOAL },
+                      ].map(({ idx, label, color }) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setRingStage(idx)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            padding: '10px 14px',
+                            background: ringStage === idx ? CHARCOAL : 'transparent',
+                            color: ringStage === idx ? '#fff' : CHARCOAL,
+                            border: 0,
+                            borderRadius: 14,
+                            font: 'inherit',
+                            fontSize: 14,
+                            fontWeight: 500,
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            width: '100%',
+                          }}
+                        >
+                          <span style={{ width: 10, height: 10, borderRadius: '50%', background: color, flex: 'none' }} />
+                          {label}
+                        </button>
+                      ))}
                     </div>
                     {/* Single Info Card for selected stage */}
                     <div
@@ -1785,16 +1791,15 @@ export default function YziPage() {
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <NumberedPoint num={1}>Recovery through the underlying bank transaction.</NumberedPoint>
-                <NumberedPoint num={2}>NASASA Transformation Fund&apos;s conditional US$250k revolving settlement undertaking for eligible shortfalls.</NumberedPoint>
-                <NumberedPoint num={3}>PAGA&apos;s dedicated first-loss capital.</NumberedPoint>
-                <NumberedPoint num={4}>Providers&apos; residual exposure under the facility terms.</NumberedPoint>
+                <NumberedPoint num={2}>NASASA Transformation Fund's conditional US$250k revolving settlement undertaking for eligible shortfalls.</NumberedPoint>
+                <NumberedPoint num={3}>PAGA's dedicated first-loss capital.</NumberedPoint>
+                <NumberedPoint num={4}>Providers' residual exposure under the facility terms.</NumberedPoint>
               </div>
 
               {/* NASASA settlement undertaking card */}
               <div
                 style={{
-                  background: `linear-gradient(160deg, ${LILAC_GRADIENT_START} 0%, ${LILAC_GRADIENT_END} 100%)`,
-                  boxShadow: '0 12px 26px rgba(91,75,196,.14), inset 0 1px 0 rgba(255,255,255,.5)',
+                  background: '#F4F2FB',
                   borderRadius: 24,
                   padding: '16px 20px',
                   display: 'flex',
@@ -1804,7 +1809,7 @@ export default function YziPage() {
               >
                 <span style={{ fontSize: 15, fontWeight: 600 }}>The NASASA settlement undertaking</span>
                 <p style={{ fontSize: 15, lineHeight: 1.55, color: CHARCOAL, margin: 0 }}>
-                  The Fund&apos;s undertaking requires activation and individual transaction acceptance. Once cover attaches, eligible shortfalls are payable within 24 hours of the agreed settlement deadline, without prior pursuit of the bank. The undertaking protects PAGA against eligible settlement shortfalls. External providers have no direct claim against NASASA and retain residual exposure under the facility terms.
+                  The Fund's undertaking requires activation and individual transaction acceptance. Once cover attaches, eligible shortfalls are payable within 24 hours of the agreed settlement deadline, without prior pursuit of the bank. The undertaking protects PAGA against eligible settlement shortfalls. External providers have no direct claim against NASASA and retain residual exposure under the facility terms.
                 </p>
               </div>
 
@@ -1983,7 +1988,7 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                Can the engine scale without Omar&apos;s relationships?
+                Can the engine scale without Omar's relationships?
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
                 Yes. Omar contributed four decades of experience managing fragmented bank liquidity:
