@@ -1819,7 +1819,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="04" label="Fee compression" />
+              <SectionNumber num="04" label="FEE COMPRESSION" matchReference />
               <SidebarStatLarge label="Break-even fee, expanded opex" value="2.49%" />
             </div>
             <div
@@ -1842,10 +1842,10 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                PAGA breaks even just below a 2.5% fee
+                At a 2–3% fee
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                PAGA remains profitable at a 3% fee at target volume.
+                PAGA remains profitable at 3% and breaks even just below 2.5% at target volume.
               </p>
 
               {/* Fee Tool */}
@@ -1855,8 +1855,18 @@ export default function YziPage() {
                   title="Annual operating profit at any fee"
                   description="US$40m a year, before tax, settlement losses and external capital costs."
                 />
+                <SliderControl
+                  id="fee"
+                  label="Customer fee"
+                  value={feeVal}
+                  displayValue={`${feeVal.toFixed(1)}%`}
+                  min={2}
+                  max={10}
+                  step={0.1}
+                  onChange={setFeeVal}
+                />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: MUTED }}>Operating expenditure</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: MUTED }}>Operating costs</span>
                   <div
                     style={{
                       display: 'flex',
@@ -1897,16 +1907,6 @@ export default function YziPage() {
                     <ToggleButtonAlt label="1%" active={bank === 1} onClick={() => setBank(1)} />
                   </div>
                 </div>
-                <SliderControl
-                  id="fee"
-                  label="Fee"
-                  value={feeVal}
-                  displayValue={`${feeVal.toFixed(1)}%`}
-                  min={1}
-                  max={5}
-                  step={0.1}
-                  onChange={setFeeVal}
-                />
                 <div
                   style={{
                     display: 'grid',
@@ -1917,11 +1917,91 @@ export default function YziPage() {
                   <ResultCard label="Annual operating profit" value={formatUSD(profit)} highlight />
                   <ResultCard label="Break-even fee" value={`${be.toFixed(2)}%`} />
                   <ResultCard
-                    label="Headroom"
+                    label="Fee above break-even"
                     value={`${feeVal - be < 0 ? '−' : '+'}${Math.abs(feeVal - be).toFixed(2)} pts`}
                   />
                 </div>
               </ToolBox>
+
+              {/* Table 4 */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 4 · Annual operating profit by customer fee</span>
+                  <span style={{ fontSize: 12, color: '#6E6E76' }}>At US$40m a year and 2% bank costs, before tax, settlement losses and external capital costs</span>
+                </div>
+                <Table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Customer fee</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Current opex (US$120k)</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Expanded opex (US$195k)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>10%</th>
+                      <td style={{ textAlign: 'right' }}>US$3.08m</td>
+                      <td style={{ textAlign: 'right' }}>US$3.005m</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>5%</th>
+                      <td style={{ textAlign: 'right' }}>US$1.08m</td>
+                      <td style={{ textAlign: 'right' }}>US$1.005m</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>3%</th>
+                      <td style={{ textAlign: 'right' }}>US$280k</td>
+                      <td style={{ textAlign: 'right' }}>US$205k</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>2.5%</th>
+                      <td style={{ textAlign: 'right' }}>US$80k</td>
+                      <td style={{ textAlign: 'right' }}>US$5k</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>2%</th>
+                      <td style={{ textAlign: 'right' }}>−US$120k</td>
+                      <td style={{ textAlign: 'right' }}>−US$195k</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Break-even fee</th>
+                      <td style={{ textAlign: 'right' }}>2.30%</td>
+                      <td style={{ textAlign: 'right' }}>2.49%</td>
+                    </tr>
+                  </tfoot>
+                </Table>
+              </div>
+
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                The model holds annual settlement volume constant at US$40m. At 50 quarterly rotations, every US$1 of retained earnings reinvested in float supports up to US$200 in additional annual settlement volume, until bank allocation binds. The table excludes this compounding effect.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                The expanded case treats the entire US$75k team allocation as a recurring annual expense.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                At a 3% customer fee, reducing bank costs from 2% to 1% increases expanded-case operating profit from US$205k to US$605k. We expect greater volume to improve our negotiating position with banks, while automated execution allows throughput to grow faster than headcount.
+              </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                Why we consider this a stress test
+              </h3>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Today's 10% fee reflects structural scarcity and the commercial cost of delayed settlement. The scarcity is a matter of allocation, not price. The IMF notes the metical has been stable against the dollar since mid-2021 despite a de jure float. Bank of Mozambique data shows banks' FX purchases rose by US$1.02bn this year, yet businesses still struggle to access foreign currency. The payment backlog stands at US$500–800m by World Bank and lender estimates.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                We welcome the Bank of Mozambique's real-time FX monitoring. It can improve allocation discipline, but it does not create additional dollars or guarantee delivery.
+              </p>
             </div>
           </section>
 
@@ -1945,7 +2025,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="05" label="Transferability" />
+              <SectionNumber num="05" label="TRANSFERABILITY" matchReference />
               <SidebarStatLarge label="Next corridor" value="Malawi, pilot planned" />
             </div>
             <div
@@ -1971,16 +2051,85 @@ export default function YziPage() {
                 Can the engine scale without Omar's relationships?
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Yes. Omar contributed four decades of experience managing fragmented bank liquidity:
-                judging which banks would release currency, splitting payments and watching what cleared. I
-                recognised that as a partially observable, sequential optimisation problem and encoded it
-                into software. The engine now selects routes and learns bank capacity directly from
-                settlement outcomes. Replication requires authorised banking access, observable transactions
-                and local regulatory permissions, not bank APIs.
+                Yes. Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The engine now selects routes and learns bank capacity directly from settlement outcomes. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
+              </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                Three systems operate in production
+              </h3>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 12,
+                }}
+              >
+                <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Bayesian routing</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Infers hidden, time-varying bank capacity and partitions payments to maximise settlement probability before the deadline.</span>
+                </div>
+                <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Soft Actor-Critic reinforcement learning</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Manages reserves, replenishment and route budgets to maximise reliable throughput per unit of capital.</span>
+                </div>
+                <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>LLM bank-liaison agents</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Execute instructions through existing banking workflows, including email. Settlement is established through deterministic reconciliation against authenticated bank evidence.</span>
+                </div>
+              </div>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                Evidence beyond Mozambique
+              </h3>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                We have manual evidence across neighbouring markets and automated evidence within our first corridor.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Our family already operates across Malawi, Zimbabwe and Angola, where we encounter similar settlement constraints. Several banking groups span these markets. We have operating experience and language capabilities across all three. Customers already operate and request these routes.
               </p>
 
               {/* Figure 3 Map */}
               <Figure3Map activeMarket={market} onSelectMarket={setMarket} />
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                One computational problem, many corridors
+              </h3>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                These markets share a common computational problem: foreign currency is allocated through regulated institutions with hidden, time-varying capacity. Local permissions and banking procedures differ, while the routing architecture remains transferable.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                What remains to be demonstrated is automated performance outside Mozambique–South Africa. Our US$25k second-corridor budget funds that validation. During the residency we will run leave-one-bank-out tests and a controlled Malawi–South Africa pilot through live bank accounts, measuring cold-start learning, predictive calibration, settlement reliability and throughput per dollar of capital. We will benchmark manual routing against the Bayesian router with and without reinforcement learning.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Mozambique alone offers substantial room for growth. Geographic expansion also improves resilience and, where liquidity shocks are imperfectly correlated, increases capital utilisation across the network.
+              </p>
             </div>
           </section>
 
@@ -1999,35 +2148,58 @@ export default function YziPage() {
               <h3 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>Sources</h3>
               <a
                 href="https://www.bancomoc.mz/media/bozopmnr/dlc_comunicado_normativo-cambial_web_en_v01.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
                 Bank of Mozambique, statement on foreign exchange rules
               </a>
               <a
                 href="https://bancomoc.mz/media/hizjcy2o/aviso-n-º-3-gbm-2024-estabelece-normas-e-procedimentos-para-a-realização-de-operações-cambiais.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
                 Bank of Mozambique, Notice 3/GBM/2024
               </a>
               <a
-                href="https://www.dlapiperafrica.com/pt/mozambique/insights/2025/Term-of-Commitment-in-the-Import-and-Export-of-Goods-and-Merchandise"
+                href="https://www.dlapiperafrica.com/pt/mozambique/insights/2025/Term-of-Commitment-in-the-Import-and-Export-of-Goods-and-Merchandise.html"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
                 DLA Piper, Termo de Compromisso in the import and export of goods
               </a>
               <a
                 href="https://www.rbm.mw/Home/GetContentFile/?ContentID=61432"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
                 Reserve Bank of Malawi, Amendment of Exchange Control Regulations
               </a>
+              <a
+                href="https://www.imf.org/-/media/Files/Publications/CR/2024/English/1MOZEA2024004.ashx"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
+              >
+                IMF Article IV 2024 (Mozambique)
+              </a>
+              <a
+                href="https://www.mof.gov.mw/wp-content/uploads/2024/08/MALAWI-IMF-PRESS-RELEASE.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
+              >
+                Malawi Government press statement on the IMF staff mission
+              </a>
             </div>
 
-            {/* Contact */}
+            {/* Sign-off */}
             <div
               style={{
-                background: `linear-gradient(160deg, ${LILAC_GRADIENT_START} 0%, ${LILAC_GRADIENT_END} 100%)`,
-                boxShadow: '0 12px 26px rgba(91,75,196,.14), inset 0 1px 0 rgba(255,255,255,.5)',
+                background: '#F4F2FB',
                 borderRadius: 28,
                 padding: 'clamp(22px, 4vw, 36px)',
                 display: 'flex',
@@ -2058,6 +2230,42 @@ export default function YziPage() {
                 </a>
                 <a href="tel:+27608578513" style={{ fontSize: 15, color: CHARCOAL, textDecoration: 'none' }}>
                   +27 60 857 8513
+                </a>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
+                <a
+                  href="/license"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 16px',
+                    minHeight: 40,
+                    background: '#fff',
+                    borderRadius: 20,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: CHARCOAL,
+                    textDecoration: 'none',
+                  }}
+                >
+                  License
+                </a>
+                <a
+                  href="/"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 16px',
+                    minHeight: 40,
+                    background: '#fff',
+                    borderRadius: 20,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: CHARCOAL,
+                    textDecoration: 'none',
+                  }}
+                >
+                  mozpaga.xyz
                 </a>
               </div>
             </div>
