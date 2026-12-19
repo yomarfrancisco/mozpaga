@@ -879,66 +879,116 @@ export default function YziPage() {
               >
                 Ownership, capital efficiency, and scale
               </p>
-              {/* Live corridor row */}
+              {/* Flag cascade */}
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 12,
                   marginTop: 6,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  {/* Mozambique flag */}
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      border: '2px solid rgba(255,255,255,0.9)',
-                      overflow: 'hidden',
-                      position: 'relative',
-                      zIndex: 1,
-                      background: '#fff',
-                    }}
-                  >
-                    <img
-                      src="/assets/icons/flag-mz.png"
-                      alt="Mozambique"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </div>
-                  {/* South Africa flag */}
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      border: '2px solid rgba(255,255,255,0.9)',
-                      overflow: 'hidden',
-                      position: 'relative',
-                      marginLeft: -10,
-                      zIndex: 0,
-                      background: '#fff',
-                    }}
-                  >
-                    <img
-                      src="/assets/icons/flag-za.png"
-                      alt="South Africa"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </div>
-                </div>
-                <span
+                {/* Mozambique - solid */}
+                <div
                   style={{
-                    fontSize: 15,
-                    fontWeight: 600,
-                    color: '#fff',
-                    letterSpacing: '-0.1px',
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.9)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    zIndex: 5,
+                    background: '#fff',
                   }}
                 >
-                  Live corridor
-                </span>
+                  <img
+                    src="/assets/flags/mz.png"
+                    alt="Mozambique"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+                {/* South Africa - solid */}
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.9)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    marginLeft: -10,
+                    zIndex: 4,
+                    background: '#fff',
+                  }}
+                >
+                  <img
+                    src="/assets/flags/za.png"
+                    alt="South Africa"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+                {/* Malawi - fading */}
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.7)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    marginLeft: -10,
+                    zIndex: 3,
+                    background: '#fff',
+                    opacity: 0.7,
+                  }}
+                >
+                  <img
+                    src="/assets/flags/mw.png"
+                    alt="Malawi"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+                {/* Zimbabwe - more faded */}
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.5)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    marginLeft: -10,
+                    zIndex: 2,
+                    background: '#fff',
+                    opacity: 0.5,
+                  }}
+                >
+                  <img
+                    src="/assets/flags/zw.png"
+                    alt="Zimbabwe"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+                {/* Angola - most faded */}
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.3)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    marginLeft: -10,
+                    zIndex: 1,
+                    background: '#fff',
+                    opacity: 0.3,
+                  }}
+                >
+                  <img
+                    src="/assets/flags/ao.png"
+                    alt="Angola"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
               </div>
             </div>
           </div>
