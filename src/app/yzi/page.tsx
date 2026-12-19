@@ -1067,8 +1067,8 @@ export default function YziPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <ShortAnswerCard
                   href="#ownership"
-                  title="PAGA is a new, 100% founder-owned company."
-                  description={<>GoBankless was dissolved, and its investors hold no equity or claims in PAGA. We operate under NASASA’s FSP 52815 as its <b style={{ fontWeight: 600 }}>juristic representative</b>. GoBankless showed us that bank settlement, not transfer, is the binding constraint.</>}
+                  title="PAGA is 100% founder-owned company."
+                  description={<>GoBankless was dissolved in 2024. Its investors hold no equity or claims in PAGA. We operate under NASASA’s FSP 52815 as its <b style={{ fontWeight: 600 }}>juristic representative</b>. GoBankless showed us that bank settlement, not transfer, is the binding constraint.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
