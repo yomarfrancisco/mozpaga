@@ -1067,18 +1067,18 @@ export default function YziPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <ShortAnswerCard
                   href="#ownership"
-                  title="PAGA is independent."
-                  description={<>It is a new, separate company, and no previous investors hold rights in it. NASASA Network Agency holds FSP 52815, and we operate as its <b style={{ fontWeight: 600 }}>juristic representative</b> under an exclusive five-year sponsorship arrangement.</>}
+                  title="PAGA is a new, 100% founder-owned company."
+                  description={<>GoBankless was dissolved, and its investors hold no equity or claims in PAGA. We operate under NASASA’s FSP 52815 as its <b style={{ fontWeight: 600 }}>juristic representative</b>. GoBankless showed us that bank settlement, not transfer, is the binding constraint.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
-                  title="Capital velocity sets capacity, not capital size."
-                  description="A US$200k float needs 50 rotations a quarter to settle US$10m. External USDC lets us accept additional payments; providers share only the margin attributable to their capital."
+                  title="Float binds first, then bank allocation."
+                  description="Demand exceeds what we accept. A US$200k proprietary float needs 50 rotations a quarter to deliver US$10m; we run at about 110 today. External USDC is incremental."
                 />
                 <ShortAnswerCard
                   href="#fees"
-                  title="PAGA breaks even just below a 2.5% fee."
-                  description="At the target volume, a 3% fee produces US$650k of annual operating profit before tax and risk provisions. The routing engine transfers to new corridors once bank allocation binds."
+                  title="PAGA breaks even below a 2.5% fee."
+                  description="At US$40m a year, a 3% fee generates about US$205k in operating profit before tax, after expanded operating costs. The routing engine automates four decades of settlement experience, and Malawi is our next validation market."
                 />
               </div>
             </div>
@@ -1573,7 +1573,7 @@ export default function YziPage() {
               }}
             >
               <SectionNumber num="04" label="Fee compression" />
-              <SidebarStatLarge label="Break-even fee, current opex" value="2.30%" />
+              <SidebarStatLarge label="Break-even fee, expanded opex" value="2.49%" />
             </div>
             <div
               style={{
