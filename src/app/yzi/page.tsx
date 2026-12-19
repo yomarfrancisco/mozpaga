@@ -52,7 +52,7 @@ const PillButton = ({
       display: 'inline-flex',
       alignItems: 'center',
       minHeight: 44,
-      padding: '0 18px',
+      padding: variant === 'dark' ? '0 20px' : '0 18px',
       borderRadius: 22,
       background: variant === 'dark' ? CHARCOAL : LILAC_BG,
       color: variant === 'dark' ? '#fff' : CHARCOAL,
@@ -92,10 +92,15 @@ const StatCard = ({ label, value }: { label: string; value: string }) => (
   </div>
 )
 
-const SectionNumber = ({ num, label }: { num: string; label: string }) => (
+const SectionNumber = ({ num, label, matchReference = false }: { num: string; label: string; matchReference?: boolean }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
     <span
-      style={{ fontSize: 'clamp(64px, 10vw, 80px)', fontWeight: 600, letterSpacing: '-2px', lineHeight: 1, color: '#5B4BC4' }}
+      className={matchReference ? 'yzi-sec-num' : undefined}
+      style={
+        matchReference
+          ? { fontWeight: 600, lineHeight: 0.9, color: '#5B4BC4' }
+          : { fontSize: 'clamp(64px, 10vw, 80px)', fontWeight: 600, letterSpacing: '-2px', lineHeight: 1, color: '#5B4BC4' }
+      }
     >
       {num}
     </span>
@@ -445,6 +450,14 @@ const pageStyles = `
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 section { scroll-margin-top: 100px; }
+.yzi-sec-num { font-size: 80px; letter-spacing: -3px; }
+@media (max-width: 720px) {
+  .yzi-sec-num { font-size: 64px; letter-spacing: -2.4px; }
+}
+.yzi-hero { height: 600px; min-height: 440px; }
+@media (max-width: 720px) {
+  .yzi-hero { height: 560px; }
+}
 
 /* Fixed header */
 .yzi-fixed-header {
@@ -775,7 +788,6 @@ export default function YziPage() {
               position: 'relative',
               borderRadius: 28,
               overflow: 'hidden',
-              minHeight: 'clamp(560px, 60vw, 600px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-end',
@@ -878,115 +890,12 @@ export default function YziPage() {
                 Ownership, capital efficiency, and scale
               </p>
               {/* Flag cascade */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  marginTop: 6,
-                }}
-              >
-                {/* Mozambique - solid */}
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    border: '2px solid rgba(255,255,255,0.9)',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    zIndex: 5,
-                    background: '#fff',
-                  }}
-                >
-                  <img
-                    src="/assets/flags/mz.png"
-                    alt="Mozambique"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-                {/* South Africa - solid */}
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    border: '2px solid rgba(255,255,255,0.9)',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    marginLeft: -10,
-                    zIndex: 4,
-                    background: '#fff',
-                  }}
-                >
-                  <img
-                    src="/assets/flags/za.png"
-                    alt="South Africa"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-                {/* Malawi - fading */}
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    border: '2px solid rgba(255,255,255,0.7)',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    marginLeft: -10,
-                    zIndex: 3,
-                    background: '#fff',
-                    opacity: 0.7,
-                  }}
-                >
-                  <img
-                    src="/assets/flags/mw.png"
-                    alt="Malawi"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-                {/* Zimbabwe - more faded */}
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    border: '2px solid rgba(255,255,255,0.5)',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    marginLeft: -10,
-                    zIndex: 2,
-                    background: '#fff',
-                    opacity: 0.5,
-                  }}
-                >
-                  <img
-                    src="/assets/flags/zw.png"
-                    alt="Zimbabwe"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-                {/* Angola - most faded */}
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    border: '2px solid rgba(255,255,255,0.3)',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    marginLeft: -10,
-                    zIndex: 1,
-                    background: '#fff',
-                    opacity: 0.3,
-                  }}
-                >
-                  <img
-                    src="/assets/flags/ao.png"
-                    alt="Angola"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', paddingTop: 6 }}>
+                <img src="/assets/flags/mz.png" alt="Mozambique" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #fff', objectFit: 'cover' }} />
+                <img src="/assets/flags/za.png" alt="South Africa" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #fff', objectFit: 'cover', marginLeft: -10 }} />
+                <img src="/assets/flags/mw.png" alt="Malawi" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #fff', objectFit: 'cover', marginLeft: -10, opacity: 0.55 }} />
+                <img src="/assets/flags/zw.png" alt="Zimbabwe" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #fff', objectFit: 'cover', marginLeft: -10, opacity: 0.3 }} />
+                <img src="/assets/flags/ao.png" alt="Angola" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #fff', objectFit: 'cover', marginLeft: -10, opacity: 0.14 }} />
               </div>
             </div>
           </div>
@@ -1021,7 +930,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="01" label="Summary" />
+              <SectionNumber num="01" label="Summary" matchReference />
               <div
                 style={{
                   borderTop: `1px solid ${BORDER}`,
@@ -1068,19 +977,26 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is 100% founder-owned."
-                  description={<>GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. PAGA is wholly new and distinct. We operate under NASASA’s FSP 52815 as its <b style={{ fontWeight: 600 }}>juristic representative</b>. We learned that bank settlement, not transfer, is the binding constraint. PAGA addresses this directly.</>}
+                  description={<>PAGA is a new, independent company. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. We operate as NASASA Network Agency’s <b style={{ fontWeight: 600 }}>juristic representative</b> under FSP 52815. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
                   title="Float binds first, then bank allocation."
-                  description="Demand exceeds what we accept. A US$200k proprietary float needs 50 rotations a quarter to deliver US$10m; we run at about 110 today. External USDC is incremental."
+                  description="Demand exceeds what we accept. A US$200k proprietary float requires 50 quarterly rotations to deliver US$10m, against approximately 110 today. External USDC funds incremental capacity."
                 />
                 <ShortAnswerCard
                   href="#fees"
                   title="PAGA breaks even below a 2.5% fee."
-                  description="At US$40m a year, a 3% fee generates US$205k in operating profit before tax. The engine learns each bank's capacity from settlement outcomes, not relationships. Our clients already operate beyond Mozambique, and we already settle those routes manually, at a profit. The raise funds their automation, starting with a Malawi pilot."
+                  description="At US$40m annual volume, a 3% fee generates US$205k in projected operating profit before tax. The engine learns bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually and profitably. The raise funds their automation, starting with Malawi."
                 />
               </div>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
+                NASASA’s signed confirmation accompanies this document. Supporting documentation is available in the{' '}
+                <a href="https://drive.google.com/drive/folders/1fFuCeXimDqU645b8JfroxY2Upt_CxMYj?usp=sharing" style={{ color: '#5B4BC4' }}>
+                  data room
+                </a>
+                .
+              </p>
             </div>
           </section>
 
@@ -1104,7 +1020,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="02" label="Ownership and licensing" />
+              <SectionNumber num="02" label="Ownership and licensing" matchReference />
               <div
                 style={{
                   borderTop: `1px solid ${BORDER}`,
@@ -1174,9 +1090,10 @@ export default function YziPage() {
                 Ownership
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                PAGA operates through Econometrica (Pty) Ltd (2026/785154/07), a new company owned 80% by
-                Ygor Francisco and 20% by Omar Nazir, registered in South Africa on 1 August 2026 and
-                headquartered in Midrand.
+                PAGA operates through Econometrica (Pty) Ltd (2026/785154/07), a wholly new company owned by co-founders Ygor and Omar Francisco. Econometrica owns PAGA’s technology and IP.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                As of December 2024, GoBankless has been dissolved. No assets, IP or liabilities transferred to PAGA. Neither Alliance DAO nor any other GoBankless investor holds equity, contractual rights or claims against PAGA. I remain on good terms with Alliance and would welcome them in our seed round.
               </p>
               <h3
                 style={{
@@ -1191,9 +1108,31 @@ export default function YziPage() {
                 Licensing
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                NASASA Network Agency holds FSP 52815. Econometrica operates as its juristic
-                representative under an exclusive five-year arrangement, with renewal and termination
-                provisions.
+                NASASA Network Agency (Pty) Ltd holds FSP 52815. Econometrica operates as its appointed juristic representative under mandate for approved financial services.
+              </p>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                This sits within a binding, exclusive five-year institutional sponsorship agreement with the National Stokvel Association of South Africa (NASASA), running to 26 July 2031. NASASA cannot withdraw sponsorship for convenience or sponsor competing platforms within the same approved scope.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                <div style={{ background: LILAC_BG, borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>NASASA Financial Co-operative</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.55, color: MUTED, textWrap: 'pretty' } as CSSProperties}>
+                    Holds registration CFI0024, granted by the Prudential Authority on 16 February 2021, and reports to it quarterly.
+                  </span>
+                </div>
+                <div style={{ background: LILAC_BG, borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>NASASA Transformation Fund</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.55, color: MUTED, textWrap: 'pretty' } as CSSProperties}>
+                    The obligor under our conditional US$250k revolving settlement undertaking.
+                  </span>
+                </div>
+              </div>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
+                NASASA’s signed confirmation is attached. The licences, registrations and sponsorship agreement are in the{' '}
+                <a href="https://drive.google.com/drive/folders/1sJPX6tmiJZB3CUZrHYrEpYGnNoVeTYOs?usp=sharing" style={{ color: '#5B4BC4' }}>
+                  licensing and sponsorship folder
+                </a>{' '}
+                of the data room.
               </p>
             </div>
           </section>
@@ -1266,26 +1205,40 @@ export default function YziPage() {
                 Stablecoins solved transfer. The constraint was settlement.
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                Moving stablecoins was the easy part. We served retail customers using USDC and relied on
-                fiat partners to complete settlement. Three lessons shaped PAGA.
+                Moving stablecoins was the easy part. We served retail customers using USDC and relied on fiat partners to complete settlement. Three lessons shaped PAGA:
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <NumberedPoint num={1}>
-                  <b style={{ fontWeight: 600 }}>Settlement is the constraint.</b> As payment sizes grew,
-                  the banking system repeatedly struggled to deliver. Fast crypto-to-fiat partners
-                  disappeared. Offramps rationed liquidity or shut down without notice.
+                  <b style={{ fontWeight: 600 }}>Settlement is the constraint.</b> As payment sizes grew, banks systematically failed to deliver the underlying currency within 30 days. Stablecoins solved transfer, not settlement.
                 </NumberedPoint>
                 <NumberedPoint num={2}>
-                  <b style={{ fontWeight: 600 }}>If we needed it done, we had to do it ourselves.</b>{' '}
-                  External settlement partners couldn&apos;t deliver at our speed, volume or reliability
-                  requirements, so we built internal capacity.
+                  <b style={{ fontWeight: 600 }}>Intermediaries compound risk.</b> Human agents and off-ramp providers each add counterparty risk, take considerable margin and add administration that grows with scale. Bank APIs are often absent, which slows roll-out. PAGA settles through its own accounts at regulated banks, using the banks’ existing workflows.
                 </NumberedPoint>
                 <NumberedPoint num={3}>
-                  <b style={{ fontWeight: 600 }}>Retail UX is expensive.</b> High user-acquisition cost,
-                  low transaction values and deep competition from mobile money made retail uneconomic.
-                  Operators pay more, retain better and need less support.
+                  <b style={{ fontWeight: 600 }}>Compliance extends to the border.</b> In Mozambique, commercial imports require a bank-approved ‘Termo de Compromisso’ linked to the customs declaration. In Angola, merchandise import settlements go through banks, which release the customs-clearance documents only after the documentary requirements are met. Malawi’s central bank has announced bank-transfer verification at import clearance offices. A stablecoin transfer alone cannot satisfy these documentary requirements.
                 </NumberedPoint>
               </div>
+              <HighlightBox>
+                <span style={{ fontSize: 13, fontWeight: 500, opacity: 0.7 }}>Where stablecoins fit</span>
+                <span
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 600,
+                    lineHeight: 1.35,
+                    letterSpacing: '-0.2px',
+                    textWrap: 'pretty',
+                  } as CSSProperties}
+                >
+                  So PAGA keeps settlement inside the banks and uses stablecoins where they are strongest, as programmable capital.
+                </span>
+              </HighlightBox>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                It infers hidden liquidity across regulated banks, partitions large payments across routes and continuously rebalances capital. The mathematics extends Pickhardt and Richter’s Lightning Network routing research to correlated bank liquidity, delayed settlement and capital controls. I published it in{' '}
+                <a href="https://zenodo.org/records/24773733" style={{ color: '#5B4BC4' }}>
+                  <i>Settlement Under Hidden Liquidity</i>
+                </a>
+                .
+              </p>
             </div>
           </section>
 
