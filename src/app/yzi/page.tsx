@@ -1067,7 +1067,7 @@ export default function YziPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <ShortAnswerCard
                   href="#ownership"
-                  title="PAGA is 100% founder-owned"
+                  title="PAGA is 100% founder-owned."
                   description={<>GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. PAGA is wholly new and distinct. We operate under NASASA’s FSP 52815 as its <b style={{ fontWeight: 600 }}>juristic representative</b>. GoBankless showed us that bank settlement, not transfer, is the binding constraint.</>}
                 />
                 <ShortAnswerCard
@@ -1078,7 +1078,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#fees"
                   title="PAGA breaks even below a 2.5% fee."
-                  description="At US$40m a year, a 3% fee generates about US$205k in operating profit before tax, after expanded operating costs. The routing engine automates four decades of settlement experience, and Malawi is our next validation market."
+                  description="At US$40m a year, a 3% fee generates US$205k in operating profit before tax. The engine learns each bank's capacity from settlement outcomes, not relationships. Our clients already operate beyond Mozambique, and we already settle those routes manually, at a profit. The raise funds their automation, starting with a Malawi pilot."
                 />
               </div>
             </div>
