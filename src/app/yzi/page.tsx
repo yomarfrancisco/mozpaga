@@ -736,14 +736,14 @@ const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSele
   )
 }
 
-const UseOfFundsBar = ({ label, amount, percent, maxPercent, color = '#D6D0FA' }: { label: string; amount: string; percent: number; maxPercent: number; color?: string }) => (
+const UseOfFundsBar = ({ label, amount, percent, maxPercent, color = '#B8AFF5' }: { label: string; amount: string; percent: number; maxPercent: number; color?: string }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 14, fontWeight: 500 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
       <span>{label}</span>
-      <span style={{ color: MUTED }}>{amount} · {percent}%</span>
+      <span style={{ whiteSpace: 'nowrap' }}><b style={{ fontWeight: 600 }}>{amount}</b> <span style={{ color: '#5E5E66' }}>· {percent}%</span></span>
     </div>
-    <div style={{ height: 10, background: '#E6E3F0', borderRadius: 5, overflow: 'hidden' }}>
-      <div style={{ width: `${(percent / maxPercent) * 100}%`, height: '100%', background: color, borderRadius: 5 }} />
+    <div style={{ height: 10, background: '#fff', borderRadius: 4, overflow: 'hidden' }}>
+      <div style={{ width: `${(percent / maxPercent) * 100}%`, height: '100%', background: color, borderRadius: 4 }} />
     </div>
   </div>
 )
@@ -1355,7 +1355,7 @@ export default function YziPage() {
                 Float binds first, then bank allocation
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique's largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
+                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique’s largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
               </p>
 
               <h3
@@ -1378,6 +1378,7 @@ export default function YziPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Table 1 · Operating surplus and reserves</span>
+                  <span style={{ fontSize: 12, color: '#6E6E76' }}>US$, August–November 2026</span>
                 </div>
                 <Table>
                   <thead>
@@ -1438,10 +1439,10 @@ export default function YziPage() {
                 The aggregate market is substantially larger than our immediate ambitions
               </h3>
 
-              {/* Table 2: PAGA against Mozambique's bank FX flow */}
+              {/* Table 2: PAGA against Mozambique’s bank FX flow */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique's bank FX flow</span>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique’s bank FX flow</span>
                   <span style={{ fontSize: 12, color: '#6E6E76' }}>Bank FX sales: Bank of Mozambique data, January–November 2026, annualised</span>
                 </div>
                 <Table>
@@ -1509,12 +1510,12 @@ export default function YziPage() {
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Figure 1 · Use of the US$500k raise</span>
                   <span style={{ fontSize: 12, color: '#6E6E76' }}>Bar length relative to the largest allocation</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} color="#8A7EDB" />
-                  <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} color="#D6D0FA" />
-                  <UseOfFundsBar label="USDC facility, legal structuring and compliance" amount="US$100k" percent={20} maxPercent={40} color="#D6D0FA" />
-                  <UseOfFundsBar label="Engineering and operations" amount="US$75k" percent={15} maxPercent={40} color="#D6D0FA" />
-                  <UseOfFundsBar label="Second-corridor validation" amount="US$25k" percent={5} maxPercent={40} color="#D6D0FA" />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} color="#5B4BC4" />
+                  <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} color="#B8AFF5" />
+                  <UseOfFundsBar label="USDC facility, legal structuring and compliance" amount="US$100k" percent={20} maxPercent={40} color="#B8AFF5" />
+                  <UseOfFundsBar label="Engineering and operations" amount="US$75k" percent={15} maxPercent={40} color="#B8AFF5" />
+                  <UseOfFundsBar label="Second-corridor validation" amount="US$25k" percent={5} maxPercent={40} color="#B8AFF5" />
                 </div>
               </div>
 
@@ -1687,16 +1688,18 @@ export default function YziPage() {
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: 16,
-                    alignItems: 'flex-start',
+                    gap: 20,
+                    alignItems: 'center',
                   }}
                 >
-                  {/* Clock directly on lilac background */}
-                  <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
+                  {/* Clock in white card */}
+                  <div style={{ flex: '1 1 240px', minWidth: 0, background: '#fff', borderRadius: 24, padding: 18 }}>
+                    <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
+                  </div>
                   {/* Pills + Info Card */}
-                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
-                    {/* Vertical Pills directly on lilac */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+                    {/* Vertical Pills in white holder */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, background: '#fff', borderRadius: 26, padding: 4 }}>
                       {[
                         { idx: 0, label: 'Before rate lock', color: RING_LILAC },
                         { idx: 1, label: 'Mozambique leg · 6–9 h', color: RING_VIOLET },
@@ -1707,20 +1710,20 @@ export default function YziPage() {
                           type="button"
                           onClick={() => setRingStage(idx)}
                           style={{
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 10,
-                            padding: '10px 14px',
-                            background: ringStage === idx ? CHARCOAL : 'transparent',
-                            color: ringStage === idx ? '#fff' : CHARCOAL,
+                            gap: 8,
+                            padding: '0 16px',
+                            minHeight: 44,
+                            background: ringStage === idx ? '#18181B' : 'transparent',
+                            color: ringStage === idx ? '#fff' : '#18181B',
                             border: 0,
-                            borderRadius: 14,
+                            borderRadius: 22,
                             font: 'inherit',
                             fontSize: 14,
-                            fontWeight: 500,
+                            fontWeight: 600,
                             textAlign: 'left',
                             cursor: 'pointer',
-                            width: '100%',
                           }}
                         >
                           <span style={{ width: 10, height: 10, borderRadius: '50%', background: color, flex: 'none' }} />
@@ -1771,8 +1774,8 @@ export default function YziPage() {
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <NumberedPoint num={1}>Recovery through the underlying bank transaction.</NumberedPoint>
-                <NumberedPoint num={2}>NASASA Transformation Fund's conditional US$250k revolving settlement undertaking for eligible shortfalls.</NumberedPoint>
-                <NumberedPoint num={3}>PAGA's dedicated first-loss capital.</NumberedPoint>
+                <NumberedPoint num={2}>NASASA Transformation Fund’s conditional US$250k revolving settlement undertaking for eligible shortfalls.</NumberedPoint>
+                <NumberedPoint num={3}>PAGA’s dedicated first-loss capital.</NumberedPoint>
                 <NumberedPoint num={4}>Providers' residual exposure under the facility terms.</NumberedPoint>
               </div>
 
@@ -1789,7 +1792,7 @@ export default function YziPage() {
               >
                 <span style={{ fontSize: 15, fontWeight: 600 }}>The NASASA settlement undertaking</span>
                 <p style={{ fontSize: 15, lineHeight: 1.55, color: CHARCOAL, margin: 0 }}>
-                  The Fund's undertaking requires activation and individual transaction acceptance. Once cover attaches, eligible shortfalls are payable within 24 hours of the agreed settlement deadline, without prior pursuit of the bank. The undertaking protects PAGA against eligible settlement shortfalls. External providers have no direct claim against NASASA and retain residual exposure under the facility terms.
+                  The Fund’s undertaking requires activation and individual transaction acceptance. Once cover attaches, eligible shortfalls are payable within 24 hours of the agreed settlement deadline, without prior pursuit of the bank. The undertaking protects PAGA against eligible settlement shortfalls. External providers have no direct claim against NASASA and retain residual exposure under the facility terms.
                 </p>
               </div>
 
@@ -1819,7 +1822,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="04" label="FEE COMPRESSION" matchReference />
+              <SectionNumber num="04" label="Fee compression" matchReference />
               <SidebarStatLarge label="Break-even fee, expanded opex" value="2.49%" />
             </div>
             <div
@@ -2000,7 +2003,7 @@ export default function YziPage() {
                 Today’s 10% fee reflects structural scarcity and the commercial cost of delayed settlement. The scarcity is a matter of allocation, not price. The IMF notes the metical has been stable against the dollar since mid-2021 despite a de jure float. Bank of Mozambique data shows banks’ FX purchases rose by US$1.02bn this year, yet businesses still struggle to access foreign currency. The payment backlog stands at US$500–800m by World Bank and lender estimates.
               </p>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                We welcome the Bank of Mozambique's real-time FX monitoring. It can improve allocation discipline, but it does not create additional dollars or guarantee delivery.
+                We welcome the Bank of Mozambique’s real-time FX monitoring. It can improve allocation discipline, but it does not create additional dollars or guarantee delivery.
               </p>
             </div>
           </section>
@@ -2025,7 +2028,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="05" label="TRANSFERABILITY" matchReference />
+              <SectionNumber num="05" label="Transferability" matchReference />
               <SidebarStatLarge label="Next corridor" value="Malawi, pilot planned" />
             </div>
             <div
@@ -2152,7 +2155,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Bank of Mozambique, statement on foreign exchange rules
+                Bank of Mozambique statement on foreign exchange rules
               </a>
               <a
                 href="https://bancomoc.mz/media/hizjcy2o/aviso-n-º-3-gbm-2024-estabelece-normas-e-procedimentos-para-a-realização-de-operações-cambiais.pdf"
@@ -2160,15 +2163,15 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Bank of Mozambique, Notice 3/GBM/2024
+                Notice 3/GBM/2024
               </a>
               <a
-                href="https://www.dlapiperafrica.com/pt/mozambique/insights/2025/Term-of-Commitment-in-the-Import-and-Export-of-Goods-and-Merchandise.html"
+                href="https://www.dlapiperafrica.com/pt/mozambique/insights/2025/Term-of-Commitment-in-the-Import-and-Export-of-Goods-and-Merchandise"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                DLA Piper, Termo de Compromisso in the import and export of goods
+                DLA Piper on the Termo de Compromisso
               </a>
               <a
                 href="https://www.rbm.mw/Home/GetContentFile/?ContentID=61432"
@@ -2176,23 +2179,23 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Reserve Bank of Malawi, Amendment of Exchange Control Regulations
+                Reserve Bank of Malawi, Amendment of Exchange Control Regulations, 25 March 2025, section 4
               </a>
               <a
-                href="https://www.imf.org/-/media/Files/Publications/CR/2024/English/1MOZEA2024004.ashx"
+                href="https://www.heraldonline.co.zw/key-exchange-control-regulations-on-imports/"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                IMF Article IV 2024 (Mozambique)
+                Reserve Bank of Zimbabwe rules, as reported
               </a>
               <a
-                href="https://www.mof.gov.mw/wp-content/uploads/2024/08/MALAWI-IMF-PRESS-RELEASE.pdf"
+                href="https://lex.ao/docs/banco-nacional-de-angola/2021/aviso-n-o-4-21-de-14-de-abril/"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Malawi Government press statement on the IMF staff mission
+                Angola's Exchange Law
               </a>
             </div>
 
@@ -2218,23 +2221,17 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                Happy to walk you through the live system, the mathematics and the settlement evidence.
+                Happy to walk you through the live system, mathematics and settlement evidence.
               </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 16, fontWeight: 600 }}>Ygor Francisco</span>
-                <a
-                  href="mailto:ygor@mozpaga.xyz"
-                  style={{ fontSize: 15, color: CHARCOAL, textDecoration: 'none' }}
-                >
-                  ygor@mozpaga.xyz
-                </a>
-                <a href="tel:+27608578513" style={{ fontSize: 15, color: CHARCOAL, textDecoration: 'none' }}>
-                  +27 60 857 8513
-                </a>
+                <span style={{ fontSize: 15, color: '#5E5E66' }}>Co-founder & CEO, PAGA</span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <a
-                  href="/license"
+                  href="https://www.mozpaga.xyz"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -2248,10 +2245,12 @@ export default function YziPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  License
+                  Website
                 </a>
                 <a
-                  href="/"
+                  href="https://zenodo.org/records/24773733"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -2265,7 +2264,64 @@ export default function YziPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  mozpaga.xyz
+                  Technical paper
+                </a>
+                <a
+                  href="https://docs.mozpaga.xyz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 16px',
+                    minHeight: 40,
+                    background: '#fff',
+                    borderRadius: 20,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: CHARCOAL,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Developer documentation
+                </a>
+                <a
+                  href="https://youtu.be/VIQCU-PNngA"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 16px',
+                    minHeight: 40,
+                    background: '#fff',
+                    borderRadius: 20,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: CHARCOAL,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Product demo
+                </a>
+                <a
+                  href="https://drive.google.com/drive/folders/1fFuCeXimDqU645b8JfroxY2Upt_CxMYj?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 16px',
+                    minHeight: 40,
+                    background: '#fff',
+                    borderRadius: 20,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: CHARCOAL,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Data room
                 </a>
               </div>
             </div>
