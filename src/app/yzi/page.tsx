@@ -1600,7 +1600,7 @@ export default function YziPage() {
                 <ToolHeader
                   label="Try it"
                   title="One US$100k settlement cycle"
-                  description="Move the slider to change how much of the cycle our own capital covers. The document's example is US$80,000."
+                  description="Move the slider to change how much of the cycle our own capital covers. The document’s example is US$80,000."
                 />
                 <SliderControl
                   id="prop"
@@ -2195,7 +2195,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Angola's Exchange Law
+                Angola’s Exchange Law
               </a>
             </div>
 
