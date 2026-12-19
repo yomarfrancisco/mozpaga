@@ -1691,32 +1691,12 @@ export default function YziPage() {
                     alignItems: 'flex-start',
                   }}
                 >
-                  {/* Clock in white card */}
-                  <div
-                    style={{
-                      background: '#fff',
-                      borderRadius: 24,
-                      padding: 20,
-                      display: 'flex',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
-                  </div>
+                  {/* Clock directly on lilac background */}
+                  <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
                   {/* Pills + Info Card */}
                   <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
-                    {/* Vertical Pills in white holder */}
-                    <div
-                      style={{
-                        background: '#fff',
-                        borderRadius: 20,
-                        padding: 6,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                      }}
-                    >
+                    {/* Vertical Pills directly on lilac */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {[
                         { idx: 0, label: 'Before rate lock', color: RING_LILAC },
                         { idx: 1, label: 'Mozambique leg · 6–9 h', color: RING_VIOLET },
