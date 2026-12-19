@@ -1132,14 +1132,22 @@ export default function YziPage() {
               <SectionNumber num="02" label="Ownership and licensing" />
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-                  gap: '14px 16px',
+                  borderTop: `1px solid ${BORDER}`,
+                  paddingTop: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 3,
                 }}
               >
-                <SidebarStat label="Operating company" value="Econometrica (Pty) Ltd" />
-                <SidebarStatLarge label="Ygor Francisco" value="80%" />
-                <SidebarStatLarge label="Omar Nazir" value="20%" />
+                <span style={{ fontSize: 12, color: '#6E6E76' }}>Licence and sponsorship</span>
+                <a
+                  href="https://drive.google.com/drive/folders/1sJPX6tmiJZB3CUZrHYrEpYGnNoVeTYOs?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, color: '#5B4BC4', textDecoration: 'none' }}
+                >
+                  FSP 52815 ↗
+                </a>
               </div>
             </div>
             <div
@@ -1240,6 +1248,25 @@ export default function YziPage() {
                   What GoBankless taught us
                 </span>
               </div>
+              <div
+                style={{
+                  borderTop: `1px solid ${BORDER}`,
+                  paddingTop: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 3,
+                }}
+              >
+                <span style={{ fontSize: 12, color: '#6E6E76' }}>Technical paper</span>
+                <a
+                  href="https://zenodo.org/records/24773733"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, color: '#5B4BC4', textDecoration: 'none' }}
+                >
+                  Settlement Under Hidden Liquidity ↗
+                </a>
+              </div>
             </div>
             <div
               style={{
@@ -1308,16 +1335,7 @@ export default function YziPage() {
               }}
             >
               <SectionNumber num="03" label="Capital efficiency" />
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-                  gap: '14px 16px',
-                }}
-              >
-                <SidebarStatLarge label="Today, rotations a quarter" value="~110" />
-                <SidebarStatLarge label="For US$10m a quarter" value="50" />
-              </div>
+              <SidebarStatLarge label="For US$10m a quarter" value="50 rotations" />
             </div>
             <div
               style={{
@@ -1580,16 +1598,7 @@ export default function YziPage() {
               }}
             >
               <SectionNumber num="04" label="Fee compression" />
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-                  gap: '14px 16px',
-                }}
-              >
-                <SidebarStatLarge label="Break-even fee, current opex" value="2.30%" />
-                <SidebarStatLarge label="Break-even fee, expanded opex" value="2.49%" />
-              </div>
+              <SidebarStatLarge label="Break-even fee, current opex" value="2.30%" />
             </div>
             <div
               style={{
@@ -1715,16 +1724,7 @@ export default function YziPage() {
               }}
             >
               <SectionNumber num="05" label="Transferability" />
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-                  gap: '14px 16px',
-                }}
-              >
-                <SidebarStat label="Live" value="Mozambique" />
-                <SidebarStat label="Pilot planned" value="Malawi" />
-              </div>
+              <SidebarStatLarge label="Next corridor" value="Malawi, pilot planned" />
             </div>
             <div
               style={{
