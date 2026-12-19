@@ -1626,7 +1626,7 @@ export default function YziPage() {
                     </tr>
                     <tr>
                       <th scope="row" style={{ fontWeight: 500 }}>
-                        Provider share (40% of attributable margin, external only)
+                        Provider share (40% of attributable margin)
                       </th>
                       <td style={{ textAlign: 'right' }}>—</td>
                       <td style={{ textAlign: 'right' }}>{formatNeg(ep)}</td>
