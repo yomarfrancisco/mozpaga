@@ -163,7 +163,7 @@ const ShortAnswerCard = ({
 }: {
   href: string
   title: string
-  description: string
+  description: React.ReactNode
 }) => (
   <a
     href={href}
@@ -755,11 +755,12 @@ export default function YziPage() {
 
           {/* Hero */}
           <div
+            className="yzi-hero"
             style={{
               position: 'relative',
               borderRadius: 28,
               overflow: 'hidden',
-              minHeight: 440,
+              minHeight: 'clamp(320px, 50vw, 540px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-end',
@@ -801,32 +802,13 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                Ownership and licensing, capital efficiency, fee compression and how the routing engine
-                scales beyond Mozambique.
+                Ownership, capital efficiency, and scale
               </p>
             </div>
           </div>
 
-          {/* Stats Banner */}
-          <div
-            style={{
-              background: `linear-gradient(160deg, ${LILAC_GRADIENT_START} 0%, ${LILAC_GRADIENT_END} 100%)`,
-              boxShadow: '0 12px 26px rgba(91,75,196,.14), inset 0 1px 0 rgba(255,255,255,.5)',
-              borderRadius: 28,
-              padding: '22px 26px',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '18px 24px',
-            }}
-          >
-            <StatCard label="Delivered since August" value="US$1.5m" />
-            <StatCard label="Revenue, Aug–Nov 2026" value="US$152,647" />
-            <StatCard label="Every payment settled" value="≤ 18 hours" />
-          </div>
-
           {/* Navigation */}
           <nav aria-label="Sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <NavPill href="#summary">Summary</NavPill>
             <NavPill href="#ownership">Ownership and licensing</NavPill>
             <NavPill href="#lessons">What GoBankless taught us</NavPill>
             <NavPill href="#capital">Capital efficiency</NavPill>
@@ -882,7 +864,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is independent."
-                  description="It is a new, separate company, and no previous investors hold rights in it. NASASA Network Agency holds FSP 52815, and we operate as its juristic representative under an exclusive five-year sponsorship arrangement."
+                  description={<>It is a new, separate company, and no previous investors hold rights in it. NASASA Network Agency holds FSP 52815, and we operate as its <b style={{ fontWeight: 600 }}>juristic representative</b> under an exclusive five-year sponsorship arrangement.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
