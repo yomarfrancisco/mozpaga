@@ -1371,7 +1371,7 @@ export default function YziPage() {
                 Why our float is still approximately US$10k
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Banks provide the underlying settlement liquidity. Our float backs delivery commitments and determines how much concurrent settlement risk we accept. On that base, we delivered US$1.5m, generated US$153k in revenue and settled every customer payment within 18 hours. Surplus went to reserves first.
+                Because banks provide the underlying settlement liquidity. Our float backs delivery commitments and determines how much concurrent settlement risk we accept. On that base, we delivered US$1.5m, generated US$153k in revenue and settled every customer payment within 18 hours. Surplus went to reserves first.
               </p>
 
               {/* Table 1: Operating surplus and reserves */}
