@@ -679,6 +679,74 @@ const stageInfo: [string, string, string][] = [
   ],
 ]
 
+const RING_LILAC = '#D6D0FA'
+const RING_VIOLET = '#8A7EDB'
+const RING_CHARCOAL = '#3D3D45'
+
+const RingClock = ({ activeStage, onSelectStage }: { activeStage: number; onSelectStage: (s: number) => void }) => {
+  const size = 220
+  const cx = size / 2
+  const cy = size / 2
+  const r = 85
+  const strokeWidth = 28
+
+  const arcPath = (startAngle: number, endAngle: number) => {
+    const start = { x: cx + r * Math.sin((startAngle * Math.PI) / 180), y: cy - r * Math.cos((startAngle * Math.PI) / 180) }
+    const end = { x: cx + r * Math.sin((endAngle * Math.PI) / 180), y: cy - r * Math.cos((endAngle * Math.PI) / 180) }
+    const largeArc = endAngle - startAngle > 180 ? 1 : 0
+    return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`
+  }
+
+  const arcs = [
+    { start: 0, end: 90, color: RING_LILAC, label: '0–6h' },
+    { start: 90, end: 225, color: RING_VIOLET, label: '6–15h' },
+    { start: 225, end: 360, color: RING_CHARCOAL, label: '15–24h' },
+  ]
+
+  const stageNames = ['Before rate lock', 'Mozambique leg', 'South African leg']
+  const stageHours = ['0–6h', '6–15h', '15–24h']
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ overflow: 'visible' }}>
+        {arcs.map((arc, i) => (
+          <path
+            key={i}
+            d={arcPath(arc.start, arc.end)}
+            fill="none"
+            stroke={arc.color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="butt"
+            opacity={activeStage === i ? 1 : 0.25}
+            style={{ cursor: 'pointer', transition: 'opacity 0.2s' }}
+            onClick={() => onSelectStage(i)}
+          />
+        ))}
+        {/* Hour markers */}
+        <text x={cx} y={28} textAnchor="middle" fontSize={11} fontWeight={600} fill="#5E5E66">0h</text>
+        <text x={size - 20} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill="#5E5E66">6h</text>
+        <text x={cx} y={size - 16} textAnchor="middle" fontSize={11} fontWeight={600} fill="#5E5E66">12h</text>
+        <text x={22} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill="#5E5E66">18h</text>
+        {/* Center text */}
+        <text x={cx} y={cy - 6} textAnchor="middle" fontSize={22} fontWeight={600} fill={CHARCOAL}>{stageHours[activeStage]}</text>
+        <text x={cx} y={cy + 16} textAnchor="middle" fontSize={12} fontWeight={500} fill={MUTED}>{stageNames[activeStage]}</text>
+      </svg>
+    </div>
+  )
+}
+
+const UseOfFundsBar = ({ label, amount, percent, maxPercent }: { label: string; amount: string; percent: number; maxPercent: number }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 14, fontWeight: 500 }}>
+      <span>{label}</span>
+      <span style={{ color: MUTED }}>{amount} · {percent}%</span>
+    </div>
+    <div style={{ height: 10, background: '#E6E3F0', borderRadius: 5, overflow: 'hidden' }}>
+      <div style={{ width: `${(percent / maxPercent) * 100}%`, height: '100%', background: '#5B4BC4', borderRadius: 5 }} />
+    </div>
+  </div>
+)
+
 export default function YziPage() {
   const [floatVal, setFloatVal] = useState(200)
   const [rotVal, setRotVal] = useState(50)
@@ -687,6 +755,7 @@ export default function YziPage() {
   const [opex, setOpex] = useState(120)
   const [bank, setBank] = useState(2)
   const [stage, setStage] = useState(0)
+  const [ringStage, setRingStage] = useState(1)
   const [market, setMarket] = useState('MZ')
 
   const volQ = floatVal * 1000 * rotVal
@@ -1262,7 +1331,7 @@ export default function YziPage() {
                 gap: 14,
               }}
             >
-              <SectionNumber num="03" label="Capital efficiency" />
+              <SectionNumber num="03" label="CAPITAL EFFICIENCY" matchReference />
               <SidebarStatLarge label="For US$10m a quarter" value="50 rotations" />
             </div>
             <div
@@ -1288,11 +1357,145 @@ export default function YziPage() {
                 Float binds first, then bank allocation
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                Demand does not bind: our five operators routinely request larger payments than we accept.
-                Movitel, Mozambique&apos;s largest mobile operator with 11.7 million subscribers and already a
-                customer, has asked us to provide wholesale settlement from 2027. Reference: Francisco
-                Chate, Executive Director; contact details on request.
+                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique&apos;s largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
               </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                Why our float is still approximately US$10k
+              </h3>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Banks provide the underlying settlement liquidity. Our float backs delivery commitments and determines how much concurrent settlement risk we accept. On that base, we delivered US$1.5m, generated US$153k in revenue and settled every customer payment within 18 hours. Surplus went to reserves first.
+              </p>
+
+              {/* Table 1: Operating surplus and reserves */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>Table 1 · Operating surplus and reserves (US$, August–November 2026)</span>
+                <Table>
+                  <tbody>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Revenue</th>
+                      <td style={{ textAlign: 'right' }}>152,647</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Estimated bank costs</th>
+                      <td style={{ textAlign: 'right' }}>(30,000)</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Operating expenditure</th>
+                      <td style={{ textAlign: 'right' }}>(40,000)</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 600 }}>Operating surplus</th>
+                      <td style={{ textAlign: 'right', fontWeight: 600 }}>82,647</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Six-month operating reserve</th>
+                      <td style={{ textAlign: 'right' }}>(60,000)</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Existing proprietary float</th>
+                      <td style={{ textAlign: 'right' }}>(10,000)</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Headroom before tax and risk provisions</th>
+                      <td style={{ textAlign: 'right' }}>12,647</td>
+                    </tr>
+                  </tfoot>
+                </Table>
+              </div>
+
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Our NASASA agreement provides for a minimum deposit equivalent to eight weeks of operating expenses, subject to eligibility. Our treasury policy retains six months, including that amount.
+              </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                The aggregate market is substantially larger than our immediate ambitions
+              </h3>
+
+              {/* Table 2: PAGA against Mozambique's bank FX flow */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique&apos;s bank FX flow (Bank FX sales: Bank of Mozambique data, January–November 2026, annualised)</span>
+                <Table>
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: '52%' }}></th>
+                      <th scope="col" style={{ width: '24%', textAlign: 'right' }}>Annual volume</th>
+                      <th scope="col" style={{ width: '24%', textAlign: 'right' }}>Share of bank FX sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>PAGA today, annualised</th>
+                      <td style={{ textAlign: 'right' }}>~US$4.5m</td>
+                      <td style={{ textAlign: 'right' }}>~0.05%</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>PAGA target</th>
+                      <td style={{ textAlign: 'right' }}>US$40m</td>
+                      <td style={{ textAlign: 'right' }}>~0.5%</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>South Africa corridor imports</th>
+                      <td style={{ textAlign: 'right' }}>~US$2.3bn</td>
+                      <td style={{ textAlign: 'right' }}>~27%</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ fontWeight: 500 }}>Mozambique bank FX sales to clients</th>
+                      <td style={{ textAlign: 'right' }}>~US$8.6bn</td>
+                      <td style={{ textAlign: 'right' }}>100%</td>
+                    </tr>
+                  </tbody>
+                </Table>
+              </div>
+
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Banks ration dollars across accounts through queues. Our eventual ceiling is the allocation accessible through our accounts and payment rails. This is why the engine evaluates 22,400 potential paths across 15 banks. We will measure that ceiling directly through changes in fill rates as payment sizes increase.
+              </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                The US$500k
+              </h3>
+
+              {/* Figure 1: Use of the US$500k raise */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>Figure 1 · Use of the US$500k raise (bars, length relative to the largest)</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} />
+                  <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} />
+                  <UseOfFundsBar label="USDC facility, legal structuring and compliance" amount="US$100k" percent={20} maxPercent={40} />
+                  <UseOfFundsBar label="Engineering and operations" amount="US$75k" percent={15} maxPercent={40} />
+                  <UseOfFundsBar label="Second-corridor validation" amount="US$25k" percent={5} maxPercent={40} />
+                </div>
+              </div>
 
               <h3
                 style={{
@@ -1307,27 +1510,24 @@ export default function YziPage() {
                 Capital velocity sets capacity
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                A US$200k float needs 50 rotations a quarter to settle US$10m. Our immediate objective is
-                US$10m quarterly and ten paying operators. At sufficient bank allocation, we can achieve
-                both without external USDC.
+                A US$200k float needs 50 rotations a quarter to settle US$10m, or approximately 43 hours per rotation. Today, our delivered volume represents approximately 110 rotations of working float per quarter. Our immediate objective is US$10m quarterly and ten paying operators. At sufficient bank allocation, we can achieve both without external USDC.
               </p>
 
-              {/* Float × Rotations Tool */}
+              {/* Tool 1: Float × Rotations */}
               <ToolBox>
                 <ToolHeader
                   label="Try it"
                   title="Float × rotations = settlement capacity"
-                  description="Quarterly volume is the float multiplied by how many times it turns. A quarter is taken as 2,160 hours."
                 />
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <ToggleButton label="Today · ~US$10k × ~110" active={false} onClick={presetToday} />
-                  <ToggleButton label="Target · US$200k × 50" active={false} onClick={presetTarget} />
+                  <ToggleButton label="Today · ~US$10k × ~110" active={floatVal === 10 && rotVal === 110} onClick={presetToday} />
+                  <ToggleButton label="Target · US$200k × 50" active={floatVal === 200 && rotVal === 50} onClick={presetTarget} />
                 </div>
                 <SliderControl
                   id="float"
                   label="Working float"
                   value={floatVal}
-                  displayValue={`US$${floatVal}k`}
+                  displayValue={floatVal >= 1000 ? `US$${(floatVal / 1000).toFixed(1)}m` : `US$${floatVal}k`}
                   min={10}
                   max={500}
                   step={10}
@@ -1369,17 +1569,14 @@ export default function YziPage() {
                 Where USDC fits
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                External capital allows us to accept additional payments beyond what our own balance sheet
-                can prudently support. Consider a US$100k settlement cycle that banks can execute in full,
-                where our proprietary capacity covers US$80k.
+                External capital allows us to accept additional payments beyond what our own balance sheet can prudently support. Consider a US$100k settlement cycle that banks can execute in full, where our proprietary capacity covers US$80k.
               </p>
 
-              {/* US$100k Settlement Cycle Tool */}
+              {/* Tool 2: US$100k Settlement Cycle */}
               <ToolBox>
                 <ToolHeader
                   label="Try it"
                   title="One US$100k settlement cycle"
-                  description="Move the slider to change how much of the cycle our own capital covers. The document's example is US$80,000."
                 />
                 <SliderControl
                   id="prop"
@@ -1429,7 +1626,7 @@ export default function YziPage() {
                     </tr>
                     <tr>
                       <th scope="row" style={{ fontWeight: 500 }}>
-                        Provider share (40% of attributable margin)
+                        Provider share (40% of attributable margin, external only)
                       </th>
                       <td style={{ textAlign: 'right' }}>—</td>
                       <td style={{ textAlign: 'right' }}>{formatNeg(ep)}</td>
@@ -1446,61 +1643,149 @@ export default function YziPage() {
                 <HighlightBox>
                   <span style={{ fontSize: 13, fontWeight: 500, opacity: 0.7 }}>Result</span>
                   <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.35 }}>
-                    PAGA retains US${formatNum(keep)} of the US$8,000 margin, or{' '}
-                    {parseFloat((keep / 80).toFixed(1))}%.
+                    PAGA retains US${formatNum(keep)} of the US$8,000 margin, or {parseFloat((keep / 80).toFixed(1))}%.
                   </span>
                 </HighlightBox>
               </ToolBox>
 
-              {/* Metical Exposure Tool */}
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Providers participate exclusively in earnings attributable to capital actually deployed. As retained earnings grow our proprietary float, our dependence on external capital declines. Once bank convertibility becomes the binding constraint, we reduce external capital intake and direct expansion towards another corridor.
+              </p>
+
+              {/* Tool 3: 24-hour Ring Clock */}
               <ToolBox>
                 <ToolHeader
                   label="Try it"
-                  title="Who holds the metical exposure, and for how long"
+                  title="Who holds the metical exposure, and for how long?"
                   description="Vault providers enter only after confirmed conversion."
                 />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: MUTED }}>Stage of the payment</span>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 4,
-                      background: '#fff',
-                      borderRadius: 26,
-                      padding: 4,
-                      alignSelf: 'flex-start',
-                      maxWidth: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <ToggleButtonAlt
-                      label="Before rate lock"
-                      active={stage === 0}
-                      onClick={() => setStage(0)}
-                    />
-                    <ToggleButtonAlt
-                      label="Mozambique leg"
-                      active={stage === 1}
-                      onClick={() => setStage(1)}
-                    />
-                    <ToggleButtonAlt
-                      label="South African leg"
-                      active={stage === 2}
-                      onClick={() => setStage(2)}
-                    />
+                <div
+                  className="ring-clock-layout"
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 24,
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
+                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+                    {/* Pills */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() => setRingStage(0)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 14px',
+                          background: ringStage === 0 ? '#fff' : 'transparent',
+                          border: 0,
+                          borderRadius: 12,
+                          font: 'inherit',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          opacity: ringStage === 0 ? 1 : 0.6,
+                        }}
+                      >
+                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_LILAC, flex: 'none' }} />
+                        Before rate lock · The operator · It pre-funds in meticais.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRingStage(1)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 14px',
+                          background: ringStage === 1 ? '#fff' : 'transparent',
+                          border: 0,
+                          borderRadius: 12,
+                          font: 'inherit',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          opacity: ringStage === 1 ? 1 : 0.6,
+                        }}
+                      >
+                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_VIOLET, flex: 'none' }} />
+                        Mozambique leg, 6–9 hours · The issuing bank · It holds the exposure under its binding conversion commitment.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRingStage(2)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 14px',
+                          background: ringStage === 2 ? '#fff' : 'transparent',
+                          border: 0,
+                          borderRadius: 12,
+                          font: 'inherit',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          opacity: ringStage === 2 ? 1 : 0.6,
+                        }}
+                      >
+                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_CHARCOAL, flex: 'none' }} />
+                        South African leg, 6–9 hours · The settlement bank · It completes delivery. USDC is deployed only against receiving-bank confirmation of completed conversion.
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <InfoCardWithNote
-                  label={stageInfo[stage][0]}
-                  title={stageInfo[stage][1]}
-                  note={stageInfo[stage][2]}
-                />
               </ToolBox>
 
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                PAGA takes no FX position. Providers retain institutional, settlement and sovereign
-                transfer risk without direct metical exposure.
+                PAGA takes no FX position. Providers retain institutional, settlement and sovereign transfer risk without direct metical exposure.
+              </p>
+
+              <h3
+                style={{
+                  fontSize: 20,
+                  lineHeight: 1.25,
+                  fontWeight: 600,
+                  letterSpacing: '-0.3px',
+                  paddingTop: 10,
+                  margin: 0,
+                }}
+              >
+                Our proposed loss allocation incorporates:
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <NumberedPoint num={1}>Recovery through the underlying bank transaction.</NumberedPoint>
+                <NumberedPoint num={2}>NASASA Transformation Fund&apos;s conditional US$250k revolving settlement undertaking for eligible shortfalls.</NumberedPoint>
+                <NumberedPoint num={3}>PAGA&apos;s dedicated first-loss capital.</NumberedPoint>
+                <NumberedPoint num={4}>Providers&apos; residual exposure under the facility terms.</NumberedPoint>
+              </div>
+
+              {/* NASASA settlement undertaking card */}
+              <div
+                style={{
+                  background: `linear-gradient(160deg, ${LILAC_GRADIENT_START} 0%, ${LILAC_GRADIENT_END} 100%)`,
+                  boxShadow: '0 12px 26px rgba(91,75,196,.14), inset 0 1px 0 rgba(255,255,255,.5)',
+                  borderRadius: 24,
+                  padding: '16px 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <span style={{ fontSize: 15, fontWeight: 600 }}>The NASASA settlement undertaking</span>
+                <p style={{ fontSize: 15, lineHeight: 1.55, color: CHARCOAL, margin: 0 }}>
+                  The Fund&apos;s undertaking requires activation and individual transaction acceptance. Once cover attaches, eligible shortfalls are payable within 24 hours of the agreed settlement deadline, without prior pursuit of the bank. The undertaking protects PAGA against eligible settlement shortfalls. External providers have no direct claim against NASASA and retain residual exposure under the facility terms.
+                </p>
+              </div>
+
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                Our first-loss capital is designed around stressed residual losses, including correlated institutional and sovereign events.
               </p>
             </div>
           </section>
