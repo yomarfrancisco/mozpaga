@@ -945,8 +945,9 @@ export default function YziPage() {
 
           {/* Navigation */}
           <nav aria-label="Sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <NavPill href="#summary">Summary</NavPill>
             <NavPill href="#ownership">Ownership and licensing</NavPill>
-            <NavPill href="#lessons">What GoBankless taught us</NavPill>
+            <NavPill href="#lessons">Lessons learned</NavPill>
             <NavPill href="#capital">Capital efficiency</NavPill>
             <NavPill href="#fees">Fee compression</NavPill>
             <NavPill href="#transfer">Transferability</NavPill>
