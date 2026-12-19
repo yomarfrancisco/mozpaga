@@ -703,8 +703,9 @@ export default function YziPage() {
           color: CHARCOAL,
           background: '#fff',
           fontVariantNumeric: 'tabular-nums',
-          minHeight: '100vh',
-          overflow: 'auto',
+          height: '100vh',
+          overflowY: 'auto',
+          overflowX: 'hidden',
         }}
       >
         <div
