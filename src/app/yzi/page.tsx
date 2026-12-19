@@ -795,16 +795,13 @@ export default function YziPage() {
         }}
       >
         {/* Fixed Header */}
-        <header
-          className="yzi-fixed-header"
-          style={{
-            padding: '16px clamp(16px, 4vw, 40px)',
-          }}
-        >
+        <header className="yzi-fixed-header">
           <div
             style={{
               maxWidth: 1040,
               margin: '0 auto',
+              padding: '16px clamp(16px, 4vw, 40px)',
+              boxSizing: 'border-box',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
