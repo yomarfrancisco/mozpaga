@@ -1044,7 +1044,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is 100% founder-owned."
-                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new, independent company that owns its technology and IP. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>: a five-year licensing arrangement, not ownership. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
+                  description={<>PAGA operates through Econometrica (Pty) Ltd, an independent entity that owns its technology and IP. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>: a five-year exclusive licensing arrangement, not ownership. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
