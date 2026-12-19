@@ -95,7 +95,7 @@ const StatCard = ({ label, value }: { label: string; value: string }) => (
 const SectionNumber = ({ num, label }: { num: string; label: string }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
     <span
-      style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-1.4px', lineHeight: 1, color: '#5B4BC4' }}
+      style={{ fontSize: 'clamp(64px, 10vw, 80px)', fontWeight: 600, letterSpacing: '-2px', lineHeight: 1, color: '#5B4BC4' }}
     >
       {num}
     </span>
