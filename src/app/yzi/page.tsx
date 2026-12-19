@@ -1061,7 +1061,7 @@ export default function YziPage() {
                   href="https://drive.google.com/drive/folders/1fFuCeXimDqU645b8JfroxY2Upt_CxMYj?usp=sharing"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, color: VIOLET, textDecoration: 'none' }}
+                  style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, color: '#5B4BC4', textDecoration: 'none' }}
                 >
                   Data room ↗
                 </a>
