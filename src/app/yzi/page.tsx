@@ -1997,7 +1997,7 @@ export default function YziPage() {
                 Why we consider this a stress test
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Today's 10% fee reflects structural scarcity and the commercial cost of delayed settlement. The scarcity is a matter of allocation, not price. The IMF notes the metical has been stable against the dollar since mid-2021 despite a de jure float. Bank of Mozambique data shows banks' FX purchases rose by US$1.02bn this year, yet businesses still struggle to access foreign currency. The payment backlog stands at US$500–800m by World Bank and lender estimates.
+                Today’s 10% fee reflects structural scarcity and the commercial cost of delayed settlement. The scarcity is a matter of allocation, not price. The IMF notes the metical has been stable against the dollar since mid-2021 despite a de jure float. Bank of Mozambique data shows banks’ FX purchases rose by US$1.02bn this year, yet businesses still struggle to access foreign currency. The payment backlog stands at US$500–800m by World Bank and lender estimates.
               </p>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
                 We welcome the Bank of Mozambique's real-time FX monitoring. It can improve allocation discipline, but it does not create additional dollars or guarantee delivery.
@@ -2048,7 +2048,7 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                Can the engine scale without Omar's relationships?
+                Can the engine scale without Omar’s relationships?
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
                 Yes. Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The engine now selects routes and learns bank capacity directly from settlement outcomes. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
