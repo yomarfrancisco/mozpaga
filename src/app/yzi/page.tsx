@@ -2155,7 +2155,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Bank of Mozambique statement on foreign exchange rules
+                Bank of Mozambique, statement on foreign exchange rules
               </a>
               <a
                 href="https://bancomoc.mz/media/hizjcy2o/aviso-n-º-3-gbm-2024-estabelece-normas-e-procedimentos-para-a-realização-de-operações-cambiais.pdf"
@@ -2163,7 +2163,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Notice 3/GBM/2024
+                Bank of Mozambique, Notice 3/GBM/2024
               </a>
               <a
                 href="https://www.dlapiperafrica.com/pt/mozambique/insights/2025/Term-of-Commitment-in-the-Import-and-Export-of-Goods-and-Merchandise"
@@ -2171,7 +2171,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                DLA Piper on the Termo de Compromisso
+                DLA Piper, Termo de Compromisso in the import and export of goods
               </a>
               <a
                 href="https://www.rbm.mw/Home/GetContentFile/?ContentID=61432"
@@ -2187,7 +2187,7 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Reserve Bank of Zimbabwe rules, as reported
+                Reserve Bank of Zimbabwe import rules, as reported by The Herald
               </a>
               <a
                 href="https://lex.ao/docs/banco-nacional-de-angola/2021/aviso-n-o-4-21-de-14-de-abril/"
@@ -2195,14 +2195,15 @@ export default function YziPage() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 14, lineHeight: 1.5, minHeight: 24, color: '#5B4BC4' }}
               >
-                Angola’s Exchange Law
+                Banco Nacional de Angola, Notice 4/21, articles 4 and 10(7)
               </a>
             </div>
 
             {/* Sign-off */}
             <div
               style={{
-                background: '#F4F2FB',
+                background: 'linear-gradient(160deg, #D6D0FA 0%, #C6BEF6 100%)',
+                boxShadow: '0 12px 26px rgba(91,75,196,.14), inset 0 1px 0 rgba(255,255,255,.5)',
                 borderRadius: 28,
                 padding: 'clamp(22px, 4vw, 36px)',
                 display: 'flex',
@@ -2225,9 +2226,9 @@ export default function YziPage() {
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 16, fontWeight: 600 }}>Ygor Francisco</span>
-                <span style={{ fontSize: 15, color: '#5E5E66' }}>Co-founder & CEO, PAGA</span>
+                <span style={{ fontSize: 14, opacity: 0.75 }}>Co-founder & CEO, PAGA</span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <a
                   href="https://www.mozpaga.xyz"
                   target="_blank"
@@ -2235,10 +2236,10 @@ export default function YziPage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    padding: '0 16px',
-                    minHeight: 40,
+                    padding: '0 20px',
+                    minHeight: 44,
                     background: '#fff',
-                    borderRadius: 20,
+                    borderRadius: 22,
                     fontSize: 14,
                     fontWeight: 600,
                     color: CHARCOAL,
@@ -2254,10 +2255,10 @@ export default function YziPage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    padding: '0 16px',
-                    minHeight: 40,
+                    padding: '0 20px',
+                    minHeight: 44,
                     background: '#fff',
-                    borderRadius: 20,
+                    borderRadius: 22,
                     fontSize: 14,
                     fontWeight: 600,
                     color: CHARCOAL,
@@ -2273,10 +2274,10 @@ export default function YziPage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    padding: '0 16px',
-                    minHeight: 40,
+                    padding: '0 20px',
+                    minHeight: 44,
                     background: '#fff',
-                    borderRadius: 20,
+                    borderRadius: 22,
                     fontSize: 14,
                     fontWeight: 600,
                     color: CHARCOAL,
@@ -2292,13 +2293,13 @@ export default function YziPage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    padding: '0 16px',
-                    minHeight: 40,
-                    background: '#fff',
-                    borderRadius: 20,
+                    padding: '0 20px',
+                    minHeight: 44,
+                    background: CHARCOAL,
+                    borderRadius: 22,
                     fontSize: 14,
                     fontWeight: 600,
-                    color: CHARCOAL,
+                    color: '#fff',
                     textDecoration: 'none',
                   }}
                 >
@@ -2311,10 +2312,10 @@ export default function YziPage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    padding: '0 16px',
-                    minHeight: 40,
+                    padding: '0 20px',
+                    minHeight: 44,
                     background: '#fff',
-                    borderRadius: 20,
+                    borderRadius: 22,
                     fontSize: 14,
                     fontWeight: 600,
                     color: CHARCOAL,
