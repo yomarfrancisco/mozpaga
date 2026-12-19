@@ -444,7 +444,19 @@ const mapStyles = `
 const pageStyles = `
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-section { scroll-margin-top: 24px; }
+section { scroll-margin-top: 100px; }
+
+/* Fixed header */
+.yzi-fixed-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
 
 /* Hero video responsive switching */
 .yzi-hero-video-desktop { display: block; }
@@ -725,20 +737,17 @@ export default function YziPage() {
           overflowX: 'hidden',
         }}
       >
-        <div
+        {/* Fixed Header */}
+        <header
+          className="yzi-fixed-header"
           style={{
-            maxWidth: 1040,
-            margin: '0 auto',
-            boxSizing: 'border-box',
-            padding: '24px clamp(16px, 4vw, 40px) 64px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 40,
+            padding: '16px clamp(16px, 4vw, 40px)',
           }}
         >
-          {/* Header */}
-          <header
+          <div
             style={{
+              maxWidth: 1040,
+              margin: '0 auto',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -768,7 +777,21 @@ export default function YziPage() {
                 Demo
               </PillButton>
             </div>
-          </header>
+          </div>
+        </header>
+
+        {/* Content */}
+        <div
+          style={{
+            maxWidth: 1040,
+            margin: '0 auto',
+            boxSizing: 'border-box',
+            padding: '100px clamp(16px, 4vw, 40px) 64px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 40,
+          }}
+        >
 
           {/* Hero */}
           <div
