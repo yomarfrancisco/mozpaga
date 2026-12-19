@@ -1378,7 +1378,10 @@ export default function YziPage() {
 
               {/* Table 1: Operating surplus and reserves */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>Table 1 · Operating surplus and reserves (US$, August–November 2026)</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 1 · Operating surplus and reserves</span>
+                  <span style={{ fontSize: 12, color: '#6E6E76' }}>US$, August–November 2026</span>
+                </div>
                 <Table>
                   <tbody>
                     <tr>
@@ -1434,13 +1437,16 @@ export default function YziPage() {
 
               {/* Table 2: PAGA against Mozambique's bank FX flow */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique&apos;s bank FX flow (Bank FX sales: Bank of Mozambique data, January–November 2026, annualised)</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Table 2 · PAGA against Mozambique&apos;s bank FX flow</span>
+                  <span style={{ fontSize: 12, color: '#6E6E76' }}>Bank FX sales: Bank of Mozambique data, January–November 2026, annualised</span>
+                </div>
                 <Table>
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '52%' }}></th>
-                      <th scope="col" style={{ width: '24%', textAlign: 'right' }}>Annual volume</th>
-                      <th scope="col" style={{ width: '24%', textAlign: 'right' }}>Share of bank FX sales</th>
+                      <th scope="col" style={{ width: '44%' }}></th>
+                      <th scope="col" style={{ width: '22%', textAlign: 'right' }}>Annual volume</th>
+                      <th scope="col" style={{ width: '34%', textAlign: 'right', whiteSpace: 'nowrap' }}>Share of bank FX sales</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1487,7 +1493,10 @@ export default function YziPage() {
 
               {/* Figure 1: Use of the US$500k raise */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>Figure 1 · Use of the US$500k raise (bars, length relative to the largest)</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>Figure 1 · Use of the US$500k raise</span>
+                  <span style={{ fontSize: 12, color: '#6E6E76' }}>Bar length relative to the largest allocation</span>
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <UseOfFundsBar label="Proprietary settlement float" amount="US$200k" percent={40} maxPercent={40} />
                   <UseOfFundsBar label="First-loss capital and liquidity reserves" amount="US$100k" percent={20} maxPercent={40} />
@@ -1669,30 +1678,29 @@ export default function YziPage() {
                   }}
                 >
                   <RingClock activeStage={ringStage} onSelectStage={setRingStage} />
-                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-                    {/* Pills */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+                    {/* Compact Pills */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       <button
                         type="button"
                         onClick={() => setRingStage(0)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 10,
-                          padding: '10px 14px',
-                          background: ringStage === 0 ? '#fff' : 'transparent',
+                          gap: 8,
+                          padding: '8px 14px',
+                          background: ringStage === 0 ? CHARCOAL : '#fff',
+                          color: ringStage === 0 ? '#fff' : CHARCOAL,
                           border: 0,
-                          borderRadius: 12,
+                          borderRadius: 20,
                           font: 'inherit',
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: 500,
-                          textAlign: 'left',
                           cursor: 'pointer',
-                          opacity: ringStage === 0 ? 1 : 0.6,
                         }}
                       >
-                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_LILAC, flex: 'none' }} />
-                        Before rate lock · The operator · It pre-funds in meticais.
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_LILAC, flex: 'none' }} />
+                        Before rate lock
                       </button>
                       <button
                         type="button"
@@ -1700,21 +1708,20 @@ export default function YziPage() {
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 10,
-                          padding: '10px 14px',
-                          background: ringStage === 1 ? '#fff' : 'transparent',
+                          gap: 8,
+                          padding: '8px 14px',
+                          background: ringStage === 1 ? CHARCOAL : '#fff',
+                          color: ringStage === 1 ? '#fff' : CHARCOAL,
                           border: 0,
-                          borderRadius: 12,
+                          borderRadius: 20,
                           font: 'inherit',
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: 500,
-                          textAlign: 'left',
                           cursor: 'pointer',
-                          opacity: ringStage === 1 ? 1 : 0.6,
                         }}
                       >
-                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_VIOLET, flex: 'none' }} />
-                        Mozambique leg, 6–9 hours · The issuing bank · It holds the exposure under its binding conversion commitment.
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_VIOLET, flex: 'none' }} />
+                        Mozambique leg · 6–9 h
                       </button>
                       <button
                         type="button"
@@ -1722,22 +1729,42 @@ export default function YziPage() {
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 10,
-                          padding: '10px 14px',
-                          background: ringStage === 2 ? '#fff' : 'transparent',
+                          gap: 8,
+                          padding: '8px 14px',
+                          background: ringStage === 2 ? CHARCOAL : '#fff',
+                          color: ringStage === 2 ? '#fff' : CHARCOAL,
                           border: 0,
-                          borderRadius: 12,
+                          borderRadius: 20,
                           font: 'inherit',
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: 500,
-                          textAlign: 'left',
                           cursor: 'pointer',
-                          opacity: ringStage === 2 ? 1 : 0.6,
                         }}
                       >
-                        <span style={{ width: 12, height: 12, borderRadius: '50%', background: RING_CHARCOAL, flex: 'none' }} />
-                        South African leg, 6–9 hours · The settlement bank · It completes delivery. USDC is deployed only against receiving-bank confirmation of completed conversion.
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: RING_CHARCOAL, flex: 'none' }} />
+                        South African leg · 6–9 h
                       </button>
+                    </div>
+                    {/* Single Info Card for selected stage */}
+                    <div
+                      style={{
+                        background: '#fff',
+                        borderRadius: 24,
+                        padding: '16px 20px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ fontSize: 13, fontWeight: 500, color: '#6E6E76' }}>
+                        {stageInfo[ringStage][0]}
+                      </span>
+                      <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.35 }}>
+                        {stageInfo[ringStage][1]}
+                      </span>
+                      <span style={{ fontSize: 15, lineHeight: 1.55, color: '#5E5E66' }}>
+                        {stageInfo[ringStage][2]}
+                      </span>
                     </div>
                   </div>
                 </div>
