@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import Image from 'next/image'
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
@@ -50,6 +50,7 @@ const ANIMATION_DURATION_MS = 400
 
 export default function TopNotifications() {
   const router = useRouter()
+  const pathname = usePathname()
   const { notifications, dismissNotification } = useNotificationStore()
   const { isInboxOpen } = useFinancialInboxStore()
   const { isAuthed, requireAuth } = useAuthStore()
@@ -177,6 +178,11 @@ export default function TopNotifications() {
   }
 
   const visibleNotifications = notifications.filter((n) => visibleIds.has(n.id) || exitingIds.has(n.id))
+
+  // Hide notifications on /yzi (investor page)
+  if (pathname === '/yzi') {
+    return null
+  }
 
   // Desk already shows the same routing cards — keep toasts off while open so a
   // short feed + welcome toast don't read as a blank post gap.
