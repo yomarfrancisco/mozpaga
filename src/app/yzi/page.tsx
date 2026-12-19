@@ -1044,7 +1044,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is 100% founder-owned."
-                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new, independent company that owns its technology and IP. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. NASASA Network Agency holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>: a licensing arrangement, not ownership. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
+                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new, independent company that owns its technology and IP. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>: a five-year licensing arrangement, not ownership. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
@@ -1276,10 +1276,10 @@ export default function YziPage() {
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <NumberedPoint num={1}>
-                  <b style={{ fontWeight: 600 }}>Settlement is the constraint.</b> As payment sizes grew, banks systematically failed to deliver the underlying currency within 30 days. Stablecoins solved transfer, not settlement.
+                  <b style={{ fontWeight: 600 }}>Settlement is the constraint.</b> As payment sizes grew, banks systematically failed to deliver high-value payments within 30 days. Major off-ramp providers requested USD deposits. Stablecoins solved transfer, not settlement.
                 </NumberedPoint>
                 <NumberedPoint num={2}>
-                  <b style={{ fontWeight: 600 }}>Intermediaries compound risk.</b> Human agents and off-ramp providers each add counterparty risk, take considerable margin and add administration that grows with scale. Bank APIs are often absent, which slows roll-out. PAGA settles through its own accounts at regulated banks, using the banks’ existing workflows.
+                  <b style={{ fontWeight: 600 }}>Intermediaries compound risk.</b> Human agents add counterparty and AML risk, take considerable margin and add administration costs that become untenable at scale. Bank APIs are often absent, which slows roll-out. PAGA settles through its own accounts at regulated banks, using the banks’ existing workflows.
                 </NumberedPoint>
                 <NumberedPoint num={3}>
                   <b style={{ fontWeight: 600 }}>Compliance extends to the border.</b> In Mozambique, commercial imports require a bank-approved ‘Termo de Compromisso’ linked to the customs declaration. In Angola, merchandise import settlements go through banks, which release the customs-clearance documents only after the documentary requirements are met. Malawi’s central bank has announced bank-transfer verification at import clearance offices. A stablecoin transfer alone cannot satisfy these documentary requirements.
@@ -1296,7 +1296,7 @@ export default function YziPage() {
                     textWrap: 'pretty',
                   } as CSSProperties}
                 >
-                  So PAGA keeps settlement inside the banks and uses stablecoins where they are strongest, as programmable capital.
+                  PAGA keeps settlement inside the banks and uses stablecoins where they are strongest, as programmable capital.
                 </span>
               </HighlightBox>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
@@ -1355,7 +1355,7 @@ export default function YziPage() {
                 Float binds first, then bank allocation
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
-                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique’s largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (Francisco Chate, Executive Director; contact details on request).
+                Float binds first, followed by the dollar allocation our accounts can secure from banks. Our five operators routinely request larger payments than we accept. Movitel, Mozambique’s largest mobile operator with 11.7 million subscribers, has asked us to provide wholesale settlement from 2027 (contact Francisco Chate, its Executive Director, on +258 84 398 7358).
               </p>
 
               <h3
@@ -1757,7 +1757,7 @@ export default function YziPage() {
               </ToolBox>
 
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                PAGA takes no FX position. Providers retain institutional, settlement and sovereign transfer risk without direct metical exposure.
+                <b style={{ fontWeight: 600 }}>PAGA takes no FX position.</b> Providers retain institutional, settlement and sovereign transfer risk without direct metical exposure.
               </p>
 
               <h3
