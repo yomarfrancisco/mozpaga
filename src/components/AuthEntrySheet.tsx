@@ -722,7 +722,7 @@ export default function AuthEntrySheet() {
           </div>
           <div className={styles.landingTearFooter}>
             <p className={clsx(styles.landingTerms, styles.landingTearFooterCopy)}>
-              Licensed Financial Services Provider (FSP 52815).{' '}
+              Licensed Financial Services Provider (FSP{'\u00A0'}52815).{' '}
               <a
                 href={DOCS_URL}
                 className={styles.landingTearFooterDocs}
