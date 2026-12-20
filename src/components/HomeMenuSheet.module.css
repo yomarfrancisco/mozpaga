@@ -468,6 +468,14 @@
   color: #ffffff;
 }
 
+/* Narrow phones: the 29px title runs into the flags. */
+@media (max-width: 360px) {
+  .routeHeadline {
+    font-size: 25px;
+    letter-spacing: -0.6px;
+  }
+}
+
 .routeFlags {
   display: inline-flex;
   flex-shrink: 0;

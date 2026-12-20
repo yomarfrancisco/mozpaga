@@ -692,19 +692,9 @@ function HomeContent() {
             <div className="content home-content">
               {/* Card section with shared shell */}
               <div className="sectionShell">
-                {/* Keep header/subtitle vertical space; hide copy so cards do not shift up. */}
-                <div className="frame-parent" aria-hidden>
-                  <div className="wallet-header">
-                    <h1 className="wallet-title" style={{ visibility: 'hidden' }}>
-                      Converted today
-                    </h1>
-                  </div>
-                  <div className="wallet-subtitle-container">
-                    <span className="wallet-subtitle" style={{ visibility: 'hidden' }}>
-                      0 MZN → 0 ZAR
-                    </span>
-                  </div>
-                </div>
+                {/* Desktop home still uses the old header offset. Phone places the stack with the spacers below. */}
+                <div className="home-desktop-header-space" aria-hidden="true" />
+                <div className="home-card-above-space" aria-hidden="true" />
 
                 {/* Send ↔ Fund card stacks (swipe / markers) */}
                 <HomeCardSides
@@ -731,6 +721,7 @@ function HomeContent() {
                   }}
                   fxRates={fxRates}
                 />
+                <div className="home-card-below-space" aria-hidden="true" />
                 {/* Desktop home: reserves room so the desk FAB sits ~64pt under the dots. */}
                 <div className="home-desk-fab-space" aria-hidden="true" />
               </div>

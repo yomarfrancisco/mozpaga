@@ -713,7 +713,7 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   margin-top: 0; /* Explicit - prevent any inherited margins */
 }
 
-/* Home only: push Inventory / Total / cards down; chrome stays fixed */
+/* Home only: desktop keeps the old inset under the glass. Phone home overrides this. */
 .content.home-content {
   padding-top: 24px;
 }
@@ -732,6 +732,70 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 @media (max-width: 768px) {
   .scroll-content.scroll-content--home {
     padding-bottom: calc(var(--bottom-safe, 132px) + 24px);
+  }
+}
+
+.home-desktop-header-space,
+.home-card-above-space,
+.home-card-below-space {
+  display: none;
+}
+
+/*
+ * Phone home: park the card stack and dots in the band between the G
+ * (bottom at 110px) and the lamp. 70% of the leftover height sits above
+ * the cards, 30% below the dots. Logo, avatar, lamp, and card size stay put.
+ * Other pages keep the shared .scroll-content top padding.
+ */
+@media (max-width: 1023px) {
+  .scroll-content.scroll-content--home {
+    /* Lamp top sits 104px above the frame, plus the home-indicator inset. */
+    padding-top: 110px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .content.home-content {
+    padding-top: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .home-content > .sectionShell {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .home-card-above-space,
+  .home-card-below-space {
+    display: block;
+    flex-basis: 0;
+    flex-shrink: 1;
+    pointer-events: none;
+  }
+
+  .home-card-above-space {
+    flex-grow: 7;
+  }
+
+  .home-card-below-space {
+    flex-grow: 3;
+  }
+
+  .scroll-content--home .home-card-sides-wrap {
+    flex-shrink: 0;
+  }
+
+  /* The split is measured to the card top and the dots, so these edges stay out of it. */
+  .scroll-content--home .stack {
+    margin-top: 0;
+  }
+
+  .scroll-content--home .home-card-sides-markers {
+    margin-bottom: 0;
   }
 }
 
@@ -762,31 +826,6 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   align-items: center;
 }
 
-.frame-parent {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 8px 24px;
-  gap: 12px;
-}
-
-.wallet-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.wallet-title {
-  font-size: 22px;
-  letter-spacing: 0.08px;
-  font-weight: 300;
-  color: #000;
-}
-
 .help-icon {
   height: 20px;
   width: 20px;
@@ -799,21 +838,6 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.wallet-subtitle-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.wallet-subtitle {
-  font-size: 16px;
-  letter-spacing: 0.08px;
-  font-weight: 300;
-  color: #0a0a0a;
-  opacity: 0.5;
 }
 
 /* Card Stack - Animation styles moved to src/styles/card-flip.css */
@@ -1280,6 +1304,14 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
 
   .mobile-frame:has(.overlay-glass--home) .stack {
     max-width: none;
+  }
+
+  /* Same height as the removed hidden “Converted today” block, so desktop cards stay put. */
+  .home-desktop-header-space {
+    display: block;
+    width: 100%;
+    height: 74.5px;
+    flex-shrink: 0;
   }
 
   /* 64pt under the dots + 76pt FAB + 16pt bottom breath. */
