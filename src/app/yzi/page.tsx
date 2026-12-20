@@ -2067,7 +2067,7 @@ export default function YziPage() {
                   margin: 0,
                 }}
               >
-                Three systems operate in production
+                Three systems operate at scale
               </h3>
               <div
                 style={{
