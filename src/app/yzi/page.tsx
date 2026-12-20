@@ -2106,7 +2106,7 @@ export default function YziPage() {
                 We have manual evidence across neighbouring markets and automated evidence within our first corridor.
               </p>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Our family already operates across Malawi, Zimbabwe and Angola, where we encounter similar settlement constraints. Several banking groups span these markets. We have operating experience and language capabilities across all three. Customers already operate and request these routes.
+                Our family consortium already operates across Malawi, Zimbabwe and Angola; we encounter the same settlement constraints. Several banking groups span these markets. We have operating experience and language capabilities across all three. Moreover, PAGA’s FX clients already operate and request these routes.
               </p>
 
               {/* Figure 3 Map */}
