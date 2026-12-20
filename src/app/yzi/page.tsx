@@ -1044,7 +1044,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is 100% founder-owned."
-                  description={<>PAGA operates through Econometrica (Pty) Ltd, an independent entity that owns its technology and IP. GoBankless was dissolved in 2024, and its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>: a five-year exclusive licensing arrangement, not ownership. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
+                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new and independent company that owns its technology and IP. GoBankless was dissolved in December 2024; its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>, under an exclusive five-year sponsorship. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
@@ -1053,8 +1053,8 @@ export default function YziPage() {
                 />
                 <ShortAnswerCard
                   href="#fees"
-                  title="PAGA breaks even below a 2.5% fee."
-                  description="At US$40m annual volume, a 3% fee generates US$205k in projected operating profit before tax. The engine learns bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually and profitably. The raise funds their automation, starting with Malawi."
+                  title="The economics hold at 2–3%."
+                  description="At US$40m annual volume we break even below a 2.5% fee, and a 3% fee yields US$205k operating profit before tax. Real-time FX monitoring can improve allocation discipline, but it does not create dollars or guarantee delivery. The engine learns bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually; the raise funds their automation, starting with Malawi."
                 />
               </div>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
