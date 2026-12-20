@@ -1845,7 +1845,7 @@ export default function YziPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                At a 2–3% fee
+                Still profitable at a 2.5% fee
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
                 PAGA remains profitable at 3% and breaks even just below 2.5% at target volume.
