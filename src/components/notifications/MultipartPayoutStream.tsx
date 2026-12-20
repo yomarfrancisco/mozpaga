@@ -1,11 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, RotateCcw } from 'lucide-react'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM } from '@/lib/desk/threadModel'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
+import { useUserProfileStore } from '@/store/userProfile'
 import {
   buildMultipartStreamCards,
   siblingPaidPartsForPayIn,
@@ -26,6 +28,43 @@ import styles from './MultipartPayoutStream.module.css'
 
 /** A tapped row folds back after this long (also on another tap or a scroll). */
 const OPEN_ROW_MS = 3000
+
+/** Closing proofs exchange on the all-paid card (board 87.22). */
+const PROOFS_SEEN_KEY = 'paga.multipartProofsSeen'
+const YES_AFTER_ASK_MS = 900
+const DOWNLOAD_AFTER_YES_MS = 700
+
+function readProofsSeenMap(): Record<string, true> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(PROOFS_SEEN_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object') return {}
+    return parsed as Record<string, true>
+  } catch {
+    return {}
+  }
+}
+
+function hasSeenProofsExchange(cardId: string): boolean {
+  const id = String(cardId || '').trim()
+  if (!id) return false
+  return readProofsSeenMap()[id] === true
+}
+
+function markProofsExchangeSeen(cardId: string): void {
+  const id = String(cardId || '').trim()
+  if (!id || typeof window === 'undefined') return
+  try {
+    const map = readProofsSeenMap()
+    if (map[id]) return
+    map[id] = true
+    window.localStorage.setItem(PROOFS_SEEN_KEY, JSON.stringify(map))
+  } catch {
+    // ignore quota / private mode
+  }
+}
 
 // Boards 95.19 / 95.20. The scroller bleeds to the screen edges (the stream sits in a
 // 16pt-margin column). One card: full column width. Two or more: screen width minus the
@@ -270,10 +309,74 @@ function AllPaidProofs({
   part1: ActivityItem
   deskFeed: ActivityItem[]
 }) {
-  const [accepted, setAccepted] = useState(false)
+  const [showYes, setShowYes] = useState(false)
+  const [showDownload, setShowDownload] = useState(false)
   const [busy, setBusy] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const startedRef = useRef(false)
+  const finishedRef = useRef(false)
   const avatar = DESK_TEAM.sam.avatar
+  const userAvatar = useUserProfileStore((s) => s.profile.avatarUrl) || USER_PLACEHOLDER_AVATAR
   const n = card.proofsTotal || 0
+
+  const revealAll = useCallback(() => {
+    setShowYes(true)
+    setShowDownload(true)
+    markProofsExchangeSeen(card.id)
+  }, [card.id])
+
+  // Already seen, including a swipe back after the stream remounts: show the finished exchange.
+  useLayoutEffect(() => {
+    if (!hasSeenProofsExchange(card.id)) return
+    startedRef.current = true
+    finishedRef.current = true
+    revealAll()
+  }, [card.id, revealAll])
+
+  // First time the card is on screen: ask, then the user's reply, then Download.
+  useEffect(() => {
+    if (startedRef.current || hasSeenProofsExchange(card.id)) return
+    const el = rootRef.current
+    const cardEl = el?.closest('article') || el
+    if (!cardEl) return
+    let yesTimer = 0
+    let downloadTimer = 0
+    const play = () => {
+      if (startedRef.current) return
+      startedRef.current = true
+      if (prefersReducedMotion()) {
+        finishedRef.current = true
+        revealAll()
+        return
+      }
+      yesTimer = window.setTimeout(() => {
+        setShowYes(true)
+        downloadTimer = window.setTimeout(() => {
+          setShowDownload(true)
+          markProofsExchangeSeen(card.id)
+          finishedRef.current = true
+        }, DOWNLOAD_AFTER_YES_MS)
+      }, YES_AFTER_ASK_MS)
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.25)) play()
+      },
+      { threshold: [0.25] }
+    )
+    observer.observe(cardEl)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(yesTimer)
+      window.clearTimeout(downloadTimer)
+      // Strict Mode remounts the effect. If the exchange has not finished, let it play again.
+      if (!finishedRef.current && !hasSeenProofsExchange(card.id)) {
+        startedRef.current = false
+        setShowYes(false)
+        setShowDownload(false)
+      }
+    }
+  }, [card.id, revealAll])
 
   const onDownload = async () => {
     if (busy) return
@@ -291,36 +394,32 @@ function AllPaidProofs({
   }
 
   return (
-    <div className={styles.proofs}>
+    <div ref={rootRef} className={styles.proofs}>
       <div className={styles.askRow}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.askAvatar} src={avatar} alt="" width={28} height={28} />
         <div className={styles.askBubble}>Want all {n} proofs?</div>
       </div>
-      {accepted ? (
-        <>
-          <div className={styles.yesRow}>
-            <div className={styles.yesBubble}>Yes please</div>
-          </div>
-          <div className={styles.downloadRow}>
-            <button
-              type="button"
-              className={styles.downloadBtn}
-              onClick={() => void onDownload()}
-              disabled={busy}
-            >
-              <Download size={17} strokeWidth={2.6} aria-hidden />
-              {busy ? 'Preparing…' : 'Download'}
-            </button>
-          </div>
-        </>
-      ) : (
+      {showYes ? (
         <div className={styles.yesRow}>
-          <button type="button" className={styles.yesBtn} onClick={() => setAccepted(true)}>
-            Yes please
+          <div className={styles.yesBubble}>Yes please</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.yesAvatar} src={userAvatar} alt="" width={28} height={28} />
+        </div>
+      ) : null}
+      {showDownload ? (
+        <div className={styles.downloadRow}>
+          <button
+            type="button"
+            className={styles.downloadBtn}
+            onClick={() => void onDownload()}
+            disabled={busy}
+          >
+            <Download size={17} strokeWidth={2.6} aria-hidden />
+            {busy ? 'Preparing…' : 'Download'}
           </button>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -503,19 +602,37 @@ export function MultipartPayoutStream({
     return () => el.removeEventListener('scroll', onScroll)
   }, [cards.length, single])
 
-  // The open row folds back after ~3 s, on another tap, or when anything scrolls.
+  // The open row folds back after ~3 s, on another tap, or when the desk or the stream
+  // is actually scrolled. Opening the route can nudge the pinned feed by a pixel; that
+  // must not count, or the banks fold away before they are seen.
   useEffect(() => {
     if (!openKey) return
     const close = () => setOpenKey(null)
     const timer = window.setTimeout(close, OPEN_ROW_MS)
-    const el = scrollerRef.current
-    el?.addEventListener('scroll', close, { passive: true })
+    const streamEl = scrollerRef.current
+    const feed = streamEl?.closest('[data-desk-feed]')
+    const feedEl = feed instanceof HTMLElement ? feed : null
+    const feedTop = feedEl?.scrollTop ?? 0
+    const streamLeft = streamEl?.scrollLeft ?? 0
+    const onScroll = (event: Event) => {
+      const target = event.target
+      if (streamEl && target === streamEl) {
+        if (Math.abs(streamEl.scrollLeft - streamLeft) > 8) close()
+        return
+      }
+      if (feedEl && Math.abs(feedEl.scrollTop - feedTop) > 8) {
+        close()
+        return
+      }
+      if (streamEl && Math.abs(streamEl.scrollLeft - streamLeft) > 8) close()
+    }
+    streamEl?.addEventListener('scroll', onScroll, { passive: true })
     // Scroll events do not bubble: capture catches the feed scrolling around the stream too.
-    window.addEventListener('scroll', close, { passive: true, capture: true })
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     return () => {
       window.clearTimeout(timer)
-      el?.removeEventListener('scroll', close)
-      window.removeEventListener('scroll', close, { capture: true })
+      streamEl?.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', onScroll, { capture: true })
     }
   }, [openKey])
 
