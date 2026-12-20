@@ -103,31 +103,6 @@
   content: none;
 }
 
-/*
- * Opaque header plate. The old 55% fade left scrolled messages readable behind
- * the lamp and ghost, and a composited Android scroll layer could paint over
- * that pseudo-element entirely. This plate is a real layer above the feed and
- * below the buttons. The fade ends inside the 96px header so the speaker pill
- * at rest stays fully visible.
- */
-.deskHeaderShield {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--desk-header-h, 96px);
-  z-index: 4;
-  pointer-events: none;
-  border-radius: 32px 32px 0 0;
-  background: linear-gradient(
-    to bottom,
-    #f4f2fb 0%,
-    #f4f2fb 78%,
-    rgba(244, 242, 251, 0) 100%
-  );
-  transform: translateZ(0);
-}
-
 .deskTopFade {
   display: none;
 }
