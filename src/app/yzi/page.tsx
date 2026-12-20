@@ -1479,7 +1479,7 @@ export default function YziPage() {
               </div>
 
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Banks ration dollars across accounts through queues. Our eventual ceiling is the allocation accessible through our accounts and payment rails. This is why the engine evaluates 22,400 potential paths across 15 banks. We will measure that ceiling directly through changes in fill rates as payment sizes increase.
+                Banks ration dollars across accounts through queues and internal policy decisions. Our eventual ceiling is the allocation accessible through our accounts and payment rails. This is why the engine evaluates 22,400 potential paths across 15 banks. We will measure that ceiling directly through changes in fill rates as payment sizes increase.
               </p>
 
               <h3
