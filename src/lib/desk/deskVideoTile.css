@@ -1,7 +1,9 @@
 /*
  * One message, one screen — shared tokens for video-tile height.
  * Each message sets --desk-video-bubble-reserve and --desk-video-tile-h locally
- * so neighbouring posts never affect sizing. Base unit is svh (stable).
+ * so neighbouring posts never affect sizing.
+ * --desk-video-visible-h is the open sheet's own height when the desk is mounted;
+ * svh is only the fallback before that measurement lands.
  */
 :root {
   --desk-video-chrome-top: var(--desk-header-h, 96px);

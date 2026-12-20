@@ -2672,6 +2672,7 @@ export function NotificationsList({
           )}
         </div>
       </div>
+      <div className={listStyles.deskHeaderShield} aria-hidden />
       {hideHeaderChrome ? (
         <div className={listStyles.deskExitDock} aria-hidden />
       ) : showYourAiBack ? (

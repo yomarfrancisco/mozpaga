@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ActionSheet from '../ActionSheet'
 import { useNotificationsStore } from '@/state/notifications'
 import { useActivityUnreadStore } from '@/store/activityUnread'
@@ -31,6 +31,23 @@ export default function NotificationsSheet() {
   const [, setSummary] = useState<ConversionRoutingSummary | null>(null)
   const [deskSessionKey, setDeskSessionKey] = useState(0)
   const wasOpenRef = useRef(false)
+  const deskResizeRef = useRef<ResizeObserver | null>(null)
+
+  // ActionSheet mounts its portal one layout pass after open, so a ref callback
+  // is what actually sees the sheet body. Height drives the one-screen video tile.
+  const setDeskBody = useCallback((el: HTMLDivElement | null) => {
+    deskResizeRef.current?.disconnect()
+    deskResizeRef.current = null
+    if (!el) return
+    const apply = () => {
+      const h = el.clientHeight
+      if (h > 0) el.style.setProperty('--desk-video-visible-h', `${h}px`)
+    }
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    deskResizeRef.current = ro
+  }, [])
 
   // A normal desk open must seed history as already settled. Do not remount
   // the list here — on iPhone, remounting the full feed on every reopen OOMs.
@@ -126,7 +143,10 @@ export default function NotificationsSheet() {
       size="tall"
       className={`${listStyles.financialInboxSheet} financialInboxSheet ${listStyles.deskSheet} inboxTallSheet`}
     >
-      <div className={`${listStyles.content} ${listStyles.activityContent} ${listStyles.deskContent}`}>
+      <div
+        ref={setDeskBody}
+        className={`${listStyles.content} ${listStyles.activityContent} ${listStyles.deskContent}`}
+      >
         {isAuthed ? (
           <NotificationsList key={deskSessionKey} prefetchedItems={remoteItems} />
         ) : null}

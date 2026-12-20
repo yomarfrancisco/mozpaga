@@ -208,9 +208,10 @@
 }
 
 .videoGap {
+  /* Absorbs leftover height. A 230px floor grew the tile past one screen on short phones. */
   flex: 1 1 auto;
   height: auto;
-  min-height: 230px;
+  min-height: 40px;
 }
 
 .bottomRow {

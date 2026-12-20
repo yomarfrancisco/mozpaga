@@ -53,6 +53,12 @@
 }
 
 .deskContent {
+  /* Clip the scrolling feed to the rounded top. Android WebView otherwise paints
+     the square scroll layer over the sheet corners. Desk-only: search, profile,
+     and the financial inbox do not use this feed. */
+  border-radius: 32px 32px 0 0;
+  clip-path: inset(0 round 32px 32px 0 0);
+  isolation: isolate;
   /* Design sizes are CSS px on a 390-wide screen — same rule as signup. */
   --desk-bg-page: #f4f2fb;
   --desk-bg-card: #ffffff;
@@ -93,24 +99,33 @@
   content: none;
 }
 
-/*
- * Short soft fade behind the header buttons only. At rest it must not cover
- * the speaker pill (content starts at --desk-header-h: 96px).
- */
 .deskContent::before {
-  content: '';
+  content: none;
+}
+
+/*
+ * Opaque header plate. The old 55% fade left scrolled messages readable behind
+ * the lamp and ghost, and a composited Android scroll layer could paint over
+ * that pseudo-element entirely. This plate is a real layer above the feed and
+ * below the buttons. The fade ends inside the 96px header so the speaker pill
+ * at rest stays fully visible.
+ */
+.deskHeaderShield {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 90px;
-  z-index: 2;
+  height: var(--desk-header-h, 96px);
+  z-index: 4;
   pointer-events: none;
+  border-radius: 32px 32px 0 0;
   background: linear-gradient(
     to bottom,
-    rgba(244, 242, 251, 0.55) 0%,
+    #f4f2fb 0%,
+    #f4f2fb 78%,
     rgba(244, 242, 251, 0) 100%
   );
+  transform: translateZ(0);
 }
 
 .deskTopFade {
@@ -579,6 +594,11 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   max-width: 100%;
+}
+
+/* Same radius as the sheet, so the feed clips itself when a parent radius does not. */
+.deskContent .conversationList {
+  border-radius: 32px 32px 0 0;
 }
 
 /*

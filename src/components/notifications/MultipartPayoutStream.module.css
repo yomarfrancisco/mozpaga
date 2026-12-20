@@ -34,9 +34,9 @@
 
 .card {
   flex: 0 0 auto;
-  /* Two or more cards: 350 on a 390 phone, scaling with the screen. The percentage is of
+  /* Two or more cards: screen width minus the side margins (40px). The percentage is of
      the column (screen - 32), so (100% + 32px) is the screen width. */
-  width: calc((100% + 32px) * 0.897436);
+  width: calc(100% + 32px - 40px);
   scroll-snap-align: end;
   /* The first card narrows smoothly when the second arrives. */
   transition: width 0.35s ease;

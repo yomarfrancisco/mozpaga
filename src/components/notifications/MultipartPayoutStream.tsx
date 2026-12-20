@@ -28,15 +28,15 @@ import styles from './MultipartPayoutStream.module.css'
 const OPEN_ROW_MS = 3000
 
 // Boards 95.19 / 95.20. The scroller bleeds to the screen edges (the stream sits in a
-// 16pt-margin column). One card: full column width. Two or more: each ~350 on a 390 phone
-// (scales with the screen), 10 apart, the current one 16 from the right edge, the previous
+// 16pt-margin column). One card: full column width. Two or more: screen width minus the
+// side margins (40), 10 apart, the current one 16 from the right edge, the previous
 // one peeking ~14 on the left. The CSS gives the cards the same width this maths assumes.
-const CARD_RATIO = 350 / 390
+const CARD_MARGIN = 40
 const GAP = 10
 const EDGE = 16
 
 function cardWidthFor(screenW: number): number {
-  return screenW * CARD_RATIO
+  return Math.max(0, screenW - CARD_MARGIN)
 }
 
 /** scrollLeft that puts card `i` 16 from the right edge. */
