@@ -16,8 +16,8 @@ export type BinanceHeaderTrialOption = (typeof BINANCE_HEADER_TRIAL_ORDER)[numbe
 /** Preferred Binance look when we flip off Phantom for a trial. */
 export const BINANCE_HEADER_TRIAL_PREFERRED: BinanceHeaderTrialOption = 'C'
 
-/** Currently showing. Live default: phantom. */
-export const BINANCE_HEADER_TRIAL_ACTIVE: BinanceHeaderTrialOption = 'phantom'
+/** Currently showing. Live default: phantom. Temporary recording swap: C. */
+export const BINANCE_HEADER_TRIAL_ACTIVE: BinanceHeaderTrialOption = 'C'
 
 export const BINANCE_YELLOW = '#F0B90B'
 export const BINANCE_NEAR_BLACK = '#181A20'
