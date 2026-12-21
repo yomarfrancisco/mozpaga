@@ -828,7 +828,7 @@ export default function YziPage() {
               <PillButton href="https://drive.google.com/drive/folders/1sJPX6tmiJZB3CUZrHYrEpYGnNoVeTYOs?usp=sharing">
                 License
               </PillButton>
-              <PillButton href="https://youtu.be/VIQCU-PNngA" variant="dark">
+              <PillButton href="https://youtu.be/e8TitsSEn58" variant="dark">
                 Demo
               </PillButton>
             </div>
@@ -2287,7 +2287,7 @@ export default function YziPage() {
                   Developer documentation
                 </a>
                 <a
-                  href="https://youtu.be/VIQCU-PNngA"
+                  href="https://youtu.be/e8TitsSEn58"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
