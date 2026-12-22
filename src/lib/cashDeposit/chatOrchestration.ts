@@ -220,7 +220,7 @@ export function openAmaChatWithLocationAgentRequest(
     store.sendMessage(
       PORTFOLIO_MANAGER_THREAD_ID,
       'ai',
-      `You're within a GoBankless location 📍\n\nI'm checking for the nearest available agent now.\n\nWhile I do that — what do you need help with today?\n• Cash agent\n• Support agent`
+      `You're within a PAGA location 📍\n\nI'm checking for the nearest available agent now.\n\nWhile I do that — what do you need help with today?\n• Cash agent\n• Support agent`
     )
   } else {
     // Case B: User IS NOT within radius (or geolocation unavailable)
@@ -228,9 +228,9 @@ export function openAmaChatWithLocationAgentRequest(
     
     let message = ''
     if (locationUnavailable) {
-      message = `I can't confirm your location right now, but I can still help you 😊\n\nI can:\n• Make or request payments\n• Top up or withdraw (card or on-chain)\n• Answer questions about GoBankless\n\nWhat would you like to do?`
+      message = `I can't confirm your location right now, but I can still help you 😊\n\nI can:\n• Make or request payments\n• Top up or withdraw (card or on-chain)\n• Answer questions about PAGA\n\nWhat would you like to do?`
     } else {
-      message = `I can only connect you to human agents when you're physically at a GoBankless location.\n\nNo worries though — I can still help you right now 😊\n\nI can:\n• Make or request payments\n• Top up or withdraw (card or on-chain)\n• Answer questions about GoBankless\n\nWhat would you like to do?`
+      message = `I can only connect you to human agents when you're physically at a PAGA location.\n\nNo worries though — I can still help you right now 😊\n\nI can:\n• Make or request payments\n• Top up or withdraw (card or on-chain)\n• Answer questions about PAGA\n\nWhat would you like to do?`
     }
     
     store.sendMessage(PORTFOLIO_MANAGER_THREAD_ID, 'ai', message)

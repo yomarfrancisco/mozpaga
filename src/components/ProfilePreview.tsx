@@ -90,10 +90,10 @@ export default function ProfilePreview({
         {/* GOB logo and icons */}
         <div className={styles.iconsContainer}>
           <div className={styles.logoContainer}>
-            <Link href="https://gobankless.app" target="_blank" rel="noopener noreferrer">
+            <Link href="https://www.mozpaga.xyz" target="_blank" rel="noopener noreferrer">
               <Image
                 src="/assets/GOBlogo-white.png"
-                alt="GoBankless"
+                alt="PAGA"
                 width={51.3}
                 height={32}
                 priority

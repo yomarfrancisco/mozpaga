@@ -1044,7 +1044,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#ownership"
                   title="PAGA is 100% founder-owned."
-                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new and independent company that owns its technology and IP. GoBankless was dissolved in December 2024; its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>, under an exclusive five-year sponsorship. GoBankless taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
+                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new and independent company that owns its technology and IP. A prior company was dissolved in December 2024; its investors hold no equity or claims in PAGA. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>, under an exclusive five-year sponsorship. Earlier work taught us that bank settlement, not stablecoin transfer, is the binding constraint on cross-border payments.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
@@ -1160,7 +1160,7 @@ export default function YziPage() {
                 PAGA operates through Econometrica (Pty) Ltd (2026/785154/07), a wholly new company owned by co-founders Ygor and Omar Francisco. Econometrica owns PAGA’s technology and IP.
               </p>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                As of December 2024, GoBankless has been dissolved. No assets, IP or liabilities transferred to PAGA. Neither Alliance DAO nor any other GoBankless investor holds equity, contractual rights or claims against PAGA. I remain on good terms with Alliance and would welcome them in our seed round.
+                As of December 2024, the prior company has been dissolved. No assets, IP or liabilities transferred to PAGA. Neither Alliance DAO nor any other investor from that company holds equity, contractual rights or claims against PAGA. I remain on good terms with Alliance and would welcome them in our seed round.
               </p>
               <h3
                 style={{
@@ -1204,7 +1204,7 @@ export default function YziPage() {
             </div>
           </section>
 
-          {/* Section: What GoBankless taught us */}
+          {/* Section: What earlier work taught us */}
           <section
             id="lessons"
             style={{
@@ -1226,7 +1226,7 @@ export default function YziPage() {
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
-                  What GoBankless taught us
+                  What earlier work taught us
                 </span>
               </div>
               <div

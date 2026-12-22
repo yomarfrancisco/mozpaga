@@ -11,8 +11,8 @@ export default function SupportSheet() {
 
   const handleEmail = () => {
     if (typeof window !== 'undefined') {
-      const email = 'info@brics.ninja'
-      window.location.href = `mailto:${email}?subject=${encodeURIComponent('GoBankless support')}`
+      const email = 'info@mozpaga.xyz'
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent('PAGA support')}`
     }
   }
 

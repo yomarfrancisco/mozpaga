@@ -436,7 +436,7 @@ function generateBankWithdrawalEmailContent(
           </div>
           
           <div class="footer">
-            <p>This is an automated notification from GoBankless.</p>
+            <p>This is an automated notification from PAGA.</p>
             <p><strong>Confirmation PDF:</strong> Available via getBankWithdrawalProof callable function (withdrawalId: ${withdrawalId})</p>
             <p>Transaction: <a href="https://console.firebase.google.com/project/gobankless-dev/firestore/data/transactions/${withdrawalId}">View in Firebase Console</a></p>
             <p>Withdrawal: <a href="https://console.firebase.google.com/project/gobankless-dev/firestore/data/bankWithdrawals/${withdrawalId}">View Withdrawal Record</a></p>

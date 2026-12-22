@@ -20,8 +20,7 @@ const TOKEN = process.env.VERCEL_TOKEN
 const ALIASES = [
   'www.mozpaga.xyz',
   'mozpaga.xyz',
-  'gobankless.app',
-  'www.gobankless.app',
+  'docs.mozpaga.xyz',
   'gob-cash.vercel.app',
 ]
 
@@ -95,7 +94,7 @@ async function main() {
   }
 
   // Verify
-  for (const alias of ['www.mozpaga.xyz', 'gobankless.app']) {
+  for (const alias of ['www.mozpaga.xyz', 'mozpaga.xyz']) {
     const info = await api(`/v2/aliases/${encodeURIComponent(alias)}`)
     const pointed = info.deployment?.id || info.deploymentId
     if (pointed !== deploymentId) {

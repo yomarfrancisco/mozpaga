@@ -80,8 +80,8 @@ export default function TermsPage() {
 
       <h2 style={h2}>1. Agreement</h2>
       <p style={body}>
-        These Terms of Use (“Terms”) govern access to and use of the Paga / GoBankless websites,
-        applications, and related settlement services available at gobankless.app, mozpaga.xyz, and
+        These Terms of Use (“Terms”) govern access to and use of the Paga websites,
+        applications, and related settlement services available at mozpaga.xyz and
         affiliated domains (the “Service”).
       </p>
       <p style={body}>
@@ -105,7 +105,7 @@ export default function TermsPage() {
       <h2 style={h2}>2. Who we are</h2>
       <p style={body}>
         Econometrica (Pty) Ltd trading as Paga provides technology-enabled FX settlement and
-        liquidity facilitation under the brands Paga and GoBankless. Econometrica is an authorised
+        liquidity facilitation under the Paga brand. Econometrica is an authorised
         Financial Services Provider (<strong>FSP 52815</strong>).
       </p>
       <p style={body}>
@@ -334,7 +334,7 @@ export default function TermsPage() {
 
       <h2 style={h2}>14. Intellectual property</h2>
       <p style={body}>
-        The Service, including the Paga and GoBankless trademarks, software, and content, is owned by
+        The Service, including the Paga trademarks, software, and content, is owned by
         us or our licensors. We grant you a limited, revocable licence to use the Service in
         accordance with these Terms. No licence is granted to model weights, routing logic, or other
         internal intellectual property.

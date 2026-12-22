@@ -1,7 +1,7 @@
 /**
  * Firestore Trigger: onDepositSentEmail
  * 
- * Sends email notification to info@brics.ninja when user marks deposit as SENT.
+ * Sends email notification to info@mozpaga.xyz when user marks deposit as SENT.
  * 
  * Trigger: transactions/{txId}/messages/{msgId}.onCreate
  * Conditions:
@@ -18,8 +18,8 @@ import * as admin from 'firebase-admin'
 const db = admin.firestore()
 
 // Email configuration from environment
-const EMAIL_TO = 'info@brics.ninja'
-const EMAIL_FROM = functions.config().email?.from || 'noreply@gobankless.com'
+const EMAIL_TO = 'info@mozpaga.xyz'
+const EMAIL_FROM = functions.config().email?.from || 'desk@mozpaga.xyz'
 
 /**
  * Send email using Resend API
@@ -154,7 +154,7 @@ function generateEmailContent(
           </div>
           
           <div class="footer">
-            <p>This is an automated notification from GoBankless.</p>
+            <p>This is an automated notification from PAGA.</p>
             <p>Transaction: <a href="https://console.firebase.google.com/project/${functions.config().project?.id || 'gobankless-dev'}/firestore/data/transactions/${txId}">View in Firebase Console</a></p>
           </div>
         </div>

@@ -310,7 +310,7 @@ export default function CashMapPopup({ open, onClose, amount, showAgentCard = fa
       pushNotification({
         kind: 'request_sent',
         title: 'Cash in transit to HQ',
-        body: 'Your deposit is on its way to GoBankless HQ.',
+        body: 'Your deposit is on its way to PAGA HQ.',
         actor: {
           type: 'system',
           id: 'system',

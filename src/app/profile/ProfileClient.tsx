@@ -585,7 +585,7 @@ export default function ProfileClient() {
       } else if (action === 'transfer') {
         setFlowType('transfer')
         setAmountMode('send')
-        setSendMethod('brics') // Use GoBankless Handle flow like payment
+        setSendMethod('brics') // Use PAGA Handle flow like payment
         setTimeout(() => setOpenAmount(true), 220)
       }
     })

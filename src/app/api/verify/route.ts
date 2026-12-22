@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { getAuth, getDb } from '@/lib/firebase-admin'
 import { extractBearerToken } from '@/lib/ama/auth'
 import { DIDIT_KYC_WORKFLOW_ID, computeCompliancePercent } from '@/lib/didit'
+import { getPublicAppOrigin } from '@/lib/publicAppOrigin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gobankless.app'
+  const appUrl = getPublicAppOrigin()
   const res = await fetch(DIDIT_SESSION_URL, {
     method: 'POST',
     headers: {

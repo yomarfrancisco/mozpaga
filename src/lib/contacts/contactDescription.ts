@@ -26,7 +26,7 @@ const regionLabel = (region: ContactTags['region']): string => {
       return 'global'
     case 'unknown':
     default:
-      return 'the GoBankless network'
+      return 'the PAGA network'
   }
 }
 
@@ -71,14 +71,14 @@ export const getContactDescription = (
     if (corridor) {
       parts.push(`In your ${corridor}`)
     } else {
-      parts.push('In your GoBankless cash network')
+      parts.push('In your PAGA cash network')
     }
   } else {
     // Public / unauthenticated: no "connected to you".
     if (corridor) {
-      parts.push(`GoBankless contact in the ${corridor}`)
+      parts.push(`PAGA contact in the ${corridor}`)
     } else {
-      parts.push('GoBankless cash contact')
+      parts.push('PAGA cash contact')
     }
   }
 
@@ -115,7 +115,7 @@ export function buildContactSubtitle(
     parts.push('Cash agent')
   }
 
-  // 1) Corridor label – no "GoBankless contact", no "In your …"
+  // 1) Corridor label – no "PAGA contact", no "In your …"
   if (meta.corridor === 'sadc') {
     parts.push('SADC cash corridor')
   } else if (meta.corridor === 'international') {
@@ -137,7 +137,7 @@ export function buildContactSubtitle(
   // 4) Fallbacks if we really have no signal
   if (parts.length === 0) {
     // Authenticated can be slightly more personal, but still short.
-    parts.push(opts.isAuthenticated ? 'GoBankless contact' : 'Cash corridor contact')
+    parts.push(opts.isAuthenticated ? 'PAGA contact' : 'Cash corridor contact')
   }
 
   // 5) Join + hard length cap to keep to a single readable line

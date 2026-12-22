@@ -132,7 +132,7 @@ const demoEvents: NotificationInput[] = [
     body: 'Your R500 cash deposit is confirmed.',
     amount: { currency: 'ZAR', value: 500 },
     direction: 'up',
-    actor: { type: 'system', name: 'GoBankless' },
+    actor: { type: 'system', name: 'PAGA' },
   },
   {
     kind: 'transfer',
@@ -164,13 +164,13 @@ const demoEvents: NotificationInput[] = [
     kind: 'payment_received',
     title: 'Community activity',
     body: 'Someone nearby just made a cross-border transfer.',
-    actor: { type: 'system', name: 'GoBankless' },
+    actor: { type: 'system', name: 'PAGA' },
   },
   {
     kind: 'payment_received',
     title: 'Local activity',
     body: 'Users around you have sent R1,200 today.',
-    actor: { type: 'system', name: 'GoBankless' },
+    actor: { type: 'system', name: 'PAGA' },
   },
 ]
 

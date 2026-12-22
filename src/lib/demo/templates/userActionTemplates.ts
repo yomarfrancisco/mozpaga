@@ -212,7 +212,7 @@ const depositTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -233,7 +233,7 @@ const depositTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -254,7 +254,7 @@ const depositTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -275,7 +275,7 @@ const depositTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',

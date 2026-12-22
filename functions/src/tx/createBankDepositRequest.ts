@@ -180,7 +180,7 @@ export const tx_createBankDepositRequest = functions
           // Three compact paragraphs with line gaps between them
           const walletCurrency = currency === 'MZN' ? 'MZN balance' : 'ZAR balance'
           const amountLine = depositAmount > 0 ? `• Deposit amount: **${amountDisplay}**\n` : ''
-          const introText = `Hi ${handleCustomer} — I'm Ama from GoBankless.\n\nTo confirm:\n${amountLine}• Deposit method: Direct bank transfer\n• Country: ${countryName}\n• Bank: ${bankName}\n• You will receive: ${walletCurrency}\n• Next step: After you send the bank transfer, confirm by tapping the button below **"I've deposited"** and upload proof of payment (screenshot, PDF or reference).\n\nWhen you're ready, **tap the button below**.`
+          const introText = `Hi ${handleCustomer} — I'm Ama from PAGA.\n\nTo confirm:\n${amountLine}• Deposit method: Direct bank transfer\n• Country: ${countryName}\n• Bank: ${bankName}\n• You will receive: ${walletCurrency}\n• Next step: After you send the bank transfer, confirm by tapping the button below **"I've deposited"** and upload proof of payment (screenshot, PDF or reference).\n\nWhen you're ready, **tap the button below**.`
 
           const introMsgRef = txRef.collection('messages').doc()
           const introMessage = {

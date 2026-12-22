@@ -196,7 +196,7 @@ export const onTxActionCreate = functions.firestore
           createdAt: now,
           senderType: 'SAMBA' as const,
           senderUid: 'samba',
-          text: 'Thanks — deposit confirmation received ✅\n\nWe\'re verifying it with our bank now. Your GoBankless balance should update within a few minutes (often sooner).\n\nImportant: seeing your balance update doesn\'t mean withdrawals are enabled yet. Withdrawals are handled separately via the Withdraw flow once verification is complete.',
+          text: 'Thanks — deposit confirmation received ✅\n\nWe\'re verifying it with our bank now. Your PAGA balance should update within a few minutes (often sooner).\n\nImportant: seeing your balance update doesn\'t mean withdrawals are enabled yet. Withdrawals are handled separately via the Withdraw flow once verification is complete.',
           metadata: {
             chatStep: 'WAITING_FOR_SENT_PROOF',
           },

@@ -846,7 +846,7 @@ export default function MapboxMap({
     if (!hqMarkerRef.current) {
       const el = document.createElement('img')
       el.src = '/assets/safe.png'
-      el.alt = 'GoBankless HQ'
+      el.alt = 'PAGA HQ'
       el.style.width = '80px'
       el.style.height = '80px'
       el.style.objectFit = 'contain'

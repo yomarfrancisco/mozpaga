@@ -53,7 +53,7 @@ export function setupDevNotificationHelpers() {
         kind: 'payment_received',
         title: 'Cross-border transfer received',
         body: 'You received R450 from Mozambique.',
-        actor: { type: 'system', name: 'GoBankless' },
+        actor: { type: 'system', name: 'PAGA' },
       })
 
       // 4. Member
@@ -320,7 +320,7 @@ export function setupDevNotificationHelpers() {
       kind: 'payment_received',
       title: 'Cross-border transfer received',
       body: 'You received R450 from Mozambique.',
-      actor: { type: 'system', name: 'GoBankless' },
+      actor: { type: 'system', name: 'PAGA' },
     })
 
     // 4. Member

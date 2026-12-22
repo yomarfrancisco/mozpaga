@@ -52,7 +52,7 @@ async function resolveUserPhone(userId: string): Promise<string | null> {
 }
 
 async function createDiditSession(userId: string): Promise<{ url: string; sessionId: string | null }> {
-  const callbackBase = (appPublicUrl.value() || 'https://gobankless.app').replace(/\/$/, '')
+  const callbackBase = (appPublicUrl.value() || 'https://www.mozpaga.xyz').replace(/\/$/, '')
   const res = await fetch(DIDIT_SESSION_URL, {
     method: 'POST',
     headers: {

@@ -22,7 +22,7 @@ const rankTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -44,7 +44,7 @@ const rankTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -66,7 +66,7 @@ const rankTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -88,7 +88,7 @@ const rankTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -110,7 +110,7 @@ const rankTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -136,7 +136,7 @@ const streakTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -158,7 +158,7 @@ const streakTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -180,7 +180,7 @@ const streakTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -202,7 +202,7 @@ const streakTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -228,7 +228,7 @@ const levelUpTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -250,7 +250,7 @@ const levelUpTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -272,7 +272,7 @@ const levelUpTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -294,7 +294,7 @@ const levelUpTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -320,7 +320,7 @@ const comparisonTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -342,7 +342,7 @@ const comparisonTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -364,7 +364,7 @@ const comparisonTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',
@@ -386,7 +386,7 @@ const comparisonTemplates: NotificationTemplate[] = [
     },
     actor: {
       type: 'system',
-      name: 'GoBankless'
+      name: 'PAGA'
     },
     metadata: {
       character: 'user',

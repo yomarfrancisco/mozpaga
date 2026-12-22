@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/firebase-admin'
 import { getPayFastBase, buildParamsAndSignature } from '@/lib/payfast'
+import { getPublicAppOrigin, resolvePublicAppUrl } from '@/lib/publicAppOrigin'
 import crypto from 'crypto'
 
 export const runtime = 'nodejs'
@@ -27,9 +28,9 @@ const getPayFastConfig = () => {
   const merchantId = process.env.PAYFAST_MERCHANT_ID
   const merchantKey = process.env.PAYFAST_MERCHANT_KEY
   const passphrase = process.env.PAYFAST_PASSPHRASE
-  const notifyUrl = process.env.PAYFAST_NOTIFY_URL || `${process.env.NEXT_PUBLIC_APP_URL || 'https://gobankless.app'}/api/payfast/notify`
-  const returnUrl = process.env.PAYFAST_RETURN_URL || `${process.env.NEXT_PUBLIC_APP_URL || 'https://gobankless.app'}/`
-  const cancelUrl = process.env.PAYFAST_CANCEL_URL || `${process.env.NEXT_PUBLIC_APP_URL || 'https://gobankless.app'}/`
+  const notifyUrl = resolvePublicAppUrl(process.env.PAYFAST_NOTIFY_URL, '/api/payfast/notify')
+  const returnUrl = resolvePublicAppUrl(process.env.PAYFAST_RETURN_URL, '/')
+  const cancelUrl = resolvePublicAppUrl(process.env.PAYFAST_CANCEL_URL, '/')
 
   if (!merchantId || !merchantKey || !passphrase) {
     throw new Error('PayFast configuration missing. Set PAYFAST_MERCHANT_ID, PAYFAST_MERCHANT_KEY, and PAYFAST_PASSPHRASE')
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     // Build raw parameters in exact order (no sorting, no encodeURIComponent)
     // Order matters for signature calculation
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://gobankless.app'
+    const baseUrl = getPublicAppOrigin()
     const rawParams: Record<string, string> = {
       merchant_id: config.merchantId,
       merchant_key: config.merchantKey,
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
       cancel_url: `${config.cancelUrl}?cancel=true`,
       notify_url: config.notifyUrl,
       amount: amount_zar.toFixed(2), // Must be exactly 2 decimal places
-      item_name: `GoBankless Deposit | REF:${ref.substring(0, 8)}`, // Option 4: Reference marker for backup reconciliation
+      item_name: `PAGA Deposit | REF:${ref.substring(0, 8)}`, // Option 4: Reference marker for backup reconciliation
       // Passphrase is included in signature calculation but NOT in final params
     }
 

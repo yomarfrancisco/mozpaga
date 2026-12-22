@@ -106,7 +106,7 @@ function generateEmailContent(
           </div>
           
           <div class="footer">
-            <p>This is an automated notification from GoBankless.</p>
+            <p>This is an automated notification from PAGA.</p>
             <p>Transaction: <a href="https://console.firebase.google.com/project/gobankless-dev/firestore/data/transactions/${txId}">View in Firebase Console</a></p>
           </div>
         </div>
@@ -240,7 +240,7 @@ export const tx_userMarkDepositSent = functions
         createdAt: now,
         senderType: 'SAMBA' as const,
         senderUid: 'samba',
-        text: 'Thanks — deposit confirmation received ✅\n\nWe\'re verifying it with our bank now. Your GoBankless balance should update within a few minutes (often sooner).\n\nImportant: seeing your balance update doesn\'t mean withdrawals are enabled yet. Withdrawals are handled separately via the Withdraw flow once verification is complete.',
+        text: 'Thanks — deposit confirmation received ✅\n\nWe\'re verifying it with our bank now. Your PAGA balance should update within a few minutes (often sooner).\n\nImportant: seeing your balance update doesn\'t mean withdrawals are enabled yet. Withdrawals are handled separately via the Withdraw flow once verification is complete.',
         metadata: {
           chatStep: 'WAITING_FOR_SENT_PROOF',
         },

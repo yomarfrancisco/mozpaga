@@ -24,13 +24,13 @@ export default function CashInOutSheet({ open, onClose, onSelect }: CashInOutShe
       <ActionSheetItem
         icon={<BanknoteArrowUp size={24} strokeWidth={2} />}
         title="Deposit"
-        caption="Bring cash or bank money into GoBankless."
+        caption="Bring cash or bank money into PAGA."
         onClick={() => handleSelect('deposit')}
       />
       <ActionSheetItem
         icon={<BanknoteArrowDown size={24} strokeWidth={2} />}
         title="Withdraw"
-        caption="Turn GoBankless balance back into cash or bank money."
+        caption="Turn PAGA balance back into cash or bank money."
         onClick={() => handleSelect('withdraw')}
       />
     </ActionSheet>

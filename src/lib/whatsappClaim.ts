@@ -1,5 +1,5 @@
 export const WHATSAPP_CLAIM_TTL_MS = 24 * 60 * 60 * 1000
-export const WHATSAPP_CLAIM_PUBLIC_ORIGIN = 'https://gobankless.app'
+export const WHATSAPP_CLAIM_PUBLIC_ORIGIN = 'https://www.mozpaga.xyz'
 
 export type WhatsAppClaimPayload = {
   amountZAR: number
@@ -85,7 +85,7 @@ export function buildWhatsAppClaimMessage(
   amountMZN?: number
 ): string {
   const source = amountMZN ? ` converted from Mt ${amountMZN.toFixed(2)}` : ''
-  return `Hi, I'd like to send you ${formatClaimAmount(amountZAR)}${source} on GoBankless. You can withdraw the funds within 24 hours here ${claimUrl}.`
+  return `Hi, I'd like to send you ${formatClaimAmount(amountZAR)}${source} on PAGA. You can withdraw the funds within 24 hours here ${claimUrl}.`
 }
 
 export function buildWhatsAppClaimAmaText(amountZAR: number, bank: WhatsAppClaimBank): string {
@@ -108,7 +108,7 @@ export function buildWhatsAppClaimAmaText(amountZAR: number, bank: WhatsAppClaim
 export function downloadWhatsAppClaimProof(amountZAR: number, bank: WhatsAppClaimBank): void {
   const amount = formatClaimAmount(amountZAR)
   const body = [
-    'GoBankless withdrawal proof',
+    'PAGA withdrawal proof',
     `Amount: ${amount}`,
     'Method: Bank transfer',
     `Country: ${bank.country}`,
@@ -121,7 +121,7 @@ export function downloadWhatsAppClaimProof(amountZAR: number, bank: WhatsAppClai
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'GoBankless-withdrawal-proof.txt'
+  link.download = 'PAGA-withdrawal-proof.txt'
   document.body.appendChild(link)
   link.click()
   link.remove()

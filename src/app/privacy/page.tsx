@@ -4,7 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Privacy Notice — PAGA',
   description:
-    'Privacy Notice for Paga / GoBankless services operated by Econometrica (Pty) Ltd.',
+    'Privacy Notice for Paga services operated by Econometrica (Pty) Ltd.',
   alternates: {
     canonical: 'https://www.mozpaga.xyz/privacy',
   },
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
       >
         Privacy Notice
       </h1>
-      <p style={muted}>Paga / GoBankless</p>
+      <p style={muted}>Paga</p>
       <p style={muted}>Effective date: 25 November 2026 · Last updated: 25 November 2026</p>
       <p style={{ ...muted, marginBottom: 28 }}>
         Responsible Party: Econometrica (Pty) Ltd (Registration No. 2026/785154/07), trading as Paga
@@ -79,8 +79,8 @@ export default function PrivacyPage() {
 
       <h2 style={h2}>1. Scope</h2>
       <p style={body}>
-        This Privacy Notice explains how we process personal information when you use Paga /
-        GoBankless websites, apps, APIs, SMS or WhatsApp messages, identity verification, and
+        This Privacy Notice explains how we process personal information when you use Paga
+        websites, apps, APIs, SMS or WhatsApp messages, identity verification, and
         settlement services. It applies alongside our{' '}
         <Link href="/terms" style={linkStyle}>
           Terms of Use

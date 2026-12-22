@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       })
       
       if (itemName) {
-        // Parse ref from item_name: "GoBankless Deposit | REF:12345678"
+        // Parse ref from item_name: "PAGA Deposit | REF:12345678"
         const refMatch = itemName.match(/REF:([a-f0-9]{8})/i)
         if (refMatch) {
           const refPrefix = refMatch[1]

@@ -3,7 +3,7 @@ const CASH_PAY_INTENT_KEY = 'gb.cashPayIntent'
 const CASH_PAY_RESUME_KEY = 'gb.cashPayResume'
 
 /** Canonical origin encoded in every Cash ID so phone cameras open production. */
-export const CASH_ID_PUBLIC_ORIGIN = 'https://www.gobankless.app'
+export const CASH_ID_PUBLIC_ORIGIN = 'https://www.mozpaga.xyz'
 
 export function normalizeCashHandle(raw?: string | null): string {
   if (!raw) return ''

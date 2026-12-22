@@ -780,7 +780,7 @@ export default function FinancialInboxSheet({ onRequestAgent, isDemoIntro: propI
       sendMessage(
         PORTFOLIO_MANAGER_THREAD_ID,
         'ai',
-        'Cash in transit to HQ. Your deposit is on its way to GoBankless HQ.'
+        'Cash in transit to HQ. Your deposit is on its way to PAGA HQ.'
       )
       setScenarioMessagesSent(prev => new Set(prev).add('deposit_inTransit'))
       setShowConfirmButton(false)

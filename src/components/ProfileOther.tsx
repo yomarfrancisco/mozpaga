@@ -41,10 +41,10 @@ export default function ProfileOther({ profile }: ProfileOtherProps) {
     // TODO: Implement share functionality
     console.log('Share profile:', profile.userHandle)
     if (typeof window !== 'undefined' && navigator.share) {
-      const profileUrl = `https://gobankless.app/`
+      const profileUrl = `https://www.mozpaga.xyz/`
       navigator.share({
-        title: `${profile.fullName} on GoBankless`,
-        text: `Check out ${profile.userHandle} on GoBankless`,
+        title: `${profile.fullName} on PAGA`,
+        text: `Check out ${profile.userHandle} on PAGA`,
         url: profileUrl,
       }).catch(() => {
         // User cancelled or error occurred

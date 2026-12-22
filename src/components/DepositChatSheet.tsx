@@ -139,7 +139,7 @@ export default function DepositChatSheet({ open, onClose, txId, error }: Deposit
               direction: 'up',
               actor: {
                 type: 'system',
-                name: 'GoBankless',
+                name: 'PAGA',
               },
               routeOnTap: '/transactions',
             })

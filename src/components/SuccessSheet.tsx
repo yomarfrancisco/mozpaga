@@ -149,7 +149,7 @@ export default function SuccessSheet({
       pushNotification({
         kind: 'payment_received',
         title: 'Cash deposit secured',
-        body: `Your cash deposit of R${numericAmount.toFixed(2)} has been received at GoBankless HQ.`,
+        body: `Your cash deposit of R${numericAmount.toFixed(2)} has been received at PAGA HQ.`,
         amount: {
           currency: 'ZAR',
           value: numericAmount,

@@ -43,8 +43,8 @@ export default function DepositSheet({ open, onClose, onSelect, variant = 'depos
           )
         },
         {
-          title: 'GoBankless Handle',
-          caption: 'Send to another BRICS or GoBankless user.',
+          title: 'PAGA Handle',
+          caption: 'Send to another PAGA user.',
           method: 'brics' as const,
           icon: <AtSign size={22} strokeWidth={2} />
         }
