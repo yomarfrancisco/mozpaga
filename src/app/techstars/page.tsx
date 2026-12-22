@@ -1554,7 +1554,7 @@ export default function TechstarsPage() {
                 <ToolHeader
                   label="Try it"
                   title="One US$100k settlement cycle"
-                  description="Move the slider to change how much of the cycle our own capital covers. The document’s example is US$80,000."
+                  description="Move the slider to change how much of the cycle our own capital buffer covers. The document’s example is US$80,000."
                 />
                 <SliderControl
                   id="prop"
