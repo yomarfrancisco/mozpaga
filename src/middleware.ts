@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const CANONICAL_ORIGIN = 'https://www.mozpaga.xyz'
 const DOCS_ORIGIN = 'https://docs.mozpaga.xyz'
 
 function hostName(host: string): string {
@@ -13,11 +12,6 @@ function isDocsHost(host: string): boolean {
   return h === 'docs.mozpaga.xyz' || h === 'docs.localhost'
 }
 
-function isLegacyAppHost(host: string): boolean {
-  const h = hostName(host)
-  return h === 'gobankless.app' || h === 'www.gobankless.app'
-}
-
 function isCrawlFile(pathname: string): boolean {
   return pathname === '/robots.txt' || pathname === '/sitemap.xml'
 }
@@ -25,7 +19,6 @@ function isCrawlFile(pathname: string): boolean {
 /**
  * - Quarantine /profile → home
  * - docs.mozpaga.xyz serves the developer docs at the host root
- * - gobankless.app page requests consolidate onto www.mozpaga.xyz
  * - /docs on the app hosts consolidates onto docs.mozpaga.xyz
  */
 export function middleware(request: NextRequest) {
@@ -52,22 +45,6 @@ export function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = pathname === '/' ? '/docs' : `/docs${pathname}`
     return NextResponse.rewrite(url)
-  }
-
-  if (isLegacyAppHost(host)) {
-    if (
-      pathname.startsWith('/api') ||
-      pathname.startsWith('/.well-known') ||
-      pathname.startsWith('/_next')
-    ) {
-      return NextResponse.next()
-    }
-    const dest = new URL(pathname + request.nextUrl.search, CANONICAL_ORIGIN)
-    if (pathname === '/docs' || pathname.startsWith('/docs/')) {
-      dest.host = 'docs.mozpaga.xyz'
-      dest.pathname = pathname === '/docs' ? '/' : pathname.slice('/docs'.length)
-    }
-    return NextResponse.redirect(dest, 308)
   }
 
   const h = hostName(host)
