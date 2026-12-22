@@ -898,14 +898,11 @@ export default function TechstarsPage() {
               <a href="#team">Team</a>
             </nav>
             <div className="ts-header-actions">
-              <PillButton href="https://www.loom.com/share/613a62be6a9740d39d72e5d6b8d3293a" variant="dark">
-                Demo
-              </PillButton>
               <PillButton href="https://www.loom.com/share/0875a02228a94074a16d1fb688268f7e">
                 Pitch
               </PillButton>
-              <PillButton href="https://drive.google.com/drive/folders/164JKStTwYA14_X01620xHXUtnoW71sY1?usp=sharing">
-                Data room
+              <PillButton href="https://www.loom.com/share/613a62be6a9740d39d72e5d6b8d3293a" variant="dark">
+                Demo
               </PillButton>
             </div>
           </div>
