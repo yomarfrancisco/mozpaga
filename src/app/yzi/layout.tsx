@@ -12,6 +12,9 @@ export const metadata: Metadata = {
       follow: false,
     },
   },
+  alternates: {
+    canonical: 'https://www.mozpaga.xyz/yzi',
+  },
 }
 
 export default function YziLayout({ children }: { children: React.ReactNode }) {

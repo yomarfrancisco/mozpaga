@@ -2,9 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Privacy Notice — Paga',
+  title: 'Privacy Notice — PAGA',
   description:
     'Privacy Notice for Paga / GoBankless services operated by Econometrica (Pty) Ltd.',
+  alternates: {
+    canonical: 'https://www.mozpaga.xyz/privacy',
+  },
 }
 
 const page: React.CSSProperties = {

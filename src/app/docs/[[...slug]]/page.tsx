@@ -22,7 +22,13 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: PageProps) {
   const page = resolveDocsPage(params.slug)
   if (!page) return { title: 'Not found' }
-  return { title: page.title }
+  const path = page.href ? `/${page.href}` : '/'
+  return {
+    title: page.title,
+    alternates: {
+      canonical: `https://docs.mozpaga.xyz${path === '/' ? '/' : path}`,
+    },
+  }
 }
 
 export default function DocsPage({ params }: PageProps) {

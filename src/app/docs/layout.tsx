@@ -4,11 +4,15 @@ import { DocsNav } from './DocsNav'
 import styles from './docs.module.css'
 
 export const metadata = {
+  metadataBase: new URL('https://docs.mozpaga.xyz'),
   title: {
     default: 'PAGA developer docs',
     template: '%s · PAGA docs',
   },
   description: 'Connect agents and APIs to the PAGA Mozambique → South Africa corridor.',
+  alternates: {
+    canonical: 'https://docs.mozpaga.xyz/',
+  },
 }
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {

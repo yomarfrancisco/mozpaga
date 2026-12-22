@@ -2,9 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Terms of Use — Paga',
+  title: 'Terms of Use — PAGA',
   description:
     'Terms of Use for Paga settlement services operated by Econometrica (Pty) Ltd (FSP 52815).',
+  alternates: {
+    canonical: 'https://www.mozpaga.xyz/terms',
+  },
 }
 
 const page: React.CSSProperties = {

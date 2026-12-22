@@ -37,7 +37,7 @@ import FirebaseAuthListener from '@/components/FirebaseAuthListener'
 import LanguageSync from '@/components/LanguageSync'
 
 export const metadata: Metadata = {
-  title: 'Dollars that find a way through',
+  title: 'PAGA · Dollars that find a way through',
   description:
     'PAGA agents get your payments through where banks and stablecoins stall.',
   applicationName: 'PAGA',
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
   },
   manifest: '/assets/core/favicon_io_G/site.webmanifest',
   openGraph: {
-    title: 'Dollars that find a way through',
+    title: 'PAGA · Dollars that find a way through',
     description:
       'PAGA agents get your payments through where banks and stablecoins stall.',
     url: 'https://www.mozpaga.xyz',
@@ -105,7 +105,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'Dollars that find a way through',
+    title: 'PAGA · Dollars that find a way through',
     description:
       'PAGA agents get your payments through where banks and stablecoins stall.',
     images: ['/assets/core/favicon_io_G/android-chrome-512x512.png'],

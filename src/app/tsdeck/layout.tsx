@@ -11,6 +11,9 @@ export const metadata: Metadata = {
       follow: false,
     },
   },
+  alternates: {
+    canonical: 'https://www.mozpaga.xyz/tsdeck',
+  },
 }
 
 export default function TsDeckLayout({ children }: { children: React.ReactNode }) {
