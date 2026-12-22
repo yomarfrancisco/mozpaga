@@ -1116,8 +1116,8 @@ export default function TechstarsPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <ShortAnswerCard
                   href="#ownership"
-                  title="PAGA is 100% founder-owned."
-                  description={<>PAGA operates through Econometrica (Pty) Ltd, a new and independent company that owns its technology and IP. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>, under an exclusive five-year sponsorship.</>}
+                  title="PAGA is founder-owned."
+                  description={<>PAGA operates through Econometrica (Pty) Ltd, an independent company that owns its technology and IP. NASASA Bank holds FSP 52815, and Econometrica operates under it as a <b style={{ fontWeight: 600 }}>juristic representative</b>, under an exclusive five-year sponsorship.</>}
                 />
                 <ShortAnswerCard
                   href="#capital"
@@ -1201,7 +1201,7 @@ export default function TechstarsPage() {
                   margin: 0,
                 } as CSSProperties}
               >
-                PAGA is a new, independent company
+                PAGA is an independent company
               </h2>
               <h3
                 style={{
@@ -1216,7 +1216,7 @@ export default function TechstarsPage() {
                 Ownership
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                PAGA operates through Econometrica (Pty) Ltd (2026/785154/07), a wholly new company owned by co-founders Ygor and Omar Francisco. Econometrica owns PAGA’s technology and IP.
+                PAGA operates through Econometrica (Pty) Ltd (2026/785154/07), a company owned by co-founders Ygor and Omar Francisco. Econometrica owns PAGA’s technology and IP.
               </p>
               <h3
                 style={{
@@ -1246,7 +1246,7 @@ export default function TechstarsPage() {
                 <div style={{ background: LILAC_BG, borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>NASASA Transformation Fund</span>
                   <span style={{ fontSize: 15, lineHeight: 1.55, color: MUTED, textWrap: 'pretty' } as CSSProperties}>
-                    The obligor under our conditional US$250k revolving settlement undertaking.
+                    The obligor under our conditional US$250k revolving settlement undertaking, which pays eligible shortfalls within 24 hours of the settlement deadline. Section 03 sets out how losses are allocated.
                   </span>
                 </div>
               </div>
@@ -1443,8 +1443,11 @@ export default function TechstarsPage() {
                   margin: 0,
                 }}
               >
-                The US$500k
+                Our US$500k pre-seed
               </h3>
+              <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
+                We are raising a US$500k pre-seed round. Most of it goes to proprietary float and first-loss capital, because float binds first.
+              </p>
 
               {/* Figure 1: Use of the US$500k raise */}
               <div
@@ -1943,7 +1946,7 @@ export default function TechstarsPage() {
                   margin: 0,
                 }}
               >
-                Why we consider this a stress test
+                Why the 10% fee is likely to hold
               </h3>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
                 Today’s 10% fee reflects structural scarcity and the commercial cost of delayed settlement. The scarcity is a matter of allocation, not price. The IMF notes the metical has been stable against the dollar since mid-2021 despite a de jure float. Bank of Mozambique data shows banks’ FX purchases rose by US$1.02bn this year, yet businesses still struggle to access foreign currency. The payment backlog stands at US$500–800m by World Bank and lender estimates.
