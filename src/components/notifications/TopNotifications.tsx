@@ -179,8 +179,8 @@ export default function TopNotifications() {
 
   const visibleNotifications = notifications.filter((n) => visibleIds.has(n.id) || exitingIds.has(n.id))
 
-  // Hide notifications on /yzi (investor page)
-  if (pathname === '/yzi') {
+  // Hide notifications on investor memo pages
+  if (pathname === '/yzi' || pathname === '/techstars') {
     return null
   }
 

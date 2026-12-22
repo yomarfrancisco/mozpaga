@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         '/oauth/',
         '/yzi',
         '/tsdeck',
+        '/techstars',
         '/activity',
         '/transactions',
         '/inbox',
