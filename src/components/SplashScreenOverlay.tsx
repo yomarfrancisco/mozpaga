@@ -49,9 +49,19 @@ export default function SplashScreenOverlay() {
     const home = document.querySelector(
       '#home-g-logo, .overlay-glass--home .gobankless-logo, .gobankless-logo'
     ) as HTMLElement | null
-    if (!home) {
-      wrap.style.transition = `opacity ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+    const desktopHome = window.matchMedia('(min-width: 1200px)').matches
+    const signedOutHome = document.documentElement.dataset.homeAuth === 'out'
+    const homeHidden =
+      !!home &&
+      (getComputedStyle(home).visibility === 'hidden' ||
+        getComputedStyle(home).display === 'none')
+    const homeParked = !!home && !homeHidden && (!desktopHome || signedOutHome)
+    if (!homeParked) {
+      wrap.style.transition = `opacity ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}, background-color ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+      wrap.style.backgroundColor = 'transparent'
       wrap.style.opacity = '0'
+      logo.style.transition = `opacity ${HOME_ARRIVE_MS}ms ${DESK_SNAP_EASE}`
+      logo.style.opacity = '0'
       return
     }
 
