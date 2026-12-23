@@ -2107,9 +2107,17 @@
     letter-spacing: -0.1px;
   }
 
+  .deskSignupCountryOpen,
   .deskSignupCountryOpen .signupStage,
-  .deskSignupCountryOpen .signupSnapTilePhone {
+  .deskSignupCountryOpen .signupSnapTilePhone,
+  .deskSignupCountryOpen .signupSnapContent {
     overflow: visible;
+  }
+
+  /* A transform or will-change on the snap tile clips overflow even when overflow is visible. */
+  .deskSignupCountryOpen .signupSnapTilePhone {
+    transform: none;
+    will-change: auto;
   }
 
   .deskSignupCountryOpen .signupStage {
@@ -2138,6 +2146,13 @@
     border-radius: 18px;
     box-shadow: 0 16px 40px rgba(24, 24, 27, 0.22);
     color: #18181b;
+  }
+
+  .countryMenuFixed {
+    position: fixed;
+    top: auto;
+    left: auto;
+    z-index: 10050;
   }
 
   .countryMenu .countrySheetTitle {
