@@ -74,6 +74,9 @@ const TEAR_FOOTER_LINKS = [
 
 const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
 const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
+const SIGNUP_TILE_VIDEO_DESKTOP = '/assets/signup-banknote-1920.mp4'
+const SIGNUP_TILE_POSTER_DESKTOP = '/assets/signup-banknote-1920-poster.jpg'
+const DESKTOP_LAYOUT_MQ = '(min-width: 1200px)'
 /** Average colour of the signup clip — base fill before poster/video (76.7.1). */
 const SIGNUP_TILE_BASE = '#9A9393'
 const SIGNUP_READY_SKIP_MS = 150
@@ -90,18 +93,30 @@ function SignupTileVideo({
   const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
   const wantVideo = useAllowDeskMotionVideo(online)
+  const [desktopTile, setDesktopTile] = useState(false)
   const [posterReady, setPosterReady] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [instant, setInstant] = useState(false)
+  const videoSrc = desktopTile ? SIGNUP_TILE_VIDEO_DESKTOP : SIGNUP_TILE_VIDEO
+  const posterSrc = desktopTile ? SIGNUP_TILE_POSTER_DESKTOP : SIGNUP_TILE_POSTER
   const enabled = wantVideo && posterReady
   const { videoRef } = useDeskMotionVideo({
-    src: SIGNUP_TILE_VIDEO,
+    src: videoSrc,
     enabled,
     rootRef,
   })
 
   useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_LAYOUT_MQ)
+    const sync = () => setDesktopTile(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
+    setPosterReady(false)
     const img = new window.Image()
     img.onload = () => {
       if (!cancelled) setPosterReady(true)
@@ -109,14 +124,14 @@ function SignupTileVideo({
     img.onerror = () => {
       /* leave posterReady false — base colour stays (76.7.1) */
     }
-    img.src = SIGNUP_TILE_POSTER
+    img.src = posterSrc
     if (img.complete && img.naturalWidth > 0) {
       setPosterReady(true)
     }
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [posterSrc])
 
   useEffect(() => {
     if (!enabled) {
@@ -154,7 +169,7 @@ function SignupTileVideo({
       {showShimmer ? <div className={styles.signupTileShimmer} aria-hidden /> : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={SIGNUP_TILE_POSTER}
+        src={posterSrc}
         alt=""
         className={clsx(
           styles.signupTileMedia,
@@ -406,6 +421,14 @@ export default function AuthEntrySheet() {
   }, [authEntryOpen])
 
   useEffect(() => () => clearKeypadTimer(), [])
+
+  // Desktop dialog: first field takes focus when sign-up opens.
+  useEffect(() => {
+    if (!authEntryOpen || authMode !== 'signup' || signupStep !== 'phone') return
+    if (!window.matchMedia(DESKTOP_LAYOUT_MQ).matches) return
+    const id = window.setTimeout(() => phoneInputRef.current?.focus(), 0)
+    return () => window.clearTimeout(id)
+  }, [authEntryOpen, authMode, signupStep])
 
   // IP country often arrives after first paint — apply it unless they already chose or typed.
   useEffect(() => {
