@@ -14,6 +14,7 @@ import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import { useNotificationsStore } from '@/state/notifications'
 import { useDeskChromeStore } from '@/store/deskChrome'
 import { useDeskMarkHomeMotion } from '@/hooks/useDeskMarkHomeMotion'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import {
   BINANCE_HEADER_TRIAL_ACTIVE,
   getBinanceHeaderTrialChrome,
@@ -36,6 +37,7 @@ interface BottomGlassBarProps {
 export default function BottomGlassBar({ currentPath = '/', onDollarClick }: BottomGlassBarProps) {
   const router = useRouter()
   const isHome = currentPath === '/'
+  const isDesktopLayout = useDesktopLayout()
   const { isAuthed, requireAuth } = useAuthStore()
   const openNotifications = useNotificationsStore((state) => state.openNotifications)
   const isNotificationsOpen = useNotificationsStore((state) => state.isNotificationsOpen)
@@ -83,6 +85,13 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     // Desk opens only from an intentional FAB tap while already signed in.
     if (!isAuthed) {
       requireAuth(() => {})
+      return
+    }
+
+    // Desktop home: the button opens the pop-up for the card in focus.
+    // It does not switch cards. Phone keeps the double-tap side flip.
+    if (isHome && window.matchMedia('(min-width: 1200px)').matches) {
+      openRoutingDesk()
       return
     }
 
@@ -135,9 +144,13 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           } as CSSProperties
         }
         aria-label={
-          isEarnFab
-            ? 'Open Earn desk. Double-tap to switch to desk cards.'
-            : 'Open FX desk. Double-tap to switch to Phantom cards.'
+          isDesktopLayout
+            ? isEarnFab
+              ? 'Open vault'
+              : 'Open routing desk'
+            : isEarnFab
+              ? 'Open Earn desk. Double-tap to switch to desk cards.'
+              : 'Open FX desk. Double-tap to switch to Phantom cards.'
         }
         onClick={handleCenterButtonClick}
         onPointerUp={(e) => {

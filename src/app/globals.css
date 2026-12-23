@@ -2642,9 +2642,17 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     padding: 0;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    padding-top: 262px;
+    justify-content: center;
+    /* Logo band above, lamp band below. The stack and dots sit in the leftover. */
+    padding-top: 112px;
+    padding-bottom: 168px;
     box-sizing: border-box;
+    /* Fit ~560px at 1440×900; shrink on short windows so the stack, dots, and lamp stay on screen. */
+    --home-stack-w: min(
+      560px,
+      calc(100vw - 80px),
+      calc(((100dvh - 112px - 168px - 52px - 96px) / 0.628))
+    );
   }
 
   .mobile-frame:has(.overlay-glass--home) .sectionShell {
@@ -2660,8 +2668,13 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   }
 
   .scroll-content--home .stack {
-    max-width: 440px;
+    max-width: none;
+    width: 100%;
     margin-top: 0;
+  }
+
+  .scroll-content--home .home-card-sides-wrap {
+    width: var(--home-stack-w, 560px);
   }
 
   .scroll-content--home .card {

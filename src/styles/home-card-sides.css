@@ -115,6 +115,22 @@
   outline-offset: 3px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .home-card-sides-track.is-settling,
+  .home-card-sides-track.is-settling-fab,
+  .home-card-sides-track.is-y-settling,
+  .home-card-sides-dot,
+  .fab-dollar.fab-dollar--fab-flip .fab-icon-layer {
+    transition: none;
+  }
+}
+
+.home-card-sides-wrap.is-reduced-motion .home-card-sides-track.is-settling,
+.home-card-sides-wrap.is-reduced-motion .home-card-sides-track.is-settling-fab,
+.home-card-sides-wrap.is-reduced-motion .home-card-sides-track.is-y-settling {
+  transition: none;
+}
+
 /* FAB lamp ↔ ghost crossfade while the home side is dragged. */
 .fab-icon-crossfade {
   position: relative;
@@ -230,41 +246,72 @@
     );
   }
 
-  /* From 1200px both stacks are visible. The 1024 swipe mask must not crop them. */
-@media (min-width: 1200px) {
-  .home-card-sides-wrap,
-  .home-card-sides-wrap.is-wide-desktop {
-    clip-path: none;
-    isolation: auto;
+  /*
+   * From 1200px home is one focused stack. The sibling pane stays off-screen
+   * and slides in. Clip the sides so the other stack is hidden at rest, and
+   * leave room above and below for card shadows.
+   */
+  @media (min-width: 1200px) {
+    .home-card-sides-wrap,
+    .home-card-sides-wrap.is-wide-desktop {
+      width: var(--home-stack-w, 560px);
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      clip-path: inset(-56px 0 -56px 0);
+      isolation: isolate;
+    }
+
+    .home-card-sides-wrap .home-card-sides,
+    .home-card-sides-wrap[data-side='send']:not(.is-swiping) .home-card-sides,
+    .home-card-sides-wrap[data-side='fund']:not(.is-swiping) .home-card-sides,
+    .home-card-sides-wrap.is-swiping .home-card-sides {
+      -webkit-mask-image: none;
+      mask-image: none;
+      touch-action: none;
+    }
+
+    .home-card-sides-track {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      justify-content: flex-start;
+      gap: 0;
+    }
+
+    .home-card-sides-pane {
+      padding-inline: 0;
+    }
+
+    .home-card-sides-markers {
+      display: flex;
+      gap: 7px;
+      margin: 24px 0 0;
+    }
+
+    .home-card-sides-dot {
+      width: 8px;
+      height: 8px;
+      padding: 16px 12px;
+      box-sizing: content-box;
+      background-clip: content-box;
+      background-color: #d4d4d8;
+    }
+
+    .home-card-sides-dot.is-active {
+      width: 22px;
+      background-color: #3f3f46;
+      background-clip: content-box;
+    }
+
+    .home-card-sides-dot:focus-visible {
+      outline: 2px solid rgba(171, 159, 242, 0.95);
+      outline-offset: 2px;
+    }
   }
 
-  .home-card-sides-wrap .home-card-sides,
-  .home-card-sides-wrap[data-side='send']:not(.is-swiping) .home-card-sides,
-  .home-card-sides-wrap[data-side='fund']:not(.is-swiping) .home-card-sides,
-  .home-card-sides-wrap.is-swiping .home-card-sides {
-    -webkit-mask-image: none;
-    mask-image: none;
-    touch-action: auto;
-  }
-
-  .home-card-sides-track {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    gap: 40px;
-    width: auto !important;
-  }
-
-  .home-card-sides-pane {
-    padding-inline: 0;
-  }
-
-  .home-card-sides-markers {
-    display: none;
-  }
-}
-
-/* Peeking stack: no amount / chip / pill / label copy (avoids sliced letters). */
+  /* Peeking stack: no amount / chip / pill / label copy (avoids sliced letters). */
   .home-card-sides-pane[aria-hidden='true'] .card-amounts,
   .home-card-sides-pane[aria-hidden='true'] .card-currency-chip,
   .home-card-sides-pane[aria-hidden='true'] .card-allocation-pill,
