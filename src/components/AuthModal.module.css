@@ -2112,6 +2112,10 @@
     overflow: visible;
   }
 
+  .deskSignupCountryOpen .signupStage {
+    z-index: 8;
+  }
+
   .landingPhoneAnchor {
     display: block;
     position: relative;
