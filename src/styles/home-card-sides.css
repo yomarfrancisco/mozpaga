@@ -120,6 +120,7 @@
   .home-card-sides-track.is-settling-fab,
   .home-card-sides-track.is-y-settling,
   .home-card-sides-dot,
+  .home-card-sides-pane,
   .fab-dollar.fab-dollar--fab-flip .fab-icon-layer {
     transition: none;
   }
@@ -247,19 +248,18 @@
   }
 
   /*
-   * From 1200px home is one focused stack. The sibling pane stays off-screen
-   * and slides in. Clip the sides so the other stack is hidden at rest, and
-   * leave room above and below for card shadows.
+   * From 1200px both stacks stay on screen. Send stays left, vault stays right.
+   * The focused stack is full size; the other waits smaller and faded.
    */
   @media (min-width: 1200px) {
     .home-card-sides-wrap,
     .home-card-sides-wrap.is-wide-desktop {
-      width: var(--home-stack-w, 560px);
+      width: max-content;
       max-width: 100%;
       margin-left: auto;
       margin-right: auto;
-      clip-path: inset(-56px 0 -56px 0);
-      isolation: isolate;
+      clip-path: none;
+      isolation: auto;
     }
 
     .home-card-sides-wrap .home-card-sides,
@@ -268,46 +268,65 @@
     .home-card-sides-wrap.is-swiping .home-card-sides {
       -webkit-mask-image: none;
       mask-image: none;
-      touch-action: none;
+      touch-action: manipulation;
+      overflow: visible;
     }
 
     .home-card-sides-track {
-      position: absolute;
-      left: 0;
-      top: 0;
+      position: relative;
+      left: auto;
+      top: auto;
       display: flex;
-      justify-content: flex-start;
-      gap: 0;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: var(--home-pair-gap, 70px);
+      width: auto !important;
+      transform: none !important;
     }
 
     .home-card-sides-pane {
       padding-inline: 0;
+      transition:
+        width 480ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        flex-basis 480ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .home-card-sides-wrap[data-side='send'] .home-card-sides-pane:first-child,
+    .home-card-sides-wrap[data-side='fund'] .home-card-sides-pane:last-child {
+      width: var(--home-focus-w, 560px);
+      flex-basis: var(--home-focus-w, 560px);
+      max-width: var(--home-focus-w, 560px);
+      opacity: 1;
+    }
+
+    .home-card-sides-wrap[data-side='send'] .home-card-sides-pane:last-child,
+    .home-card-sides-wrap[data-side='fund'] .home-card-sides-pane:first-child {
+      width: var(--home-wait-w, 380px);
+      flex-basis: var(--home-wait-w, 380px);
+      max-width: var(--home-wait-w, 380px);
+      opacity: 0.4;
+      cursor: pointer;
+    }
+
+    .home-card-sides-wrap[data-side='send'] .home-card-sides-pane:last-child:hover,
+    .home-card-sides-wrap[data-side='fund'] .home-card-sides-pane:first-child:hover {
+      opacity: 0.58;
+    }
+
+    .home-card-sides-pane:focus-visible {
+      outline: 2px solid rgba(171, 159, 242, 0.95);
+      outline-offset: 6px;
+      border-radius: 28px;
     }
 
     .home-card-sides-markers {
-      display: flex;
-      gap: 7px;
-      margin: 24px 0 0;
+      display: none;
     }
 
-    .home-card-sides-dot {
-      width: 8px;
-      height: 8px;
-      padding: 16px 12px;
-      box-sizing: content-box;
-      background-clip: content-box;
-      background-color: #d4d4d8;
-    }
-
-    .home-card-sides-dot.is-active {
-      width: 22px;
-      background-color: #3f3f46;
-      background-clip: content-box;
-    }
-
-    .home-card-sides-dot:focus-visible {
-      outline: 2px solid rgba(171, 159, 242, 0.95);
-      outline-offset: 2px;
+    .home-card-sides-wrap.is-reduced-motion .home-card-sides-pane {
+      transition: none;
     }
   }
 

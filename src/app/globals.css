@@ -2647,12 +2647,15 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     padding-top: 112px;
     padding-bottom: 168px;
     box-sizing: border-box;
-    /* Fit ~560px at 1440×900; shrink on short windows so the stack, dots, and lamp stay on screen. */
-    --home-stack-w: min(
-      560px,
-      calc(100vw - 80px),
-      calc(((100dvh - 112px - 168px - 52px - 96px) / 0.628))
+    /* Pair at 1440×900: focus 560, waiting 380, gap 70. Shrink together on narrower or shorter windows. */
+    --home-pair-scale: min(
+      1,
+      calc((100vw - 64px) / 1010px),
+      calc((100dvh - 112px - 168px) / 460px)
     );
+    --home-focus-w: calc(560px * var(--home-pair-scale));
+    --home-wait-w: calc(380px * var(--home-pair-scale));
+    --home-pair-gap: calc(70px * var(--home-pair-scale));
   }
 
   .mobile-frame:has(.overlay-glass--home) .sectionShell {
@@ -2674,7 +2677,8 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   }
 
   .scroll-content--home .home-card-sides-wrap {
-    width: var(--home-stack-w, 560px);
+    width: max-content;
+    max-width: 100%;
   }
 
   .scroll-content--home .card {
