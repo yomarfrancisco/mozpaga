@@ -174,6 +174,8 @@ body {
 .overlay-glass .icon-group,
 .overlay-glass .nav-container,
 .overlay-glass .dollar-sign-contained,
+.overlay-glass .home-side-switch,
+.overlay-glass .home-side-switch-btn,
 .overlay-glass .nav-item,
 .overlay-glass .header-calculator-btn,
 .overlay-glass .gobankless-logo,
@@ -351,7 +353,9 @@ html[data-home-arrival='pulse'] .bottom-glass-wrapper {
 }
 
 html[data-home-arrival='cover'] .dollar-sign-contained,
-html[data-home-arrival='pulse'] .dollar-sign-contained {
+html[data-home-arrival='pulse'] .dollar-sign-contained,
+html[data-home-arrival='cover'] .home-side-switch,
+html[data-home-arrival='pulse'] .home-side-switch {
   opacity: 0;
   transform: scale(0.86);
 }
@@ -369,7 +373,8 @@ html[data-home-arrival='arrive'] .bottom-glass-wrapper {
 }
 
 html[data-home-arrival='arrive'] .dollar-sign-contained,
-html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
+html[data-home-arrival='arrive'] .dollar-sign-contained:hover,
+html[data-home-arrival='arrive'] .home-side-switch {
   opacity: 1;
   transform: scale(1);
   transition:
@@ -389,7 +394,9 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   html[data-home-arrival='cover'] .bottom-glass-wrapper,
   html[data-home-arrival='pulse'] .bottom-glass-wrapper,
   html[data-home-arrival='cover'] .dollar-sign-contained,
-  html[data-home-arrival='pulse'] .dollar-sign-contained {
+  html[data-home-arrival='pulse'] .dollar-sign-contained,
+  html[data-home-arrival='cover'] .home-side-switch,
+  html[data-home-arrival='pulse'] .home-side-switch {
     transform: none;
   }
 
@@ -404,7 +411,8 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   html[data-home-arrival='arrive'] .spraypaint-effect,
   html[data-home-arrival='arrive'] .bottom-glass-wrapper,
   html[data-home-arrival='arrive'] .dollar-sign-contained,
-  html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
+  html[data-home-arrival='arrive'] .dollar-sign-contained:hover,
+  html[data-home-arrival='arrive'] .home-side-switch {
     transform: none;
     transition: opacity 220ms ease;
   }
@@ -2704,10 +2712,10 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 72px !important;
+    bottom: 64px !important;
     width: 100%;
     max-width: none;
-    height: 76px;
+    height: 92px;
   }
 
   .overlay-glass--home .nav-container-mobile {

@@ -70,6 +70,20 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     openNotifications()
   }
 
+  /** Desktop home switch: lamp opens the desk, ghost opens the vault, in one click. */
+  const openDesktopHomeSide = (side: 'send' | 'fund') => {
+    if (onDollarClick) {
+      onDollarClick()
+      return
+    }
+    if (homeSide !== side) setHomeSide(side)
+    if (!isAuthed) {
+      requireAuth(() => {})
+      return
+    }
+    openRoutingDesk()
+  }
+
   const toggleHomeSideLikeSwipe = () => {
     // Same side flip as card swipe, but with the slower FAB motion.
     setHomeSide(homeSide === 'fund' ? 'send' : 'fund', 'fab')
@@ -123,7 +137,88 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     openRoutingDesk()
   }
 
-  const fab = (
+  const desktopHomeSwitch = isHome && isDesktopLayout
+  const sendFocused = homeSide !== 'fund'
+
+  const fab = desktopHomeSwitch ? (
+    <div
+      className={clsx('home-side-switch', {
+        'is-fund': !sendFocused,
+        'is-highlighted': isHighlighted,
+        'is-money-moving': sendFocused && deskMarkMotion === 'money',
+      })}
+    >
+      <span
+        className={clsx('home-side-switch-thumb', {
+          'home-side-switch-thumb--trial': Boolean(trialChrome) && !sendFocused,
+        })}
+        style={
+          trialChrome && !sendFocused
+            ? ({ ['--fab-binance-trial-bg' as string]: trialChrome.onBackground } as CSSProperties)
+            : undefined
+        }
+        aria-hidden
+      >
+        <span
+          className={clsx('fab-content-overlay', {
+            'fab-content-overlay--visible': isHighlighted,
+          })}
+        >
+          <span className="fab-avatar-container">
+            <Image
+              src={resolveFabAvatarUrl(lastAvatar) || FAB_SAFE_AVATAR}
+              alt=""
+              width={72}
+              height={72}
+              className="fab-avatar-image"
+              unoptimized
+            />
+          </span>
+        </span>
+      </span>
+      <button
+        type="button"
+        className="home-side-switch-btn home-side-switch-btn--send"
+        aria-label="Open routing desk"
+        onClick={() => openDesktopHomeSide('send')}
+        onPointerUp={(e) => {
+          if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
+            e.currentTarget.blur()
+          }
+        }}
+        onMouseEnter={() => {
+          if (!isAuthed) prefetchAuthImages()
+        }}
+      >
+        <DeskMark
+          size={50}
+          className="fab-desk-glyph desk-mark-fab"
+          motion={sendFocused ? deskMarkMotion : 'idle'}
+          eye={sendFocused ? '#AB9FF2' : '#F4F2FB'}
+        />
+      </button>
+      <button
+        type="button"
+        className="home-side-switch-btn home-side-switch-btn--fund"
+        aria-label="Open vault"
+        onClick={() => openDesktopHomeSide('fund')}
+        onPointerUp={(e) => {
+          if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
+            e.currentTarget.blur()
+          }
+        }}
+        onMouseEnter={() => {
+          if (!isAuthed) prefetchAuthImages()
+        }}
+      >
+        <EarnModeMark
+          width={40}
+          className="fab-desk-glyph"
+          active={!sendFocused}
+        />
+      </button>
+    </div>
+  ) : (
     <div className="dollar-sign-container" style={{ position: 'relative' }}>
       <button
         className={clsx('dollar-sign-contained', 'fab-dollar', {
