@@ -230,7 +230,41 @@
     );
   }
 
-  /* Peeking stack: no amount / chip / pill / label copy (avoids sliced letters). */
+  /* From 1200px both stacks are visible. The 1024 swipe mask must not crop them. */
+@media (min-width: 1200px) {
+  .home-card-sides-wrap,
+  .home-card-sides-wrap.is-wide-desktop {
+    clip-path: none;
+    isolation: auto;
+  }
+
+  .home-card-sides-wrap .home-card-sides,
+  .home-card-sides-wrap[data-side='send']:not(.is-swiping) .home-card-sides,
+  .home-card-sides-wrap[data-side='fund']:not(.is-swiping) .home-card-sides,
+  .home-card-sides-wrap.is-swiping .home-card-sides {
+    -webkit-mask-image: none;
+    mask-image: none;
+    touch-action: auto;
+  }
+
+  .home-card-sides-track {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    width: auto !important;
+  }
+
+  .home-card-sides-pane {
+    padding-inline: 0;
+  }
+
+  .home-card-sides-markers {
+    display: none;
+  }
+}
+
+/* Peeking stack: no amount / chip / pill / label copy (avoids sliced letters). */
   .home-card-sides-pane[aria-hidden='true'] .card-amounts,
   .home-card-sides-pane[aria-hidden='true'] .card-currency-chip,
   .home-card-sides-pane[aria-hidden='true'] .card-allocation-pill,

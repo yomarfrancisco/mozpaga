@@ -720,3 +720,86 @@
   min-height: 0;
 }
 
+/* Desktop sign-up and SMS: inset dialog (boards 106.4–106.7). Phones stay the bottom sheet. */
+@media (min-width: 1200px) {
+  .as-root:has(.handAuthSheetDesk) .as-overlay {
+    background: #8b8b90;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .as-sheet.handAuthSheetDesk,
+  .as-sheet.handAuthSheetDesk.as-sheet-tall {
+    left: 40px;
+    right: 40px;
+    top: 40px;
+    bottom: 40px;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    transform: none;
+    border-radius: 32px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    outline: none;
+    animation: deskAuthDialogIn var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
+  }
+
+  .as-sheet.handAuthSheetDesk.as-sheet-closing {
+    animation: deskAuthDialogOut var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
+  }
+
+  .as-sheet.handAuthSheetDesk.as-sheet-closing-done {
+    animation: deskAuthDialogDone 500ms cubic-bezier(0.7, 0, 1, 1) forwards;
+  }
+
+  .as-sheet.handAuthSheetDesk .as-close-only {
+    top: 32px;
+    right: 32px;
+    color: #18181b;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  }
+}
+
+@keyframes deskAuthDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes deskAuthDialogOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes deskAuthDialogDone {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
+  .as-sheet.handAuthSheetDesk,
+  .as-sheet.handAuthSheetDesk.as-sheet-tall,
+  .as-sheet.handAuthSheetDesk.as-sheet-closing,
+  .as-sheet.handAuthSheetDesk.as-sheet-closing-done {
+    animation: none;
+  }
+}
+

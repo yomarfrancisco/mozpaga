@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useDeskChromeStore } from '@/store/deskChrome'
+import { useAppLanguage } from '@/store/useAppLanguage'
+import { PHANTOM_INSTALL_URL } from '@/lib/vault/unlockVaultInPhantom'
+import { phantomProviderAvailable } from '@/lib/vault/phantomSiws'
 import { useRoutingAiStore } from '@/store/routingAi'
 import { useEarnAgentStore } from '@/store/earnAgent'
 import { cancelDeskAiWaiting, copyDeskAiPrompt } from '@/lib/desk/copyDeskAiPrompt'
@@ -63,6 +66,41 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
   const [preparing, setPreparing] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
   const [unlocking, setUnlocking] = useState(false)
+  const language = useAppLanguage((s) => s.language)
+  const [desktopUnlock, setDesktopUnlock] = useState(false)
+  const [phantomReady, setPhantomReady] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px)')
+    const sync = () => {
+      setDesktopUnlock(mq.matches)
+      setPhantomReady(phantomProviderAvailable())
+    }
+    sync()
+    mq.addEventListener('change', sync)
+    window.addEventListener('focus', sync)
+    return () => {
+      mq.removeEventListener('change', sync)
+      window.removeEventListener('focus', sync)
+    }
+  }, [])
+
+  const pt = language === 'pt'
+  const needsPhantomInstall = desktopUnlock && !phantomReady
+  const vaultLine = !desktopUnlock
+    ? 'Unlock it from Phantom’s browser.'
+    : phantomReady
+      ? pt
+        ? 'Desbloqueie com a Phantom.'
+        : 'Unlock it with Phantom.'
+      : pt
+        ? 'Instale a Phantom para desbloquear o seu cofre.'
+        : 'Install Phantom to unlock your vault.'
+  const unlockLabel = needsPhantomInstall
+    ? pt
+      ? 'Instalar a Phantom'
+      : 'Install Phantom'
+    : 'Unlock vault'
 
   const connected = isAgentConnected({ deskAiState, earnAgent })
   const waiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
@@ -194,7 +232,13 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
           <span className={styles.tileLabel}>Next, your vault</span>
           <div>
             <span className={styles.wideValue}>Open in Phantom</span>
-            <span className={styles.wideLine}>Unlock it from Phantom’s browser.</span>
+            {needsPhantomInstall ? (
+              <a className={styles.wideLine} href={PHANTOM_INSTALL_URL} target="_blank" rel="noopener noreferrer">
+                {vaultLine}
+              </a>
+            ) : (
+              <span className={styles.wideLine}>{vaultLine}</span>
+            )}
           </div>
         </div>
       ) : (
@@ -236,7 +280,7 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
               onClick={() => (view === 'vaultNext' ? void onUnlockClick() : onGoToVault())}
               tabIndex={tabIndex}
             >
-              {view === 'vaultNext' ? 'Unlock vault' : 'Go to vault'}
+              {view === 'vaultNext' ? unlockLabel : 'Go to vault'}
             </button>
             <button type="button" className={styles.disconnect} onClick={onDisconnect} tabIndex={tabIndex}>
               Disconnect
