@@ -510,3 +510,69 @@
     transition: none;
   }
 }
+
+/* Desktop pin: one live payment card, dots and arrows underneath. */
+.pin {
+  width: 100%;
+  font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
+  color: #18181b;
+}
+
+.pin .card {
+  width: 100%;
+  transition: none;
+}
+
+.pinNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.pinArrow {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #18181b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.08);
+}
+
+.pinArrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pinArrow:focus-visible,
+.pinDots .dot:focus-visible {
+  outline: 2px solid #ab9ff2;
+  outline-offset: 2px;
+}
+
+.pinDots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 2px;
+}
+
+.pinDots::-webkit-scrollbar {
+  display: none;
+}
+
+.pinDots .dot {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
