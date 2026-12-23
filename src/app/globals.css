@@ -2729,6 +2729,22 @@ html[data-home-arrival='arrive'] .home-side-switch {
   html[data-home-menu='open'] .overlay-glass--home .home-menu-avatar {
     visibility: visible;
   }
+
+  /* Signed-in desktop home: empty top-left. Hide until auth says signed out, so a refresh never flashes the G. */
+  html:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo,
+  html[data-home-menu='open']:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo,
+  html[data-home-arrival='arrive']:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Sign-up / signed-in arrival: portrait fades in with home while the G fades out. */
+  html[data-home-arrival='arrive'][data-home-auth='in'] .overlay-glass--home .home-menu-avatar {
+    opacity: 1 !important;
+    pointer-events: auto;
+    transition: opacity var(--home-arrive-duration) var(--desk-snap-ease);
+  }
 }
 
 

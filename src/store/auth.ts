@@ -66,6 +66,12 @@ interface AuthState {
   clearPhoneAuth: () => void
 }
 
+/** Desktop home hides the G until this says the visitor is signed out. */
+function syncHomeAuthDataset(isAuthed: boolean) {
+  if (typeof document === 'undefined') return
+  document.documentElement.dataset.homeAuth = isAuthed ? 'in' : 'out'
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthed: false,
   authReady: false, // Auth state not yet checked by Firebase
@@ -188,11 +194,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               pendingAuthAction: null,
             }),
       })
+      syncHomeAuthDataset(true)
       if (pending) queueMicrotask(pending)
     } else {
       // User signed out
       clearCashPaySession()
       set({ isAuthed: false, authReady: true }) // Mark auth as ready even on sign-out
+      syncHomeAuthDataset(false)
     }
   },
   setAuthReady: () => set({ authReady: true }),
