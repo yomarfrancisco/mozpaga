@@ -8,6 +8,7 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import clsx from 'clsx'
 import { ArrowUp, BookOpen, Check, ChevronDown, Github, Mail } from 'lucide-react'
@@ -289,6 +290,7 @@ export default function AuthEntrySheet() {
   const [countrySheetOpen, setCountrySheetOpen] = useState(false)
   const [desktopCountryMenu, setDesktopCountryMenu] = useState(false)
   const [countryMenuMaxHeight, setCountryMenuMaxHeight] = useState(280)
+  const [countryMenuBox, setCountryMenuBox] = useState<{ top: number; left: number; width: number } | null>(null)
   const [countryQuery, setCountryQuery] = useState('')
   const [countryTouched, setCountryTouched] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
@@ -297,6 +299,7 @@ export default function AuthEntrySheet() {
   const [sheetAlive, setSheetAlive] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement>(null)
   const phoneAnchorRef = useRef<HTMLDivElement>(null)
+  const countryMenuRef = useRef<HTMLDivElement>(null)
   const signupStageRef = useRef<HTMLDivElement>(null)
   const deskSignupRef = useRef<HTMLDivElement>(null)
   const otpRequestGen = useRef(0)
@@ -464,7 +467,9 @@ export default function AuthEntrySheet() {
     if (!countrySheetOpen || !desktopCountryMenu) return
     const onPointerDown = (event: PointerEvent) => {
       const anchor = phoneAnchorRef.current
-      if (anchor && event.target instanceof Node && anchor.contains(event.target)) return
+      const menu = countryMenuRef.current
+      if (!(event.target instanceof Node)) return
+      if (anchor?.contains(event.target) || menu?.contains(event.target)) return
       closeCountrySheet()
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -472,7 +477,10 @@ export default function AuthEntrySheet() {
   }, [countrySheetOpen, desktopCountryMenu])
 
   useLayoutEffect(() => {
-    if (!countrySheetOpen || !desktopCountryMenu) return
+    if (!countrySheetOpen || !desktopCountryMenu) {
+      setCountryMenuBox(null)
+      return
+    }
     const fit = () => {
       const anchor = phoneAnchorRef.current
       const shell = deskSignupRef.current
@@ -481,10 +489,19 @@ export default function AuthEntrySheet() {
       const box = shell.getBoundingClientRect()
       const available = Math.floor(box.bottom - field.bottom - 20)
       setCountryMenuMaxHeight(Math.max(160, Math.min(280, available)))
+      setCountryMenuBox({
+        top: Math.round(field.bottom + 8),
+        left: Math.round(field.left),
+        width: Math.round(field.width),
+      })
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    window.addEventListener('scroll', fit, true)
+    return () => {
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('scroll', fit, true)
+    }
   }, [countrySheetOpen, desktopCountryMenu])
 
   const handleSelectCountry = (iso2: LandingPhoneCountry) => {
@@ -670,13 +687,20 @@ export default function AuthEntrySheet() {
           </button>
         )}
       </form>
-      {desktopCountryMenu && countrySheetOpen ? (
+      {desktopCountryMenu && countrySheetOpen && countryMenuBox && typeof document !== 'undefined'
+        ? createPortal(
         <div
-          className={styles.countryMenu}
+          ref={countryMenuRef}
+          className={clsx(styles.countryMenu, styles.countryMenuFixed)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="choose-country-title"
-          style={{ maxHeight: countryMenuMaxHeight }}
+          style={{
+            top: countryMenuBox.top,
+            left: countryMenuBox.left,
+            width: countryMenuBox.width,
+            maxHeight: countryMenuMaxHeight,
+          }}
         >
           <h2 id="choose-country-title" className={styles.countrySheetTitle}>
             Choose your country
@@ -702,7 +726,8 @@ export default function AuthEntrySheet() {
             ) : null}
             {restCountries.map(renderCountryRow)}
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   )
