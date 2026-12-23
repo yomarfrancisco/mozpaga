@@ -646,6 +646,66 @@
   color: rgba(142, 142, 147, 0.5); /* Light placeholder with 0.5 opacity */
 }
 
+/* Desktop routing desk: feed stays left, one payment card pinned on the right. */
+.deskPinRail {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .deskContent {
+    --desk-side: 40px;
+    --desk-pin-w: 380px;
+    --desk-col-gap: 40px;
+    --desk-header-h: 124px;
+    border-radius: 0;
+    clip-path: none;
+  }
+
+  .deskContent .conversationList {
+    border-radius: 0;
+    left: var(--desk-side);
+    right: auto;
+    width: calc(
+      100% - var(--desk-side) - var(--desk-side) - var(--desk-col-gap) - var(--desk-pin-w)
+    );
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .deskPinRail {
+    display: block;
+    position: absolute;
+    top: var(--desk-header-h, 124px);
+    right: var(--desk-side, 40px);
+    width: var(--desk-pin-w, 380px);
+    bottom: 24px;
+    z-index: 2;
+    overflow-x: hidden;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+
+  .deskExitDock {
+    top: 28px;
+    left: 40px;
+  }
+
+  .deskCloseDock {
+    top: 28px;
+    right: 40px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .deskContent {
+    --desk-side: 180px;
+  }
+
+  .deskContent .conversationList {
+    width: 660px;
+  }
+}
+
 /* Conversation list - scrollable */
 .conversationList {
   flex: 1;

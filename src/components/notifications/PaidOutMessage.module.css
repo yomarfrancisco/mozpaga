@@ -80,6 +80,14 @@
   }
 }
 
+@media (min-width: 1200px) {
+  .tileWrap,
+  .tile {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+}
+
 .tile {
   position: relative;
   width: 100%;

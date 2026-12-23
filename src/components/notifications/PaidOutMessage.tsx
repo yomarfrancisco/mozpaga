@@ -10,6 +10,8 @@ import {
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
+import { deskTileMedia } from '@/lib/desk/deskTileMedia'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
 import {
   hasSeenPayoutCelebration,
@@ -37,8 +39,6 @@ import { MultipartPayoutStream } from '@/components/notifications/MultipartPayou
 import '@/lib/desk/deskVideoTile.css'
 import styles from './PaidOutMessage.module.css'
 
-const VIDEO_SRC = '/assets/desk/desk-paid.mp4'
-const POSTER_SRC = '/assets/desk/desk-paid-poster.jpg'
 const READY_SKIP_MS = 150
 const PLACEHOLDER_MIN_MS = 600
 const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
@@ -81,6 +81,8 @@ export function PaidOutMessage({
   journeyOwned?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
+  const desktop = useDesktopLayout()
+  const tile = deskTileMedia('paid', desktop)
   const agentKey = deskAgentFor(item)
   const agent = DESK_TEAM[agentKey]
   const feed = deskFeed || []
@@ -203,7 +205,7 @@ export function PaidOutMessage({
   }, [item.id, journeyCopyReady])
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
-    src: VIDEO_SRC,
+    src: tile.video,
     enabled: allowVideo && revealed,
     rootRef,
   })
@@ -228,14 +230,14 @@ export function PaidOutMessage({
     const img = new window.Image()
     img.onload = done
     img.onerror = done
-    img.src = POSTER_SRC
+    img.src = tile.poster
     if (img.complete && img.naturalWidth > 0) done()
     const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
       window.clearTimeout(fallbackTimer)
     }
-  }, [markContentReady])
+  }, [markContentReady, tile.poster])
 
   useEffect(() => {
     if (revealedRef.current) return
@@ -387,7 +389,7 @@ export function PaidOutMessage({
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
+          <img className={styles.video} src={tile.poster} alt="" draggable={false} />
           {allowVideo ? (
             <video
               ref={videoRef}

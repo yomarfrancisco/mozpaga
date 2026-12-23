@@ -31,14 +31,14 @@ import {
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
+import { deskTileMedia } from '@/lib/desk/deskTileMedia'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './FundIntroMessage.module.css'
 
-const VIDEO_SRC = '/assets/desk/desk-fund.mp4'
-const POSTER_SRC = '/assets/desk/desk-fund-poster.jpg'
 /** If content is ready before this, skip the placeholder (no flash). */
 const READY_SKIP_MS = 150
 /** Once the placeholder is committed, keep it at least this long. */
@@ -93,6 +93,8 @@ export function FundIntroMessage({
   liveArrival?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
+  const desktop = useDesktopLayout()
+  const tile = deskTileMedia('fund', desktop)
   const [accountIdx, setAccountIdx] = useState(() =>
     indexForFundAccountNumber(item.fundAccountNumber)
   )
@@ -161,7 +163,7 @@ export function FundIntroMessage({
   }, [])
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
-    src: VIDEO_SRC,
+    src: tile.video,
     enabled: allowVideo && revealed,
     rootRef,
   })
@@ -174,14 +176,14 @@ export function FundIntroMessage({
     const img = new window.Image()
     img.onload = done
     img.onerror = done
-    img.src = POSTER_SRC
+    img.src = tile.poster
     if (img.complete && img.naturalWidth > 0) done()
     const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
       window.clearTimeout(fallbackTimer)
     }
-  }, [markContentReady])
+  }, [markContentReady, tile.poster])
 
   // Decide placeholder vs skip, then reveal tile with min holds.
   // Bubble timing is separate — never cancelled by this effect's cleanup.
@@ -383,7 +385,7 @@ export function FundIntroMessage({
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
+          <img className={styles.video} src={tile.poster} alt="" draggable={false} />
           {allowVideo ? (
             <video
               ref={videoRef}

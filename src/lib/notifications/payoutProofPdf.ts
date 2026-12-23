@@ -10,6 +10,10 @@ import {
   type PublicPayoutProofRecord,
 } from '@/lib/notifications/payoutProofModel'
 import { renderPayoutProofPdf, type ProofIo } from '@/lib/notifications/payoutProofRender'
+import {
+  desktopProofDialogOpen,
+  openDesktopProofDialog,
+} from '@/lib/notifications/payoutProofViewer'
 
 async function fetchAsDataUrl(path: string): Promise<string | null> {
   try {
@@ -77,6 +81,10 @@ function isTouchPhone(): boolean {
  * On desktop, use an in-app iframe overlay.
  */
 function openPdfViewer(blob: Blob, filename: string): void {
+  if (desktopProofDialogOpen()) {
+    openDesktopProofDialog(blob, filename)
+    return
+  }
   const pdfBlob =
     blob.type === 'application/pdf'
       ? blob

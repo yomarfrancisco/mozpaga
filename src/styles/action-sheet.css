@@ -720,6 +720,24 @@
   min-height: 0;
 }
 
+/* Desktop routing desk fills the window from 1200px (boards 106.15–106.28). */
+@media (min-width: 1200px) {
+  .as-sheet.financialInboxSheet.deskSheet,
+  .as-sheet-tall.financialInboxSheet.deskSheet,
+  .as-sheet.inboxTallSheet.deskSheet {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    background: #f4f2fb;
+  }
+}
+
 /* Desktop sign-up and SMS: inset dialog (boards 106.4–106.7). Phones stay the bottom sheet. */
 @media (min-width: 1200px) {
   .as-root:has(.handAuthSheetDesk) .as-overlay {

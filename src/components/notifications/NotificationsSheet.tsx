@@ -6,6 +6,7 @@ import { useNotificationsStore } from '@/state/notifications'
 import { useActivityUnreadStore } from '@/store/activityUnread'
 import { NotificationsList } from './NotificationsList'
 import { PayoutCelebrationLayer } from './PayoutCelebrationLayer'
+import { PayoutProofHost } from './PayoutProofHost'
 import { subscribeToActivityEvents } from '@/lib/activity/activityEvents'
 import type { ActivityItem } from '@/store/activity'
 import {
@@ -141,7 +142,7 @@ export default function NotificationsSheet() {
       onClose={closeNotifications}
       title=""
       size="tall"
-      className={`${listStyles.financialInboxSheet} financialInboxSheet ${listStyles.deskSheet} inboxTallSheet`}
+      className={`${listStyles.financialInboxSheet} financialInboxSheet ${listStyles.deskSheet} deskSheet inboxTallSheet`}
     >
       <div
         ref={setDeskBody}
@@ -151,6 +152,7 @@ export default function NotificationsSheet() {
           <NotificationsList key={deskSessionKey} prefetchedItems={remoteItems} />
         ) : null}
         <PayoutCelebrationLayer />
+        <PayoutProofHost />
       </div>
     </ActionSheet>
   )

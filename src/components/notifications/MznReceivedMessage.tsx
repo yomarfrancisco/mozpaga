@@ -18,13 +18,13 @@ import {
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
+import { deskTileMedia } from '@/lib/desk/deskTileMedia'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './MznReceivedMessage.module.css'
 
-const VIDEO_SRC = '/assets/desk/desk-received.mp4'
-const POSTER_SRC = '/assets/desk/desk-received-poster.jpg'
 const READY_SKIP_MS = 150
 const PLACEHOLDER_MIN_MS = 600
 const LIVE_ARRIVAL_PLACEHOLDER_MS = 800
@@ -79,6 +79,8 @@ export function MznReceivedMessage({
   liveArrival?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
+  const desktop = useDesktopLayout()
+  const tile = deskTileMedia('received', desktop)
   const agentKey = deskAgentFor(item)
   const agent = DESK_TEAM[agentKey]
 
@@ -124,7 +126,7 @@ export function MznReceivedMessage({
   }, [])
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
-    src: VIDEO_SRC,
+    src: tile.video,
     enabled: allowVideo && revealed,
     rootRef,
   })
@@ -149,14 +151,14 @@ export function MznReceivedMessage({
     const img = new window.Image()
     img.onload = done
     img.onerror = done
-    img.src = POSTER_SRC
+    img.src = tile.poster
     if (img.complete && img.naturalWidth > 0) done()
     const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
     return () => {
       cancelled = true
       window.clearTimeout(fallbackTimer)
     }
-  }, [markContentReady])
+  }, [markContentReady, tile.poster])
 
   useEffect(() => {
     if (revealedRef.current) return
@@ -288,7 +290,7 @@ export function MznReceivedMessage({
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.video} src={POSTER_SRC} alt="" draggable={false} />
+          <img className={styles.video} src={tile.poster} alt="" draggable={false} />
           {allowVideo ? (
             <video
               ref={videoRef}
