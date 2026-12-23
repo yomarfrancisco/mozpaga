@@ -215,6 +215,11 @@
   color: #5e5e66;
 }
 
+a.wideLine {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .greenTick {
   width: 26px;
   height: 26px;

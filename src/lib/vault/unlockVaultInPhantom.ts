@@ -9,7 +9,15 @@ export function phantomBrowseUrl(appUrl: string = PAGA_APP_URL): string {
   return `https://phantom.app/ul/browse/${encodeURIComponent(appUrl)}?ref=${encodeURIComponent(appUrl)}`
 }
 
-export type UnlockVaultResult = 'connected' | 'opened_phantom' | 'failed'
+export const PHANTOM_INSTALL_URL = 'https://phantom.app/download'
+
+export type UnlockVaultResult = 'connected' | 'opened_phantom' | 'opened_install' | 'failed'
+
+/** Desktop layout starts at 1200px. Phones keep the Phantom in-app browser path. */
+export function isDesktopVaultUnlock(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(min-width: 1200px)').matches
+}
 
 /**
  * "Unlock vault": inside Phantom's browser the wallet connects right here; anywhere else we
@@ -23,6 +31,10 @@ export async function unlockVaultInPhantom(): Promise<UnlockVaultResult> {
     } catch {
       return 'failed'
     }
+  }
+  if (isDesktopVaultUnlock()) {
+    window.open(PHANTOM_INSTALL_URL, '_blank', 'noopener,noreferrer')
+    return 'opened_install'
   }
   window.location.href = phantomBrowseUrl()
   return 'opened_phantom'

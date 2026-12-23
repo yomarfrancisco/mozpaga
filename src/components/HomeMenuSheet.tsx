@@ -37,6 +37,8 @@ import styles from './HomeMenuSheet.module.css'
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const ROUTE_VIDEO = '/assets/menu/route-beach.mp4'
 const ROUTE_POSTER = '/assets/menu/route-beach-poster.jpg'
+const ROUTE_VIDEO_DESKTOP = '/assets/menu/route-beach-1920.mp4'
+const ROUTE_POSTER_DESKTOP = '/assets/menu/route-beach-1920-poster.jpg'
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
@@ -128,6 +130,7 @@ export default function HomeMenuSheet() {
   const earnAgent = useEarnAgentStore((s) => s.agent)
   const cursorConnected = isAgentConnected({ deskAiState, earnAgent })
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [wideDesktop, setWideDesktop] = useState(false)
 
   const [maskedPhone, setMaskedPhone] = useState('··· ····')
   const [kycApproved, setKycApproved] = useState(false)
@@ -170,6 +173,14 @@ export default function HomeMenuSheet() {
 
   useEffect(() => {
     setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px)')
+    const sync = () => setWideDesktop(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
   }, [])
 
   // Reduced motion: the route tile shows only the poster, no video.
@@ -304,7 +315,12 @@ export default function HomeMenuSheet() {
   const subOff: 'left' | 'right' = 'right'
 
   const menu = visible ? (
-    <div className={styles.root} role="dialog" aria-modal="true" aria-label="Menu">
+    <div
+      className={`${styles.root}${wideDesktop ? ` ${styles.rootDesktop}` : ''}`}
+      role="dialog"
+      aria-modal={wideDesktop ? undefined : true}
+      aria-label="Menu"
+    >
       {/* Full-window dim (desk parity on desktop). Frame stays phone-width centred. */}
       <button
         type="button"
@@ -314,6 +330,8 @@ export default function HomeMenuSheet() {
       />
 
       <div className={styles.frame}>
+        {wideDesktop ? null : (
+          <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={G_LOGO}
@@ -335,6 +353,8 @@ export default function HomeMenuSheet() {
             <CloseXIcon />
           </span>
         </button>
+          </>
+        )}
 
         <div className={`${styles.card}${openClass ? ` ${styles.cardOpen}` : ''}`}>
           <div className={styles.panels}>
@@ -398,12 +418,17 @@ export default function HomeMenuSheet() {
                 >
                   {reducedMotion ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={ROUTE_POSTER} alt="" className={styles.routeMedia} draggable={false} />
+                    <img
+                      src={wideDesktop ? ROUTE_POSTER_DESKTOP : ROUTE_POSTER}
+                      alt=""
+                      className={styles.routeMedia}
+                      draggable={false}
+                    />
                   ) : (
                     <video
                       className={styles.routeMedia}
-                      src={ROUTE_VIDEO}
-                      poster={ROUTE_POSTER}
+                      src={wideDesktop ? ROUTE_VIDEO_DESKTOP : ROUTE_VIDEO}
+                      poster={wideDesktop ? ROUTE_POSTER_DESKTOP : ROUTE_POSTER}
                       autoPlay
                       muted
                       loop

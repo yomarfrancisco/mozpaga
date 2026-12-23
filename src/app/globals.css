@@ -2598,4 +2598,112 @@ html[data-home-arrival='arrive'] .dollar-sign-contained:hover {
   opacity: 0 !important;
 }
 
+/*
+ * Desktop-native home from 1200px (boards 106.1–106.14).
+ * Below 1200 the existing phone and 390px column layouts stay unchanged.
+ */
+@media (min-width: 1200px) {
+  .mobile-frame,
+  .mobile-frame:has(.overlay-glass--home) {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    align-self: stretch;
+    overflow: hidden;
+  }
+
+  .app-shell:has(.overlay-glass--home) {
+    align-items: stretch;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .dashboard-container {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .scroll-content.scroll-content--home {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    overflow: hidden;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .content.home-content {
+    min-height: 100%;
+    height: 100%;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 262px;
+    box-sizing: border-box;
+  }
+
+  .mobile-frame:has(.overlay-glass--home) .sectionShell {
+    max-width: none;
+    width: 100%;
+  }
+
+  .home-desktop-header-space,
+  .home-desk-fab-space,
+  .home-card-above-space,
+  .home-card-below-space {
+    display: none;
+  }
+
+  .scroll-content--home .stack {
+    max-width: 440px;
+    margin-top: 0;
+  }
+
+  .scroll-content--home .card {
+    max-width: none !important;
+  }
+
+  .overlay-glass--home .gobankless-logo {
+    top: 28px;
+    left: 40px;
+  }
+
+  .overlay-glass--home .home-menu-avatar {
+    top: 40px;
+    right: 40px;
+  }
+
+  .overlay-glass--home .home-offline-pill {
+    top: 49px;
+    left: 136px;
+  }
+
+  .overlay-glass--home .bottomBarFrame {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 72px !important;
+    width: 100%;
+    max-width: none;
+    height: 76px;
+  }
+
+  .overlay-glass--home .nav-container-mobile {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  html[data-home-menu='open'] .overlay-glass--home .gobankless-logo,
+  html[data-home-menu='open'] .overlay-glass--home .home-menu-avatar {
+    visibility: visible;
+  }
+}
+
 

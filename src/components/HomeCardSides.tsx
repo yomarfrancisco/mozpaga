@@ -92,6 +92,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const [viewportH, setViewportH] = useState(0)
   /** Desktop keeps in-column peek; phone panes are full width (see PEEK_PX). */
   const [isDesktop, setIsDesktop] = useState(false)
+  /** From 1200px both stacks sit side by side. Below that the swipe layout stays. */
+  const [isWideDesktop, setIsWideDesktop] = useState(false)
   const [dragPx, setDragPx] = useState(0)
   const [dragY, setDragY] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -177,6 +179,14 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     return () => mq.removeEventListener('change', sync)
   }, [])
 
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px)')
+    const sync = () => setIsWideDesktop(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
   // Measure the active stack so marker margin is always 24pt under the back card
   // (never a guessed visible-count that leaves empty room under 2-card stacks).
   useLayoutEffect(() => {
@@ -185,12 +195,17 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
     const measureHeight = () => {
       const stacks = root.querySelectorAll<HTMLElement>('.stack')
+      const wide = window.matchMedia('(min-width: 1200px)').matches
       const active = homeSideRef.current === 'fund' ? stacks[1] : stacks[0]
-      const el = active ?? stacks[0]
-      if (!el) return
-      const stackH = el.offsetHeight
-      const marginTop = parseFloat(getComputedStyle(el).marginTop) || 0
-      const next = Math.ceil(stackH + marginTop)
+      const nodes = wide ? Array.from(stacks) : [active ?? stacks[0]].filter(Boolean)
+      if (!nodes.length) return
+      let next = 0
+      for (const el of nodes) {
+        if (!el) continue
+        const stackH = el.offsetHeight
+        const marginTop = parseFloat(getComputedStyle(el).marginTop) || 0
+        next = Math.max(next, Math.ceil(stackH + marginTop))
+      }
       setViewportH((prev) => (prev === next ? prev : next))
     }
 
@@ -204,16 +219,16 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       ro.disconnect()
       mo.disconnect()
     }
-  }, [homeSide, width])
+  }, [homeSide, width, isWideDesktop])
 
   // Desktop: reserve PEEK_PX so the sibling dissolves inside the column.
   // Phone: full-width panes + stride so every card shares card 1’s left edge;
   // the sibling peeks through the content pad to the real screen edge.
   const peekReserve = isDesktop ? PEEK_PX : 0
-  const paneW = width > 0 ? Math.max(1, width - peekReserve) : 0
+  const paneW = isWideDesktop ? 440 : width > 0 ? Math.max(1, width - peekReserve) : 0
   const stride = width > 0 ? Math.max(1, width - (isDesktop ? 2 * PEEK_PX : 0)) : 0
   const baseTx = homeSide === 'fund' ? -stride : 0
-  const tx = baseTx + dragPx
+  const tx = isWideDesktop ? 0 : baseTx + dragPx
 
   const progress = stride > 0 ? clamp(-tx / stride, 0, 1) : homeSide === 'fund' ? 1 : 0
 
@@ -307,6 +322,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   )
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (isWideDesktop && !showcase) return
     if (e.button !== 0 && e.pointerType === 'mouse') return
     pointerIdRef.current = e.pointerId
     startXRef.current = e.clientX
@@ -465,7 +481,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
   return (
     <div
-      className={`home-card-sides-wrap${swiping ? ' is-swiping' : ''}`}
+      className={`home-card-sides-wrap${swiping ? ' is-swiping' : ''}${isWideDesktop ? ' is-wide-desktop' : ''}`}
       data-side={homeSide}
     >
       <div
@@ -488,22 +504,25 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
             .filter(Boolean)
             .join(' ')}
           style={{
-            transform: `translate3d(${tx}px, ${dragY}px, 0)`,
-            width: paneW > 0 ? paneW * 2 : '200%',
+            transform: isWideDesktop ? 'none' : `translate3d(${tx}px, ${isWideDesktop ? 0 : dragY}px, 0)`,
+            width: isWideDesktop ? 'auto' : paneW > 0 ? paneW * 2 : '200%',
           }}
         >
           <div
             className="home-card-sides-pane"
-            aria-hidden={homeSide !== 'send'}
+            aria-hidden={!isWideDesktop && homeSide !== 'send'}
             style={paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            onPointerDown={() => {
+              if (isWideDesktop && !showcase) setHomeSide('send', 'swipe')
+            }}
           >
             <CardStack
               ref={ref}
               modeOverride="desk"
-              interactive={!showcase && homeSide === 'send' && !dragging}
+              interactive={!showcase && (isWideDesktop || homeSide === 'send') && !dragging}
               onTopCardChange={(cardType) => {
                 sendTopRef.current = cardType
-                if (homeSideRef.current === 'send') onTopCardChangeRef.current?.(cardType)
+                if (isWideDesktop || homeSideRef.current === 'send') onTopCardChangeRef.current?.(cardType)
               }}
               flipControllerRef={flipControllerRef}
               aiCycleControllerRef={aiCycleControllerRef}
@@ -512,15 +531,18 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           </div>
           <div
             className="home-card-sides-pane"
-            aria-hidden={homeSide !== 'fund'}
+            aria-hidden={!isWideDesktop && homeSide !== 'fund'}
             style={paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            onPointerDown={() => {
+              if (isWideDesktop && !showcase) setHomeSide('fund', 'swipe')
+            }}
           >
             <CardStack
               modeOverride="earn"
-              interactive={!showcase && homeSide === 'fund' && !dragging}
+              interactive={!showcase && (isWideDesktop || homeSide === 'fund') && !dragging}
               onTopCardChange={(cardType) => {
                 fundTopRef.current = cardType
-                if (homeSideRef.current === 'fund') onTopCardChangeRef.current?.(cardType)
+                if (!isWideDesktop && homeSideRef.current === 'fund') onTopCardChangeRef.current?.(cardType)
               }}
               {...shared}
             />
@@ -528,7 +550,12 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
         </div>
       </div>
 
-      <div className="home-card-sides-markers" role="tablist" aria-label="Home card side">
+      <div
+        className="home-card-sides-markers"
+        role="tablist"
+        aria-label="Home card side"
+        hidden={isWideDesktop}
+      >
         <button
           type="button"
           role="tab"
