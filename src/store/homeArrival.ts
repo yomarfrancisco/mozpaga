@@ -1,6 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
+import { useDeskChromeStore } from '@/store/deskChrome'
 
 export type HomeArrivalPhase = 'idle' | 'cover' | 'pulse' | 'arrive' | 'done'
 export type HomeArrivalSource = 'launch' | 'signup' | null
@@ -33,7 +34,11 @@ export const useHomeArrivalStore = create<HomeArrivalState>((set, get) => ({
     if (get().phase === 'pulse' && get().source === 'launch') return
     set({ phase: 'pulse', source: 'launch', bootHint: 'none' })
   },
-  beginSignupCover: () => set({ phase: 'cover', source: 'signup', bootHint: 'none' }),
+  beginSignupCover: () => {
+    // Sign-up lands on home with send in focus.
+    useDeskChromeStore.getState().resetToDesk()
+    set({ phase: 'cover', source: 'signup', bootHint: 'none' })
+  },
   beginPulse: () => {
     const { phase } = get()
     if (phase === 'arrive' || phase === 'done') return
