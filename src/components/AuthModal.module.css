@@ -942,6 +942,10 @@
 }
 
 /* Landing phone field — hug content like the old Google CTA */
+.landingPhoneAnchor {
+  display: contents;
+}
+
 .landingPhoneField {
   display: inline-flex;
   align-items: center;
@@ -2103,8 +2107,49 @@
     letter-spacing: -0.1px;
   }
 
-  .countrySheetScrim {
-    border-radius: 32px;
+  .deskSignupCountryOpen .signupStage,
+  .deskSignupCountryOpen .signupSnapTilePhone {
+    overflow: visible;
+  }
+
+  .landingPhoneAnchor {
+    display: block;
+    position: relative;
+    width: 440px;
+    max-width: 100%;
+    z-index: 6;
+  }
+
+  .countryMenu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    z-index: 7;
+    width: 100%;
+    max-height: 280px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(24, 24, 27, 0.22);
+    color: #18181b;
+  }
+
+  .countryMenu .countrySheetTitle {
+    margin: 12px 14px 8px;
+    font-size: 16px;
+  }
+
+  .countryMenu .countrySearch {
+    margin: 0 12px 8px;
+    width: calc(100% - 24px);
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .countryMenu .countryList {
+    padding: 0 8px 8px;
   }
 }
 

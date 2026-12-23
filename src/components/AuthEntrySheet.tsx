@@ -287,6 +287,8 @@ export default function AuthEntrySheet() {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [phoneCountry, setPhoneCountry] = useState<LandingPhoneCountry>('MZ')
   const [countrySheetOpen, setCountrySheetOpen] = useState(false)
+  const [desktopCountryMenu, setDesktopCountryMenu] = useState(false)
+  const [countryMenuMaxHeight, setCountryMenuMaxHeight] = useState(280)
   const [countryQuery, setCountryQuery] = useState('')
   const [countryTouched, setCountryTouched] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
@@ -294,7 +296,9 @@ export default function AuthEntrySheet() {
   const [keypadReady, setKeypadReady] = useState(false)
   const [sheetAlive, setSheetAlive] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement>(null)
+  const phoneAnchorRef = useRef<HTMLDivElement>(null)
   const signupStageRef = useRef<HTMLDivElement>(null)
+  const deskSignupRef = useRef<HTMLDivElement>(null)
   const otpRequestGen = useRef(0)
   const keypadTimerRef = useRef<number | null>(null)
 
@@ -422,6 +426,14 @@ export default function AuthEntrySheet() {
 
   useEffect(() => () => clearKeypadTimer(), [])
 
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_LAYOUT_MQ)
+    const sync = () => setDesktopCountryMenu(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
   // Desktop dialog: first field takes focus when sign-up opens.
   useEffect(() => {
     if (!authEntryOpen || authMode !== 'signup' || signupStep !== 'phone') return
@@ -447,6 +459,33 @@ export default function AuthEntrySheet() {
     setCountrySheetOpen(false)
     setCountryQuery('')
   }
+
+  useEffect(() => {
+    if (!countrySheetOpen || !desktopCountryMenu) return
+    const onPointerDown = (event: PointerEvent) => {
+      const anchor = phoneAnchorRef.current
+      if (anchor && event.target instanceof Node && anchor.contains(event.target)) return
+      closeCountrySheet()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [countrySheetOpen, desktopCountryMenu])
+
+  useLayoutEffect(() => {
+    if (!countrySheetOpen || !desktopCountryMenu) return
+    const fit = () => {
+      const anchor = phoneAnchorRef.current
+      const shell = deskSignupRef.current
+      if (!anchor || !shell) return
+      const field = anchor.getBoundingClientRect()
+      const box = shell.getBoundingClientRect()
+      const available = Math.floor(box.bottom - field.bottom - 20)
+      setCountryMenuMaxHeight(Math.max(160, Math.min(280, available)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [countrySheetOpen, desktopCountryMenu])
 
   const handleSelectCountry = (iso2: LandingPhoneCountry) => {
     applyPhoneCountry(iso2, '')
@@ -584,55 +623,91 @@ export default function AuthEntrySheet() {
   }
 
   const phoneField = (
-    <form className={styles.landingPhoneField} onSubmit={handleLandingPhoneSubmit}>
-      <button
-        type="button"
-        className={styles.landingPhonePrefix}
-        onClick={openCountrySheet}
-        aria-label={`Country ${landingPhone.label}. Choose your country`}
-        aria-haspopup="dialog"
-        aria-expanded={countrySheetOpen}
-      >
-        <LandingPhoneFlag src={landingPhone.flag} />
-        <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
-        <ChevronDown
-          className={styles.landingPhoneChevron}
-          strokeWidth={2.4}
-          aria-hidden
-        />
-      </button>
-      <span className={styles.landingPhoneDivider} aria-hidden />
-      <input
-        ref={phoneInputRef}
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel-national"
-        name="phoneNational"
-        className={clsx(
-          styles.landingPhoneInput,
-          phoneCountry === 'US' && styles.landingPhoneInputWide
-        )}
-        value={formatLandingNationalDigits(phoneCountry, phoneNumber)}
-        onChange={(e) => handlePhoneDigitsChange(e.target.value)}
-        onPaste={handlePhonePaste}
-        placeholder={landingPhone.placeholder}
-        aria-label={`${landingPhone.label} mobile number`}
-      />
-      {phoneNumber.length >= landingPhone.minDigits && (
+    <div className={styles.landingPhoneAnchor} ref={phoneAnchorRef}>
+      <form className={styles.landingPhoneField} onSubmit={handleLandingPhoneSubmit}>
         <button
-          type="submit"
-          className={styles.landingPhoneSubmit}
-          aria-label={isResolving ? 'Sending code' : 'Continue'}
-          disabled={!canSendLandingOtp}
-          aria-busy={isResolving}
+          type="button"
+          className={styles.landingPhonePrefix}
+          onClick={openCountrySheet}
+          aria-label={`Country ${landingPhone.label}. Choose your country`}
+          aria-haspopup="dialog"
+          aria-expanded={countrySheetOpen}
         >
-          <ArrowUp className={styles.landingPhoneSubmitIcon} />
+          <LandingPhoneFlag src={landingPhone.flag} />
+          <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
+          <ChevronDown
+            className={styles.landingPhoneChevron}
+            strokeWidth={2.4}
+            aria-hidden
+          />
         </button>
-      )}
-    </form>
+        <span className={styles.landingPhoneDivider} aria-hidden />
+        <input
+          ref={phoneInputRef}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          name="phoneNational"
+          className={clsx(
+            styles.landingPhoneInput,
+            phoneCountry === 'US' && styles.landingPhoneInputWide
+          )}
+          value={formatLandingNationalDigits(phoneCountry, phoneNumber)}
+          onChange={(e) => handlePhoneDigitsChange(e.target.value)}
+          onPaste={handlePhonePaste}
+          placeholder={landingPhone.placeholder}
+          aria-label={`${landingPhone.label} mobile number`}
+        />
+        {phoneNumber.length >= landingPhone.minDigits && (
+          <button
+            type="submit"
+            className={styles.landingPhoneSubmit}
+            aria-label={isResolving ? 'Sending code' : 'Continue'}
+            disabled={!canSendLandingOtp}
+            aria-busy={isResolving}
+          >
+            <ArrowUp className={styles.landingPhoneSubmitIcon} />
+          </button>
+        )}
+      </form>
+      {desktopCountryMenu && countrySheetOpen ? (
+        <div
+          className={styles.countryMenu}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="choose-country-title"
+          style={{ maxHeight: countryMenuMaxHeight }}
+        >
+          <h2 id="choose-country-title" className={styles.countrySheetTitle}>
+            Choose your country
+          </h2>
+          <input
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            value={countryQuery}
+            onChange={(e) => setCountryQuery(e.target.value)}
+            placeholder="Search countries"
+            className={styles.countrySearch}
+            aria-label="Search countries"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+          <div className={styles.countryList}>
+            {corridorCountries.map(renderCountryRow)}
+            {corridorCountries.length > 0 && restCountries.length > 0 ? (
+              <div className={styles.countryListDivider} role="separator" />
+            ) : null}
+            {restCountries.map(renderCountryRow)}
+          </div>
+        </div>
+      ) : null}
+    </div>
   )
 
-  const countryPicker = countrySheetOpen ? (
+  const countryPicker = countrySheetOpen && !desktopCountryMenu ? (
     <div
       className={styles.countrySheetScrim}
       role="presentation"
@@ -694,7 +769,10 @@ export default function AuthEntrySheet() {
       }
     >
       {authMode === 'signup' ? (
-        <div className={styles.deskSignup}>
+        <div
+          ref={deskSignupRef}
+          className={clsx(styles.deskSignup, desktopCountryMenu && countrySheetOpen && styles.deskSignupCountryOpen)}
+        >
           <div className={styles.signupStage} ref={signupStageRef}>
             <div className={styles.signupStageMedia} aria-hidden>
               <SignupTileVideo rootRef={signupStageRef} />
