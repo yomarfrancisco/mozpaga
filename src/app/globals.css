@@ -295,7 +295,7 @@ html[data-home-menu='open'] .home-menu-avatar {
 /* Signup-code → home / launch splash: hide the parked G until the flying G lands. */
 html[data-home-arrival='cover'] .gobankless-logo,
 html[data-home-arrival='pulse'] .gobankless-logo,
-html[data-home-arrival='arrive'] .gobankless-logo,
+html[data-home-arrival='arrive']:not([data-home-arrival-source='signup']) .gobankless-logo,
 html[data-home-arrival='cover'] .home-offline-pill,
 html[data-home-arrival='pulse'] .home-offline-pill,
 html[data-home-arrival='arrive'] .home-offline-pill,
@@ -400,7 +400,7 @@ html[data-home-arrival='arrive'] .home-side-switch {
     transform: none;
   }
 
-  html[data-home-arrival='arrive'] .gobankless-logo {
+  html[data-home-arrival='arrive']:not([data-home-arrival-source='signup']) .gobankless-logo {
     opacity: 1 !important;
     transition: opacity 220ms ease;
   }
@@ -2651,15 +2651,19 @@ html[data-home-arrival='arrive'] .home-side-switch {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    /* Logo band above, lamp band below. The stack and dots sit in the leftover. */
-    padding-top: 112px;
-    padding-bottom: 168px;
+    /* Pair centre sits about 30px below the window middle. */
+    padding-top: 60px;
+    padding-bottom: 0;
     box-sizing: border-box;
     /* Pair at 1440×900: focus 560, waiting 380, gap 70. Shrink together on narrower or shorter windows. */
+    --home-half-max: min(
+      calc(50dvh + 30px - 116px),
+      calc(50dvh - 30px - 172px)
+    );
     --home-pair-scale: min(
       1,
       calc((100vw - 64px) / 1010px),
-      calc((100dvh - 112px - 168px) / 460px)
+      calc((2 * var(--home-half-max)) / 376px)
     );
     --home-focus-w: calc(560px * var(--home-pair-scale));
     --home-wait-w: calc(380px * var(--home-pair-scale));
@@ -2708,6 +2712,31 @@ html[data-home-arrival='arrive'] .home-side-switch {
     left: 136px;
   }
 
+  /* Signed-in: pill sits beside the top-left switch, not over it. */
+  html[data-home-auth='in'] .overlay-glass--home .home-offline-pill {
+    top: 48px;
+    left: 176px;
+  }
+
+  html:not([data-home-auth='in']):not([data-home-auth='out']) .overlay-glass--home .home-side-switch {
+    visibility: hidden;
+  }
+
+  html[data-home-auth='in'] .overlay-glass--home .home-side-switch--corner {
+    position: fixed;
+    top: 32px;
+    left: 40px;
+    z-index: 6;
+  }
+
+  html[data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
+    position: fixed;
+    left: 50%;
+    bottom: 64px;
+    transform: translateX(-50%);
+    z-index: 6;
+  }
+
   .overlay-glass--home .bottomBarFrame {
     position: fixed;
     left: 0;
@@ -2731,12 +2760,22 @@ html[data-home-arrival='arrive'] .home-side-switch {
   }
 
   /* Signed-in desktop home: empty top-left. Hide until auth says signed out, so a refresh never flashes the G. */
-  html:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo,
-  html[data-home-menu='open']:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo,
-  html[data-home-arrival='arrive']:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo {
+  html:not([data-home-auth='out']):not([data-home-arrival='arrive']) .overlay-glass--home .gobankless-logo,
+  html[data-home-arrival='arrive']:not([data-home-auth='out']):not([data-home-arrival-source='signup']) .overlay-glass--home .gobankless-logo,
+  html[data-home-menu='open']:not([data-home-auth='out']) .overlay-glass--home .gobankless-logo {
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+
+  @keyframes home-g-handoff-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  @keyframes home-switch-handoff-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
 
   /* Sign-up / signed-in arrival: portrait fades in with home while the G fades out. */
@@ -2744,6 +2783,43 @@ html[data-home-arrival='arrive'] .home-side-switch {
     opacity: 1 !important;
     pointer-events: auto;
     transition: opacity var(--home-arrive-duration) var(--desk-snap-ease);
+  }
+
+  /* Signed-in launch: top switch fades in. No G, no bottom switch. */
+  html[data-home-arrival='arrive'][data-home-auth='in'] .overlay-glass--home .home-side-switch--corner {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--home-arrive-duration) var(--desk-snap-ease);
+  }
+
+  /* Sign-up: G and bottom switch fade out as the top switch and portrait fade in. */
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .gobankless-logo {
+    visibility: visible !important;
+    opacity: 1;
+    pointer-events: none !important;
+    animation: home-g-handoff-out var(--home-arrive-duration) var(--desk-snap-ease) forwards;
+  }
+
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
+    opacity: 1;
+    transform: translateX(-50%);
+    animation: home-switch-handoff-out var(--home-arrive-duration) var(--desk-snap-ease) forwards;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'] .gobankless-logo {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .gobankless-logo,
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
+    animation: none;
+    opacity: 0 !important;
   }
 }
 

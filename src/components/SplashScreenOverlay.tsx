@@ -11,6 +11,7 @@ const G_SRC = '/assets/core/Distressed_Charcoal_G_Logo.png'
 
 export default function SplashScreenOverlay() {
   const phase = useHomeArrivalStore((s) => s.phase)
+  const source = useHomeArrivalStore((s) => s.source)
   const bootHint = useHomeArrivalStore((s) => s.bootHint)
   const wrapRef = useRef<HTMLDivElement>(null)
   const logoRef = useRef<HTMLDivElement>(null)
@@ -20,14 +21,18 @@ export default function SplashScreenOverlay() {
   useLayoutEffect(() => {
     if (phase === 'idle' || phase === 'done') {
       delete document.documentElement.dataset.homeArrival
+      delete document.documentElement.dataset.homeArrivalSource
       return
     }
     document.documentElement.dataset.homeArrival = phase
-  }, [phase])
+    if (source) document.documentElement.dataset.homeArrivalSource = source
+    else delete document.documentElement.dataset.homeArrivalSource
+  }, [phase, source])
 
   useLayoutEffect(() => {
     return () => {
       delete document.documentElement.dataset.homeArrival
+      delete document.documentElement.dataset.homeArrivalSource
     }
   }, [])
 

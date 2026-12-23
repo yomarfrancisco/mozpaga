@@ -296,6 +296,42 @@
   left: 108px;
 }
 
+/* Signed-in desktop home: smaller switch in the old G corner. */
+.home-side-switch--corner {
+  width: 124px;
+  height: 64px;
+  border-radius: 32px;
+}
+
+.home-side-switch--corner .home-side-switch-thumb,
+.home-side-switch--corner .home-side-switch-btn {
+  top: 6px;
+  width: 52px;
+  height: 52px;
+}
+
+.home-side-switch--corner .home-side-switch-thumb,
+.home-side-switch--corner .home-side-switch-btn--send {
+  left: 6px;
+}
+
+.home-side-switch--corner .home-side-switch-btn--fund {
+  left: 66px;
+}
+
+.home-side-switch--corner.is-fund .home-side-switch-thumb {
+  transform: translateX(60px);
+}
+
+.home-side-switch--corner .fab-desk-glyph.desk-mark-fab {
+  width: 34px;
+  height: 34px;
+}
+
+.home-side-switch--corner .home-side-switch-thumb {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
 .home-side-switch:not(.is-fund) .home-side-switch-btn--send,
 .home-side-switch.is-fund .home-side-switch-btn--fund {
   color: #ffffff;
