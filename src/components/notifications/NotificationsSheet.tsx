@@ -143,11 +143,17 @@ export default function NotificationsSheet() {
     if (!isNotificationsOpen) return
     if (window.matchMedia('(min-width: 1200px)').matches) return
 
+    const pinVaultTop = () => {
+      const feed = document.querySelector<HTMLElement>('[data-desk-feed]')
+      if (feed?.getAttribute('data-earn-panel') === 'true') feed.scrollTop = 0
+    }
     const focusSheet = () => {
       const sheet = document.querySelector<HTMLElement>('.as-sheet.deskSheet')
       if (!sheet) return false
       sheet.setAttribute('tabindex', '-1')
-      sheet.focus()
+      // Safari scrolls the vault feed when the sheet takes focus unless this is suppressed.
+      sheet.focus({ preventScroll: true })
+      pinVaultTop()
       return document.activeElement === sheet
     }
     let tries = 0
@@ -158,9 +164,19 @@ export default function NotificationsSheet() {
       frame = window.requestAnimationFrame(tick)
     }
     frame = window.requestAnimationFrame(tick)
+    // Safari can still nudge the feed after focus; keep the vault on its first message.
+    let pinLeft = 12
+    let pinFrame = 0
+    const pinTick = () => {
+      pinVaultTop()
+      pinLeft -= 1
+      if (pinLeft > 0) pinFrame = window.requestAnimationFrame(pinTick)
+    }
+    pinFrame = window.requestAnimationFrame(pinTick)
 
     return () => {
       window.cancelAnimationFrame(frame)
+      window.cancelAnimationFrame(pinFrame)
       let backTries = 0
       const restore = () => {
         const side = useDeskChromeStore.getState().homeSide
@@ -168,7 +184,7 @@ export default function NotificationsSheet() {
           side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
         )
         if (icon) {
-          icon.focus()
+          icon.focus({ preventScroll: true })
           return
         }
         if (backTries > 8) return
