@@ -20,6 +20,10 @@ type Props = {
   /** False while the page is off screen (keeps strips out of tab order). */
   active: boolean
   soonText: string
+  /** Desktop wide pop-up: taller cards that fill the column. */
+  wide?: boolean
+  /** Extra empty peeks so From and To front cards stay the same height. */
+  widePad?: number
 }
 
 /**
@@ -27,10 +31,62 @@ type Props = {
  * others as flat strips behind it, nearest first (list order). Tapping a live strip brings it
  * forward; an upcoming one only says "Coming soon".
  */
-export default function RouteStack({ label, countries, selected, onSelect, soonCode, onSoon, active, soonText }: Props) {
+export default function RouteStack({ label, countries, selected, onSelect, soonCode, onSoon, active, soonText, wide = false, widePad = 0 }: Props) {
   const front = countries.find((c) => c.code === selected) ?? countries[0]
   const others = countries.filter((c) => c.code !== front.code)
   const n = others.length
+
+  if (wide) {
+    const stacked = [...others].reverse()
+    return (
+      <div className={`${styles.stack} ${styles.stackWide}`}>
+        {widePad > 0 ? (
+          <span
+            className={styles.stackWidePad}
+            style={{ ['--wide-pad' as string]: String(widePad) }}
+            aria-hidden
+          />
+        ) : null}
+        {stacked.map((c) => {
+          const showSoon = soonCode === c.code
+          const short = c.short ?? c.name
+          return (
+            <button
+              key={c.code}
+              type="button"
+              className={`${styles.item} ${styles.strip} ${styles.stripWide} ${styles.lifted}`}
+              aria-disabled={!c.live ? true : undefined}
+              aria-label={c.live ? `${label}: ${c.name}` : `${c.name}, ${soonText}`}
+              tabIndex={active ? 0 : -1}
+              onClick={() => {
+                if (c.live) onSelect(c.code)
+                else onSoon(c.code)
+              }}
+            >
+              <span className={`${styles.stripBody} ${styles.stripBodyWide}`}>
+                <Image src={c.flag} alt="" width={30} height={30} className={styles.stripFlagWide} unoptimized />
+                <span className={styles.stripNameWide}>{showSoon ? soonText : short}</span>
+              </span>
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          className={`${styles.item} ${styles.front} ${styles.frontWide} ${styles.lifted}`}
+          aria-label={`${label}: ${front.name}`}
+          tabIndex={-1}
+        >
+          <span className={`${styles.frontBody} ${styles.frontBodyWide}`}>
+            <Image src={front.flag} alt="" width={120} height={120} className={styles.frontFlagWide} unoptimized />
+            <span>
+              <span className={styles.frontLabelWide}>{label}</span>
+              <span className={styles.frontNameWide}>{front.name}</span>
+            </span>
+          </span>
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className={styles.stack} style={{ height: FRONT_H + n * PEEK }}>

@@ -2735,9 +2735,13 @@ html[data-home-arrival='arrive'] .home-side-switch {
     max-width: none;
   }
 
-  html[data-home-menu='open'] .overlay-glass--home .gobankless-logo,
-  html[data-home-menu='open'] .overlay-glass--home .home-menu-avatar {
+  html[data-home-menu='open'] .overlay-glass--home .gobankless-logo {
     visibility: visible;
+  }
+
+  /* Wide profile pop-up: hide the home portrait so it is not cut by the dialog edge. */
+  html[data-home-menu='open'] .overlay-glass--home .home-menu-avatar {
+    visibility: hidden;
   }
 
   /* Signed-in desktop home: empty top-left. Hide until auth says signed out, so a refresh never flashes the G. */
