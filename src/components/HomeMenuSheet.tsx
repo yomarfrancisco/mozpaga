@@ -41,7 +41,6 @@ const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const ROUTE_STILL = videoTileStill('route')
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const CURSOR_ICON = '/assets/agents/cursor.png'
-const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
 const MENU_MS = 250
 
 type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor'
@@ -373,14 +372,6 @@ export default function HomeMenuSheet() {
 
       <div className={styles.frame}>
         {wideDesktop ? null : (
-          <>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={G_LOGO}
-          alt=""
-          className={`${styles.logoAbove}${openClass ? ` ${styles.logoAboveOpen}` : ''}`}
-        />
-
         <button
           type="button"
           className={`${styles.closeAbove}${openClass ? ` ${styles.closeAboveOpen}` : ''}`}
@@ -395,7 +386,6 @@ export default function HomeMenuSheet() {
             <CloseXIcon />
           </span>
         </button>
-          </>
         )}
 
         <div className={`${styles.card}${openClass ? ` ${styles.cardOpen}` : ''}`}>

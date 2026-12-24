@@ -15,7 +15,7 @@
   max-width: 430px;
   height: 100%;
   pointer-events: none;
-  /* Above the full-window dim so logo / close / card keep phone-column layout. */
+  /* Above the full-window dim so close / card keep phone-column layout. */
   z-index: 1;
 }
 
@@ -48,24 +48,6 @@
     backdrop-filter: saturate(110%) blur(1px);
     -webkit-backdrop-filter: saturate(110%) blur(1px);
   }
-}
-
-/* G logo stays above the dim — same spot as home. */
-.logoAbove {
-  position: absolute;
-  top: 38px;
-  left: 22px;
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0;
-  transition: opacity 250ms ease;
-}
-
-.logoAboveOpen {
-  opacity: 1;
 }
 
 /* Avatar slot → close X, same 48px circle at top 50 / right 22. */
@@ -170,7 +152,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .overlay,
-  .logoAbove,
   .closeAbove,
   .closeFace,
   .closeX,
