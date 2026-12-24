@@ -23,6 +23,7 @@ import {
 } from '@/hooks/useCycleRisk'
 import { useVaultStore } from '@/store/vault'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
 import styles from './EarnVaultRatePanel.module.css'
 
 type Tab = 'today' | '30d' | 'cycle'
@@ -574,16 +575,12 @@ function formatBufferUsdc(amount: number): string {
   )} USDC`
 }
 
-function deskHeaderPx(): number {
-  return (
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--desk-header-h')
-    ) || 96
-  )
+function deskHeaderPx(feed: HTMLElement): number {
+  return deskScrollClearPx(feed)
 }
 
 function riskScrollTarget(feed: HTMLElement, el: HTMLElement): number {
-  const header = deskHeaderPx()
+  const header = deskHeaderPx(feed)
   return Math.max(
     0,
     feed.scrollTop + (el.getBoundingClientRect().top - feed.getBoundingClientRect().top) - header

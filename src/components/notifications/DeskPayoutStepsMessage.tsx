@@ -13,6 +13,7 @@ import { useConnectivityStore } from '@/store/connectivity'
 import { formatClockHm, parsePayoutReply } from '@/lib/notifications/singlePaymentPayout'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
 import styles from './DeskPayoutStepsMessage.module.css'
 
 const STEP2_TYPING_MS = 700
@@ -69,7 +70,7 @@ function shortAccountLabel(bankName: string, account: string): string {
 function scrollPillUnderHeader(root: HTMLElement, smooth: boolean) {
   const feed = root.closest('[data-desk-feed]') as HTMLElement | null
   if (!feed) return
-  const padT = parseFloat(getComputedStyle(feed).paddingTop) || 0
+  const padT = deskScrollClearPx(feed)
   const feedTop = feed.getBoundingClientRect().top
   const rootTop = root.getBoundingClientRect().top
   const next = feed.scrollTop + (rootTop - feedTop) - padT
