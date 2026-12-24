@@ -282,7 +282,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       return
     }
     if (settleOwnsProgressRef.current || progressAnimRef.current != null) return
-    if (settling && isWideDesktopRef.current) return
+    if (settling) return
     setHomeSideProgress(isWideDesktop ? (homeSide === 'fund' ? 1 : 0) : progress)
   }, [dragging, homeSide, isWideDesktop, progress, setHomeSideProgress, settling])
 
@@ -336,7 +336,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       setSettling(!instant)
       if (side !== homeSideRef.current) settleOwnsProgressRef.current = true
       setHomeSide(side, 'swipe')
-      if (wide) animateWideProgress(liveProgress, side === 'fund' ? 1 : 0)
+      animateWideProgress(liveProgress, side === 'fund' ? 1 : 0)
       if (!instant) window.setTimeout(() => setSettling(false), SETTLE_MS_SWIPE)
     },
     [animateWideProgress, clearYSettleTimer, setHomeSide, stride, width]
@@ -575,7 +575,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       settleOwnsProgressRef.current = false
       return
     }
-    if (!isWideDesktopRef.current || dragging) return
+    if (dragging) return
     const target = homeSide === 'fund' ? 1 : 0
     const from = homeSide === 'fund' ? 0 : 1
     animateWideProgress(from, target)

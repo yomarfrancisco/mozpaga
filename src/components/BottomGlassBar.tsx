@@ -1,7 +1,6 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import { useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
@@ -22,9 +21,6 @@ import {
 } from '@/lib/trial/binanceHeaderTrial'
 import '@/styles/bottom-glass.css'
 import '@/styles/home-card-sides.css'
-
-/** Signed-in home FAB: wait this long to distinguish single open vs double side-toggle. */
-const FAB_DOUBLE_TAP_MS = 280
 
 interface BottomGlassBarProps {
   currentPath?: string
@@ -59,9 +55,6 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     ? earnHomeMarkWidth()
     : 34
   const deskMarkMotion = useDeskMarkHomeMotion()
-  const lastFabTapAtRef = useRef(0)
-  const fabSingleTapTimerRef = useRef<number | null>(null)
-
   const openRoutingDesk = () => {
     if (!isHome) {
       router.replace('/')
@@ -70,23 +63,25 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     openNotifications()
   }
 
-  /** Desktop home switch: lamp opens the desk, ghost opens the vault, in one click. */
-  const openDesktopHomeSide = (side: 'send' | 'fund') => {
+  /** Home switch: lamp opens the desk, ghost opens the vault, in one tap. */
+  const openHomeSide = (side: 'send' | 'fund') => {
     if (onDollarClick) {
       onDollarClick()
       return
     }
-    if (homeSide !== side) setHomeSide(side)
     if (!isAuthed) {
-      requireAuth(() => openRoutingDesk())
+      // Desktop: choosing a desk while signed out opens that desk after home settles.
+      // Phone stays auth-only; the desk still opens from a later tap.
+      if (isDesktopLayout) {
+        if (homeSide !== side) setHomeSide(side)
+        requireAuth(() => openRoutingDesk())
+        return
+      }
+      requireAuth(() => {})
       return
     }
+    if (homeSide !== side) setHomeSide(side)
     openRoutingDesk()
-  }
-
-  const toggleHomeSideLikeSwipe = () => {
-    // Same side flip as card swipe, but with the slower FAB motion.
-    setHomeSide(homeSide === 'fund' ? 'send' : 'fund', 'fab')
   }
 
   const handleCenterButtonClick = () => {
@@ -94,54 +89,15 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       onDollarClick()
       return
     }
-
-    // Desktop: choosing a desk while signed out opens that desk after home settles.
-    // Phone stays auth-only; the desk still opens from a later tap.
     if (!isAuthed) {
-      if (isHome && window.matchMedia('(min-width: 1200px)').matches) {
-        requireAuth(() => openRoutingDesk())
-        return
-      }
       requireAuth(() => {})
       return
     }
-
-    // Desktop home: the button opens the pop-up for the card in focus.
-    // It does not switch cards. Phone keeps the double-tap side flip.
-    if (isHome && window.matchMedia('(min-width: 1200px)').matches) {
-      openRoutingDesk()
-      return
-    }
-
-    // Home + signed in: double-tap flips desk ↔ Phantom (card swipe shortcut).
-    // Single tap still opens the desk sheet.
-    if (isHome) {
-      const now = Date.now()
-      const sinceLast = now - lastFabTapAtRef.current
-      lastFabTapAtRef.current = now
-      if (sinceLast > 0 && sinceLast < FAB_DOUBLE_TAP_MS) {
-        if (fabSingleTapTimerRef.current != null) {
-          window.clearTimeout(fabSingleTapTimerRef.current)
-          fabSingleTapTimerRef.current = null
-        }
-        lastFabTapAtRef.current = 0
-        toggleHomeSideLikeSwipe()
-        return
-      }
-      if (fabSingleTapTimerRef.current != null) {
-        window.clearTimeout(fabSingleTapTimerRef.current)
-      }
-      fabSingleTapTimerRef.current = window.setTimeout(() => {
-        fabSingleTapTimerRef.current = null
-        openRoutingDesk()
-      }, FAB_DOUBLE_TAP_MS)
-      return
-    }
-
     openRoutingDesk()
   }
 
   const desktopHome = isHome && isDesktopLayout
+  const homeSwitch = isHome
   const sendFocused = homeSide !== 'fund'
 
   const switchEl = () => (
@@ -189,7 +145,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         className="home-side-switch-btn home-side-switch-btn--send"
         aria-label="Open routing desk. Lamp."
         onClick={() => {
-          openDesktopHomeSide('send')
+          openHomeSide('send')
         }}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
@@ -197,6 +153,9 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           }
         }}
         onMouseEnter={() => {
+          if (!isAuthed) prefetchAuthImages()
+        }}
+        onTouchStart={() => {
           if (!isAuthed) prefetchAuthImages()
         }}
       >
@@ -212,7 +171,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         className="home-side-switch-btn home-side-switch-btn--fund"
         aria-label="Open vault. Ghost."
         onClick={() => {
-          openDesktopHomeSide('fund')
+          openHomeSide('fund')
         }}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
@@ -220,6 +179,9 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           }
         }}
         onMouseEnter={() => {
+          if (!isAuthed) prefetchAuthImages()
+        }}
+        onTouchStart={() => {
           if (!isAuthed) prefetchAuthImages()
         }}
       >
@@ -232,8 +194,15 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     </div>
   )
 
-  const fab = desktopHome ? (
-    switchEl()
+  const fab = homeSwitch ? (
+    desktopHome ? (
+      switchEl()
+    ) : (
+      <div className="dollar-sign-container" style={{ position: 'relative' }}>
+        <div className="home-side-switch-phone">{switchEl()}</div>
+        <div className="nav-label" aria-hidden="true" />
+      </div>
+    )
   ) : (
     <div className="dollar-sign-container" style={{ position: 'relative' }}>
       <button
@@ -254,15 +223,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
               : null),
           } as CSSProperties
         }
-        aria-label={
-          isDesktopLayout
-            ? isEarnFab
-              ? 'Open vault'
-              : 'Open routing desk'
-            : isEarnFab
-              ? 'Open Earn desk. Double-tap to switch to desk cards.'
-              : 'Open FX desk. Double-tap to switch to Phantom cards.'
-        }
+        aria-label={isEarnFab ? 'Open vault' : 'Open routing desk'}
         onClick={handleCenterButtonClick}
         onPointerUp={(e) => {
           // Drop sticky mouse/touch focus so no blue ring remains after click.

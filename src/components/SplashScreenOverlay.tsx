@@ -17,11 +17,7 @@ export default function SplashScreenOverlay() {
   const logoRef = useRef<HTMLDivElement>(null)
   const offline = bootHint === 'offline'
   const still = bootHint === 'still'
-  const desktopSignupArrive =
-    source === 'signup' &&
-    phase === 'arrive' &&
-    typeof window !== 'undefined' &&
-    window.matchMedia('(min-width: 1200px)').matches
+  const signupArrive = source === 'signup' && phase === 'arrive'
 
   useLayoutEffect(() => {
     if (phase === 'idle' || phase === 'done') {
@@ -46,10 +42,7 @@ export default function SplashScreenOverlay() {
     const wrap = wrapRef.current
     const logo = logoRef.current
     if (!wrap || !logo) return
-    if (
-      source === 'signup' &&
-      window.matchMedia('(min-width: 1200px)').matches
-    ) {
+    if (source === 'signup') {
       wrap.style.backgroundColor = 'transparent'
       wrap.style.opacity = '0'
       return
@@ -106,7 +99,7 @@ export default function SplashScreenOverlay() {
         offline && styles.wrapInteractive
       )}
       style={
-        desktopSignupArrive
+        signupArrive
           ? { background: 'transparent', opacity: 0 }
           : undefined
       }

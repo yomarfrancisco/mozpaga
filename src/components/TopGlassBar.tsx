@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useAuthStore } from '@/store/auth'
@@ -38,7 +39,20 @@ export default function TopGlassBar({
   const defaultGlassShard = '/assets/core/glass-top-4.png'
   const glassShard = glassShardSrc || defaultGlassShard
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
-  const showHomeAvatar = !hideLogo && isHome && isAuthed
+  const [avatarLeaving, setAvatarLeaving] = useState(false)
+  const wasAuthedRef = useRef(isAuthed)
+  useEffect(() => {
+    if (wasAuthedRef.current && !isAuthed) {
+      setAvatarLeaving(true)
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const t = window.setTimeout(() => setAvatarLeaving(false), reduce ? 0 : 280)
+      wasAuthedRef.current = isAuthed
+      return () => window.clearTimeout(t)
+    }
+    wasAuthedRef.current = isAuthed
+    if (isAuthed) setAvatarLeaving(false)
+  }, [isAuthed])
+  const showHomeAvatar = !hideLogo && isHome && (isAuthed || avatarLeaving)
   /** Unauth home: G is a hit target for sign-up (still showcase). */
   const gOpensSignup = isHome && authReady && !isAuthed
 
