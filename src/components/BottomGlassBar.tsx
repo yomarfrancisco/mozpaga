@@ -78,7 +78,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     }
     if (homeSide !== side) setHomeSide(side)
     if (!isAuthed) {
-      requireAuth(() => {})
+      requireAuth(() => openRoutingDesk())
       return
     }
     openRoutingDesk()
@@ -95,9 +95,13 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       return
     }
 
-    // Auth only — never auto-open the desk after signup/sign-in.
-    // Desk opens only from an intentional FAB tap while already signed in.
+    // Desktop: choosing a desk while signed out opens that desk after home settles.
+    // Phone stays auth-only; the desk still opens from a later tap.
     if (!isAuthed) {
+      if (isHome && window.matchMedia('(min-width: 1200px)').matches) {
+        requireAuth(() => openRoutingDesk())
+        return
+      }
       requireAuth(() => {})
       return
     }

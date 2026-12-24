@@ -17,6 +17,11 @@ export default function SplashScreenOverlay() {
   const logoRef = useRef<HTMLDivElement>(null)
   const offline = bootHint === 'offline'
   const still = bootHint === 'still'
+  const desktopSignupArrive =
+    source === 'signup' &&
+    phase === 'arrive' &&
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 1200px)').matches
 
   useLayoutEffect(() => {
     if (phase === 'idle' || phase === 'done') {
@@ -41,6 +46,14 @@ export default function SplashScreenOverlay() {
     const wrap = wrapRef.current
     const logo = logoRef.current
     if (!wrap || !logo) return
+    if (
+      source === 'signup' &&
+      window.matchMedia('(min-width: 1200px)').matches
+    ) {
+      wrap.style.backgroundColor = 'transparent'
+      wrap.style.opacity = '0'
+      return
+    }
 
     logo.style.animation = 'none'
     logo.style.transform = 'none'
@@ -92,6 +105,11 @@ export default function SplashScreenOverlay() {
         phase === 'cover' && styles.wrapCover,
         offline && styles.wrapInteractive
       )}
+      style={
+        desktopSignupArrive
+          ? { background: 'transparent', opacity: 0 }
+          : undefined
+      }
       aria-hidden={!offline}
     >
       <div

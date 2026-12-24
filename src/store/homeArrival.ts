@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import { useDeskChromeStore } from '@/store/deskChrome'
+import { useAuthStore } from '@/store/auth'
 
 export type HomeArrivalPhase = 'idle' | 'cover' | 'pulse' | 'arrive' | 'done'
 export type HomeArrivalSource = 'launch' | 'signup' | null
@@ -16,6 +17,8 @@ type HomeArrivalState = {
   beginLaunch: () => void
   /** White splash under the signup sheet, before it drops. */
   beginSignupCover: () => void
+  /** Desktop sign-in: pop-up is gone; G fades out and the portrait fades in. */
+  beginSignupDesktopArrive: () => void
   /** Sheet is gone; G breathes until home is ready. */
   beginPulse: () => void
   /** G flies to the home mark; cards and lamp enter. */
@@ -39,6 +42,9 @@ export const useHomeArrivalStore = create<HomeArrivalState>((set, get) => ({
     useDeskChromeStore.getState().resetToDesk()
     set({ phase: 'cover', source: 'signup', bootHint: 'none' })
   },
+  beginSignupDesktopArrive: () => {
+    set({ phase: 'arrive', source: 'signup', bootHint: 'none' })
+  },
   beginPulse: () => {
     const { phase } = get()
     if (phase === 'arrive' || phase === 'done') return
@@ -59,5 +65,15 @@ export const useHomeArrivalStore = create<HomeArrivalState>((set, get) => ({
       bootEpoch: s.bootEpoch + 1,
     }))
   },
-  complete: () => set({ phase: 'done', source: get().source, bootHint: 'none' }),
+  complete: () => {
+    const source = get().source
+    set({ phase: 'done', source, bootHint: 'none' })
+    if (
+      source === 'signup' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 1200px)').matches
+    ) {
+      useAuthStore.getState().runPendingAuthAction()
+    }
+  },
 }))
