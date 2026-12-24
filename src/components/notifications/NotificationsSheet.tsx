@@ -94,9 +94,9 @@ export default function NotificationsSheet() {
     const focusables = () => {
       const root = sheet()
       if (!root) return []
-      return [...root.querySelectorAll<HTMLElement>(
+      return Array.from(root.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter((el) => el.offsetParent !== null || el === document.activeElement)
+      )).filter((el) => el.offsetParent !== null || el === document.activeElement)
     }
 
     const focusClose = () => {
