@@ -171,6 +171,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  overflow: clip;
 }
 
 .panel {
@@ -669,6 +670,11 @@
 
 /* Language (board 102.2): stack of cards, front = in use */
 .panelLang {
+  padding: 22px 14px 14px;
+  overflow: hidden;
+}
+
+.panelActivity {
   padding: 22px 14px 14px;
   overflow: hidden;
 }
