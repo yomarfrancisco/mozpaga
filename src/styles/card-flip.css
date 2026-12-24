@@ -29,6 +29,8 @@
   position: absolute;
   border-radius: 28px;
   overflow: hidden;
+  container-type: inline-size;
+  --card-u: calc(100cqi / 560);
   /*
    * Soft shadow — negative spread keeps side bleed gentle so the home
    * column’s soft right-edge fade (not a hard clip) stays clean.

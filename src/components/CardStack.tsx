@@ -100,15 +100,15 @@ const allCardsData: CardData[] = [
   },
   {
     type: 'earn',
-    image: '/assets/cards/card_rewardsA.jpg',
-    alt: 'Earn Card',
+    image: '/assets/cards/card-earn.jpg',
+    alt: 'Earn card',
     width: 342,
     height: 213,
   },
   {
     type: 'vault',
-    image: '/assets/cards/card_vault_usdc.jpg',
-    alt: 'Vault Card',
+    image: '/assets/cards/card-invest.jpg',
+    alt: 'Invest card',
     width: 342,
     height: 213,
   },
@@ -151,10 +151,10 @@ function cardByType(type: CardType): CardData | undefined {
 
 function homeCardsForMode(deskMode: DeskChromeMode): CardData[] {
   if (deskMode === 'earn') {
-    // Phantom: Vault on top, Rewards behind.
-    const vault = cardByType('vault')
+    // Vault side: EARN on top, INVEST behind.
     const earn = cardByType('earn')
-    return [vault, earn].filter((c): c is CardData => Boolean(c))
+    const vault = cardByType('vault')
+    return [earn, vault].filter((c): c is CardData => Boolean(c))
   }
   // Route/Desk: MZN on top, ZAR behind.
   const visible = allCardsData.filter(
@@ -181,9 +181,9 @@ function cycleStackOrder(prevOrder: number[]): number[] {
 
 function pinModeStack(order: number[], cardsData: CardData[], deskMode: DeskChromeMode): number[] {
   if (deskMode === 'earn') {
-    const vaultIdx = indexOfType(cardsData, 'vault')
     const earnIdx = indexOfType(cardsData, 'earn')
-    const front = [vaultIdx, earnIdx].filter((i) => i >= 0)
+    const vaultIdx = indexOfType(cardsData, 'vault')
+    const front = [earnIdx, vaultIdx].filter((i) => i >= 0)
     const rest = order.filter((i) => !front.includes(i))
     return [...front, ...rest]
   }
@@ -382,7 +382,7 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     inventoryOrderAppliedRef.current = false
   }, [cardsData])
 
-  // Land with the mode’s default front card (Send → MZN, Fund → Vault).
+  // Land with the mode’s default front card (Send → MZN, Fund → EARN).
   useEffect(() => {
     if (!isAuthed) {
       inventoryOrderAppliedRef.current = false

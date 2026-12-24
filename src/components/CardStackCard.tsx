@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import type { StaticImageData } from 'next/image'
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import SlotCounter from './SlotCounter'
 import { formatCardTopline, formatEquivalenceAmount } from '@/lib/formatCurrency'
 import {
@@ -40,6 +40,44 @@ import {
   formatDeskZarFlowMinor,
   formatEarnCardMajorUsd,
 } from '@/lib/desk/deskMoneyFormat'
+import { useAppLanguage } from '@/store/useAppLanguage'
+
+function cardImageAlt(type: CardType, fallback: string, language: 'en' | 'pt'): string {
+  if (type === 'earn') return 'Earn card'
+  if (type === 'vault') return 'Invest card'
+  return fallback
+}
+
+function CardAmountFit({ fitKey, children }: { fitKey: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      const card = el.closest('.card') as HTMLElement | null
+      if (!card) return
+      el.style.setProperty('--card-amt-fit', '1')
+      const cardBox = card.getBoundingClientRect()
+      const elBox = el.getBoundingClientRect()
+      const inset = card.clientWidth * (28 / 560)
+      const avail = cardBox.right - elBox.left - inset
+      const width = Math.max(el.scrollWidth, el.getBoundingClientRect().width)
+      const scale = width > avail && avail > 0 ? Math.max(0.4, avail / width) : 1
+      el.style.setProperty('--card-amt-fit', String(scale))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    const card = el.closest('.card')
+    if (card) ro.observe(card)
+    return () => ro.disconnect()
+  }, [fitKey])
+  return (
+    <div ref={ref} className="card-amounts__fit">
+      {children}
+    </div>
+  )
+}
 
 const FX_USD_ZAR_DEFAULT = 18.1
 
@@ -495,6 +533,7 @@ export default function CardStackCard({
     vault: null,
   }
 
+  const language = useAppLanguage((s) => s.language)
   const vaultPosition = useVaultStore((s) => s.position)
   // Phantom minor line belongs on earn/vault cards (Fund stack), not chrome mode alone —
   // both stacks stay mounted during the home side swipe.
@@ -614,6 +653,7 @@ export default function CardStackCard({
     <div
       key={index}
       className={finalClassName}
+      data-card-type={card.type}
       onClick={onClick}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
@@ -624,17 +664,35 @@ export default function CardStackCard({
     >
 
       {/* Unified card image rendering: all cards use .card-canvas with aspect-ratio: 86/54 */}
-      <div className={card.type === 'yield' || card.type === 'yieldSurprise' ? 'card-canvas card-yield-rounded' : 'card-canvas'}>
+      <div
+        className={
+          card.type === 'yield' || card.type === 'yieldSurprise'
+            ? 'card-canvas card-yield-rounded'
+            : card.type === 'earn' || card.type === 'vault'
+              ? 'card-canvas card-canvas--keep-word'
+              : 'card-canvas'
+        }
+      >
         <Image
           src={card.image}
-          alt={card.type === 'yield' ? 'GoB yield card' : card.type === 'yieldSurprise' ? 'GoB yield surprise card' : card.alt}
+          alt={
+            card.type === 'yield'
+              ? 'GoB yield card'
+              : card.type === 'yieldSurprise'
+                ? 'GoB yield surprise card'
+                : cardImageAlt(card.type, card.alt, language)
+          }
           fill
-          sizes="(max-width: 768px) 88vw, 420px"
+          sizes="(max-width: 1199px) 92vw, 560px"
           priority={isTop}
           style={{ objectFit: 'cover', borderRadius: 'inherit' }}
           quality={92}
         />
       </div>
+      <div
+        className={card.type === 'vault' ? 'card-shade card-shade--invest' : 'card-shade'}
+        aria-hidden
+      />
 
       {/* Coin badge at top-left for ETH/BTC */}
       {(() => {
@@ -678,6 +736,7 @@ export default function CardStackCard({
             const prefix = saPhantomFlip ? 'R ' : '$ '
             return (
               <div className="card-value-live">
+                <CardAmountFit fitKey={`earn-${prefix}-${major}-${cents ?? ''}`}>
                 <div
                   className="card-amounts__zar amount-headline amount-topline"
                   aria-label={
@@ -702,6 +761,7 @@ export default function CardStackCard({
                     </>
                   ) : null}
                 </div>
+                </CardAmountFit>
                 {showPhantomMinor ? (
                   <div
                     className="card-amounts__usdt"
@@ -739,6 +799,7 @@ export default function CardStackCard({
             const prefix = saPhantomFlip ? 'R ' : '$ '
             return (
               <div className="card-value-live">
+                <CardAmountFit fitKey={`vault-${prefix}-${major}-${cents ?? ''}`}>
                 <div
                   className="card-amounts__zar amount-headline amount-topline"
                   aria-label={
@@ -763,6 +824,7 @@ export default function CardStackCard({
                     </>
                   ) : null}
                 </div>
+                </CardAmountFit>
                 {showPhantomMinor ? (
                   <div
                     className="card-amounts__usdt"
@@ -791,11 +853,11 @@ export default function CardStackCard({
             </>
           ) : (
             <div className="card-value-live">
+              <CardAmountFit fitKey={`${card.type}-${displayMajor}-${balanceKey}`}>
               <div
                 className={clsx('card-amounts__zar amount-headline amount-topline', {
                   'flash-up': flashDirection === 'up',
                   'flash-down': flashDirection === 'down',
-                  'amount-topline--compact': shouldUseCompactSizing,
                 })}
                 aria-label={`${displayMajor.toFixed(2)} ${
                   isMeticalAmount ? 'meticais' : 'rand'
@@ -829,6 +891,7 @@ export default function CardStackCard({
                   )}
                 />
               </div>
+              </CardAmountFit>
               <div
                 className="card-amounts__usdt"
                 aria-label={`approximately ${convertedAmount.toFixed(2)} ${minorCurrencyLabel}`}

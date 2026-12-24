@@ -43,8 +43,8 @@ const cardImages: Record<WalletKey, string> = {
   mzn: '/assets/cards/card-MZN_231026.jpg',
   btc: '/assets/cards/card-BTC.jpg',
   yieldSurprise: '/assets/cards/card_PAGA_SA2.jpg',
-  earn: '/assets/cards/card_rewardsA.jpg',
-  vault: '/assets/cards/card_vault_usdc.jpg',
+  earn: '/assets/cards/card-earn.jpg',
+  vault: '/assets/cards/card-invest.jpg',
 }
 
 // Helper tile structure
