@@ -42,6 +42,7 @@ import { RoutingAiConnectedFeed } from '@/components/notifications/RoutingAiConn
 import { DESK_AI_HOLD_CONVERT_ENABLED } from '@/config/featureFlags'
 import { useRoutingPlaybackStore } from '@/store/routingPlayback'
 import { useAuthStore } from '@/store/auth'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { formatRelativeShort } from '@/lib/formatRelativeTime'
 import { parseRoutingAssignmentsFromBody } from '@/lib/routing/interpretAdminFeedback'
 import { conversionAvatar, TASK_AVATARS } from '@/lib/activity/taskAvatars'
@@ -2196,6 +2197,7 @@ export function NotificationsList({
   }, [feedItems])
   const deskChromeMode = useDeskChromeStore((s) => s.mode)
   const setDeskChromeMode = useDeskChromeStore((s) => s.setMode)
+  const desktopPopup = useDesktopLayout()
   const manageAgentOpen = useEarnAgentStore((s) => s.manageOpen)
   const setManageAgentOpen = useEarnAgentStore((s) => s.setManageOpen)
   const routingAiState = useRoutingAiStore((s) => s.aiState)
@@ -2711,7 +2713,7 @@ export function NotificationsList({
             </svg>
           </button>
         </div>
-      ) : (
+      ) : desktopPopup ? null : (
         <div className={listStyles.deskExitDock}>
           <button
             type="button"

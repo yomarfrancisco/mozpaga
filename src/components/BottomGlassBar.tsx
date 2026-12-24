@@ -309,8 +309,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     </div>
   )
 
-  // Desk sheet owns the lower screen — home glass/FAB must not cut the feed.
-  if (isNotificationsOpen) {
+  // Phone desk covers the lower screen. Desktop keeps home, including the switch, behind the pop-up.
+  if (isNotificationsOpen && !desktopHome) {
     return null
   }
 

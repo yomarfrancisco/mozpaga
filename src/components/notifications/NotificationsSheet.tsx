@@ -18,6 +18,7 @@ import { useDeskPlanStore } from '@/store/deskPlan'
 import { resetDeskRevealForLiveRestore } from '@/lib/desk/useProgressiveReveal'
 import { isDeskRevealHeld } from '@/lib/desk/deskRevealGate'
 import { useAuthStore } from '@/store/auth'
+import { useDeskChromeStore } from '@/store/deskChrome'
 import listStyles from '../Inbox/FinancialInboxListSheet.module.css'
 
 /** One Planned→live restore per page load; mid-session Next 24h must survive desk close/open. */
@@ -77,6 +78,62 @@ export default function NotificationsSheet() {
     window.scrollTo(0, 0)
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
+  }, [isNotificationsOpen])
+
+  // Desktop pop-up: keep keyboard focus inside, then return it to the icon that opened it.
+  useEffect(() => {
+    if (!isNotificationsOpen) return
+    if (!window.matchMedia('(min-width: 1200px)').matches) return
+
+    const home = document.querySelector('.overlay-glass--home')
+    const bar = document.querySelector('.bottom-menu')
+    home?.setAttribute('inert', '')
+    bar?.setAttribute('inert', '')
+
+    const sheet = () => document.querySelector<HTMLElement>('.as-sheet.deskSheet')
+    const focusables = () => {
+      const root = sheet()
+      if (!root) return []
+      return [...root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter((el) => el.offsetParent !== null || el === document.activeElement)
+    }
+
+    const focusClose = () => {
+      const close = sheet()?.querySelector<HTMLElement>('[aria-label="Close"]')
+      close?.focus()
+    }
+    const frame = window.requestAnimationFrame(focusClose)
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      if (document.querySelector('[aria-label="Proof of payment"]')) return
+      const items = focusables()
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || !sheet()?.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !sheet()?.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', onKey)
+      home?.removeAttribute('inert')
+      bar?.removeAttribute('inert')
+      const side = useDeskChromeStore.getState().homeSide
+      const icon = document.querySelector<HTMLElement>(
+        side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
+      )
+      icon?.focus()
+    }
   }, [isNotificationsOpen])
 
   // On first desk open after a hard refresh, drop last session's Planned sim.
