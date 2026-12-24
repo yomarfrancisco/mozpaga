@@ -189,6 +189,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           width={40}
           className="fab-desk-glyph"
           active={!sendFocused}
+          animate
+          float={!sendFocused}
         />
       </button>
     </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { useMarkMotionPaused } from '@/hooks/useMarkMotionPaused'
 import styles from './DeskMark.module.css'
 
 export type DeskMarkMotion = 'idle' | 'waiting' | 'money'
@@ -29,7 +30,7 @@ export function DeskMark({
   eye?: string
 }) {
   const rootRef = useRef<SVGSVGElement>(null)
-  const [paused, setPaused] = useState(false)
+  const paused = useMarkMotionPaused(rootRef)
   const [reduced, setReduced] = useState(false)
 
   useEffect(() => {
@@ -38,42 +39,6 @@ export function DeskMark({
     const onMq = () => setReduced(mq.matches)
     mq.addEventListener('change', onMq)
     return () => mq.removeEventListener('change', onMq)
-  }, [])
-
-  useEffect(() => {
-    const node = rootRef.current
-    if (!node) return
-
-    let visible = true
-    let pageVisible = document.visibilityState !== 'hidden'
-
-    const sync = () => {
-      setPaused(!visible || !pageVisible)
-    }
-
-    const onVisibility = () => {
-      pageVisible = document.visibilityState !== 'hidden'
-      sync()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    let obs: IntersectionObserver | null = null
-    if (typeof IntersectionObserver !== 'undefined') {
-      obs = new IntersectionObserver(
-        (entries) => {
-          visible = entries.some((e) => e.isIntersecting)
-          sync()
-        },
-        { root: null, threshold: 0.05 }
-      )
-      obs.observe(node)
-    }
-
-    sync()
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility)
-      obs?.disconnect()
-    }
   }, [])
 
   // Waiting uses CSS rotate around (24,27). Idle/money keep the SVG attribute pivot.

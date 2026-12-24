@@ -1,0 +1,76 @@
+/* Home-switch ghost: one slow float and a single blink. Transform only. */
+
+@property --ghost-amp {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.root {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  color: inherit;
+  --ghost-amp: 0;
+  --ghost-lift: 1px;
+  transition: --ghost-amp 520ms ease-in-out;
+}
+
+.root[data-float] {
+  --ghost-amp: 1;
+}
+
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.root[data-animate]:not([data-reduced]) {
+  animation: ghost-float 4.8s ease-in-out infinite;
+}
+
+.root[data-animate]:not([data-reduced]) .eye {
+  animation: ghost-blink 6s ease-in-out infinite;
+}
+
+.root[data-animate][data-paused]:not([data-reduced]),
+.root[data-animate][data-paused]:not([data-reduced]) .eye {
+  animation-play-state: paused;
+}
+
+@keyframes ghost-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(calc(-1 * var(--ghost-lift) * var(--ghost-amp)));
+  }
+  75% {
+    transform: translateY(calc(1 * var(--ghost-lift) * var(--ghost-amp)));
+  }
+}
+
+@keyframes ghost-blink {
+  0%,
+  91.7%,
+  97.2%,
+  100% {
+    transform: scaleY(1);
+  }
+  94.45% {
+    transform: scaleY(0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .root,
+  .eye {
+    animation: none !important;
+    transform: none;
+  }
+}

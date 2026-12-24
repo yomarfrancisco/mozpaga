@@ -17,19 +17,37 @@ export function EarnModeMark({
   className,
   /** Header: on when Earn selected; FAB: on when showing the earn/Phantom side. */
   active = true,
+  animate = false,
+  float = false,
 }: {
   width?: number
   className?: string
   active?: boolean
+  animate?: boolean
+  float?: boolean
 }) {
   const option = BINANCE_HEADER_TRIAL_ACTIVE
   if (!isBinanceHeaderTrialActive(option)) {
-    return <PhantomGhostIcon width={width} className={className} />
+    return (
+      <PhantomGhostIcon
+        width={width}
+        className={className}
+        animate={animate}
+        float={float}
+      />
+    )
   }
 
   const chrome = getBinanceHeaderTrialChrome(option)
   if (!chrome) {
-    return <PhantomGhostIcon width={width} className={className} />
+    return (
+      <PhantomGhostIcon
+        width={width}
+        className={className}
+        animate={animate}
+        float={float}
+      />
+    )
   }
 
   const markPx = width
