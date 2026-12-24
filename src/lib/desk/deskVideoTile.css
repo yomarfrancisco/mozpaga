@@ -4,9 +4,11 @@
  * so neighbouring posts never affect sizing.
  * --desk-video-visible-h is the open sheet's own height when the desk is mounted;
  * svh is only the fallback before that measurement lands.
+ * Phone tile height is the visible pop-up less 176px (96 + 44 + 12 + 24).
+ * The 96px top chrome is fixed: the feed inset and close button must not resize tiles.
  */
 :root {
-  --desk-video-chrome-top: var(--desk-header-h, 96px);
+  --desk-video-chrome-top: 96px;
   --desk-video-pill-h: 44px;
   --desk-video-pill-gap: 12px;
   --desk-video-bottom: 24px;

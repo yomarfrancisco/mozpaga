@@ -423,7 +423,7 @@
   }
 }
 
-/* Desktop pop-up: landscape tile, headline on one or two lines, card uses the 640px stream. */
+/* Desktop pop-up: design minimum 345px; grows if the headline wraps. Card uses the 640px stream. */
 @media (min-width: 1200px) {
   .root {
     max-width: none;
@@ -433,16 +433,9 @@
   .tile {
     min-height: 345px;
     height: auto;
-    aspect-ratio: 16 / 9;
   }
 
   .headline {
     max-width: 520px;
-  }
-}
-
-@media (max-width: 420px) {
-  .headline {
-    font-size: 40px;
   }
 }
