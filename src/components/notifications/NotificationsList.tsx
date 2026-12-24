@@ -46,6 +46,7 @@ import {
   isDeskVoiceItem,
 } from '@/lib/desk/threadModel'
 import { DESK_CATCHUP_MS, useProgressiveReveal } from '@/lib/desk/useProgressiveReveal'
+import { keepLatestDeskMessageBelowClose } from '@/lib/desk/deskScrollClear'
 import { useDeskSpeakerStore } from '@/store/deskSpeaker'
 import { useDeskFocusStore } from '@/store/deskFocus'
 import { useDeskPlanStore } from '@/store/deskPlan'
@@ -2367,6 +2368,9 @@ export function NotificationsList({
     }
     bottomPinnedRef.current = true
     feed.scrollTop = feed.scrollHeight
+    requestAnimationFrame(() => {
+      if (keepLatestDeskMessageBelowClose(feed)) bottomPinnedRef.current = false
+    })
   }, [awaitingFundCredit, deskChromeMode, setManageAgentOpen, setYourAiOpen])
 
   // Pending fund: after ~0.6s, scroll so the NIB strip and reference bubble are in view.
@@ -2406,6 +2410,9 @@ export function NotificationsList({
         return
       }
       feed.scrollTop = feed.scrollHeight
+      if (performance.now() >= smoothUntilRef.current) {
+        if (keepLatestDeskMessageBelowClose(feed)) bottomPinnedRef.current = false
+      }
     }
     const scheduleBottom = () => {
       if (frame) cancelAnimationFrame(frame)
@@ -2436,12 +2443,17 @@ export function NotificationsList({
     if (feed.getAttribute('data-earn-panel') === 'true') return
     // A new post while the reader is at (or near) the bottom eases into view like a
     // chat. Anyone who scrolled up to read is never moved (the pin is released above).
+    const restLatest = () => {
+      if (keepLatestDeskMessageBelowClose(feed)) bottomPinnedRef.current = false
+    }
     if (arrived && !prefersReducedMotion()) {
       smoothUntilRef.current = performance.now() + 900
       feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' })
+      window.setTimeout(restLatest, 920)
       return
     }
     feed.scrollTop = feed.scrollHeight
+    requestAnimationFrame(restLatest)
   }, [latestActivityId, thinkingItem?.id, pagedItems.length, reveal.typingId, reveal.showDots])
 
   const { today, yesterday, last7Days, last30Days, older } = useMemo(
