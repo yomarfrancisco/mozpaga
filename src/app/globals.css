@@ -268,7 +268,7 @@ button.gobankless-logo.gobankless-logo--signup {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* While the floating menu is open, hide the underlay G + avatar (portal draws them above the dim). */
+/* While the floating menu is open, hide the underlay G + avatar (portal draws the close above the dim). */
 html[data-home-menu='open'] .gobankless-logo,
 html[data-home-menu='open'] .home-menu-avatar {
   visibility: hidden;
