@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { getFirebaseApp } from '@/lib/firebase'
 import {
@@ -146,6 +146,31 @@ function stackEdgesAt(
   return { x, rateY, bankTop, usdcTop, usdcBottom }
 }
 
+/** From 1200px the chart fills the card. Phone keeps the 320-wide drawing. */
+function useChartWidth(fallback: number) {
+  const [width, setWidth] = useState(fallback)
+  const observerRef = useRef<ResizeObserver | null>(null)
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      observerRef.current?.disconnect()
+      observerRef.current = null
+      if (!el) return
+      const sync = () => {
+        const desktop = window.matchMedia('(min-width: 1200px)').matches
+        const next = desktop ? Math.round(el.clientWidth) : fallback
+        if (next > 0) setWidth(next)
+      }
+      sync()
+      const observer = new ResizeObserver(sync)
+      observer.observe(el)
+      observerRef.current = observer
+    },
+    [fallback]
+  )
+  useEffect(() => () => observerRef.current?.disconnect(), [])
+  return { ref, width }
+}
+
 function areaFromTop(edges: StackEdge[], topKey: 'bankTop' | 'usdcTop', bottomKey: 'base' | 'usdcBottom', baseY: number) {
   if (edges.length < 2) return ''
   let d = `M ${edges[0].x} ${edges[0][topKey]}`
@@ -158,7 +183,7 @@ function areaFromTop(edges: StackEdge[], topKey: 'bankTop' | 'usdcTop', bottomKe
 }
 
 function TodayChart({ model, delayed }: { model: RatePanelModel; delayed: boolean }) {
-  const w = 320
+  const { ref, width: w } = useChartWidth(320)
   const h = 160
   const padX = 0
   const padTop = 10
@@ -230,7 +255,7 @@ function TodayChart({ model, delayed }: { model: RatePanelModel; delayed: boolea
 
   return (
     <div className={[styles.chartStage, styles.chartStageTight].join(' ')}>
-      <div className={styles.chartPlot}>
+      <div className={styles.chartPlot} ref={ref}>
         <svg
           className={styles.chart}
           viewBox={`0 0 ${w} ${h}`}
@@ -345,9 +370,9 @@ function LayersLegend({
 }
 
 function Days30Chart({ model }: { model: RatePanelModel }) {
+  const { ref, width: w } = useChartWidth(320)
   const days = [...model.history].sort((a, b) => a.atMs - b.atMs)
   if (days.length < 2) return null
-  const w = 320
   const h = 160
   const padX = 0
   const padTop = 10
@@ -383,7 +408,7 @@ function Days30Chart({ model }: { model: RatePanelModel }) {
 
   return (
     <div className={[styles.chartStage, styles.chartStageTight].join(' ')}>
-      <div className={styles.chartPlot}>
+      <div className={styles.chartPlot} ref={ref}>
         <svg
           className={styles.chart}
           viewBox={`0 0 ${w} ${h}`}
@@ -421,9 +446,9 @@ function Days30Chart({ model }: { model: RatePanelModel }) {
 }
 
 function CycleChart({ cycle }: { cycle: CycleRiskModel }) {
+  const { ref, width: w } = useChartWidth(320)
   const completed = cycle.cycles
   const n = completed.length
-  const w = 320
   const h = 136
   const padL = 6
   const padR = 28
@@ -458,7 +483,7 @@ function CycleChart({ cycle }: { cycle: CycleRiskModel }) {
 
   return (
     <div className={styles.chartStage}>
-      <div className={styles.chartPlot}>
+      <div className={styles.chartPlot} ref={ref}>
         <svg
           className={styles.chart}
           viewBox={`0 0 ${w} ${h}`}
