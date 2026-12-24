@@ -646,11 +646,6 @@
   color: rgba(142, 142, 147, 0.5); /* Light placeholder with 0.5 opacity */
 }
 
-/* Desktop pop-up keeps the payment cards in the stream. The old pin rail stays unused. */
-.deskPinRail {
-  display: none;
-}
-
 @media (min-width: 1200px) {
   .deskContent {
     --desk-header-h: 20px;

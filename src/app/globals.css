@@ -2754,11 +2754,6 @@ html[data-home-arrival='arrive'] .home-side-switch {
     to { opacity: 0; }
   }
 
-  @keyframes home-switch-handoff-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
-
   /* Sign-up / signed-in arrival: portrait fades in with home while the G fades out. */
   html[data-home-arrival='arrive'][data-home-auth='in'] .overlay-glass--home .home-menu-avatar {
     opacity: 1 !important;

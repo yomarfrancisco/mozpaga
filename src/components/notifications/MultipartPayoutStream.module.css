@@ -555,18 +555,7 @@
   }
 }
 
-/* Desktop pin controls, reused under the pop-up stream. */
-.pin {
-  width: 100%;
-  font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
-  color: #18181b;
-}
-
-.pin .card {
-  width: 100%;
-  transition: none;
-}
-
+/* Desktop stream controls under the payment cards. */
 .pinNav {
   display: flex;
   align-items: center;
