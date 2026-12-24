@@ -85,8 +85,8 @@
 @media (min-width: 1200px) {
   .tileWrap,
   .tile {
-    min-height: 0;
-    aspect-ratio: 16 / 9;
+    min-height: 348px;
+    height: auto;
   }
 }
 
@@ -269,13 +269,12 @@
   color: #18181b;
 }
 
-/* Desktop pop-up: landscape tile, headline on one or two lines. */
+/* Desktop pop-up: design minimum 348px; grows if the headline wraps. */
 @media (min-width: 1200px) {
   .tileWrap,
   .tile {
-    min-height: 345px;
+    min-height: 348px;
     height: auto;
-    aspect-ratio: 16 / 9;
   }
 
   .headline {
