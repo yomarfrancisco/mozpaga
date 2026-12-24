@@ -85,8 +85,9 @@
 
 .card-amounts {
   position: absolute;
-  left: 16px; /* match original Pepe overlay position */
-  top: 48px; /* match original Pepe overlay position */
+  left: calc(28 * var(--card-u, 1px));
+  top: calc(74 * var(--card-u, 1px));
+  right: calc(28 * var(--card-u, 1px));
   color: #f5f5f5; /* match original Pepe color */
   text-shadow: none;
   font-family: 'Inter', -apple-system, sans-serif; /* match original Pepe font */
@@ -103,20 +104,33 @@
   pointer-events: none;
 }
 
-/* Shift amount block down to make space for currency badge */
+/* Amount block sits at the design top; no extra shift. */
 .card-amounts--shifted {
-  transform: translateY(18px);
+  transform: none;
+}
+
+.card-amounts__fit {
+  display: block;
+  width: max-content;
+  max-width: none;
+  transform: scale(var(--card-amt-fit, 1));
+  transform-origin: left top;
 }
 
 /* Top line: ZAR */
 .card-amounts__zar {
   display: inline-flex;
   align-items: baseline;
-  gap: 2px;
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums; /* prevents jitter on transitions */
+  gap: 0;
+  font-variant-numeric: proportional-nums;
   line-height: 1;
   color: rgba(255, 255, 255, 0.92);
+}
+
+.card-amounts__zar .slot-counter.is-counting,
+.card-amounts__zar .slot-counter.is-counting * {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 /* Amount topline wrapper for flash animation */
@@ -183,10 +197,10 @@
 
 /* Major line (R amount) */
 .card-amounts__zar.amount-headline {
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-weight: 400;
-  font-variation-settings: "wght" 400;
-  letter-spacing: -0.02em;
+  font-family: var(--font-dm-sans), "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+  letter-spacing: calc(-1.9 * var(--card-u, 1px));
   color: rgba(255, 255, 255, 0.95);
 }
 
@@ -216,41 +230,40 @@
 }
 
 .card-amounts__whole {
-  font-size: 52px; /* match original Pepe card-balance-amount */
-  font-weight: 400; /* match original Pepe weight */
-  letter-spacing: 0.21px; /* match original Pepe letter-spacing */
+  font-size: calc(56 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-1.9 * var(--card-u, 1px));
   line-height: 1;
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
 }
 
-/* Decimal dot — same size and weight as integer */
+/* Decimal dot — same baseline, smaller, no gap before the point */
 .card-amounts__dot {
-  font-size: 52px; /* match main amount size (same as integer) */
-  font-weight: 400; /* match original Pepe weight */
+  font-size: calc(34 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-0.6 * var(--card-u, 1px));
   line-height: 1;
   display: inline-block;
-  transform: none; /* no baseline drift */
-  margin-left: 1px;
+  transform: none;
+  margin-left: 0;
   vertical-align: baseline;
 }
 
 /* Cents — smaller, baseline aligned */
 .card-amounts__cents {
-  font-size: 36px; /* match original Pepe card-balance-amount-decimal */
-  font-weight: 400; /* match original Pepe weight */
-  letter-spacing: 0.21px; /* match original Pepe letter-spacing */
+  font-size: calc(34 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-0.6 * var(--card-u, 1px));
   opacity: 1;
   display: inline-block;
-  transform: none; /* remove translateY to match original */
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums lining-nums;
+  transform: none;
+  font-variant-numeric: proportional-nums;
 }
 
 /* Amount headline wrapper (for proper baseline alignment) */
 .amount-headline {
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.02em;
+  font-variant-numeric: proportional-nums;
+  letter-spacing: calc(-1.9 * var(--card-u, 1px));
   line-height: 1;
   color: rgba(255, 255, 255, 0.95);
 }
@@ -260,66 +273,50 @@
 }
 
 .amt-int {
-  font-size: 52px; /* match original Pepe card-balance-amount */
-  font-weight: 400; /* match original Pepe weight */
-  letter-spacing: 0.21px; /* match original Pepe letter-spacing */
+  font-size: calc(56 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-1.9 * var(--card-u, 1px));
   line-height: 1;
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
 }
 
 .amt-dot {
-  font-size: 52px; /* match main amount size (same as integer) */
-  font-weight: 400; /* match original Pepe weight */
+  font-size: calc(34 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-0.6 * var(--card-u, 1px));
   line-height: 1;
   display: inline-block;
   transform: none;
-  margin-left: 1px;
+  margin-left: 0;
   vertical-align: baseline;
 }
 
 .amt-cents {
-  font-size: 36px; /* match original Pepe card-balance-amount-decimal */
-  font-weight: 400; /* match original Pepe weight */
-  letter-spacing: 0.21px; /* match original Pepe letter-spacing */
+  font-size: calc(34 * var(--card-u, 1px));
+  font-weight: 600;
+  letter-spacing: calc(-0.6 * var(--card-u, 1px));
   opacity: 1;
   display: inline-block;
-  transform: none; /* remove translateY to match original */
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums lining-nums;
+  transform: none;
+  font-variant-numeric: proportional-nums;
 }
 
-/* Compact sizing when amount exceeds 99999.99 */
-.amount-topline--compact .amt-int,
-.amount-topline--compact .card-amounts__whole {
-  font-size: 36px;
-  font-weight: 400;
-  letter-spacing: 0.21px;
-}
-
-.amount-topline--compact .amt-dot,
-.amount-topline--compact .card-amounts__dot {
-  font-size: 36px;
-  font-weight: 400;
-}
-
-.amount-topline--compact .amt-cents,
-.amount-topline--compact .card-amounts__cents {
-  font-size: 36px;
-  font-weight: 400;
-  letter-spacing: 0.21px;
-}
-
-/* Second line: USDT (minor line) */
+/* Second line starts about 69px below the top of the amount on a 560px card. */
 .card-amounts__usdt {
-  margin-top: 4px; /* match original gap from card-balance-section */
-  font-size: 19px;
+  margin-top: calc(13 * var(--card-u, 1px));
+  font-family: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  font-size: calc(20 * var(--card-u, 1px));
   font-weight: 400;
   color: rgba(255, 255, 255, 0.9);
-  letter-spacing: 0.01em;
-  opacity: 0.9;
-  font-feature-settings: "tnum";
+  letter-spacing: 0;
+  opacity: 1;
+  font-variant-numeric: proportional-nums;
+}
+
+.card-amounts__usdt .slot-counter.is-counting,
+.card-amounts__usdt .slot-counter.is-counting * {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 /* Prevent layout shift during card stack transitions */
@@ -328,58 +325,12 @@
   will-change: transform;
 }
 
-/* Per-card position overrides (if needed) */
-.card-amounts--zwd {
-  left: 16px;
-  top: 48px;
-}
-
-.card-amounts--yield {
-  left: 16px;
-  top: 48px;
-}
-
+/* Per-card position overrides use the same scaled inset. */
+.card-amounts--zwd,
+.card-amounts--yield,
 .card-amounts--savings {
-  left: 16px;
-  top: 48px;
-}
-
-/* Responsive: adjust shift and truncate text on narrow screens */
-@media (max-width: 360px) {
-  /* Move the amount block up to prevent overlap with APY/Risk on narrow cards */
-  .card-amounts {
-    top: 40px; /* was 48px - reduces top offset for narrower card heights */
-  }
-
-  .card-amounts--shifted {
-    transform: translateY(10px); /* was 18px (or 22px in previous MQ) - reduces shift for narrow cards */
-  }
-
-  /* Scale fonts down proportionally for narrow card heights (aspect-ratio: 86/54 makes cards shorter) */
-  .card-amounts .amt-int,
-  .card-amounts .amt-dot,
-  .card-amounts__whole,
-  .card-amounts__dot {
-    font-size: 40px; /* was 52px - reduces main amount size */
-    line-height: 1;
-  }
-
-  .card-amounts .amt-cents,
-  .card-amounts__cents {
-    font-size: 28px; /* was 36px - reduces cents size */
-    line-height: 1;
-  }
-
-  .card-amounts__usdt {
-    font-size: 15px;
-    margin-top: 4px;
-  }
-
-  .card-zar-label {
-    max-width: 2.5ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  left: calc(28 * var(--card-u, 1px));
+  top: calc(74 * var(--card-u, 1px));
 }
 
 /* Yield badge positioning (moved from old overlay) */
@@ -435,25 +386,25 @@
 }
 
 .card-value-skel--amount {
-  width: 196px;
-  height: 44px;
-  margin: 0 0 12px;
-  border-radius: 10px;
+  width: calc(196 * var(--card-u, 1px));
+  height: calc(56 * var(--card-u, 1px));
+  margin: 0 0 calc(13 * var(--card-u, 1px));
+  border-radius: calc(10 * var(--card-u, 1px));
 }
 
 .card-value-skel--minor {
-  width: 132px;
-  height: 16px;
-  border-radius: 8px;
+  width: calc(132 * var(--card-u, 1px));
+  height: calc(20 * var(--card-u, 1px));
+  border-radius: calc(8 * var(--card-u, 1px));
 }
 
 .card-value-skel--pill {
   position: absolute;
-  left: 16px;
-  bottom: 18px;
-  width: 92px;
-  height: 28px;
-  border-radius: 6px;
+  left: calc(28 * var(--card-u, 1px));
+  bottom: calc(23 * var(--card-u, 1px));
+  width: calc(92 * var(--card-u, 1px));
+  height: calc(32 * var(--card-u, 1px));
+  border-radius: calc(8 * var(--card-u, 1px));
   z-index: 3;
 }
 

@@ -2,23 +2,27 @@
 
 .slot-counter {
   display: inline-block;
+  font-variant-numeric: proportional-nums;
+}
+
+.slot-counter.is-counting,
+.slot-counter.is-counting * {
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
 }
 
-/* Prevent unintended bolding inside rollers */
+/* Card amounts use weight 600; keep rollers from inheriting a heavier cut. */
 .slot-counter__major,
 .slot-counter__digit,
 .slot-counter__digit-column,
 .slot-counter__digit-wrapper {
-  font-weight: 400 !important;
-  font-variation-settings: "wght" 400 !important;
+  font-weight: 600 !important;
+  font-variation-settings: "wght" 600 !important;
 }
 
 .slot-counter__major {
   display: inline-block;
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
 }
 
 .slot-counter__dot {
@@ -27,8 +31,7 @@
 
 .slot-counter__cents {
   display: inline-block;
-  font-feature-settings: "tnum";
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
 }
 
 /* Digit column animation (for per-digit slot effect) */

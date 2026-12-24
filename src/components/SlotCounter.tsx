@@ -100,7 +100,7 @@ export default function SlotCounter({
   if (isObjectFormat) {
     const { major, cents } = formatted as { major: string; cents?: string }
     return (
-      <span className={`slot-counter ${className}`}>
+      <span className={`slot-counter${isAnimating ? ' is-counting' : ''} ${className}`}>
         {renderMajor ? renderMajor(major) : <span className="slot-counter__major">{major}</span>}
         {cents !== undefined && (
           <>
@@ -117,6 +117,6 @@ export default function SlotCounter({
     )
   }
 
-  return <span className={`slot-counter ${className}`}>{formatted as string}</span>
+  return <span className={`slot-counter${isAnimating ? ' is-counting' : ''} ${className}`}>{formatted as string}</span>
 }
 

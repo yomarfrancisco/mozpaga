@@ -931,6 +931,35 @@ html[data-home-arrival='arrive'] .home-side-switch {
   transform-origin: center center;
 }
 
+/* New EARN / INVEST art: fill the card, keep the top-left word visible. */
+.card-canvas--keep-word img {
+  transform: none;
+  object-position: left center;
+}
+
+.card-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.4) 0%,
+    rgba(0, 0, 0, 0.12) 54%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.card-shade--invest {
+  background: linear-gradient(
+    to right,
+    rgba(20, 16, 12, 0.62) 0%,
+    rgba(20, 16, 12, 0.34) 50%,
+    rgba(20, 16, 12, 0) 88%
+  );
+}
+
 /* Ensure yield card renders properly */
 .card-yield-rounded,
 .card-canvas,

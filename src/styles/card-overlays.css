@@ -19,14 +19,14 @@
 /* Bottom-left annual yield pill */
 .card-allocation-pill {
   position: absolute;
-  left: 16px;
-  bottom: 18px;
+  left: calc(28 * var(--card-u, 1px));
+  bottom: calc(23 * var(--card-u, 1px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
+  height: calc(32 * var(--card-u, 1px));
+  padding: 0 calc(12 * var(--card-u, 1px));
+  border-radius: calc(8 * var(--card-u, 1px));
   background: rgba(255, 255, 255, 0.18); /* Original semi-transparent white background */
   border: 1px solid rgba(255, 255, 255, 0.25);
   pointer-events: none; /* Default: non-interactive overlay */
@@ -40,7 +40,9 @@
 }
 
 .card-allocation-pill__text {
-  font-size: 13px;
+  font-family: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  font-size: calc(16.5 * var(--card-u, 1px));
+  font-weight: 600;
   color: rgba(255, 255, 255, 0.92);
   letter-spacing: -0.09px;
 }
@@ -50,7 +52,7 @@
 }
 
 .card-allocation-pill__yield-label {
-  font-weight: 300;
+  font-weight: 600;
   opacity: 0.8;
 }
 
@@ -122,8 +124,8 @@
 /* Bottom-right health bar group */
 .card-health-group {
   position: absolute;
-  right: 16px;
-  bottom: 18px;
+  right: calc(28 * var(--card-u, 1px));
+  bottom: calc(23 * var(--card-u, 1px));
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -163,8 +165,8 @@
 }
 
 .card-health-bar-container {
-  width: 48px;
-  height: 4px;
+  width: calc(48 * var(--card-u, 1px));
+  height: calc(4 * var(--card-u, 1px));
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.2); /* Subtle track */
   overflow: hidden;
