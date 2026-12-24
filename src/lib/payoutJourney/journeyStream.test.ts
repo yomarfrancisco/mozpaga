@@ -330,7 +330,7 @@ describe('journey stream (rendered only from the record)', () => {
       assert.equal(last.timerLabel, 'All of it lands in', 'lands today: hours kept')
     })
 
-    it('completion lists one ticked row per day', () => {
+    it('completion keeps the day summary and has no part list', () => {
       const j = journey(
         [
           imm,
@@ -343,12 +343,7 @@ describe('journey stream (rendered only from the record)', () => {
       const done = buildJourneyStreamCards(j, T(12, 0, 17)).at(-1)!
       assert.equal(done.kind, 'all_paid')
       assert.equal(done.subtitle, '4 parts over 2 days · Thu 11:07')
-      assert.equal(rws(done)[0]![0], 'Earlier')
-      const rowsByDay = rws(done)[0]![1]
-      assert.deepEqual(rowsByDay.map((r) => [r.timeLabel, r.foldParts, r.status]), [
-        ['Wed', '2 parts', 'paid'],
-        ['Thu', '2 parts', 'paid'],
-      ])
+      assert.deepEqual(done.groups, [])
     })
 
     it('a pay-in that fits in one day is unchanged', () => {
