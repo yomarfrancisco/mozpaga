@@ -13,7 +13,6 @@ import { FAB_SAFE_AVATAR, resolveFabAvatarUrl } from '@/lib/avatarAssets'
 import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import { useNotificationsStore } from '@/state/notifications'
 import { useDeskChromeStore } from '@/store/deskChrome'
-import { useHomeArrivalStore } from '@/store/homeArrival'
 import { useDeskMarkHomeMotion } from '@/hooks/useDeskMarkHomeMotion'
 import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import {
@@ -39,9 +38,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
   const router = useRouter()
   const isHome = currentPath === '/'
   const isDesktopLayout = useDesktopLayout()
-  const { isAuthed, authReady, requireAuth } = useAuthStore()
-  const arrivalPhase = useHomeArrivalStore((s) => s.phase)
-  const arrivalSource = useHomeArrivalStore((s) => s.source)
+  const { isAuthed, requireAuth } = useAuthStore()
   const openNotifications = useNotificationsStore((state) => state.openNotifications)
   const isNotificationsOpen = useNotificationsStore((state) => state.isNotificationsOpen)
   const deskMode = useDeskChromeStore((s) => s.mode)
@@ -141,21 +138,15 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
   }
 
   const desktopHome = isHome && isDesktopLayout
-  const cornerSwitch = desktopHome && authReady && isAuthed
-  const signupHandoff =
-    cornerSwitch && arrivalSource === 'signup' && arrivalPhase === 'arrive'
   const sendFocused = homeSide !== 'fund'
 
-  const switchEl = (corner: boolean, leaving = false) => (
+  const switchEl = () => (
     <div
       className={clsx('home-side-switch', {
-        'home-side-switch--corner': corner,
-        'home-side-switch--leaving': leaving,
         'is-fund': !sendFocused,
-        'is-highlighted': isHighlighted && !leaving,
-        'is-money-moving': sendFocused && deskMarkMotion === 'money' && !leaving,
+        'is-highlighted': isHighlighted,
+        'is-money-moving': sendFocused && deskMarkMotion === 'money',
       })}
-      aria-hidden={leaving || undefined}
     >
       <span
         className={clsx('home-side-switch-thumb', {
@@ -163,7 +154,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         })}
         style={
           {
-            transform: `translateX(${homeSideProgress * (corner ? 60 : 100)}px)`,
+            transform: `translateX(${homeSideProgress * 100}px)`,
             transition: 'none',
             ...(trialChrome && !sendFocused
               ? { ['--fab-binance-trial-bg' as string]: trialChrome.onBackground }
@@ -194,7 +185,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         className="home-side-switch-btn home-side-switch-btn--send"
         aria-label="Open routing desk. Lamp."
         onClick={() => {
-          if (!leaving) openDesktopHomeSide('send')
+          openDesktopHomeSide('send')
         }}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
@@ -204,10 +195,9 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         onMouseEnter={() => {
           if (!isAuthed) prefetchAuthImages()
         }}
-        tabIndex={leaving ? -1 : undefined}
       >
         <DeskMark
-          size={corner ? 34 : 50}
+          size={50}
           className="fab-desk-glyph desk-mark-fab"
           motion={sendFocused ? deskMarkMotion : 'idle'}
           eye={sendFocused ? '#AB9FF2' : '#F4F2FB'}
@@ -218,9 +208,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         className="home-side-switch-btn home-side-switch-btn--fund"
         aria-label="Open vault. Ghost."
         onClick={() => {
-          if (!leaving) openDesktopHomeSide('fund')
+          openDesktopHomeSide('fund')
         }}
-        tabIndex={leaving ? -1 : undefined}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
             e.currentTarget.blur()
@@ -231,7 +220,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         }}
       >
         <EarnModeMark
-          width={corner ? 27 : 40}
+          width={40}
           className="fab-desk-glyph"
           active={!sendFocused}
         />
@@ -240,10 +229,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
   )
 
   const fab = desktopHome ? (
-    <>
-      {switchEl(cornerSwitch)}
-      {signupHandoff ? switchEl(false, true) : null}
-    </>
+    switchEl()
   ) : (
     <div className="dollar-sign-container" style={{ position: 'relative' }}>
       <button

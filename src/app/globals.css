@@ -2650,19 +2650,20 @@ html[data-home-arrival='arrive'] .home-side-switch {
     padding: 0;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    /* 1440×900: stack top sits 263px from the top, about 10px below centre. */
-    --home-stack-top: max(112px, calc(263px * min(1, 100dvh / 900px)));
-    padding-top: var(--home-stack-top);
-    padding-bottom: 0;
+    justify-content: center;
+    /* Logo band above, switch band below. The pair sits in the leftover. */
+    padding-top: 112px;
+    padding-bottom: 168px;
     box-sizing: border-box;
-    /* One stack at 560px. Shrink on narrower or shorter windows so it never meets the switch. */
-    --home-stack-scale: min(
+    /* Pair at 1440×900: focus 560, waiting 380, gap 70. Shrink together on narrower or shorter windows. */
+    --home-pair-scale: min(
       1,
-      calc((100vw - 80px) / 560px),
-      calc((100dvh - var(--home-stack-top) - 172px) / 376px)
+      calc((100vw - 64px) / 1010px),
+      calc((100dvh - 112px - 168px) / 460px)
     );
-    --home-stack-w: calc(560px * var(--home-stack-scale));
+    --home-focus-w: calc(560px * var(--home-pair-scale));
+    --home-wait-w: calc(380px * var(--home-pair-scale));
+    --home-pair-gap: calc(70px * var(--home-pair-scale));
   }
 
   .mobile-frame:has(.overlay-glass--home) .sectionShell {
@@ -2684,7 +2685,7 @@ html[data-home-arrival='arrive'] .home-side-switch {
   }
 
   .scroll-content--home .home-card-sides-wrap {
-    width: var(--home-stack-w, 560px);
+    width: max-content;
     max-width: 100%;
   }
 
@@ -2707,29 +2708,14 @@ html[data-home-arrival='arrive'] .home-side-switch {
     left: 136px;
   }
 
-  /* Signed-in: pill sits beside the top-left switch, not over it. */
+  /* Signed-in: no G, so the pill sits in the empty top-left. */
   html[data-home-auth='in'] .overlay-glass--home .home-offline-pill {
-    top: 48px;
-    left: 176px;
+    top: 49px;
+    left: 40px;
   }
 
   html:not([data-home-auth='in']):not([data-home-auth='out']) .overlay-glass--home .home-side-switch {
     visibility: hidden;
-  }
-
-  html[data-home-auth='in'] .overlay-glass--home .home-side-switch--corner {
-    position: fixed;
-    top: 32px;
-    left: 40px;
-    z-index: 6;
-  }
-
-  html[data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
-    position: fixed;
-    left: 50%;
-    bottom: 64px;
-    transform: translateX(-50%);
-    z-index: 6;
   }
 
   .overlay-glass--home .bottomBarFrame {
@@ -2780,26 +2766,12 @@ html[data-home-arrival='arrive'] .home-side-switch {
     transition: opacity var(--home-arrive-duration) var(--desk-snap-ease);
   }
 
-  /* Signed-in launch: top switch fades in. No G, no bottom switch. */
-  html[data-home-arrival='arrive'][data-home-auth='in'] .overlay-glass--home .home-side-switch--corner {
-    opacity: 1;
-    transform: none;
-    transition: opacity var(--home-arrive-duration) var(--desk-snap-ease);
-  }
-
-  /* Sign-up: G and bottom switch fade out as the top switch and portrait fade in. */
+  /* Sign-up: G fades out. The bottom switch stays, and the portrait fades in. */
   html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .gobankless-logo {
     visibility: visible !important;
     opacity: 1;
     pointer-events: none !important;
     animation: home-g-handoff-out var(--home-arrive-duration) var(--desk-snap-ease) forwards;
-  }
-
-  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
-    opacity: 1;
-    transform: translateX(-50%);
-    animation: home-switch-handoff-out var(--home-arrive-duration) var(--desk-snap-ease) forwards;
-    pointer-events: none;
   }
 }
 
@@ -2811,8 +2783,7 @@ html[data-home-arrival='arrive'] .home-side-switch {
 }
 
 @media (min-width: 1200px) and (prefers-reduced-motion: reduce) {
-  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .gobankless-logo,
-  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .home-side-switch--leaving {
+  html[data-home-arrival='arrive'][data-home-arrival-source='signup'][data-home-auth='in'] .overlay-glass--home .gobankless-logo {
     animation: none;
     opacity: 0 !important;
   }

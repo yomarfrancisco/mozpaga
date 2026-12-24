@@ -23,7 +23,7 @@ import '@/styles/home-card-sides.css'
 const PEEK_PX = 22
 /** Matches CSS desktop home breakpoint (`min-width: 1024px`). */
 const DESKTOP_MIN_PX = 1024
-/** Desktop-native home: one stack at a time. Below this the phone layout stays. */
+/** Desktop-native home: both stacks, one in focus. Below this the phone layout stays. */
 const WIDE_DESKTOP_MIN_PX = 1200
 /** Trackpad swipe: travel before the side commits. */
 const WHEEL_COMMIT_PX = 48
@@ -100,7 +100,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const [viewportH, setViewportH] = useState(0)
   /** Desktop keeps in-column peek; phone panes are full width (see PEEK_PX). */
   const [isDesktop, setIsDesktop] = useState(false)
-  /** From 1200px one stack shows. Arrows, swipe, drag, and the switch stay in step. */
+  /** From 1200px both stacks stay put. Arrows and the waiting card only change focus. */
   const [isWideDesktop, setIsWideDesktop] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [dragPx, setDragPx] = useState(0)
@@ -256,16 +256,19 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   // Desktop 1024–1199: reserve PEEK_PX so the sibling dissolves inside the column.
   // Phone: full-width panes + stride so every card shares card 1’s left edge;
   // the sibling peeks through the content pad to the real screen edge.
-  // From 1200px one stack fills the column; the sibling slides in from the side.
+  // From 1200px both stacks stay in place; focus changes size and strength, not order.
   const peekReserve = isWideDesktop ? 0 : isDesktop ? PEEK_PX : 0
   const paneW = width > 0 ? Math.max(1, width - peekReserve) : 0
   const stride =
     width > 0 ? Math.max(1, isWideDesktop ? width : width - (isDesktop ? 2 * PEEK_PX : 0)) : 0
   const baseTx = homeSide === 'fund' ? -stride : 0
-  const tx = baseTx + dragPx
+  const tx = isWideDesktop ? 0 : baseTx + dragPx
 
-  const progress =
-    stride > 0
+  const progress = isWideDesktop
+    ? homeSide === 'fund'
+      ? 1
+      : 0
+    : stride > 0
       ? clamp(-tx / stride, 0, 1)
       : homeSide === 'fund'
         ? 1
@@ -273,15 +276,15 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
 
   useLayoutEffect(() => {
     // Drag writes live progress so the thumb stays with the card.
-    // Settle owns progress until the slide finishes, otherwise the thumb jumps ahead.
+    // Settle owns progress until the focus change finishes, otherwise the thumb jumps ahead.
     if (dragging) {
       setHomeSideProgress(progress)
       return
     }
     if (settleOwnsProgressRef.current || progressAnimRef.current != null) return
     if (settling && isWideDesktopRef.current) return
-    setHomeSideProgress(homeSide === 'fund' ? 1 : 0)
-  }, [dragging, homeSide, progress, setHomeSideProgress, settling])
+    setHomeSideProgress(isWideDesktop ? (homeSide === 'fund' ? 1 : 0) : progress)
+  }, [dragging, homeSide, isWideDesktop, progress, setHomeSideProgress, settling])
 
   const stopProgressAnim = useCallback(() => {
     if (progressAnimRef.current != null) {
@@ -300,16 +303,10 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       }
       const started = performance.now()
       const tick = (now: number) => {
-        // Follow the card's own slide so the thumb never leads or lags it.
-        const track = viewportRef.current?.querySelector('.home-card-sides-track')
-        const w = viewportRef.current?.clientWidth ?? 0
-        let next = from + (target - from) * Math.min(1, (now - started) / SETTLE_MS_SWIPE)
-        if (track && w > 0) {
-          const tx = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41
-          next = clamp(-tx / w, 0, 1)
-        }
-        setHomeSideProgress(next)
-        if (now - started < SETTLE_MS_SWIPE + 40) {
+        const t = Math.min(1, (now - started) / SETTLE_MS_SWIPE)
+        const eased = 1 - Math.pow(1 - t, 3)
+        setHomeSideProgress(from + (target - from) * eased)
+        if (t < 1) {
           progressAnimRef.current = window.requestAnimationFrame(tick)
         } else {
           progressAnimRef.current = null
@@ -416,6 +413,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   )
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (isWideDesktopRef.current) return
     if (e.button !== 0 && e.pointerType === 'mouse') return
     pointerIdRef.current = e.pointerId
     startXRef.current = e.clientX
@@ -676,14 +674,28 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
             .filter(Boolean)
             .join(' ')}
           style={{
-            transform: `translate3d(${tx}px, ${dragY}px, 0)`,
-            width: paneW > 0 ? paneW * 2 : '200%',
+            transform: isWideDesktop ? undefined : `translate3d(${tx}px, ${dragY}px, 0)`,
+            width: isWideDesktop ? undefined : paneW > 0 ? paneW * 2 : '200%',
           }}
         >
           <div
             className="home-card-sides-pane"
-            aria-hidden={homeSide !== 'send'}
-            style={paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            aria-hidden={!isWideDesktop && homeSide !== 'send'}
+            role={isWideDesktop && homeSide !== 'send' ? 'button' : undefined}
+            tabIndex={isWideDesktop && homeSide !== 'send' ? 0 : undefined}
+            aria-label={isWideDesktop && homeSide !== 'send' ? 'Show send cards' : undefined}
+            style={!isWideDesktop && paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            onClick={(event) => {
+              if (!isWideDesktop || homeSide === 'send') return
+              event.stopPropagation()
+              goSide('send')
+            }}
+            onKeyDown={(event) => {
+              if (!isWideDesktop || homeSide === 'send') return
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              goSide('send')
+            }}
           >
             <CardStack
               ref={ref}
@@ -700,8 +712,22 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           </div>
           <div
             className="home-card-sides-pane"
-            aria-hidden={homeSide !== 'fund'}
-            style={paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            aria-hidden={!isWideDesktop && homeSide !== 'fund'}
+            role={isWideDesktop && homeSide !== 'fund' ? 'button' : undefined}
+            tabIndex={isWideDesktop && homeSide !== 'fund' ? 0 : undefined}
+            aria-label={isWideDesktop && homeSide !== 'fund' ? 'Show vault cards' : undefined}
+            style={!isWideDesktop && paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
+            onClick={(event) => {
+              if (!isWideDesktop || homeSide === 'fund') return
+              event.stopPropagation()
+              goSide('fund')
+            }}
+            onKeyDown={(event) => {
+              if (!isWideDesktop || homeSide === 'fund') return
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              goSide('fund')
+            }}
           >
             <CardStack
               modeOverride="earn"
