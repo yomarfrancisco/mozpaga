@@ -26,6 +26,7 @@ import {
   formatShortNib,
 } from '@/lib/notifications/fundIntroDisplay'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
 import {
   useAllowDeskMotionVideo,
   useDeskMotionVideo,
@@ -297,9 +298,13 @@ export function FundIntroMessage({
       if (cancelled) return
       setBubblePhase('typing')
       // Motion is the point — scroll so the user sees the slot, then the bubble.
-      const slot = refSlotRef.current
-      if (slot && !reduced) {
-        slot.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      const root = rootRef.current
+      const feed = root?.closest('[data-desk-feed]')
+      if (root && feed instanceof HTMLElement && !reduced) {
+        const clear = deskScrollClearPx(feed)
+        const next =
+          feed.scrollTop + (root.getBoundingClientRect().top - feed.getBoundingClientRect().top) - clear
+        feed.scrollTo({ top: Math.max(0, next), behavior: 'smooth' })
       }
       bubbleInTimer = window.setTimeout(() => {
         if (cancelled) return

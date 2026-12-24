@@ -322,7 +322,7 @@ export default function NotificationsSheet() {
         className={`${listStyles.content} ${listStyles.activityContent} ${listStyles.deskContent}`}
       >
         <h2 id="desk-sheet-title" className={listStyles.deskSheetTitle}>
-          {deskChromeMode === 'earn' ? 'Vault Manager' : 'Routing Manager'}
+          {deskChromeMode === 'earn' ? 'Vault' : 'Routing desk'}
         </h2>
         {isAuthed ? (
           <NotificationsList key={deskSessionKey} prefetchedItems={remoteItems} />
