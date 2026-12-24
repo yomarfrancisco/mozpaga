@@ -22,6 +22,7 @@ import { deskTileMedia } from '@/lib/desk/deskTileMedia'
 import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
 import { videoTileStill } from '@/lib/desk/videoTileStills'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
 import VideoTileMedia from '@/components/VideoTileMedia'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './MznReceivedMessage.module.css'
@@ -57,7 +58,7 @@ function resolveTotalMzn(item: ActivityItem): number {
 function scrollPillUnderHeader(root: HTMLElement, smooth: boolean) {
   const feed = root.closest('[data-desk-feed]') as HTMLElement | null
   if (!feed) return
-  const padT = parseFloat(getComputedStyle(feed).paddingTop) || 0
+  const padT = deskScrollClearPx(feed)
   const feedTop = feed.getBoundingClientRect().top
   const rootTop = root.getBoundingClientRect().top
   const next = feed.scrollTop + (rootTop - feedTop) - padT

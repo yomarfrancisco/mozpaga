@@ -34,6 +34,7 @@ export default function NotificationsSheet() {
   const [deskSessionKey, setDeskSessionKey] = useState(0)
   const wasOpenRef = useRef(false)
   const deskResizeRef = useRef<ResizeObserver | null>(null)
+  const deskChromeMode = useDeskChromeStore((s) => s.mode)
 
   // ActionSheet mounts its portal one layout pass after open, so a ref callback
   // is what actually sees the sheet body. Height drives the one-screen video tile.
@@ -78,6 +79,104 @@ export default function NotificationsSheet() {
     window.scrollTo(0, 0)
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
+  }, [isNotificationsOpen])
+
+  // Phone: swipe down from the top of the feed, and the back gesture, return home.
+  useEffect(() => {
+    if (!isNotificationsOpen) return
+    if (window.matchMedia('(min-width: 1200px)').matches) return
+
+    window.history.pushState({ pagaDesk: true }, '')
+    const onPop = () => {
+      useNotificationsStore.getState().closeNotifications()
+    }
+    window.addEventListener('popstate', onPop)
+
+    let startY: number | null = null
+    let sheet: HTMLElement | null = null
+    const feedEl = () => document.querySelector<HTMLElement>('[data-desk-feed]')
+    const onStart = (event: TouchEvent) => {
+      const feed = feedEl()
+      if (!feed || feed.scrollTop > 0) {
+        startY = null
+        return
+      }
+      startY = event.touches[0]?.clientY ?? null
+    }
+    const onEnd = (event: TouchEvent) => {
+      if (startY == null) return
+      const y = event.changedTouches[0]?.clientY ?? startY
+      const feed = feedEl()
+      if (y - startY > 96 && (!feed || feed.scrollTop <= 0)) {
+        useNotificationsStore.getState().closeNotifications()
+      }
+      startY = null
+    }
+    let tries = 0
+    let frame = 0
+    const bind = () => {
+      sheet = document.querySelector<HTMLElement>('.as-sheet.deskSheet')
+      if (!sheet) {
+        if (tries > 8) return
+        tries += 1
+        frame = window.requestAnimationFrame(bind)
+        return
+      }
+      sheet.addEventListener('touchstart', onStart, { passive: true })
+      sheet.addEventListener('touchend', onEnd, { passive: true })
+      sheet.addEventListener('touchcancel', onEnd, { passive: true })
+    }
+    frame = window.requestAnimationFrame(bind)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('popstate', onPop)
+      sheet?.removeEventListener('touchstart', onStart)
+      sheet?.removeEventListener('touchend', onEnd)
+      sheet?.removeEventListener('touchcancel', onEnd)
+      if (window.history.state?.pagaDesk) window.history.back()
+    }
+  }, [isNotificationsOpen])
+
+  // Phone pop-up: focus the sheet on open, then return it to the icon that opened it.
+  useEffect(() => {
+    if (!isNotificationsOpen) return
+    if (window.matchMedia('(min-width: 1200px)').matches) return
+
+    const focusSheet = () => {
+      const sheet = document.querySelector<HTMLElement>('.as-sheet.deskSheet')
+      if (!sheet) return false
+      sheet.setAttribute('tabindex', '-1')
+      sheet.focus()
+      return document.activeElement === sheet
+    }
+    let tries = 0
+    let frame = 0
+    const tick = () => {
+      if (focusSheet() || tries > 8) return
+      tries += 1
+      frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      let backTries = 0
+      const restore = () => {
+        const side = useDeskChromeStore.getState().homeSide
+        const icon = document.querySelector<HTMLElement>(
+          side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
+        )
+        if (icon) {
+          icon.focus()
+          return
+        }
+        if (backTries > 8) return
+        backTries += 1
+        window.requestAnimationFrame(restore)
+      }
+      window.requestAnimationFrame(restore)
+    }
   }, [isNotificationsOpen])
 
   // Desktop pop-up: keep keyboard focus inside, then return it to the icon that opened it.
@@ -199,12 +298,16 @@ export default function NotificationsSheet() {
       onClose={closeNotifications}
       title=""
       size="tall"
+      ariaLabelledBy="desk-sheet-title"
       className={`${listStyles.financialInboxSheet} financialInboxSheet ${listStyles.deskSheet} deskSheet inboxTallSheet`}
     >
       <div
         ref={setDeskBody}
         className={`${listStyles.content} ${listStyles.activityContent} ${listStyles.deskContent}`}
       >
+        <h2 id="desk-sheet-title" className={listStyles.deskSheetTitle}>
+          {deskChromeMode === 'earn' ? 'Vault Manager' : 'Routing Manager'}
+        </h2>
         {isAuthed ? (
           <NotificationsList key={deskSessionKey} prefetchedItems={remoteItems} />
         ) : null}

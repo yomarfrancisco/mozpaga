@@ -37,6 +37,7 @@ import { journeyPartOneMeta } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { MultipartPayoutStream } from '@/components/notifications/MultipartPayoutStream'
+import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './PaidOutMessage.module.css'
 
@@ -49,7 +50,7 @@ const SKELETON_FADE_MS = 300
 function scrollPillUnderHeader(root: HTMLElement, smooth: boolean) {
   const feed = root.closest('[data-desk-feed]') as HTMLElement | null
   if (!feed) return
-  const padT = parseFloat(getComputedStyle(feed).paddingTop) || 0
+  const padT = deskScrollClearPx(feed)
   const feedTop = feed.getBoundingClientRect().top
   const rootTop = root.getBoundingClientRect().top
   const next = feed.scrollTop + (rootTop - feedTop) - padT

@@ -3,13 +3,6 @@
 import { useMemo, useEffect, useState, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { Check, Clock, Download, ExternalLink, X } from 'lucide-react'
-import { DeskMark } from '@/components/icons/DeskMark'
-import { EarnModeMark, earnHeaderMarkWidth } from '@/components/icons/EarnModeMark'
-import {
-  BINANCE_HEADER_TRIAL_ACTIVE,
-  getBinanceHeaderTrialChrome,
-  isBinanceHeaderTrialActive,
-} from '@/lib/trial/binanceHeaderTrial'
 import { useActivityStore, type ActivityItem } from '@/store/activity'
 import { subscribeToActivityEvents } from '@/lib/activity/activityEvents'
 import {
@@ -42,7 +35,6 @@ import { RoutingAiConnectedFeed } from '@/components/notifications/RoutingAiConn
 import { DESK_AI_HOLD_CONVERT_ENABLED } from '@/config/featureFlags'
 import { useRoutingPlaybackStore } from '@/store/routingPlayback'
 import { useAuthStore } from '@/store/auth'
-import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { formatRelativeShort } from '@/lib/formatRelativeTime'
 import { parseRoutingAssignmentsFromBody } from '@/lib/routing/interpretAdminFeedback'
 import { conversionAvatar, TASK_AVATARS } from '@/lib/activity/taskAvatars'
@@ -2196,13 +2188,10 @@ export function NotificationsList({
     return !feedItems.some((item) => isMznReceivedNotice(item))
   }, [feedItems])
   const deskChromeMode = useDeskChromeStore((s) => s.mode)
-  const setDeskChromeMode = useDeskChromeStore((s) => s.setMode)
-  const desktopPopup = useDesktopLayout()
   const manageAgentOpen = useEarnAgentStore((s) => s.manageOpen)
   const setManageAgentOpen = useEarnAgentStore((s) => s.setManageOpen)
   const routingAiState = useRoutingAiStore((s) => s.aiState)
   const aiSheet = useRoutingAiStore((s) => s.aiSheet)
-  const cycleRoutingAi = useRoutingAiStore((s) => s.cycleAiState)
   const yourAiOpen = useRoutingAiStore((s) => s.yourAiOpen)
   const setYourAiOpen = useRoutingAiStore((s) => s.setYourAiOpen)
   const hideHeaderChrome = deskChromeMode === 'earn' && manageAgentOpen
@@ -2695,84 +2684,7 @@ export function NotificationsList({
             </svg>
           </button>
         </div>
-      ) : desktopPopup ? null : (
-        <div className={listStyles.deskExitDock}>
-          <button
-            type="button"
-            className={[
-              listStyles.deskAskCalc,
-              deskChromeMode === 'desk' ? listStyles.deskAskCalcSelected : '',
-              // Idle lamp is grey (#8A8A92) whenever Earn/Phantom is selected.
-              deskChromeMode !== 'desk' ? listStyles.deskAskCalcLampIdle : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            aria-label="Desk"
-            aria-pressed={deskChromeMode === 'desk'}
-            onClick={() => setDeskChromeMode('desk')}
-            onContextMenu={(event) => {
-              // Dev: long-press / right-click lamp cycles AI mock states.
-              event.preventDefault()
-              cycleRoutingAi()
-            }}
-            onPointerDown={(event) => {
-              if (event.button !== 0) return
-              const target = event.currentTarget
-              const timer = window.setTimeout(() => {
-                cycleRoutingAi()
-              }, 650)
-              const clear = () => {
-                window.clearTimeout(timer)
-                target.removeEventListener('pointerup', clear)
-                target.removeEventListener('pointerleave', clear)
-                target.removeEventListener('pointercancel', clear)
-              }
-              target.addEventListener('pointerup', clear)
-              target.addEventListener('pointerleave', clear)
-              target.addEventListener('pointercancel', clear)
-            }}
-          >
-            <DeskMark
-              size={40}
-              motion="idle"
-              eye={deskChromeMode === 'desk' ? '#AB9FF2' : '#FFFFFF'}
-            />
-          </button>
-          <button
-            type="button"
-            className={[
-              listStyles.deskAskCalc,
-              listStyles.deskAskCalcEarn,
-              deskChromeMode === 'earn' ? listStyles.deskAskCalcEarnSelected : '',
-              deskChromeMode === 'earn' && isBinanceHeaderTrialActive(BINANCE_HEADER_TRIAL_ACTIVE)
-                ? listStyles.deskAskCalcEarnTrialOn
-                : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            style={
-              deskChromeMode === 'earn' && isBinanceHeaderTrialActive(BINANCE_HEADER_TRIAL_ACTIVE)
-                ? {
-                    background: getBinanceHeaderTrialChrome()?.onBackground,
-                    color: undefined,
-                  }
-                : undefined
-            }
-            aria-label="Earn"
-            aria-pressed={deskChromeMode === 'earn'}
-            onClick={() => setDeskChromeMode('earn')}
-          >
-            <EarnModeMark
-              width={
-                isBinanceHeaderTrialActive(BINANCE_HEADER_TRIAL_ACTIVE)
-                  ? earnHeaderMarkWidth()
-                  : 33
-              }
-              active={deskChromeMode === 'earn'}
-            />
-          </button>
-        </div>
-      )}
+      ) : null}
       {hideHeaderChrome || showYourAiBack ? null : (
         <div className={listStyles.deskCloseDock}>
           <button

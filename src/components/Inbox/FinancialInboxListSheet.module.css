@@ -79,8 +79,8 @@
   --desk-meta: 13px;
   --desk-chip: 12px;
   --desk-eyebrow: 11px;
-  /* Feed starts 96px below the sheet top so the first speaker pill clears the header. */
-  --desk-header-h: 96px;
+  /* Phone: the first speaker pill sits 16px from the sheet top, level with close. */
+  --desk-header-h: 16px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -93,6 +93,18 @@
   background: var(--desk-bg-page);
   font-family: var(--desk-font);
   color: var(--desk-ink);
+}
+
+.deskSheetTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .deskContent::after {
@@ -109,31 +121,6 @@
 
 .deskHeaderChrome {
   display: none;
-}
-
-/* --desk-header-t: 0 rest → 1 scrolled. Scrolled: overlay fades out entirely (close button stays in sheet chrome). */
-.activitySearchOverlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  height: 156px;
-  padding: 16px 0 48px;
-  box-sizing: border-box;
-  pointer-events: none;
-  border-radius: 32px 32px 0 0;
-  background: linear-gradient(
-    180deg,
-    var(--desk-bg-page) 0%,
-    var(--desk-bg-page) 68%,
-    rgba(244, 242, 251, 0) 100%
-  );
-}
-
-.activitySearchOverlay .searchBar {
-  pointer-events: auto;
-  margin-bottom: 0;
 }
 
 .deskHeader {
@@ -359,8 +346,7 @@
   .deskHeaderSwap {
     animation: none;
   }
-  .deskHeader,
-  .activitySearchOverlay {
+  .deskHeader {
     transition: none;
   }
 }
@@ -490,46 +476,6 @@
   transform: scale(0.96);
 }
 
-/* Selected chrome — Phantom purple, same as Earn selected (Part 29). */
-.deskAskCalcSelected {
-  background: #ab9ff2;
-  color: #ffffff;
-  --desk-mark-eye: #ab9ff2;
-}
-
-.deskAskCalcSelected:active {
-  opacity: 0.9;
-}
-
-/*
- * Earn toggle — Option B (Phantom brand).
- * Option A was black selected / ink ghost idle (same as lamp).
- * Desk mode: grey ghost on white. Earn mode: Phantom purple + white ghost.
- */
-.deskAskCalcEarn {
-  color: #8a8a92;
-}
-
-.deskAskCalcEarnSelected {
-  background: #ab9ff2;
-  color: #ffffff;
-}
-
-.deskAskCalcEarnSelected:active {
-  opacity: 0.9;
-}
-
-/* Binance header trial — keep app radius/shadow; colour comes from inline style. */
-.deskAskCalcEarnTrialOn {
-  color: inherit;
-}
-
-/* When Earn/Phantom is selected, idle desk mark matches the idle earn mark grey. */
-.deskAskCalcLampIdle {
-  color: #8a8a92;
-  --desk-mark-eye: #ffffff;
-}
-
 .deskAskComposer {
   flex: 1;
   min-width: 0;
@@ -540,12 +486,12 @@
 .activityContent .conversationList[data-earn-panel='true'] {
   zoom: 1;
   /* Match routing desk padding; bottom still clears the AI FAB. */
-  padding: var(--desk-header-h, 96px) 16px calc(88px + env(safe-area-inset-bottom, 0px));
+  padding: var(--desk-header-h, 16px) 16px calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Extra top clear when the slim AI connected bar is pinned under the docks. */
 .activityContent .conversationList[data-ai-bar='true'] {
-  padding-top: calc(var(--desk-header-h, 96px) + 48px);
+  padding-top: calc(var(--desk-header-h, 16px) + 48px);
 }
 
 .activityContent .conversationList {
@@ -560,7 +506,7 @@
    * True CSS pixels (same rule as signup). Do not zoom the desk feed.
    * 24px under the last bubble — no empty band below the funding message.
    */
-  padding: var(--desk-header-h, 96px) 16px 24px;
+  padding: var(--desk-header-h, 16px) 16px 24px;
   box-sizing: border-box;
   background: var(--desk-bg-page, #f4f2fb);
   zoom: 1;
