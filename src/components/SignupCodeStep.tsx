@@ -153,10 +153,13 @@ export default function SignupCodeStep({
       setVerified(true)
       inputRef.current?.blur()
       await new Promise<void>((resolve) => window.setTimeout(resolve, verifiedHoldMs()))
-      useHomeArrivalStore.getState().beginSignupCover()
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      })
+      const desktop = window.matchMedia('(min-width: 1200px)').matches
+      if (!desktop) {
+        useHomeArrivalStore.getState().beginSignupCover()
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        })
+      }
       useAuthStore.getState().closeAllAuth('done')
     } catch {
       auth.releaseAuthSheetClose()

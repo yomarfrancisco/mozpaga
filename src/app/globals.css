@@ -2768,6 +2768,18 @@ html[data-home-arrival='arrive'] .home-side-switch {
     pointer-events: none !important;
     animation: home-g-handoff-out var(--home-arrive-duration) var(--desk-snap-ease) forwards;
   }
+
+  /* Keep the signed-out G behind the sign-in pop-up until it has dropped. */
+  html[data-home-auth='in']:has(.handAuthSheetDesk) .overlay-glass--home .gobankless-logo {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+  }
+
+  html[data-home-auth='in']:has(.handAuthSheetDesk) .overlay-glass--home .home-menu-avatar {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
 }
 
 @media (max-width: 1199px) {

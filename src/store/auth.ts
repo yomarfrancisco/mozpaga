@@ -60,6 +60,7 @@ interface AuthState {
   completeAuth: () => void // Legacy: Kept for backward compatibility, but Firebase Auth now drives isAuthed
   requireAuth: (onAuthed: () => void) => void
   pendingAuthAction: (() => void) | null
+  runPendingAuthAction: () => void
   setPhoneSignupPhone: (phone: string) => void
   setPhoneConfirmationResult: (result: ConfirmationResult | null) => void
   setPhoneResolutionMetadata: (metadata: AuthState['phoneResolutionMetadata']) => void
@@ -112,16 +113,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   holdAuthSheetClose: () => set({ authSheetCloseHeld: true }),
   releaseAuthSheetClose: () => set({ authSheetCloseHeld: false }),
   setAuthDismissMotion: (motion) => set({ authDismissMotion: motion }),
-  closeAllAuth: (motion) =>
+  closeAllAuth: (motion) => {
+    const desktop =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 1200px)').matches
     set({
       authOpen: false,
       authEntryOpen: false,
       authPasswordOpen: false,
       phoneSignupOpen: false,
-      pendingAuthAction: null,
+      pendingAuthAction:
+        motion === 'done' && desktop ? get().pendingAuthAction : null,
       authSheetCloseHeld: false,
       ...(motion ? { authDismissMotion: motion } : {}),
-    }),
+    })
+  },
   dismissAuth: () => {
     if (!get().isAuthed) clearCashPaySession()
     set({
@@ -181,11 +187,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       
       const pending = get().pendingAuthAction
       const holdSheets = get().authSheetCloseHeld
+      const desktop =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(min-width: 1200px)').matches
+      const delayPending = Boolean(holdSheets && desktop && pending)
       set({
         isAuthed: true,
         authReady: true, // Mark auth as ready when state is set
         ...(holdSheets
-          ? { pendingAuthAction: null }
+          ? { pendingAuthAction: delayPending ? pending : null }
           : {
               authOpen: false,
               authEntryOpen: false,
@@ -195,7 +205,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             }),
       })
       syncHomeAuthDataset(true)
-      if (pending) queueMicrotask(pending)
+      if (pending && !delayPending) queueMicrotask(pending)
     } else {
       // User signed out
       clearCashPaySession()
@@ -225,6 +235,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ pendingAuthAction: onAuthed })
     prefetchAuthImages()
     openAuthEntry()
+  },
+  runPendingAuthAction: () => {
+    const pending = get().pendingAuthAction
+    if (!pending) return
+    set({ pendingAuthAction: null })
+    pending()
   },
   setPhoneSignupPhone: (phone) => set({ phoneSignupPhone: phone }),
   setPhoneConfirmationResult: (result) => set({ phoneConfirmationResult: result }),

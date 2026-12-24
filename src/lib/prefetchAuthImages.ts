@@ -11,7 +11,7 @@ const AUTH_IMAGES = [
 ] as const
 
 const SIGNUP_POSTER_PHONE = '/assets/signup-tile-skyline-poster.jpg'
-const SIGNUP_POSTER_DESKTOP = '/assets/signup-banknote-1920-poster.jpg'
+const SIGNUP_POSTER_DESKTOP = '/assets/signup-skyline-1080-poster.jpg'
 
 // Idempotency: check both module scope and sessionStorage
 let prefetched = false

@@ -722,7 +722,8 @@
 
 /* Desktop desk pop-up from 1200px: 720px, centred, rising over the dimmed home. */
 @media (min-width: 1200px) {
-  .as-root:has(.deskSheet) .as-overlay {
+  .as-root:has(.deskSheet) .as-overlay,
+  .as-root:has(.handAuthSheetDesk) .as-overlay {
     background: rgba(24, 24, 27, 0.5);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -730,7 +731,9 @@
 
   .as-sheet.financialInboxSheet.deskSheet,
   .as-sheet-tall.financialInboxSheet.deskSheet,
-  .as-sheet.inboxTallSheet.deskSheet {
+  .as-sheet.inboxTallSheet.deskSheet,
+  .as-sheet.handAuthSheetDesk,
+  .as-sheet.handAuthSheetDesk.as-sheet-tall {
     top: 48px !important;
     left: 50% !important;
     right: auto !important;
@@ -739,15 +742,18 @@
     max-width: 720px !important;
     height: auto !important;
     max-height: none !important;
+    min-height: 0 !important;
     border-radius: 28px 28px 0 0 !important;
     background: #f4f2fb;
     transform: translateX(-50%) !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18);
     animation: slideUp var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
   }
 
   .as-sheet.financialInboxSheet.deskSheet.as-sheet-closing,
   .as-sheet-tall.financialInboxSheet.deskSheet.as-sheet-closing,
-  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing {
+  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing,
+  .as-sheet.handAuthSheetDesk.as-sheet-closing {
     animation: slideDown var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
   }
 }
@@ -765,102 +771,41 @@
 @media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
   .as-sheet.financialInboxSheet.deskSheet,
   .as-sheet-tall.financialInboxSheet.deskSheet,
-  .as-sheet.inboxTallSheet.deskSheet {
+  .as-sheet.inboxTallSheet.deskSheet,
+  .as-sheet.handAuthSheetDesk,
+  .as-sheet.handAuthSheetDesk.as-sheet-tall {
     animation: deskPopupFadeIn 220ms ease;
   }
 
   .as-sheet.financialInboxSheet.deskSheet.as-sheet-closing,
   .as-sheet-tall.financialInboxSheet.deskSheet.as-sheet-closing,
-  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing {
+  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing,
+  .as-sheet.handAuthSheetDesk.as-sheet-closing,
+  .as-sheet.handAuthSheetDesk.as-sheet-closing-done {
     animation: deskPopupFadeOut 220ms ease;
   }
 }
 
-/* Desktop sign-up and SMS: inset dialog (boards 106.4–106.7). Phones stay the bottom sheet. */
+/* Desktop sign-in uses the same pop-up as the desks. Phones stay the bottom sheet. */
 @media (min-width: 1200px) {
-  .as-root:has(.handAuthSheetDesk) .as-overlay {
-    background: #8b8b90;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .as-sheet.handAuthSheetDesk,
-  .as-sheet.handAuthSheetDesk.as-sheet-tall {
-    left: 40px;
-    right: 40px;
-    top: 40px;
-    bottom: 40px;
-    width: auto;
-    max-width: none;
-    height: auto;
-    max-height: none;
-    min-height: 0;
-    transform: none;
-    border-radius: 32px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
-    outline: none;
-    animation: deskAuthDialogIn var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
-  }
-
   .as-root:has(.handAuthSheetDesk):focus,
   .as-root:has(.handAuthSheetDesk):focus-visible {
     outline: none;
   }
 
-  .as-sheet.handAuthSheetDesk.as-sheet-closing {
-    animation: deskAuthDialogOut var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
-  }
-
   .as-sheet.handAuthSheetDesk.as-sheet-closing-done {
-    animation: deskAuthDialogDone 500ms cubic-bezier(0.7, 0, 1, 1) forwards;
+    animation: sheetDoneDrop 500ms cubic-bezier(0.7, 0, 1, 1) forwards;
   }
 
   .as-sheet.handAuthSheetDesk .as-close-only {
-    top: 32px;
-    right: 32px;
+    top: 20px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
     color: #18181b;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
   }
-}
 
-@keyframes deskAuthDialogIn {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes deskAuthDialogOut {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-@keyframes deskAuthDialogDone {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(110%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
-  .as-sheet.handAuthSheetDesk,
-  .as-sheet.handAuthSheetDesk.as-sheet-tall,
-  .as-sheet.handAuthSheetDesk.as-sheet-closing,
-  .as-sheet.handAuthSheetDesk.as-sheet-closing-done {
-    animation: none;
-  }
 }
 

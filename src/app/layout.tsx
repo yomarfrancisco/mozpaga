@@ -153,7 +153,7 @@ export default function RootLayout({
         />
         <link
           rel="preload"
-          href="/assets/signup-banknote-1920-poster.jpg"
+          href="/assets/signup-skyline-1080-poster.jpg"
           as="image"
           type="image/jpeg"
           media="(min-width: 1200px)"

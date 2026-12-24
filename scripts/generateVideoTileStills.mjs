@@ -19,8 +19,8 @@ const TILES = {
       poster: '/assets/signup-tile-skyline-poster.jpg',
     },
     desktop: {
-      video: '/assets/signup-banknote-1920.mp4',
-      poster: '/assets/signup-banknote-1920-poster.jpg',
+      video: '/assets/signup-skyline-1080.mp4',
+      poster: '/assets/signup-skyline-1080-poster.jpg',
     },
   },
   vault: {

@@ -8,7 +8,6 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import clsx from 'clsx'
 import { ArrowUp, BookOpen, Check, ChevronDown, Github, Mail } from 'lucide-react'
@@ -204,7 +203,6 @@ export default function AuthEntrySheet() {
   const [countrySheetOpen, setCountrySheetOpen] = useState(false)
   const [desktopCountryMenu, setDesktopCountryMenu] = useState(false)
   const [countryMenuMaxHeight, setCountryMenuMaxHeight] = useState(280)
-  const [countryMenuBox, setCountryMenuBox] = useState<{ top: number; left: number; width: number } | null>(null)
   const [countryQuery, setCountryQuery] = useState('')
   const [countryTouched, setCountryTouched] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
@@ -218,6 +216,7 @@ export default function AuthEntrySheet() {
   const deskSignupRef = useRef<HTMLDivElement>(null)
   const otpRequestGen = useRef(0)
   const keypadTimerRef = useRef<number | null>(null)
+  const authOpenerRef = useRef<HTMLElement | null>(null)
 
   const clearKeypadTimer = () => {
     if (keypadTimerRef.current != null) {
@@ -320,6 +319,12 @@ export default function AuthEntrySheet() {
     if (authEntryOpen) setSheetAlive(true)
   }, [authEntryOpen])
 
+  useLayoutEffect(() => {
+    if (!authEntryOpen) return
+    const active = document.activeElement
+    authOpenerRef.current = active instanceof HTMLElement ? active : null
+  }, [authEntryOpen])
+
   // Reset mode when sheet opens — keep remembered / region country.
   useEffect(() => {
     if (authEntryOpen) {
@@ -378,6 +383,51 @@ export default function AuthEntrySheet() {
     return () => window.removeEventListener('keydown', onKey)
   }, [authEntryOpen, authMode, signupStep])
 
+  // Desktop pop-up: keep keyboard focus inside, and leave the signed-out home inert.
+  useEffect(() => {
+    if (!authEntryOpen) return
+    if (!window.matchMedia(DESKTOP_LAYOUT_MQ).matches) return
+
+    const home = document.querySelector('.overlay-glass--home')
+    const bar = document.querySelector('.bottom-menu')
+    home?.setAttribute('inert', '')
+    bar?.setAttribute('inert', '')
+
+    const sheet = () => document.querySelector<HTMLElement>('.as-sheet.handAuthSheetDesk')
+    const focusables = () => {
+      const root = sheet()
+      if (!root) return []
+      return Array.from(root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((el) => el.offsetParent !== null || el === document.activeElement)
+    }
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      const items = focusables()
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      const dialog = deskSignupRef.current?.closest('[role="dialog"]')
+      if (active === dialog) return
+      if (event.shiftKey && (active === first || !sheet()?.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !sheet()?.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      home?.removeAttribute('inert')
+      bar?.removeAttribute('inert')
+    }
+  }, [authEntryOpen])
+
   useEffect(() => {
     if (phoneCountry === 'MZ' || phoneCountry === 'ZA') return
     const href = LANDING_PHONE_COUNTRIES[phoneCountry]?.flag
@@ -422,23 +472,16 @@ export default function AuthEntrySheet() {
   }, [countrySheetOpen, desktopCountryMenu])
 
   useLayoutEffect(() => {
-    if (!countrySheetOpen || !desktopCountryMenu) {
-      setCountryMenuBox(null)
-      return
-    }
+    if (!countrySheetOpen || !desktopCountryMenu) return
     const fit = () => {
       const anchor = phoneAnchorRef.current
       const shell = deskSignupRef.current
       if (!anchor || !shell) return
       const field = anchor.getBoundingClientRect()
       const box = shell.getBoundingClientRect()
-      const available = Math.floor(box.bottom - field.bottom - 20)
+      // Keep the list inside the pop-up. It may cover the footer.
+      const available = Math.floor(box.bottom - field.bottom - 16)
       setCountryMenuMaxHeight(Math.max(160, Math.min(280, available)))
-      setCountryMenuBox({
-        top: Math.round(field.bottom + 8),
-        left: Math.round(field.left),
-        width: Math.round(field.width),
-      })
     }
     fit()
     window.addEventListener('resize', fit)
@@ -513,8 +556,18 @@ export default function AuthEntrySheet() {
     const motion = useAuthStore.getState().authDismissMotion
     useAuthStore.getState().setAuthDismissMotion('default')
     const arrival = useHomeArrivalStore.getState()
+    const desktop = window.matchMedia(DESKTOP_LAYOUT_MQ).matches
+    if (motion === 'done' && desktop) {
+      arrival.beginSignupDesktopArrive()
+      return
+    }
     if (motion === 'done' && arrival.phase === 'cover') {
       arrival.beginPulse()
+    }
+    if (motion !== 'done') {
+      const opener = authOpenerRef.current
+      authOpenerRef.current = null
+      if (opener && document.contains(opener)) opener.focus()
     }
   }
 
@@ -632,18 +685,15 @@ export default function AuthEntrySheet() {
           </button>
         )}
       </form>
-      {desktopCountryMenu && countrySheetOpen && countryMenuBox && typeof document !== 'undefined'
-        ? createPortal(
+      {desktopCountryMenu && countrySheetOpen
+        ? (
         <div
           ref={countryMenuRef}
-          className={clsx(styles.countryMenu, styles.countryMenuFixed)}
+          className={styles.countryMenu}
           role="dialog"
           aria-modal="true"
           aria-labelledby="choose-country-title"
           style={{
-            top: countryMenuBox.top,
-            left: countryMenuBox.left,
-            width: countryMenuBox.width,
             maxHeight: countryMenuMaxHeight,
           }}
         >
@@ -671,8 +721,7 @@ export default function AuthEntrySheet() {
             ) : null}
             {restCountries.map(renderCountryRow)}
           </div>
-        </div>,
-        document.body
+        </div>
       ) : null}
     </div>
   )
