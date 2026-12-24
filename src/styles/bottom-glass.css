@@ -238,7 +238,20 @@
   bottom: auto;
 }
 
-/* Desktop home: lamp and ghost sit in one pale pill. Only the thumb slides. */
+/* Phone home: 76px slot keeps the old button centre; the 92px pill sits on that point. */
+.home-side-switch-phone {
+  position: relative;
+  width: 192px;
+  height: 76px;
+}
+
+.home-side-switch-phone .home-side-switch {
+  position: absolute;
+  left: 0;
+  top: -8px;
+}
+
+/* Home: lamp and ghost sit in one pale pill. Only the thumb slides. */
 .home-side-switch {
   position: relative;
   width: 192px;

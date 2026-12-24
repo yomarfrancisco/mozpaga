@@ -557,7 +557,7 @@ export default function AuthEntrySheet() {
     useAuthStore.getState().setAuthDismissMotion('default')
     const arrival = useHomeArrivalStore.getState()
     const desktop = window.matchMedia(DESKTOP_LAYOUT_MQ).matches
-    if (motion === 'done' && desktop) {
+    if (motion === 'done' && (desktop || arrival.source === 'signup')) {
       arrival.beginSignupDesktopArrive()
       return
     }
