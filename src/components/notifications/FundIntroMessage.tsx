@@ -32,10 +32,12 @@ import {
 } from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
 import { deskTileMedia } from '@/lib/desk/deskTileMedia'
-import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
+import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
+import { videoTileStill } from '@/lib/desk/videoTileStills'
 import { DeskConfirmPill } from '@/components/notifications/DeskConfirmPill'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
+import VideoTileMedia from '@/components/VideoTileMedia'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './FundIntroMessage.module.css'
 
@@ -93,8 +95,10 @@ export function FundIntroMessage({
   liveArrival?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
-  const desktop = useDesktopLayout()
-  const tile = deskTileMedia('fund', desktop)
+  const desktop = useVideoTileDesktop()
+  const tile = deskTileMedia('fund', desktop === true)
+  const still = videoTileStill('fund')
+  const [posterReady, setPosterReady] = useState(false)
   const [accountIdx, setAccountIdx] = useState(() =>
     indexForFundAccountNumber(item.fundAccountNumber)
   )
@@ -131,15 +135,15 @@ export function FundIntroMessage({
   const mountAtRef = useRef(Date.now())
   const contentReadyAtRef = useRef<number | null>(null)
   const placeholderCommittedRef = useRef(liveArrival)
-  const revealedRef = useRef(false)
+  const revealedRef = useRef(true)
 
   const reduced = prefersReducedMotion()
   const allowVideo = useAllowDeskMotionVideo(online)
   const [contentReady, setContentReady] = useState(false)
   /** null = undecided (waiting up to 150ms); true = show lavender; false = skipped */
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
-  const [revealed, setRevealed] = useState(false)
-  const [skeletonGone, setSkeletonGone] = useState(false)
+  const [revealed, setRevealed] = useState(true)
+  const [skeletonGone, setSkeletonGone] = useState(true)
   /**
    * Historical / reopen: bubble is final immediately (no dots).
    * Live arrival only: hidden → typing → in.
@@ -164,26 +168,14 @@ export function FundIntroMessage({
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
     src: tile.video,
-    enabled: allowVideo && revealed,
+    enabled: allowVideo && revealed && posterReady && desktop !== null,
     rootRef,
   })
 
   useEffect(() => {
-    let cancelled = false
-    const done = () => {
-      if (!cancelled) markContentReady()
-    }
-    const img = new window.Image()
-    img.onload = done
-    img.onerror = done
-    img.src = tile.poster
-    if (img.complete && img.naturalWidth > 0) done()
-    const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
-    return () => {
-      cancelled = true
-      window.clearTimeout(fallbackTimer)
-    }
-  }, [markContentReady, tile.poster])
+    markContentReady()
+    markReady()
+  }, [markContentReady, markReady])
 
   // Decide placeholder vs skip, then reveal tile with min holds.
   // Bubble timing is separate — never cancelled by this effect's cleanup.
@@ -343,7 +335,6 @@ export function FundIntroMessage({
     [nib]
   )
 
-  const showSkeleton = placeholderOn === true && !skeletonGone
   const skeletonPaused = !online || reduced
 
   return (
@@ -360,17 +351,6 @@ export function FundIntroMessage({
       </div>
 
       <div className={styles.tileWrap}>
-        {showSkeleton ? (
-          <div
-            className={[styles.skeleton, revealed ? styles.skeletonFade : '']
-              .filter(Boolean)
-              .join(' ')}
-            aria-hidden
-          >
-            <DeskTypingDots tone="onLavender" paused={skeletonPaused} />
-          </div>
-        ) : null}
-
         <div
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
           role="button"
@@ -384,21 +364,14 @@ export function FundIntroMessage({
             }
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.video} src={tile.poster} alt="" draggable={false} />
-          {allowVideo ? (
-            <video
-              ref={videoRef}
-              className={styles.video}
-              style={hasFrames ? undefined : { opacity: 0 }}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              disablePictureInPicture
-              aria-hidden
-            />
-          ) : null}
+          <VideoTileMedia
+            still={still}
+            mediaClassName={styles.video}
+            videoRef={videoRef}
+            showVideo={allowVideo && posterReady && desktop !== null}
+            videoVisible={hasFrames}
+            onPosterReady={() => setPosterReady(true)}
+          />
           <div className={styles.tint} aria-hidden />
           <div className={styles.tileContent}>
             <div className={styles.copyBlock}>

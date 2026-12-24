@@ -32,13 +32,12 @@ import { logout } from '@/lib/logout'
 import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
+import { videoTileStill } from '@/lib/desk/videoTileStills'
+import VideoTileMedia from './VideoTileMedia'
 import styles from './HomeMenuSheet.module.css'
 
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
-const ROUTE_VIDEO = '/assets/menu/route-beach.mp4'
-const ROUTE_POSTER = '/assets/menu/route-beach-poster.jpg'
-const ROUTE_VIDEO_DESKTOP = '/assets/menu/route-beach-1920.mp4'
-const ROUTE_POSTER_DESKTOP = '/assets/menu/route-beach-1920-poster.jpg'
+const ROUTE_STILL = videoTileStill('route')
 const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const G_LOGO = '/assets/core/Distressed_Charcoal_G_Logo.png'
@@ -416,29 +415,12 @@ export default function HomeMenuSheet() {
                   aria-label={`Route: ${routeHeadline(route)}`}
                   tabIndex={screen === 'menu' ? 0 : -1}
                 >
-                  {reducedMotion ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={wideDesktop ? ROUTE_POSTER_DESKTOP : ROUTE_POSTER}
-                      alt=""
-                      className={styles.routeMedia}
-                      draggable={false}
-                    />
-                  ) : (
-                    <video
-                      className={styles.routeMedia}
-                      src={wideDesktop ? ROUTE_VIDEO_DESKTOP : ROUTE_VIDEO}
-                      poster={wideDesktop ? ROUTE_POSTER_DESKTOP : ROUTE_POSTER}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="auto"
-                      disablePictureInPicture
-                      aria-hidden
-                      tabIndex={-1}
-                    />
-                  )}
+                  <VideoTileMedia
+                    still={ROUTE_STILL}
+                    mediaClassName={styles.routeMedia}
+                    objectPosition="center 60%"
+                    autoPlay={!reducedMotion}
+                  />
                   <span className={styles.routeTint} aria-hidden />
                   <span className={styles.routeTop}>
                     <span className={styles.routeKicker}>Route</span>

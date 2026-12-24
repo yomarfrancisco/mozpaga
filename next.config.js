@@ -29,6 +29,20 @@ const nextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        // Long cache for /assets. When a file changes, give it a new name.
+        source: '/assets/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ]
+  },
   env: {
     // Version marker - Vercel automatically sets VERCEL_GIT_COMMIT_SHA
     // This makes it available at build time

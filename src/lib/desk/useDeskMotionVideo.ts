@@ -59,12 +59,14 @@ export function useDeskMotionVideo(opts: {
     if (!el) return
     const onReady = () => setHasFrames(true)
     const onEmpty = () => setHasFrames(false)
-    el.addEventListener('canplay', onReady)
+    el.addEventListener('playing', onReady)
     el.addEventListener('emptied', onEmpty)
-    if (el.readyState >= 3) onReady()
+    el.addEventListener('error', onEmpty)
+    if (!el.paused && el.readyState >= 3) onReady()
     return () => {
-      el.removeEventListener('canplay', onReady)
+      el.removeEventListener('playing', onReady)
       el.removeEventListener('emptied', onEmpty)
+      el.removeEventListener('error', onEmpty)
     }
   }, [enabled, src])
 

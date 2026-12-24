@@ -47,19 +47,15 @@ import {
   useAllowDeskMotionVideo,
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
-import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
+import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
+import { videoTileStill } from '@/lib/desk/videoTileStills'
 import { useConnectivityStore } from '@/store/connectivity'
+import VideoTileMedia from '@/components/VideoTileMedia'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './EarnVaultVisual.module.css'
 
-const VAULT_TILE_VIDEO = '/assets/vault-tile-skyline.mp4'
-const VAULT_TILE_POSTER = '/assets/vault-tile-skyline-poster.jpg'
-const VAULT_TILE_DESKTOP_VIDEO = '/assets/vault-skyline-chicago-1920.mp4'
-const VAULT_TILE_DESKTOP_POSTER = '/assets/vault-skyline-chicago-1920-poster.jpg'
-/** Average of vault-tile-skyline-poster.jpg — base fill before poster/video. */
-const VAULT_TILE_BASE = '#536267'
+const VAULT_STILL = videoTileStill('vault')
 const PHANTOM_WAIT_MS = 8000
-const SIGNUP_READY_SKIP_MS = 150
 const REWARDS_FLASH_BASELINE_KEY = 'earnRewardsFlashBaseline'
 
 function formatVaultMajor(amount: number): string {
@@ -100,105 +96,27 @@ function SkylineVaultVideo({
 }: {
   intersectRoot: RefObject<HTMLElement | null>
 }) {
-  const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
   const wantVideo = useAllowDeskMotionVideo(online)
-  const desktop = useDesktopLayout()
-  const videoSrc = desktop ? VAULT_TILE_DESKTOP_VIDEO : VAULT_TILE_VIDEO
-  const posterSrc = desktop ? VAULT_TILE_DESKTOP_POSTER : VAULT_TILE_POSTER
+  const desktop = useVideoTileDesktop()
+  const videoSrc =
+    desktop === true ? VAULT_STILL.desktop.video : VAULT_STILL.phone.video
   const [posterReady, setPosterReady] = useState(false)
-  const [videoReady, setVideoReady] = useState(false)
-  const [instant, setInstant] = useState(false)
-  const enabled = wantVideo && posterReady
-  const { videoRef } = useDeskMotionVideo({
+  const enabled = wantVideo && posterReady && desktop !== null
+  const { videoRef, hasFrames } = useDeskMotionVideo({
     src: videoSrc,
     enabled,
     rootRef: intersectRoot,
   })
 
-  useEffect(() => {
-    let cancelled = false
-    setPosterReady(false)
-    setVideoReady(false)
-    const img = new window.Image()
-    img.onload = () => {
-      if (!cancelled) setPosterReady(true)
-    }
-    img.src = posterSrc
-    if (img.complete && img.naturalWidth > 0) setPosterReady(true)
-    return () => {
-      cancelled = true
-    }
-  }, [posterSrc])
-
-  useEffect(() => {
-    if (!enabled) {
-      setVideoReady(false)
-      return
-    }
-    const el = videoRef.current
-    if (!el) return
-    const markReady = () => {
-      const elapsed = Date.now() - mountAtRef.current
-      setVideoReady(true)
-      if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
-    }
-    const markEmpty = () => setVideoReady(false)
-    el.addEventListener('canplay', markReady)
-    el.addEventListener('emptied', markEmpty)
-    if (el.readyState >= 3) markReady()
-    return () => {
-      el.removeEventListener('canplay', markReady)
-      el.removeEventListener('emptied', markEmpty)
-    }
-  }, [enabled, videoRef])
-
-  const showShimmer = !posterReady && online && !instant
-  const posterVisible = posterReady || instant
-  const videoVisible = enabled && videoReady
-
   return (
-    <>
-      <div
-        className={styles.videoBase}
-        style={{ background: VAULT_TILE_BASE }}
-        aria-hidden
-      />
-      {showShimmer ? <div className={styles.videoShimmer} aria-hidden /> : null}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={posterSrc}
-        alt=""
-        className={[
-          styles.videoMedia,
-          styles.videoPoster,
-          posterVisible ? styles.videoLayerIn : '',
-          instant ? styles.videoLayerInstant : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        draggable={false}
-      />
-      {enabled ? (
-        <video
-          ref={videoRef}
-          className={[
-            styles.videoMedia,
-            styles.videoEl,
-            videoVisible ? styles.videoLayerIn : '',
-            instant ? styles.videoLayerInstant : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          disablePictureInPicture
-          aria-hidden
-        />
-      ) : null}
-    </>
+    <VideoTileMedia
+      still={VAULT_STILL}
+      videoRef={videoRef}
+      showVideo={enabled}
+      videoVisible={hasFrames}
+      onPosterReady={() => setPosterReady(true)}
+    />
   )
 }
 

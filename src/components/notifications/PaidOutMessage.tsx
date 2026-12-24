@@ -11,7 +11,9 @@ import {
 } from '@/lib/desk/useDeskMotionVideo'
 import { useConnectivityStore } from '@/store/connectivity'
 import { deskTileMedia } from '@/lib/desk/deskTileMedia'
-import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
+import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
+import { videoTileStill } from '@/lib/desk/videoTileStills'
+import VideoTileMedia from '@/components/VideoTileMedia'
 import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
 import {
   hasSeenPayoutCelebration,
@@ -33,7 +35,6 @@ import {
 } from '@/lib/payoutJourney/journeyTypes'
 import { journeyPartOneMeta } from '@/lib/payoutJourney/journeyStream'
 import { useNowTick, usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
-import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { MultipartPayoutStream } from '@/components/notifications/MultipartPayoutStream'
 import '@/lib/desk/deskVideoTile.css'
@@ -81,8 +82,10 @@ export function PaidOutMessage({
   journeyOwned?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
-  const desktop = useDesktopLayout()
-  const tile = deskTileMedia('paid', desktop)
+  const desktop = useVideoTileDesktop()
+  const tile = deskTileMedia('paid', desktop === true)
+  const still = videoTileStill('paid')
+  const [posterReady, setPosterReady] = useState(false)
   const agentKey = deskAgentFor(item)
   const agent = DESK_TEAM[agentKey]
   const feed = deskFeed || []
@@ -152,7 +155,7 @@ export function PaidOutMessage({
   const mountAtRef = useRef(Date.now())
   const contentReadyAtRef = useRef<number | null>(null)
   const placeholderCommittedRef = useRef(liveArrival)
-  const revealedRef = useRef(false)
+  const revealedRef = useRef(true)
   const arrivalScrolledRef = useRef(false)
   const celebrationTriedRef = useRef(false)
 
@@ -160,8 +163,8 @@ export function PaidOutMessage({
   const allowVideo = useAllowDeskMotionVideo(online)
   const [contentReady, setContentReady] = useState(false)
   const [placeholderOn, setPlaceholderOn] = useState<boolean | null>(liveArrival ? true : null)
-  const [revealed, setRevealed] = useState(false)
-  const [skeletonGone, setSkeletonGone] = useState(false)
+  const [revealed, setRevealed] = useState(true)
+  const [skeletonGone, setSkeletonGone] = useState(true)
   const [downloadState, setDownloadState] = useState<'idle' | 'loading' | 'pressed'>('idle')
 
   const markReady = useCallback(() => {
@@ -206,7 +209,7 @@ export function PaidOutMessage({
 
   const { videoRef, hasFrames } = useDeskMotionVideo({
     src: tile.video,
-    enabled: allowVideo && revealed,
+    enabled: allowVideo && revealed && posterReady && desktop !== null,
     rootRef,
   })
 
@@ -223,21 +226,9 @@ export function PaidOutMessage({
   }, [liveArrival, reduced])
 
   useEffect(() => {
-    let cancelled = false
-    const done = () => {
-      if (!cancelled) markContentReady()
-    }
-    const img = new window.Image()
-    img.onload = done
-    img.onerror = done
-    img.src = tile.poster
-    if (img.complete && img.naturalWidth > 0) done()
-    const fallbackTimer = window.setTimeout(done, VIDEO_READY_FALLBACK_MS)
-    return () => {
-      cancelled = true
-      window.clearTimeout(fallbackTimer)
-    }
-  }, [markContentReady, tile.poster])
+    markContentReady()
+    markReady()
+  }, [markContentReady, markReady])
 
   useEffect(() => {
     if (revealedRef.current) return
@@ -355,8 +346,6 @@ export function PaidOutMessage({
     }
   }
 
-  const showSkeleton = placeholderOn === true && !skeletonGone
-  const skeletonPaused = !online || reduced
   const proofLabel =
     downloadState === 'loading' ? 'Proof…' : downloadState === 'pressed' ? 'Saved' : 'Proof'
 
@@ -374,35 +363,17 @@ export function PaidOutMessage({
       </div>
 
       <div className={styles.tileWrap}>
-        {showSkeleton ? (
-          <div
-            className={[styles.skeleton, revealed ? styles.skeletonFade : '']
-              .filter(Boolean)
-              .join(' ')}
-            aria-hidden
-          >
-            <DeskTypingDots tone="onLavender" paused={skeletonPaused} />
-          </div>
-        ) : null}
-
         <div
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.video} src={tile.poster} alt="" draggable={false} />
-          {allowVideo ? (
-            <video
-              ref={videoRef}
-              className={styles.video}
-              style={hasFrames ? undefined : { opacity: 0 }}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              disablePictureInPicture
-              aria-hidden
-            />
-          ) : null}
+          <VideoTileMedia
+            still={still}
+            mediaClassName={styles.video}
+            videoRef={videoRef}
+            showVideo={allowVideo && posterReady && desktop !== null}
+            videoVisible={hasFrames}
+            onPosterReady={() => setPosterReady(true)}
+          />
           <div className={styles.tint} aria-hidden />
           <div className={styles.tileContent}>
             <div className={styles.copyBlock}>

@@ -34,10 +34,15 @@ import {
   useAllowDeskMotionVideo,
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
+import { DESKTOP_LAYOUT_MQ } from '@/lib/desk/useDesktopLayout'
+import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
+import { videoTileStill } from '@/lib/desk/videoTileStills'
+import { MozambiqueFlag, SouthAfricaFlag } from './LandingPhoneFlags'
 import { useConnectivityStore } from '@/store/connectivity'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
+import VideoTileMedia from './VideoTileMedia'
 import styles from './AuthModal.module.css'
 
 type AuthMode = 'loginEntry' | 'signup'
@@ -73,17 +78,10 @@ const TEAR_FOOTER_LINKS = [
   },
 ] as const
 
-const SIGNUP_TILE_VIDEO = '/assets/signup-tile-skyline.mp4'
-const SIGNUP_TILE_POSTER = '/assets/signup-tile-skyline-poster.jpg'
-const SIGNUP_TILE_VIDEO_DESKTOP = '/assets/signup-banknote-1920.mp4'
-const SIGNUP_TILE_POSTER_DESKTOP = '/assets/signup-banknote-1920-poster.jpg'
-const DESKTOP_LAYOUT_MQ = '(min-width: 1200px)'
-/** Average colour of the signup clip — base fill before poster/video (76.7.1). */
-const SIGNUP_TILE_BASE = '#9A9393'
-const SIGNUP_READY_SKIP_MS = 150
+const SIGNUP_STILL = videoTileStill('signup')
 
 /**
- * One shared skyline for phone + OTP snap (76.7.1): base → poster → video.
+ * One shared still for phone + OTP snap: blur + poster, then video.
  * Playback is owned by the desk motion director — no play() retry timers.
  */
 function SignupTileVideo({
@@ -91,140 +89,56 @@ function SignupTileVideo({
 }: {
   rootRef: { current: HTMLElement | null }
 }) {
-  const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
   const wantVideo = useAllowDeskMotionVideo(online)
-  const [desktopTile, setDesktopTile] = useState(false)
+  const desktopTile = useVideoTileDesktop()
   const [posterReady, setPosterReady] = useState(false)
-  const [videoReady, setVideoReady] = useState(false)
-  const [instant, setInstant] = useState(false)
-  const videoSrc = desktopTile ? SIGNUP_TILE_VIDEO_DESKTOP : SIGNUP_TILE_VIDEO
-  const posterSrc = desktopTile ? SIGNUP_TILE_POSTER_DESKTOP : SIGNUP_TILE_POSTER
-  const enabled = wantVideo && posterReady
-  const { videoRef } = useDeskMotionVideo({
+  const videoSrc =
+    desktopTile === true ? SIGNUP_STILL.desktop.video : SIGNUP_STILL.phone.video
+  const enabled = wantVideo && posterReady && desktopTile !== null
+  const { videoRef, hasFrames } = useDeskMotionVideo({
     src: videoSrc,
     enabled,
     rootRef,
   })
 
-  useEffect(() => {
-    const mq = window.matchMedia(DESKTOP_LAYOUT_MQ)
-    const sync = () => setDesktopTile(mq.matches)
-    sync()
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    setPosterReady(false)
-    const img = new window.Image()
-    img.onload = () => {
-      if (!cancelled) setPosterReady(true)
-    }
-    img.onerror = () => {
-      /* leave posterReady false — base colour stays (76.7.1) */
-    }
-    img.src = posterSrc
-    if (img.complete && img.naturalWidth > 0) {
-      setPosterReady(true)
-    }
-    return () => {
-      cancelled = true
-    }
-  }, [posterSrc])
-
-  useEffect(() => {
-    if (!enabled) {
-      setVideoReady(false)
-      return
-    }
-    const el = videoRef.current
-    if (!el) return
-    const markReady = () => {
-      const elapsed = Date.now() - mountAtRef.current
-      setVideoReady(true)
-      if (elapsed <= SIGNUP_READY_SKIP_MS) setInstant(true)
-    }
-    const markEmpty = () => setVideoReady(false)
-    el.addEventListener('canplay', markReady)
-    el.addEventListener('emptied', markEmpty)
-    if (el.readyState >= 3) markReady()
-    return () => {
-      el.removeEventListener('canplay', markReady)
-      el.removeEventListener('emptied', markEmpty)
-    }
-  }, [enabled, videoRef])
-
-  const showShimmer = !posterReady && online && !instant
-  const posterVisible = posterReady || instant
-  const videoVisible = enabled && videoReady
-
   return (
-    <>
-      <div
-        className={styles.signupTileBase}
-        style={{ background: SIGNUP_TILE_BASE }}
-        aria-hidden
-      />
-      {showShimmer ? <div className={styles.signupTileShimmer} aria-hidden /> : null}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={posterSrc}
-        alt=""
-        className={clsx(
-          styles.signupTileMedia,
-          styles.signupTilePoster,
-          posterVisible && styles.signupTileLayerIn,
-          instant && styles.signupTileLayerInstant
-        )}
-        draggable={false}
-      />
-      {enabled ? (
-        <video
-          ref={videoRef}
-          className={clsx(
-            styles.signupTileMedia,
-            styles.signupTileVideo,
-            videoVisible && styles.signupTileLayerIn,
-            instant && styles.signupTileLayerInstant
-          )}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          disablePictureInPicture
-          aria-hidden
-        />
-      ) : null}
-    </>
+    <VideoTileMedia
+      still={SIGNUP_STILL}
+      videoRef={videoRef}
+      showVideo={enabled}
+      videoVisible={hasFrames}
+      onPosterReady={() => setPosterReady(true)}
+    />
   )
 }
 
-function LandingPhoneFlag({ src, alt = '' }: { src: string; alt?: string }) {
-  const [ready, setReady] = useState(false)
-  const imgRef = useRef<HTMLImageElement>(null)
-
-  useEffect(() => {
-    setReady(false)
-    const el = imgRef.current
-    if (el?.complete && el.naturalWidth > 0) setReady(true)
-  }, [src])
-
+function LandingPhoneFlag({
+  iso2,
+  src,
+  alt = '',
+}: {
+  iso2: string
+  src: string
+  alt?: string
+}) {
   return (
     <span className={styles.landingPhoneFlagWrap}>
-      <span className={styles.landingPhoneFlagSlot} aria-hidden />
-      {/* eslint-disable-next-line @next/next/no-img-element -- need onLoad for fade-in */}
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        width={28}
-        height={28}
-        className={clsx(styles.landingPhoneFlag, ready && styles.landingPhoneFlagIn)}
-        draggable={false}
-        onLoad={() => setReady(true)}
-      />
+      {iso2 === 'MZ' ? (
+        <MozambiqueFlag className={styles.landingPhoneFlag} />
+      ) : iso2 === 'ZA' ? (
+        <SouthAfricaFlag className={styles.landingPhoneFlag} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={alt}
+          width={28}
+          height={28}
+          className={styles.landingPhoneFlag}
+          draggable={false}
+        />
+      )}
     </span>
   )
 }
@@ -437,13 +351,44 @@ export default function AuthEntrySheet() {
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  // Desktop dialog: first field takes focus when sign-up opens.
+  // Desktop dialog: focus the dialog, not the phone field, so saved-number
+  // autofill stays closed until the user clicks or tabs into the field.
+  useLayoutEffect(() => {
+    if (!authEntryOpen || !sheetAlive || authMode !== 'signup') return
+    if (!window.matchMedia(DESKTOP_LAYOUT_MQ).matches) return
+    const dialog = deskSignupRef.current?.closest('[role="dialog"]') as HTMLElement | null
+    if (!dialog) return
+    dialog.tabIndex = -1
+    dialog.focus({ preventScroll: true })
+  }, [authEntryOpen, sheetAlive, authMode])
+
   useEffect(() => {
     if (!authEntryOpen || authMode !== 'signup' || signupStep !== 'phone') return
     if (!window.matchMedia(DESKTOP_LAYOUT_MQ).matches) return
-    const id = window.setTimeout(() => phoneInputRef.current?.focus(), 0)
-    return () => window.clearTimeout(id)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) {
+        return
+      }
+      const dialog = deskSignupRef.current?.closest('[role="dialog"]')
+      if (!dialog || document.activeElement !== dialog) return
+      event.preventDefault()
+      phoneInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [authEntryOpen, authMode, signupStep])
+
+  useEffect(() => {
+    if (phoneCountry === 'MZ' || phoneCountry === 'ZA') return
+    const href = LANDING_PHONE_COUNTRIES[phoneCountry]?.flag
+    if (!href || typeof document === 'undefined') return
+    if (document.querySelector(`link[rel="preload"][href="${href}"]`)) return
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'image'
+    link.href = href
+    document.head.appendChild(link)
+  }, [phoneCountry])
 
   // IP country often arrives after first paint — apply it unless they already chose or typed.
   useEffect(() => {
@@ -650,7 +595,7 @@ export default function AuthEntrySheet() {
           aria-haspopup="dialog"
           aria-expanded={countrySheetOpen}
         >
-          <LandingPhoneFlag src={landingPhone.flag} />
+          <LandingPhoneFlag iso2={phoneCountry} src={landingPhone.flag} />
           <span className={styles.landingPhoneCode}>{landingPhone.dial}</span>
           <ChevronDown
             className={styles.landingPhoneChevron}
