@@ -15,15 +15,22 @@ import { appLanguageLabel, type AppLanguage } from '@/store/useAppLanguage'
 import RouteStack from './RouteStack'
 import CursorMenuPage from './CursorMenuPage'
 import VideoTileMedia from './VideoTileMedia'
+import ActivityPage from './ActivityPage'
 import styles from './HomeMenuWide.module.css'
 
-const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const ROUTE_STILL = videoTileStill('route')
-const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const GROW_MS = 280
 
-type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor'
+type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity'
+
+function ActivityBarsIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M6 20v-6M12 20V5M18 20v-9" stroke="#5E5E66" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 const LANGUAGE_OPTIONS: { code: AppLanguage; name: string }[] = [
   { code: 'en', name: 'English' },
@@ -88,7 +95,6 @@ type Props = {
   setConfirmDisconnect: (v: boolean) => void
   onClose: () => void
   onOpenAccount: () => void
-  onWhatsApp: () => void
   onLogout: () => void
   onDisconnect: () => void
   onUnlock: () => void | Promise<void>
@@ -117,7 +123,6 @@ export default function HomeMenuWide({
   setConfirmDisconnect,
   onClose,
   onOpenAccount,
-  onWhatsApp,
   onLogout,
   onDisconnect,
   onUnlock,
@@ -139,6 +144,7 @@ export default function HomeMenuWide({
   const tileFor = (next: MenuScreen) => {
     if (next === 'routes') return routeTileRef.current
     if (next === 'language') return langTileRef.current
+    if (next === 'activity') return null
     return cursorTileRef.current
   }
 
@@ -266,7 +272,13 @@ export default function HomeMenuWide({
   }, [confirmLogout, confirmDisconnect, onClose, setConfirmLogout, setConfirmDisconnect])
 
   const sectionTitle =
-    screen === 'routes' ? copy.route : screen === 'language' ? copy.language : 'Cursor'
+    screen === 'routes'
+      ? copy.route
+      : screen === 'language'
+        ? copy.language
+        : screen === 'activity'
+          ? copy.activity
+          : 'Cursor'
 
   const stageNow = stageRef.current
   const growStyle = grow
@@ -324,11 +336,13 @@ export default function HomeMenuWide({
               </span>
             </button>
             <div className={styles.headActions}>
-              <button type="button" className={styles.roundBtn} aria-label="WhatsApp support" onClick={onWhatsApp}>
-                <span className={styles.waIcon} aria-hidden>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={MENU_WHATSAPP} alt="" className={styles.waIconImg} width={25} height={25} />
-                </span>
+              <button
+                type="button"
+                className={styles.roundBtn}
+                aria-label={copy.activity}
+                onClick={() => openSection('activity')}
+              >
+                <ActivityBarsIcon />
               </button>
               <button
                 type="button"
@@ -351,7 +365,9 @@ export default function HomeMenuWide({
 
         <div ref={stageRef} className={styles.stage}>
           <div
-            className={`${styles.menu}${sectionActive && !reducedMotion ? ` ${styles.menuHidden}` : ''}${
+            className={`${styles.menu}${
+              sectionActive && screen === 'activity' && !reducedMotion ? ` ${styles.menuSlideOut}` : ''
+            }${sectionActive && screen !== 'activity' && !reducedMotion ? ` ${styles.menuHidden}` : ''}${
               sectionActive && reducedMotion ? ` ${styles.fadeOut}` : ''
             }`}
             aria-hidden={sectionActive}
@@ -429,8 +445,8 @@ export default function HomeMenuWide({
           {sectionActive ? (
             <div
               className={`${styles.section}${growStyle ? ` ${styles.sectionGrow}` : ''}${
-                reducedMotion ? ` ${styles.sectionFade}` : ''
-              }${leaving ? ` ${styles.sectionLeave}` : ''}`}
+                screen === 'activity' && !reducedMotion ? ` ${styles.sectionSlideIn}` : ''
+              }${reducedMotion ? ` ${styles.sectionFade}` : ''}${leaving ? ` ${styles.sectionLeave}` : ''}`}
               style={growStyle}
             >
               {screen === 'routes' ? (
@@ -523,6 +539,17 @@ export default function HomeMenuWide({
                 </div>
               ) : null}
 
+              {screen === 'activity' ? (
+                <ActivityPage
+                  wide
+                  active={screen === 'activity'}
+                  language={language}
+                  reducedMotion={reducedMotion}
+                  onBack={goBack}
+                  backIcon={<BackChevronIcon />}
+                />
+              ) : null}
+
               {screen === 'cursor' ? (
                 <CursorMenuPage
                   active={screen === 'cursor'}
@@ -578,4 +605,3 @@ export default function HomeMenuWide({
   )
 }
 
-export { WHATSAPP_TEAM_URL }

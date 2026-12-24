@@ -34,16 +34,23 @@ import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import { videoTileStill } from '@/lib/desk/videoTileStills'
 import VideoTileMedia from './VideoTileMedia'
-import HomeMenuWide, { WHATSAPP_TEAM_URL as WIDE_WHATSAPP } from './HomeMenuWide'
+import HomeMenuWide from './HomeMenuWide'
+import ActivityPage from './ActivityPage'
 import styles from './HomeMenuSheet.module.css'
 
-const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
 const ROUTE_STILL = videoTileStill('route')
-const MENU_WHATSAPP = '/assets/icons/menu-whatsapp.png'
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const MENU_MS = 250
 
-type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor'
+type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity'
+
+function ActivityBarsIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M6 20v-6M12 20V5M18 20v-9" stroke="#5E5E66" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 /** Languages in the stack. A new language is one more entry here. */
 const LANGUAGE_OPTIONS: { code: AppLanguage; name: string; native?: string }[] = [
@@ -134,6 +141,7 @@ export default function HomeMenuSheet() {
   const [maskedPhone, setMaskedPhone] = useState('··· ····')
   const [kycApproved, setKycApproved] = useState(false)
   const [screen, setScreen] = useState<MenuScreen>('menu')
+  const panelsRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
   const [openClass, setOpenClass] = useState(false)
@@ -241,6 +249,13 @@ export default function HomeMenuSheet() {
   }, [isOpen])
 
   useEffect(() => {
+    const panels = panelsRef.current
+    if (!panels) return
+    panels.scrollLeft = 0
+    panels.scrollTop = 0
+  }, [screen, visible])
+
+  useEffect(() => {
     if (!visible) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -259,13 +274,6 @@ export default function HomeMenuSheet() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [visible, confirmLogout, confirmDisconnect, screen, close, wideDesktop])
-
-  const openExternal = (href: string) => {
-    close()
-    window.setTimeout(() => {
-      window.open(href, '_blank', 'noopener,noreferrer')
-    }, MENU_MS)
-  }
 
   /** "Go to vault": close the menu, open the desk on the Earn side. */
   const goToVault = () => {
@@ -342,7 +350,6 @@ export default function HomeMenuSheet() {
         setConfirmDisconnect={setConfirmDisconnect}
         onClose={closeWide}
         onOpenAccount={openAccount}
-        onWhatsApp={() => openExternal(WIDE_WHATSAPP)}
         onLogout={confirmAndLogout}
         onDisconnect={() => void confirmAndDisconnect()}
         onUnlock={unlockVault}
@@ -389,7 +396,7 @@ export default function HomeMenuSheet() {
         )}
 
         <div className={`${styles.card}${openClass ? ` ${styles.cardOpen}` : ''}`}>
-          <div className={styles.panels}>
+          <div ref={panelsRef} className={styles.panels}>
             {/* —— Menu —— */}
             <div
               className={`${styles.panel} ${styles.panelMenu} ${panelClass(screen === 'menu', menuOff)}`}
@@ -419,14 +426,11 @@ export default function HomeMenuSheet() {
                     <button
                       type="button"
                       className={styles.roundBtn}
-                      aria-label="WhatsApp support"
-                      onClick={() => openExternal(WHATSAPP_TEAM_URL)}
+                      aria-label="Activity"
+                      onClick={() => setScreen('activity')}
                       tabIndex={screen === 'menu' ? 0 : -1}
                     >
-                      <span className={styles.waIcon} aria-hidden>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={MENU_WHATSAPP} alt="" className={styles.waIconImg} width={24} height={24} />
-                      </span>
+                      <ActivityBarsIcon />
                     </button>
                     <button
                       type="button"
@@ -581,6 +585,20 @@ export default function HomeMenuSheet() {
                 onUnlock={unlockVault}
                 onGoToVault={goToVault}
                 onDisconnect={() => setConfirmDisconnect(true)}
+                backIcon={<BackChevronIcon />}
+              />
+            </div>
+
+            <div
+              className={`${styles.panel} ${styles.panelActivity} ${panelClass(screen === 'activity', subOff)}`}
+              aria-hidden={screen !== 'activity'}
+            >
+              <ActivityPage
+                wide={false}
+                active={screen === 'activity'}
+                language={language}
+                reducedMotion={reducedMotion}
+                onBack={() => setScreen('menu')}
                 backIcon={<BackChevronIcon />}
               />
             </div>

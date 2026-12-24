@@ -1,0 +1,437 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: #18181b;
+  font-family: inherit;
+}
+
+.phoneHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 2px;
+  flex: 0 0 auto;
+}
+
+.back {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.back:active {
+  transform: scale(0.96);
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0 8px;
+}
+
+.monthRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 0;
+}
+
+.monthName {
+  margin: 0 auto 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.monthBtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.monthBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tile {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 20px 20px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.tileEarn {
+  background: linear-gradient(160deg, #d6d0fa 0%, #c6bef6 100%);
+  box-shadow: 0 12px 26px rgba(91, 75, 196, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.tileTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tileLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.tileValue {
+  display: block;
+  margin-top: 2px;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+
+.tileNote {
+  display: none;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.55;
+  padding-top: 2px;
+}
+
+.chart {
+  position: relative;
+  height: 130px;
+}
+
+.chartBoth {
+  height: 96px;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px 4px 0 0;
+  background: #18181b;
+  opacity: 0.3;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+}
+
+.barEarn {
+  background: #6f5fd8;
+}
+
+.barOn,
+.barHot {
+  opacity: 1;
+}
+
+.barEmpty {
+  cursor: default;
+  pointer-events: none;
+}
+
+.dayLabels {
+  position: relative;
+  height: 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.5;
+}
+
+.dayLabels span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.calendar {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 18px 12px;
+  box-sizing: border-box;
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  row-gap: 6px;
+}
+
+.weekday {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a8a92;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.dayCell {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #18181b;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dayActive {
+  background: #e4defb;
+}
+
+.daySelected {
+  background: #18181b;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.dayFuture {
+  color: #c9c6d6;
+  cursor: default;
+}
+
+.dayPad {
+  width: 40px;
+  height: 40px;
+}
+
+.dayTile {
+  background: #e8e8e8;
+  border-radius: 28px;
+  padding: 20px 14px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dayTitle {
+  margin: 0 0 6px;
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+}
+
+.proofRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 12px 12px 12px 18px;
+}
+
+.proofName {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.proofAmount {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #5e5e66;
+}
+
+.download {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f4f2fb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.download:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wide {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.wideMonth {
+  position: absolute;
+  top: -68px;
+  right: 52px;
+  width: 400px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+}
+
+.wideMonth .monthName {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+
+.wideLeft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wideRight {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.wide .tile {
+  flex: 1;
+  min-height: 0;
+  padding: 26px 30px 22px;
+}
+
+.wide .tileValue {
+  font-size: 48px;
+  letter-spacing: -1.4px;
+}
+
+.wideBoth .tileValue {
+  font-size: 40px;
+  letter-spacing: -1.2px;
+}
+
+.wide .tileNote {
+  display: block;
+}
+
+.wide .chart {
+  height: 430px;
+}
+
+.wideBoth .chart {
+  height: 150px;
+}
+
+.wide .calendar {
+  padding: 22px 20px;
+}
+
+.wide .dayCell,
+.wide .dayPad {
+  width: 42px;
+  height: 42px;
+}
+
+.wide .dayTile {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 20px 20px;
+}
+
+.rise {
+  animation: activityRise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rise2 { animation-delay: 50ms; }
+.rise3 { animation-delay: 100ms; }
+.rise4 { animation-delay: 150ms; }
+
+.grow {
+  animation: activityGrow 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pop {
+  animation: activityPop 320ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes activityRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes activityGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes activityPop {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .grow,
+  .pop {
+    animation: none;
+  }
+}

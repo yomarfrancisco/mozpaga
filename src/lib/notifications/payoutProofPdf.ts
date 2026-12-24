@@ -348,3 +348,33 @@ export async function downloadPayoutProofPdf(
 
   return { omittedBankConfirmation: !fields.bankConfirmationRef }
 }
+
+/**
+ * One proof PDF for every paid part on a calendar day.
+ * Each part is a page of the existing proof-of-payment document.
+ */
+export async function downloadDayPayoutProofPdf(
+  items: ActivityItem[],
+  feed?: ActivityItem[] | null
+): Promise<void> {
+  if (!items.length) return
+  if (items.length === 1) {
+    await downloadPayoutProofPdf(items[0]!, feed)
+    return
+  }
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.mozpaga.xyz'
+  const pages: PayoutProofFields[] = []
+  for (const item of items) {
+    const extras = await loadExtras(item)
+    const fields = buildPayoutProofFields(item, feed, { ...extras, origin })
+    pages.push(fields)
+    await publishPublicProof(fields)
+  }
+  const doc = await renderPayoutProofPdf(pages, browserProofIo())
+  const blob = doc.output('blob')
+  const stamp = pages[0]?.documentNo?.toLowerCase() || 'day'
+  await triggerDownload(blob, `paga-proof-${stamp}.pdf`)
+}

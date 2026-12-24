@@ -248,6 +248,25 @@
   pointer-events: none;
 }
 
+.menuSlideOut {
+  animation: activityMenuOut 280ms cubic-bezier(0.2, 0, 0, 1) both;
+  pointer-events: none;
+}
+
+.sectionSlideIn {
+  animation: activitySectionIn 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes activityMenuOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-28px); opacity: 0; }
+}
+
+@keyframes activitySectionIn {
+  from { transform: translateX(28px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 @keyframes wideFade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -729,7 +748,9 @@
   }
 
   .sectionFade,
-  .fadeOut {
+  .fadeOut,
+  .menuSlideOut,
+  .sectionSlideIn {
     animation: none;
     transition: none;
   }
