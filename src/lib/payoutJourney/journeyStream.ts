@@ -463,7 +463,7 @@ export function buildJourneyStreamCards(
   if (journey.complete) {
     const finished = journey.completedAtMs ?? Math.max(...journey.slots.map((s) => s.paidAtMs ?? 0))
     const door = formatDurationShort(Math.max(60_000, finished - start))
-    // Multi-day: one ticked row per day, and "N parts over D days · <day> <time>".
+    // Multi-day keeps "N parts over D days · <day> <time>". The last card has no part list.
     const done = spanAt(journey, finished)
     const multi = isMultiDay(done.span)
     cards.push({
@@ -476,14 +476,7 @@ export function buildJourneyStreamCards(
       timerLabel: 'All of it landed',
       timerValue: formatEarlyOrLate(promiseMs(journey), finished),
       progressPct: 100,
-      groups: multi
-        ? [
-            {
-              label: 'Earlier',
-              rows: dayRows(done.views, done.span, daysWithParts(done.views, done.span), 'paid'),
-            },
-          ]
-        : [],
+      groups: [],
       proofsTotal: total,
     })
   }

@@ -408,14 +408,14 @@ function AllPaidProofs({
     <div ref={rootRef} className={styles.proofs}>
       <div className={styles.askRow}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.askAvatar} src={avatar} alt="" width={28} height={28} />
+        <img className={styles.askAvatar} src={avatar} alt="" width={46} height={46} />
         <div className={styles.askBubble}>Want all {n} proofs?</div>
       </div>
       {showYes ? (
         <div className={styles.yesRow}>
           <div className={styles.yesBubble}>Yes please</div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.yesAvatar} src={userAvatar} alt="" width={28} height={28} />
+          <img className={styles.yesAvatar} src={userAvatar} alt="" width={46} height={46} />
         </div>
       ) : null}
       {showDownload ? (
@@ -426,7 +426,7 @@ function AllPaidProofs({
             onClick={() => void onDownload()}
             disabled={busy}
           >
-            <Download size={17} strokeWidth={2.6} aria-hidden />
+            <Download size={17} strokeWidth={2.8} aria-hidden />
             {busy ? 'Preparing…' : 'Download'}
           </button>
         </div>
@@ -478,11 +478,7 @@ function StreamCardView({
         </div>
       ) : null}
       {card.kind === 'all_paid' ? (
-        <>
-          {/* Multi-day pay-ins list one ticked row per day above the proofs. */}
-          <PartsList card={card} openKey={openKey} onToggle={onToggle} />
-          <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
-        </>
+        <AllPaidProofs card={card} part1={part1} deskFeed={deskFeed} />
       ) : (
         <PartsList card={card} openKey={openKey} onToggle={onToggle} />
       )}
