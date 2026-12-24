@@ -285,3 +285,147 @@ a.wideLine {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+
+.wideLayout {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.heroWide {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 32px 36px;
+}
+
+.appIconWide {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+}
+
+.appIconImgWide {
+  width: 88px;
+  height: 88px;
+  display: block;
+  transform: scale(1.35);
+}
+
+.heroWide .pill {
+  height: 40px;
+  padding: 0 17px;
+  gap: 9px;
+  font-size: 16px;
+}
+
+.heroWide .greenDot {
+  width: 9px;
+  height: 9px;
+}
+
+.headlineWide {
+  font-size: 84px;
+  letter-spacing: -2.5px;
+  line-height: 1.06;
+  white-space: pre-line;
+}
+
+.headlineLineWide {
+  margin-top: 20px;
+  font-size: 21px;
+  max-width: none;
+}
+
+.wideSide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 380px;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.wideSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tileWide {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  border-radius: 28px;
+  padding: 18px 22px;
+}
+
+.vaultWide {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 28px;
+  padding: 28px;
+}
+
+.vaultValueWide {
+  font-size: 38px;
+  letter-spacing: -1.1px;
+  line-height: 1.06;
+}
+
+.vaultLineWide {
+  margin-top: 10px;
+  font-size: 17px;
+}
+
+.primaryWide {
+  height: 64px;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.disconnectWide {
+  height: 24px;
+  flex-shrink: 0;
+  font-size: 15px;
+  color: #8a8a92;
+}
+
+.primaryWide:focus-visible,
+.disconnectWide:focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 3px;
+}
+
+@media (min-width: 1200px) and (max-height: 760px) {
+  .heroWide {
+    padding: 22px 24px;
+  }
+
+  .appIconWide,
+  .appIconImgWide {
+    width: 64px;
+    height: 64px;
+  }
+
+  .headlineWide {
+    font-size: clamp(32px, 7vh, 56px);
+  }
+
+  .headlineLineWide {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .vaultWide {
+    padding: 20px;
+  }
+
+  .primaryWide {
+    height: 52px;
+  }
+}

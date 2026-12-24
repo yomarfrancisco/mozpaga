@@ -34,6 +34,7 @@ import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import { videoTileStill } from '@/lib/desk/videoTileStills'
 import VideoTileMedia from './VideoTileMedia'
+import HomeMenuWide, { WHATSAPP_TEAM_URL as WIDE_WHATSAPP } from './HomeMenuWide'
 import styles from './HomeMenuSheet.module.css'
 
 const WHATSAPP_TEAM_URL = 'https://wa.me/27823306256'
@@ -244,6 +245,7 @@ export default function HomeMenuSheet() {
     if (!visible) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      if (wideDesktop) return
       if (confirmLogout || confirmDisconnect) {
         setConfirmLogout(false)
         setConfirmDisconnect(false)
@@ -257,7 +259,7 @@ export default function HomeMenuSheet() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visible, confirmLogout, confirmDisconnect, screen, close])
+  }, [visible, confirmLogout, confirmDisconnect, screen, close, wideDesktop])
 
   const openExternal = (href: string) => {
     close()
@@ -309,6 +311,47 @@ export default function HomeMenuSheet() {
   const langPeek = langOthers.length <= 3 ? 56 : langOthers.length <= 5 ? 46 : 40
 
   if (!mounted) return null
+
+  const closeWide = () => {
+    close()
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>('.home-menu-avatar')?.focus()
+    }, MENU_MS)
+  }
+
+  if (wideDesktop) {
+    const wide = visible ? (
+      <HomeMenuWide
+        openClass={openClass}
+        reducedMotion={reducedMotion}
+        face={face}
+        maskedPhone={maskedPhone}
+        kycApproved={kycApproved}
+        language={language}
+        setLanguage={setLanguage}
+        cursorConnected={cursorConnected}
+        routeFrom={routeFrom}
+        routeTo={routeTo}
+        setRouteFrom={setRouteFrom}
+        setRouteTo={setRouteTo}
+        rateLine={rateLine}
+        soon={soon}
+        showSoon={showSoon}
+        confirmLogout={confirmLogout}
+        confirmDisconnect={confirmDisconnect}
+        setConfirmLogout={setConfirmLogout}
+        setConfirmDisconnect={setConfirmDisconnect}
+        onClose={closeWide}
+        onOpenAccount={openAccount}
+        onWhatsApp={() => openExternal(WIDE_WHATSAPP)}
+        onLogout={confirmAndLogout}
+        onDisconnect={() => void confirmAndDisconnect()}
+        onUnlock={unlockVault}
+        onGoToVault={goToVault}
+      />
+    ) : null
+    return createPortal(wide, document.body)
+  }
 
   const menuOff: 'left' | 'right' = 'left'
   const subOff: 'left' | 'right' = 'right'

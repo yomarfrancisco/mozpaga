@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useDeskChromeStore } from '@/store/deskChrome'
 import { useAppLanguage } from '@/store/useAppLanguage'
+import { profileCopy } from '@/lib/menu/profileCopy'
 import { PHANTOM_INSTALL_URL } from '@/lib/vault/unlockVaultInPhantom'
 import { phantomProviderAvailable } from '@/lib/vault/phantomSiws'
 import { useRoutingAiStore } from '@/store/routingAi'
@@ -30,6 +31,10 @@ type Props = {
   /** "Disconnect": the menu asks to confirm, then disconnects. */
   onDisconnect: () => void
   backIcon: React.ReactNode
+  /** Desktop wide pop-up: two-part layout, no inner header. */
+  wide?: boolean
+  appName?: string
+  appIcon?: string
 }
 
 type View = 'connect' | 'copied' | 'vaultNext' | 'unlocked'
@@ -56,7 +61,17 @@ function TickIcon({ size = 17, stroke = 3 }: { size?: number; stroke?: number })
  * then the main button. Four states, all derived from the live agent stores, so the page moves
  * on by itself when Cursor connects.
  */
-export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, onDisconnect, backIcon }: Props) {
+export default function CursorMenuPage({
+  active,
+  onBack,
+  onUnlock,
+  onGoToVault,
+  onDisconnect,
+  backIcon,
+  wide = false,
+  appName = 'Cursor',
+  appIcon = CURSOR_ICON,
+}: Props) {
   const chromeMode = useDeskChromeStore((s) => s.mode)
   const deskAiState = useRoutingAiStore((s) => s.aiState)
   const deskExpiresAtMs = useRoutingAiStore((s) => s.pairingExpiresAtMs)
@@ -86,6 +101,7 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
   }, [])
 
   const pt = language === 'pt'
+  const copy = profileCopy(language)
   const needsPhantomInstall = desktopUnlock && !phantomReady
   const vaultLine = !desktopUnlock
     ? 'Unlock it from Phantom’s browser.'
@@ -100,7 +116,7 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
     ? pt
       ? 'Instalar a Phantom'
       : 'Install Phantom'
-    : 'Unlock vault'
+    : copy.unlockVault
 
   const connected = isAgentConnected({ deskAiState, earnAgent })
   const waiting = isAgentWaiting({ deskAiState, earnAgent, waitingPrompt })
@@ -149,10 +165,12 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
 
   const copiedLook = view === 'copied' && !copyFailed && !preparing
 
+  const named = (text: string) => text.replace(/Cursor/g, appName)
+
   const pill =
     view === 'connect' ? (
       <span className={styles.pill}>
-        <span className={styles.pillMuted}>Not connected</span>
+        <span className={styles.pillMuted}>{wide ? copy.notConnected : 'Not connected'}</span>
       </span>
     ) : view === 'copied' ? (
       <span className={styles.pill}>
@@ -161,25 +179,150 @@ export default function CursorMenuPage({ active, onBack, onUnlock, onGoToVault, 
           <span style={{ background: 'rgba(255,255,255,.65)' }} />
           <span style={{ background: '#fff' }} />
         </span>
-        <span className={styles.pillWaiting}>Waiting</span>
+        <span className={styles.pillWaiting}>{wide ? copy.waiting : 'Waiting'}</span>
       </span>
     ) : (
       <span className={styles.pill}>
         <span className={styles.greenDot} aria-hidden />
-        <span>Connected</span>
+        <span>{wide ? copy.connected : 'Connected'}</span>
       </span>
     )
 
   const headline =
     view === 'connect'
-      ? { title: 'Connect Cursor.', line: 'It watches rates and puts your USDC to work, within your limits.' }
+      ? {
+          title: named(wide ? copy.connectTitle : 'Connect Cursor.'),
+          line: wide ? copy.connectLine : 'It watches rates and puts your USDC to work, within your limits.',
+        }
       : view === 'copied'
-        ? { title: 'Now paste it in Cursor.', line: 'This page updates when it connects.' }
+        ? {
+            title: named(wide ? copy.pasteTitle : 'Now paste it in Cursor.'),
+            line: wide ? copy.pasteLine : 'This page updates when it connects.',
+          }
         : view === 'vaultNext'
-          ? { title: 'Cursor is connected.', line: 'It can see rates and your payments.' }
-          : { title: 'Cursor is at work.', line: 'It reads, and allocates within your limits.' }
+          ? {
+              title: named(wide ? copy.connectedTitle : 'Cursor is connected.'),
+              line: wide ? copy.connectedLine : 'It can see rates and your payments.',
+            }
+          : {
+              title: named(wide ? copy.atWorkTitle : 'Cursor is at work.'),
+              line: wide ? copy.atWorkLine : 'It reads, and allocates within your limits.',
+            }
 
   const tabIndex = active ? 0 : -1
+
+  if (wide) {
+    return (
+      <div className={styles.wideLayout}>
+        <div className={`${styles.hero} ${styles.heroWide}`}>
+          <div className={styles.heroTop}>
+            <span className={`${styles.appIcon} ${styles.appIconWide}`}>
+              <Image src={appIcon} alt="" width={88} height={88} className={styles.appIconImgWide} unoptimized />
+            </span>
+            {pill}
+          </div>
+          <div>
+            <span className={`${styles.headline} ${styles.headlineWide}`}>{headline.title}</span>
+            <span className={`${styles.headlineLine} ${styles.headlineLineWide}`}>{headline.line}</span>
+          </div>
+        </div>
+
+        <div className={styles.wideSide}>
+          {view === 'connect' || view === 'copied' ? (
+            <>
+              <div className={styles.wideSteps}>
+                <div className={`${styles.tile} ${styles.tileWide}`}>
+                  <span className={styles.tileLabel}>{copy.read}</span>
+                  <div>
+                    <span className={styles.tileValue}>{copy.readValue}</span>
+                    <span className={styles.tileHint}>{copy.readHint}</span>
+                  </div>
+                </div>
+                <div className={`${styles.tile} ${styles.tileWide}`}>
+                  <span className={styles.tileLabel}>{copy.allocate}</span>
+                  <div>
+                    <span className={`${styles.tileValue} ${styles.tileValueOff}`}>{copy.allocateOff}</span>
+                    <span className={styles.tileHint}>{copy.allocateHint}</span>
+                  </div>
+                </div>
+                <div className={`${styles.tile} ${styles.tileWide}`}>
+                  <span className={styles.tileLabel}>{copy.payouts}</span>
+                  <div>
+                    <span className={`${styles.tileValue} ${styles.tileValueOff}`}>{copy.payoutsNever}</span>
+                    <span className={styles.tileHint}>{copy.payoutsHint}</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`${styles.primary} ${styles.primaryWide} ${copiedLook ? styles.primaryRest : ''}`}
+                onClick={() => void onCopy()}
+                tabIndex={tabIndex}
+                aria-label={copiedLook ? `${copy.copied}. ${copy.copyPrompt}` : copy.copyPrompt}
+              >
+                {copiedLook ? <TickIcon /> : <CopyIcon />}
+                {preparing ? copy.preparing : copiedLook ? copy.copied : copy.copyPrompt}
+              </button>
+            </>
+          ) : view === 'vaultNext' ? (
+            <>
+              <div className={`${styles.wide} ${styles.wideLilac} ${styles.vaultWide}`}>
+                <span className={styles.tileLabel}>{copy.nextVault}</span>
+                <div>
+                  <span className={`${styles.wideValue} ${styles.vaultValueWide}`}>{copy.openPhantom}</span>
+                  {needsPhantomInstall ? (
+                    <a className={`${styles.wideLine} ${styles.vaultLineWide}`} href={PHANTOM_INSTALL_URL} target="_blank" rel="noopener noreferrer">
+                      {vaultLine}
+                    </a>
+                  ) : (
+                    <span className={`${styles.wideLine} ${styles.vaultLineWide}`}>{vaultLine}</span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`${styles.primary} ${styles.primaryWide}`}
+                disabled={unlocking}
+                onClick={() => void onUnlockClick()}
+                tabIndex={tabIndex}
+              >
+                {unlockLabel}
+              </button>
+              <button type="button" className={`${styles.disconnect} ${styles.disconnectWide}`} onClick={onDisconnect} tabIndex={tabIndex}>
+                {copy.disconnect}
+              </button>
+            </>
+          ) : (
+            <>
+              <div className={`${styles.wide} ${styles.vaultWide}`}>
+                <div className={styles.wideTop}>
+                  <span className={styles.tileLabel}>{copy.yourVault}</span>
+                  <span className={styles.greenTick}>
+                    <TickIcon size={13} />
+                  </span>
+                </div>
+                <div>
+                  <span className={`${styles.wideValue} ${styles.vaultValueWide}`}>{copy.unlocked}</span>
+                  <span className={`${styles.wideLine} ${styles.vaultLineWide}`}>{named(copy.unlockedLine)}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`${styles.primary} ${styles.primaryWide}`}
+                onClick={onGoToVault}
+                tabIndex={tabIndex}
+              >
+                {copy.goToVault}
+              </button>
+              <button type="button" className={`${styles.disconnect} ${styles.disconnectWide}`} onClick={onDisconnect} tabIndex={tabIndex}>
+                {copy.disconnect}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <>
