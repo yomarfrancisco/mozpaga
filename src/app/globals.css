@@ -2650,24 +2650,19 @@ html[data-home-arrival='arrive'] .home-side-switch {
     padding: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    /* Pair centre sits about 30px below the window middle. */
-    padding-top: 60px;
+    justify-content: flex-start;
+    /* 1440×900: stack top sits 263px from the top, about 10px below centre. */
+    --home-stack-top: max(112px, calc(263px * min(1, 100dvh / 900px)));
+    padding-top: var(--home-stack-top);
     padding-bottom: 0;
     box-sizing: border-box;
-    /* Pair at 1440×900: focus 560, waiting 380, gap 70. Shrink together on narrower or shorter windows. */
-    --home-half-max: min(
-      calc(50dvh + 30px - 116px),
-      calc(50dvh - 30px - 172px)
-    );
-    --home-pair-scale: min(
+    /* One stack at 560px. Shrink on narrower or shorter windows so it never meets the switch. */
+    --home-stack-scale: min(
       1,
-      calc((100vw - 64px) / 1010px),
-      calc((2 * var(--home-half-max)) / 376px)
+      calc((100vw - 80px) / 560px),
+      calc((100dvh - var(--home-stack-top) - 172px) / 376px)
     );
-    --home-focus-w: calc(560px * var(--home-pair-scale));
-    --home-wait-w: calc(380px * var(--home-pair-scale));
-    --home-pair-gap: calc(70px * var(--home-pair-scale));
+    --home-stack-w: calc(560px * var(--home-stack-scale));
   }
 
   .mobile-frame:has(.overlay-glass--home) .sectionShell {
@@ -2689,7 +2684,7 @@ html[data-home-arrival='arrive'] .home-side-switch {
   }
 
   .scroll-content--home .home-card-sides-wrap {
-    width: max-content;
+    width: var(--home-stack-w, 560px);
     max-width: 100%;
   }
 

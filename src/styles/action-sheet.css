@@ -735,6 +735,48 @@
     max-height: none !important;
     border-radius: 0 !important;
     background: #f4f2fb;
+    /* The shared sheet centres itself with translateX(-50%). On a full-window desk that parks the lamp and ghost off the left edge. */
+    transform: none !important;
+    animation: deskSheetIn var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
+  }
+
+  .as-sheet.financialInboxSheet.deskSheet.as-sheet-closing,
+  .as-sheet-tall.financialInboxSheet.deskSheet.as-sheet-closing,
+  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing {
+    animation: deskSheetOut var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
+  }
+}
+
+@keyframes deskSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes deskSheetOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
+  .as-sheet.financialInboxSheet.deskSheet,
+  .as-sheet-tall.financialInboxSheet.deskSheet,
+  .as-sheet.inboxTallSheet.deskSheet,
+  .as-sheet.financialInboxSheet.deskSheet.as-sheet-closing,
+  .as-sheet-tall.financialInboxSheet.deskSheet.as-sheet-closing,
+  .as-sheet.inboxTallSheet.deskSheet.as-sheet-closing {
+    animation: none;
   }
 }
 

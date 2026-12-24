@@ -162,9 +162,13 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
           'home-side-switch-thumb--trial': Boolean(trialChrome) && !sendFocused,
         })}
         style={
-          trialChrome && !sendFocused
-            ? ({ ['--fab-binance-trial-bg' as string]: trialChrome.onBackground } as CSSProperties)
-            : undefined
+          {
+            transform: `translateX(${homeSideProgress * (corner ? 60 : 100)}px)`,
+            transition: 'none',
+            ...(trialChrome && !sendFocused
+              ? { ['--fab-binance-trial-bg' as string]: trialChrome.onBackground }
+              : null),
+          } as CSSProperties
         }
         aria-hidden
       >
@@ -188,7 +192,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--send"
-        aria-label="Open routing desk"
+        aria-label="Open routing desk. Lamp."
         onClick={() => {
           if (!leaving) openDesktopHomeSide('send')
         }}
@@ -212,7 +216,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--fund"
-        aria-label="Open vault"
+        aria-label="Open vault. Ghost."
         onClick={() => {
           if (!leaving) openDesktopHomeSide('fund')
         }}
