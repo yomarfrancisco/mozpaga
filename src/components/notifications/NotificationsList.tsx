@@ -42,6 +42,7 @@ import { RoutingAiConnectedFeed } from '@/components/notifications/RoutingAiConn
 import { DESK_AI_HOLD_CONVERT_ENABLED } from '@/config/featureFlags'
 import { useRoutingPlaybackStore } from '@/store/routingPlayback'
 import { useAuthStore } from '@/store/auth'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { formatRelativeShort } from '@/lib/formatRelativeTime'
 import { parseRoutingAssignmentsFromBody } from '@/lib/routing/interpretAdminFeedback'
 import { conversionAvatar, TASK_AVATARS } from '@/lib/activity/taskAvatars'
@@ -2196,6 +2197,7 @@ export function NotificationsList({
   }, [feedItems])
   const deskChromeMode = useDeskChromeStore((s) => s.mode)
   const setDeskChromeMode = useDeskChromeStore((s) => s.setMode)
+  const desktopPopup = useDesktopLayout()
   const manageAgentOpen = useEarnAgentStore((s) => s.manageOpen)
   const setManageAgentOpen = useEarnAgentStore((s) => s.setManageOpen)
   const routingAiState = useRoutingAiStore((s) => s.aiState)
@@ -2585,18 +2587,6 @@ export function NotificationsList({
   }
 
   const paidOutItems = useMemo(() => allItems.filter(isPaidOutActivity), [allItems])
-  const pinOwnerId = useMemo(() => {
-    if (!online || deskChromeMode === 'earn') return ''
-    let owner: ActivityItem | null = null
-    for (const item of allItems) {
-      const hosts =
-        item.routingAction === 'journey_waiting' ||
-        isMultiPartPart1PaidOut(item, allItems, payoutJourneys)
-      if (!hosts) continue
-      if (!owner || (item.createdAt || 0) >= (owner.createdAt || 0)) owner = item
-    }
-    return owner?.id || ''
-  }, [allItems, deskChromeMode, online, payoutJourneys])
   const latestYoureSetUpId = useMemo(() => {
     const latest = allItems.find((item) => item.routingAction === 'youre_set_up')
     return latest?.id ?? null
@@ -2684,12 +2674,6 @@ export function NotificationsList({
           )}
         </div>
       </div>
-      <aside
-        className={listStyles.deskPinRail}
-        data-desk-pin-host
-        data-desk-pin-owner={pinOwnerId}
-        aria-hidden={pinOwnerId ? undefined : true}
-      />
       {hideHeaderChrome ? (
         <div className={listStyles.deskExitDock} aria-hidden />
       ) : showYourAiBack ? (
@@ -2711,7 +2695,7 @@ export function NotificationsList({
             </svg>
           </button>
         </div>
-      ) : (
+      ) : desktopPopup ? null : (
         <div className={listStyles.deskExitDock}>
           <button
             type="button"

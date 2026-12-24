@@ -47,12 +47,15 @@ import {
   useAllowDeskMotionVideo,
   useDeskMotionVideo,
 } from '@/lib/desk/useDeskMotionVideo'
+import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import { useConnectivityStore } from '@/store/connectivity'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './EarnVaultVisual.module.css'
 
 const VAULT_TILE_VIDEO = '/assets/vault-tile-skyline.mp4'
 const VAULT_TILE_POSTER = '/assets/vault-tile-skyline-poster.jpg'
+const VAULT_TILE_DESKTOP_VIDEO = '/assets/vault-skyline-chicago-1920.mp4'
+const VAULT_TILE_DESKTOP_POSTER = '/assets/vault-skyline-chicago-1920-poster.jpg'
 /** Average of vault-tile-skyline-poster.jpg — base fill before poster/video. */
 const VAULT_TILE_BASE = '#536267'
 const PHANTOM_WAIT_MS = 8000
@@ -100,28 +103,33 @@ function SkylineVaultVideo({
   const mountAtRef = useRef(Date.now())
   const online = useConnectivityStore((s) => s.online)
   const wantVideo = useAllowDeskMotionVideo(online)
+  const desktop = useDesktopLayout()
+  const videoSrc = desktop ? VAULT_TILE_DESKTOP_VIDEO : VAULT_TILE_VIDEO
+  const posterSrc = desktop ? VAULT_TILE_DESKTOP_POSTER : VAULT_TILE_POSTER
   const [posterReady, setPosterReady] = useState(false)
   const [videoReady, setVideoReady] = useState(false)
   const [instant, setInstant] = useState(false)
   const enabled = wantVideo && posterReady
   const { videoRef } = useDeskMotionVideo({
-    src: VAULT_TILE_VIDEO,
+    src: videoSrc,
     enabled,
     rootRef: intersectRoot,
   })
 
   useEffect(() => {
     let cancelled = false
+    setPosterReady(false)
+    setVideoReady(false)
     const img = new window.Image()
     img.onload = () => {
       if (!cancelled) setPosterReady(true)
     }
-    img.src = VAULT_TILE_POSTER
+    img.src = posterSrc
     if (img.complete && img.naturalWidth > 0) setPosterReady(true)
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [posterSrc])
 
   useEffect(() => {
     if (!enabled) {
@@ -159,7 +167,7 @@ function SkylineVaultVideo({
       {showShimmer ? <div className={styles.videoShimmer} aria-hidden /> : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={VAULT_TILE_POSTER}
+        src={posterSrc}
         alt=""
         className={[
           styles.videoMedia,

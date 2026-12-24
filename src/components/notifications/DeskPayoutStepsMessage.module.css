@@ -370,6 +370,6 @@
 
 @media (min-width: 1200px) {
   .message {
-    max-width: 440px;
+    max-width: none;
   }
 }

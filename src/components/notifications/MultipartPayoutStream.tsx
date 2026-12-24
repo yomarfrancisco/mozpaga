@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Check, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react'
 import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import type { ActivityItem } from '@/store/activity'
@@ -76,22 +75,32 @@ const CARD_MARGIN = 40
 const GAP = 10
 const EDGE = 16
 
+function streamMetrics() {
+  const desktop =
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 1200px)').matches
+  return desktop
+    ? { margin: 36, gap: 12, edge: 0 }
+    : { margin: CARD_MARGIN, gap: GAP, edge: EDGE }
+}
+
 function cardWidthFor(screenW: number): number {
-  return Math.max(0, screenW - CARD_MARGIN)
+  return Math.max(0, screenW - streamMetrics().margin)
 }
 
 /** scrollLeft that puts card `i` 16 from the right edge. */
 function scrollLeftFor(i: number, count: number, screenW: number): number {
+  const { gap, edge } = streamMetrics()
   const w = cardWidthFor(screenW)
-  const target = EDGE + i * (w + GAP) + w - (screenW - EDGE)
-  const max = Math.max(0, EDGE * 2 + count * w + (count - 1) * GAP - screenW)
+  const target = edge + i * (w + gap) + w - (screenW - edge)
+  const max = Math.max(0, edge * 2 + count * w + (count - 1) * gap - screenW)
   return Math.max(0, Math.min(max, target))
 }
 
 /** Which card is sitting at the right edge for this scrollLeft. */
 function indexAtScroll(scrollLeft: number, count: number, screenW: number): number {
+  const { gap, edge } = streamMetrics()
   const w = cardWidthFor(screenW)
-  const i = Math.round((scrollLeft + screenW - 2 * EDGE - w) / (w + GAP))
+  const i = Math.round((scrollLeft + screenW - 2 * edge - w) / (w + gap))
   return Math.max(0, Math.min(count - 1, i))
 }
 
@@ -546,30 +555,6 @@ export function MultipartPayoutStream({
   const reduced = prefersReducedMotion()
   const single = cards.length <= 1
   const desktop = useDesktopLayout()
-  const [pinHost, setPinHost] = useState<HTMLElement | null>(null)
-
-  useLayoutEffect(() => {
-    if (!desktop) {
-      setPinHost(null)
-      return
-    }
-    const sync = () => {
-      const host = document.querySelector('[data-desk-pin-host]')
-      setPinHost(host instanceof HTMLElement ? host : null)
-    }
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-desk-pin-owner'],
-    })
-    return () => observer.disconnect()
-  }, [desktop, part1.id])
-
-  const ownsPin =
-    desktop && pinHost != null && pinHost.getAttribute('data-desk-pin-owner') === part1.id
 
   const scrollToIndex = useCallback(
     (index: number, smooth: boolean) => {
@@ -590,8 +575,7 @@ export function MultipartPayoutStream({
     if (!cards.length) return
     const latest = cards.length - 1
     userBrowsingRef.current = false
-    if (desktop) setActive(latest)
-    else requestAnimationFrame(() => scrollToIndex(latest, false))
+    requestAnimationFrame(() => scrollToIndex(latest, false))
     lastCountRef.current = cards.length
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part1.id, journeys.ready])
@@ -605,16 +589,12 @@ export function MultipartPayoutStream({
     const wasOnLatest = active >= lastCountRef.current - 1
     lastCountRef.current = cards.length
     if (wasOnLatest && !userBrowsingRef.current) {
-      if (desktop) {
-        setActive(cards.length - 1)
-        return
-      }
       scrollToIndex(cards.length - 1, true)
       // The first card is still narrowing (350ms) while this slides: settle once it is done.
       const settle = window.setTimeout(() => scrollToIndex(cards.length - 1, false), 420)
       return () => window.clearTimeout(settle)
     }
-  }, [active, cards.length, desktop, scrollToIndex])
+  }, [active, cards.length, scrollToIndex])
 
   useEffect(() => {
     const el = scrollerRef.current
@@ -670,12 +650,12 @@ export function MultipartPayoutStream({
 
   const stepCard = (delta: number) => {
     const next = Math.max(0, Math.min(cards.length - 1, active + delta))
-    setActive(next)
     userBrowsingRef.current = next < cards.length - 1
+    scrollToIndex(next, !reduced)
   }
 
   useEffect(() => {
-    if (!ownsPin || cards.length <= 1) return
+    if (!desktop || cards.length <= 1) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       const target = event.target
@@ -692,25 +672,30 @@ export function MultipartPayoutStream({
     return () => window.removeEventListener('keydown', onKey)
     // stepCard closes over the current index; rebind when that index changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownsPin, active, cards.length])
+  }, [desktop, active, cards.length])
 
   if (!cards.length) return null
 
-  if (desktop) {
-    if (!ownsPin || !pinHost) return null
-    const card = cards[Math.max(0, Math.min(cards.length - 1, active))]
-    if (!card) return null
-    return createPortal(
-      <div className={styles.pin} data-multipart-stream data-desk-pin>
-        <StreamCardView
-          card={card}
-          single
-          part1={part1}
-          deskFeed={deskFeed}
-          openKey={openKey}
-          onToggle={onToggleRow}
-        />
-        {cards.length > 1 ? (
+  return (
+    <div className={styles.stream} data-multipart-stream>
+      <div
+        ref={scrollerRef}
+        className={[styles.scroller, single ? styles.scrollerSingle : ''].filter(Boolean).join(' ')}
+      >
+        {cards.map((card) => (
+          <StreamCardView
+            key={card.id}
+            card={card}
+            single={single}
+            part1={part1}
+            deskFeed={deskFeed}
+            openKey={openKey}
+            onToggle={onToggleRow}
+          />
+        ))}
+      </div>
+      {!single ? (
+        desktop ? (
           <div className={styles.pinNav}>
             <button
               type="button"
@@ -732,6 +717,7 @@ export function MultipartPayoutStream({
                   onClick={() => {
                     setActive(i)
                     userBrowsingRef.current = i < cards.length - 1
+                    scrollToIndex(i, !reduced)
                   }}
                 />
               ))}
@@ -746,39 +732,16 @@ export function MultipartPayoutStream({
               <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
             </button>
           </div>
-        ) : null}
-      </div>,
-      pinHost
-    )
-  }
-
-  return (
-    <div className={styles.stream} data-multipart-stream>
-      <div
-        ref={scrollerRef}
-        className={[styles.scroller, single ? styles.scrollerSingle : ''].filter(Boolean).join(' ')}
-      >
-        {cards.map((card) => (
-          <StreamCardView
-            key={card.id}
-            card={card}
-            single={single}
-            part1={part1}
-            deskFeed={deskFeed}
-            openKey={openKey}
-            onToggle={onToggleRow}
-          />
-        ))}
-      </div>
-      {!single ? (
-        <div className={styles.dots} aria-hidden>
-          {cards.map((card, i) => (
-            <span
-              key={card.id}
-              className={[styles.dot, i === active ? styles.dotActive : ''].filter(Boolean).join(' ')}
-            />
-          ))}
-        </div>
+        ) : (
+          <div className={styles.dots} aria-hidden>
+            {cards.map((card, i) => (
+              <span
+                key={card.id}
+                className={[styles.dot, i === active ? styles.dotActive : ''].filter(Boolean).join(' ')}
+              />
+            ))}
+          </div>
+        )
       ) : null}
     </div>
   )

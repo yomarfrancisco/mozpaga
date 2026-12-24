@@ -511,18 +511,51 @@
   }
 }
 
-/* Desktop pin: one live payment card, dots and arrows underneath. */
-.pin {
-  width: 100%;
-  font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);
-  color: #18181b;
+/* Desktop pop-up: the same sideways cards, using the 640px stream. */
+@media (min-width: 1200px) {
+  .stream {
+    width: 100%;
+    margin: 14px 0 0;
+  }
+
+  .scroller {
+    padding: 0;
+    scroll-padding-right: 0;
+    gap: 12px;
+  }
+
+  .card {
+    width: calc(100% - 36px);
+    display: grid;
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: stretch;
+  }
+
+  .cardSingle {
+    width: 100%;
+  }
+
+  .copyBlock {
+    grid-column: 1;
+  }
+
+  .timerBlock {
+    grid-column: 1;
+    align-self: end;
+  }
+
+  .partsBox {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .proofs {
+    grid-column: 1 / -1;
+  }
 }
 
-.pin .card {
-  width: 100%;
-  transition: none;
-}
-
+/* Desktop stream controls under the payment cards. */
 .pinNav {
   display: flex;
   align-items: center;

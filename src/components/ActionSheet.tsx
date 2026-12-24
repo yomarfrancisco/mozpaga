@@ -102,7 +102,12 @@ export default function ActionSheet({
   useEffect(() => {
     if (!open) return
 
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // Proof sits above the desk. Esc closes the proof and leaves the pop-up open.
+      if (document.querySelector('[aria-label="Proof of payment"]')) return
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])

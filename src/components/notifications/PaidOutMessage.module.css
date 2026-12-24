@@ -271,3 +271,17 @@
   pointer-events: none;
   color: #18181b;
 }
+
+/* Desktop pop-up: landscape tile, headline on one or two lines. */
+@media (min-width: 1200px) {
+  .tileWrap,
+  .tile {
+    min-height: 345px;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .headline {
+    max-width: 540px;
+  }
+}
