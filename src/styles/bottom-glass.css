@@ -279,6 +279,13 @@
   transform: translateX(100px);
 }
 
+/* Portrait takeover sits in the thumb, under the switch buttons. Raise the
+   thumb while the avatar is showing so it covers the lamp and the ghost,
+   including the eye layer. The thumb ignores taps, so the buttons still work. */
+.home-side-switch.is-highlighted .home-side-switch-thumb {
+  z-index: 2;
+}
+
 .home-side-switch-thumb--trial {
   background: var(--fab-binance-trial-bg, #f0b90b);
 }
