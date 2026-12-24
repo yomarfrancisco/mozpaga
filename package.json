@@ -12,6 +12,7 @@
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",
     "test:payout-journey:emulator": "firebase emulators:exec --only firestore --project demo-gob-journey \"tsx --test functions/src/treasury/payoutJourney.emulator.test.ts\"",
     "generate:avatars": "node scripts/generate-avatars.js",
+    "generate:tile-stills": "node scripts/generateVideoTileStills.mjs",
     "generate:initial-avatars": "node scripts/generate-initial-avatars.js",
     "add-ring-to-initials": "node scripts/add-ring-to-initial-avatars.js",
     "cleanup:balances": "ts-node scripts/cleanupLegacyBalances.ts",

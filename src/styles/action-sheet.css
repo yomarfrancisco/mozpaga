@@ -802,6 +802,11 @@
     animation: deskAuthDialogIn var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
   }
 
+  .as-root:has(.handAuthSheetDesk):focus,
+  .as-root:has(.handAuthSheetDesk):focus-visible {
+    outline: none;
+  }
+
   .as-sheet.handAuthSheetDesk.as-sheet-closing {
     animation: deskAuthDialogOut var(--desk-snap-duration, 400ms) var(--desk-snap-ease, cubic-bezier(0.2, 0, 0, 1));
   }

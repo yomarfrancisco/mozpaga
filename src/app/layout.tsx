@@ -28,6 +28,7 @@ import ProfileDescriptionSheet from '@/components/ProfileDescriptionSheet'
 import SupportSheet from '@/components/SupportSheet'
 import ShareProfileSheet from '@/components/ShareProfileSheet'
 import AuthModal from '@/components/AuthModal'
+import TileStillPrefetch from '@/components/TileStillPrefetch'
 import AuthEntrySheet from '@/components/AuthEntrySheet'
 import PhoneSignupSheet from '@/components/PhoneSignupSheet'
 import PaymentDetailsSheetWrapper from '@/components/PaymentDetailsSheetWrapper'
@@ -142,18 +143,34 @@ export default function RootLayout({
         />
         {/* Preload ActionSheet icons for immediate display */}
         <link rel="preload" href="/assets/Tether.png" as="image" type="image/png" />
-        {/* Signup tile poster — usually ready before the pop-up opens (76.7.1) */}
+        {/* Tile posters for the width that will actually paint. */}
         <link
           rel="preload"
           href="/assets/signup-tile-skyline-poster.jpg"
           as="image"
           type="image/jpeg"
+          media="(max-width: 1199px)"
+        />
+        <link
+          rel="preload"
+          href="/assets/signup-banknote-1920-poster.jpg"
+          as="image"
+          type="image/jpeg"
+          media="(min-width: 1200px)"
         />
         <link
           rel="preload"
           href="/assets/vault-tile-skyline-poster.jpg"
           as="image"
           type="image/jpeg"
+          media="(max-width: 1199px)"
+        />
+        <link
+          rel="preload"
+          href="/assets/vault-skyline-chicago-1920-poster.jpg"
+          as="image"
+          type="image/jpeg"
+          media="(min-width: 1200px)"
         />
         {/* Structured data (JSON-LD) */}
         <script
@@ -189,6 +206,7 @@ export default function RootLayout({
         <IosKeyboardShim />
         <FirebaseAuthListener />
         <LanguageSync />
+        <TileStillPrefetch />
         <SplashOnceProvider>
             <WalletModeProvider>
               <WalletAllocProvider>

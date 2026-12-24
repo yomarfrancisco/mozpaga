@@ -78,6 +78,6 @@ export function canPlayDeskMotionVideo(online: boolean): boolean {
   }
   if (nav.connection?.saveData) return false
   const et = nav.connection?.effectiveType
-  if (et === 'slow-2g' || et === '2g') return false
+  if (et === 'slow-2g' || et === '2g' || et === '3g') return false
   return true
 }

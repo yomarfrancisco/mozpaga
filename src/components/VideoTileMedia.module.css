@@ -1,0 +1,74 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--tile-tone-phone);
+}
+
+.root picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.blur,
+.poster,
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--tile-object-position, center);
+  display: block;
+  pointer-events: none;
+}
+
+.blur {
+  background-image: var(--tile-blur-phone);
+  background-size: cover;
+  background-position: var(--tile-object-position, center);
+  transform: scale(1.08);
+  filter: blur(18px);
+}
+
+.poster {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.posterIn {
+  opacity: 1;
+}
+
+.video {
+  z-index: 2;
+  opacity: 0;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  transition: opacity 400ms ease;
+}
+
+.videoIn {
+  opacity: 1;
+}
+
+@media (min-width: 1200px) {
+  .root {
+    background: var(--tile-tone-desktop);
+  }
+
+  .blur {
+    background-image: var(--tile-blur-desktop);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster,
+  .video {
+    transition: opacity 220ms ease;
+  }
+}
