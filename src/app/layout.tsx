@@ -30,7 +30,6 @@ import ShareProfileSheet from '@/components/ShareProfileSheet'
 import AuthModal from '@/components/AuthModal'
 import TileStillPrefetch from '@/components/TileStillPrefetch'
 import AuthEntrySheet from '@/components/AuthEntrySheet'
-import PhoneSignupSheet from '@/components/PhoneSignupSheet'
 import PaymentDetailsSheetWrapper from '@/components/PaymentDetailsSheetWrapper'
 import WhatsAppClaimBootstrap from '@/components/WhatsAppClaimBootstrap'
 import ProfilePreviewSheetWrapper from '@/components/ProfilePreviewSheetWrapper'
@@ -257,8 +256,6 @@ export default function RootLayout({
               <AuthEntrySheet />
               {/* Global Auth Modal */}
               <AuthModal />
-              {/* Global Phone Sign-up Sheet */}
-              <PhoneSignupSheet />
               {/* Global Payment Details Sheet */}
               <PaymentDetailsSheetWrapper />
               <WhatsAppClaimBootstrap />
