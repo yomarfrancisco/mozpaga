@@ -7,7 +7,7 @@ import { BANK_TILES } from '@/lib/activity/bankTiles'
 import { displayDeskTitle } from '@/lib/desk/deskCopy'
 import { formatMznMoney, formatZarMoney } from '@/lib/desk/routingStepMessage'
 import { sastParts } from '@/lib/routing/routingTime'
-import { getPaymentCatalog } from '@/lib/paymentCatalogClient'
+import { getPaymentCatalog } from '@/lib/paymentCatalogState'
 
 export type DeskGroupKind =
   | 'zar_booked'

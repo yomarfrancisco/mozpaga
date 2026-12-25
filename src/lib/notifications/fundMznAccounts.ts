@@ -3,12 +3,8 @@
  * Labels and account numbers come from the signed-in payment catalog.
  */
 
-import {
-  getPaymentCatalog,
-  subscribePaymentCatalog,
-} from '@/lib/paymentCatalogClient'
+import { getPaymentCatalog } from '@/lib/paymentCatalogState'
 import type { FundMznAccount } from '@/lib/paymentCatalogTypes'
-import { useSyncExternalStore } from 'react'
 
 export type { FundMznAccount }
 
@@ -19,10 +15,6 @@ export function fundAccountBrandTileSrc(account: Pick<FundMznAccount, 'tileKey'>
 
 export function getFundMznAccounts(): FundMznAccount[] {
   return getPaymentCatalog().fundAccounts
-}
-
-export function useFundMznAccounts(): FundMznAccount[] {
-  return useSyncExternalStore(subscribePaymentCatalog, getFundMznAccounts, () => [])
 }
 
 export function buildFundPaymentReference(refCode: string, now = new Date()): string {
