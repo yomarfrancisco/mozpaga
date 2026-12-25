@@ -13,7 +13,7 @@
       "npm --prefix \"$RESOURCE_DIR\" run build"
     ],
     "postdeploy": [
-      "npm --prefix \"$RESOURCE_DIR\" exec -- tsx \"$RESOURCE_DIR/scripts/ensureCallableInvokers.ts\" desk_savePayoutAccountAndPay desk_submitPayoutBankDetails ops_confirmFirstPayout"
+      "npm --prefix \"$RESOURCE_DIR\" exec -- tsx \"$RESOURCE_DIR/scripts/ensureCallableInvokers.ts\" desk_savePayoutAccountAndPay desk_submitPayoutBankDetails ops_confirmFirstPayout wallets_ensureMine auth_twilioConfirmFreshSms account_savePayoutAccount account_saveProofPhone account_createApiKey account_revokeApiKey account_resendKycLink"
     ]
   }
 }

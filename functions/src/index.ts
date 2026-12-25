@@ -65,6 +65,7 @@ export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmai
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'
 export { onCashMznWalletWrite } from './treasury/onCashMznWrite'
+export { wallets_ensureMine } from './wallets/ensureDefaultWallets'
 export {
   desk_submitPayoutBankDetails,
   desk_savePayoutAccountAndPay,
@@ -101,7 +102,14 @@ export {
   admin_simulateNext72hDesk,
   admin_exitDeskPlan,
 } from './tx/adminConversionRouting'
-export { auth_twilioSendOtp, auth_twilioVerifyOtp } from './auth/twilioPhoneAuth'
+export { auth_twilioSendOtp, auth_twilioVerifyOtp, auth_twilioConfirmFreshSms } from './auth/twilioPhoneAuth'
+export {
+  account_savePayoutAccount,
+  account_saveProofPhone,
+  account_createApiKey,
+  account_revokeApiKey,
+  account_resendKycLink,
+} from './account/accountActions'
 export {
   vault_createUsdcSupply,
   vault_checkUsdcSupply,

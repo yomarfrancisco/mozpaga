@@ -91,6 +91,9 @@ export async function enqueuePayoutPaidSms(params: {
 }): Promise<{ queued: boolean; skipped?: string }> {
   const { userId, eventId } = params
   try {
+    const { isTestAccount } = await import('../treasury/payoutReleaseGate')
+    if (await isTestAccount(userId)) return { queued: false, skipped: 'test_account' }
+
     const evSnap = await db().collection('users').doc(userId).collection('activityEvents').doc(eventId).get()
     const ev = evSnap.data() as PaidEvent | undefined
     if (!isPaidPayoutEvent(ev)) return { queued: false, skipped: 'not_a_paid_payout' }
@@ -366,7 +369,9 @@ export async function processPayoutSms(userId: string, eventId: string): Promise
   try {
     await setStatus(userId, eventId, { status: 'sending' })
 
-    const phone = await resolveUserPhone(userId)
+    const userSnap = await db().collection('users').doc(userId).get()
+    const proofPhone = String(userSnap.data()?.proofSmsE164 || '').trim()
+    const phone = /^\+[1-9]\d{7,14}$/.test(proofPhone) ? proofPhone : await resolveUserPhone(userId)
     if (!phone) {
       await setStatus(userId, eventId, { status: 'skipped_no_phone', error: 'no_phone_on_account' })
       functions.logger.warn('[payoutPaidSms] no phone', { userId, eventId })

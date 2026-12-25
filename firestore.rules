@@ -2,44 +2,68 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function kycAndTestKeys() {
+      return [
+        'kycStatus',
+        'kycSessionStatus',
+        'kycSessionId',
+        'kycPercent',
+        'kycUpdatedAt',
+        'kycVerifiedAt',
+        'testAccount',
+        'companyName',
+        'companyStatus',
+        'companyApprovedAt',
+        'proofSmsE164'
+      ];
+    }
+
     // Users collection: users/{userId}
     match /users/{userId} {
       // Allow authenticated users to read their own document
-      allow read: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to create their own document
-      allow create: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to update their own document
-      // Specifically allow handle repair and other self-updates
-      allow update: if request.auth != null && request.auth.uid == userId;
-      
+      allow read: if isOwner(userId);
+
+      // Website may create the profile, but not KYC status or the test-account flag.
+      allow create: if isOwner(userId)
+        && !request.resource.data.keys().hasAny(kycAndTestKeys());
+
+      // Profile self-updates stay allowed. KYC status and testAccount are server/console only.
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(kycAndTestKeys());
+
       // Allow authenticated users to delete their own document (optional, for account deletion)
       // allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
     // Wallets subcollection: users/{userId}/wallets/{walletId}
+    // Live UI reads these. Only Cloud Functions and the Firebase console write them.
     match /users/{userId}/wallets/{walletId} {
-      // Allow authenticated users to read their own wallets
-      allow read: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to create their own wallets
-      allow create: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to update their own wallets
-      allow update: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to delete their own wallets
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    // Pay-in claims. Website reads own claims; writes stay on the server / console.
+    match /mznCreditClaims/{claimId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /users/{userId}/payments/{paymentId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
     }
 
     match /users/{userId}/depositProofs/{proofId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
         && request.resource.data.status == 'uploaded';
-      allow update: if request.auth != null && request.auth.uid == userId
+      allow update: if isOwner(userId)
         && request.resource.data.status == resource.data.status;
-      allow delete: if request.auth != null && request.auth.uid == userId
+      allow delete: if isOwner(userId)
         && resource.data.status != 'credited';
     }
     
@@ -102,6 +126,11 @@ service cloud.firestore {
     match /users/{userId}/paga/{docId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false;
+    }
+
+    // Fresh-SMS step-up for payout, proof, and API-key changes. Server only.
+    match /users/{userId}/accountSecurity/{docId} {
+      allow read, write: if false;
     }
 
     // Pending / confirmed Solana Pay supply requests for this user.
@@ -182,6 +211,11 @@ service cloud.firestore {
       );
       
       // Client cannot write withdrawals directly (Cloud Functions only)
+      allow write: if false;
+    }
+
+    match /bankWithdrawals/{withdrawalId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false;
     }
     

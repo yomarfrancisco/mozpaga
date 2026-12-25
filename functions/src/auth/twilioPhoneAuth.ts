@@ -8,6 +8,7 @@ import * as admin from 'firebase-admin'
 import { defineSecret } from 'firebase-functions/params'
 import { createHash } from 'crypto'
 import { WORLD_PHONE_E164 } from './worldPhoneCountries.generated'
+import { resolveUserPhone } from '../notifications/sendDepositLandedSms'
 
 const twilioAccountSid = defineSecret('TWILIO_ACCOUNT_SID')
 const twilioApiKeySid = defineSecret('TWILIO_API_KEY_SID')
@@ -237,6 +238,44 @@ export const auth_twilioSendOtp = functions
       status: result.status ?? 'pending',
       phoneE164: phone,
     }
+  })
+
+/** Signed-in operator: confirm a fresh SMS code without starting a new session. */
+export const auth_twilioConfirmFreshSms = functions
+  .region('us-central1')
+  .runWith({ secrets, timeoutSeconds: 30, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    void twilioAccountSid.value()
+    if (!context.auth?.uid) {
+      throw new functions.https.HttpsError('unauthenticated', 'Login required')
+    }
+    const resolved = await resolveUserPhone(context.auth.uid)
+    if (!resolved) {
+      throw new functions.https.HttpsError('failed-precondition', 'No mobile number on this account')
+    }
+    const phone = normalizeE164(resolved)
+    const code = normalizeCode(data?.code)
+    const check = await twilioVerifyRequest('VerificationCheck', {
+      To: phone,
+      Code: code,
+    })
+    const approved = check.status === 'approved' || check.valid === true
+    if (!approved) {
+      throw new functions.https.HttpsError('permission-denied', 'Invalid or expired code')
+    }
+    const untilMs = Date.now() + 5 * 60 * 1000
+    await db()
+      .collection('users')
+      .doc(context.auth.uid)
+      .collection('accountSecurity')
+      .doc('stepUp')
+      .set({
+        untilMs,
+        used: false,
+        phoneSuffix: phone.slice(-4),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
+    return { ok: true, untilMs }
   })
 
 export const auth_twilioVerifyOtp = functions
