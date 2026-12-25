@@ -1,8 +1,8 @@
 # PAGA
 
-**Dollars that find a way through.**
+**AI-native settlement infrastructure for licensed FX operators.**
 
-PAGA agents get your payments through where banks and stablecoins stall.
+Dollars delivered where banks and stablecoins can't reach.
 
 Live product: [www.mozpaga.xyz](https://www.mozpaga.xyz)
 

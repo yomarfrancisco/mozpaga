@@ -585,6 +585,16 @@
   font-weight: 700;
 }
 
+.landingSignupCopyRest {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .landingSignupCopyRest {
+    display: inline;
+  }
+}
+
 .signupTileContent .landingPhoneField {
   display: flex;
   width: 100%;

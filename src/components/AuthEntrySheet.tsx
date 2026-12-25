@@ -814,8 +814,11 @@ export default function AuthEntrySheet() {
                 <p className={styles.landingSignupCopy}>
                   <strong className={styles.landingSignupCopyLead}>
                     AI-native settlement infrastructure for licensed FX operators.
-                  </strong>{' '}
-                  Dollars delivered where banks and stablecoins can&apos;t reach.
+                  </strong>
+                  <span className={styles.landingSignupCopyRest}>
+                    {' '}
+                    Dollars delivered where banks and stablecoins can&apos;t reach.
+                  </span>
                 </p>
                 {phoneField}
               </div>
