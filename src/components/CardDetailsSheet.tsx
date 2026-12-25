@@ -182,9 +182,11 @@ export default function CardDetailsSheet() {
 
       try {
         // Call PayFast create API
+        const token = await auth.currentUser.getIdToken()
         const response = await fetch('/api/payfast/create', {
           method: 'POST',
           headers: {
+            Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({

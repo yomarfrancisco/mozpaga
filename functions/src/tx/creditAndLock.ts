@@ -9,6 +9,7 @@
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
 import { assertTransition } from './state'
+import { isAdminUid } from '../admin/adminAccess'
 
 const db = admin.firestore()
 
@@ -35,8 +36,8 @@ export const tx_creditAndLock = functions
 
     const tx = txSnap.data()!
     
-    // Allow receiver OR internal ops user (for now, receiver can trigger)
-    if (tx.receiverId !== uid && tx.userId !== uid) {
+    // Only the receiver or an admin may credit. The depositor cannot credit themselves.
+    if (tx.receiverId !== uid && !isAdminUid(uid)) {
       throw new functions.https.HttpsError('permission-denied', 'Not authorized for this transaction')
     }
 

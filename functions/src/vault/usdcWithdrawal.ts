@@ -298,13 +298,12 @@ export const vault_requestUsdcWithdrawal = functions
 export const vault_markUsdcWithdrawalPaid = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
+    const uid = String(data?.uid || '').trim()
+    if (!uid) {
+      throw new functions.https.HttpsError('invalid-argument', 'uid required')
     }
-    // Same pattern as other ops: caller must be the user for now, or we accept
-    // admin claim via custom claim later. For Stage 2, allow the owner to confirm
-    // in test; production ops should use a restricted admin UID list.
-    const uid = String(data?.uid || context.auth.uid)
     const withdrawalId = String(data?.withdrawalId || '').trim()
     const txHash = String(data?.txHash || '').trim()
     if (!withdrawalId) {

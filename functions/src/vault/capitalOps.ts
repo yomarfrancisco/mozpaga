@@ -761,10 +761,8 @@ export async function capitalMetricsSnapshot(): Promise<Record<string, unknown>>
 export const vault_commitCapitalCycle = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
-    // Phase A: any signed-in caller can run for their corridor test; tighten later.
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     const result = await capitalCommitCycle({
       demandUsdc: data?.demandUsdc != null ? Number(data.demandUsdc) : undefined,
       cycleReturnPct: data?.cycleReturnPct != null ? Number(data.cycleReturnPct) : undefined,
@@ -778,9 +776,8 @@ export const vault_commitCapitalCycle = functions
 export const vault_settleCapitalCycle = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     const cycleDay = String(data?.cycleDay || sastCycleDayKey())
     const marginUsdc = Number(data?.marginUsdc)
     if (!Number.isFinite(marginUsdc) || marginUsdc < 0) {

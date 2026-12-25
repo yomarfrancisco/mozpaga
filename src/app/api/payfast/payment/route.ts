@@ -8,7 +8,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getDb, getAuth } from '@/lib/firebase-admin'
+import { getDb } from '@/lib/firebase-admin'
+import { isNextResponse, requireUser } from '@/lib/server/requireUser'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,22 +23,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'ref is required' }, { status: 400 })
     }
 
-    // Get auth token from request headers (optional - for user verification)
-    const authHeader = request.headers.get('authorization')
-    let userId: string | null = null
+    const auth = await requireUser(request)
+    if (isNextResponse(auth)) return auth
+    const userId = auth.uid
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7)
-      const auth = getAuth()
-      try {
-        const decodedToken = await auth.verifyIdToken(token)
-        userId = decodedToken.uid
-      } catch (error) {
-        // Auth is optional for this endpoint - continue without user verification
-      }
-    }
-
-    // Get payment record
     const db = getDb()
     const paymentRef = db.collection('payments').doc(ref)
     const paymentDoc = await paymentRef.get()
@@ -48,8 +37,7 @@ export async function GET(request: NextRequest) {
 
     const paymentData = paymentDoc.data()!
 
-    // Verify payment belongs to user if auth provided
-    if (userId && paymentData.userId !== userId) {
+    if (paymentData.userId !== userId) {
       return NextResponse.json({ error: 'Payment does not belong to user' }, { status: 403 })
     }
 
@@ -60,7 +48,6 @@ export async function GET(request: NextRequest) {
       currency: paymentData.currency || 'ZAR',
       status: paymentData.status || null,
       creditedAt: paymentData.creditedAt?.toDate?.()?.toISOString() || null,
-      userId: paymentData.userId || null,
       payfastPaymentId: paymentData.payfastPaymentId || null,
       createdAt: paymentData.createdAt?.toDate?.()?.toISOString() || null,
     })

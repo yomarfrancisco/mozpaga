@@ -317,11 +317,9 @@ export async function getLiquidityStrip(adminUid: string): Promise<{
 export const admin_publishLiquidityStatus = functions
   .region('us-central1')
   .https.onCall(async (_data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Login required')
-    }
-    await assertFundedCaller(context.auth.uid)
-    return publishLiquidityStatus(context.auth.uid)
+    const { assertAdmin } = await import('../admin/adminAccess')
+    const adminUid = assertAdmin(context)
+    return publishLiquidityStatus(adminUid)
   })
 
 export const admin_getLiquidityStrip = functions

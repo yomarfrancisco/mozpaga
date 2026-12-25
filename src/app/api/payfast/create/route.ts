@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/firebase-admin'
 import { getPayFastBase, buildParamsAndSignature } from '@/lib/payfast'
 import { getPublicAppOrigin, resolvePublicAppUrl } from '@/lib/publicAppOrigin'
+import { isNextResponse, requireUser } from '@/lib/server/requireUser'
 import crypto from 'crypto'
 
 export const runtime = 'nodejs'
@@ -52,12 +53,15 @@ const getPayFastConfig = () => {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request)
+    if (isNextResponse(auth)) return auth
+
     const body: CreatePaymentRequest = await request.json()
     const { user_id, amount_zar } = body
+    const userId = auth.uid
 
-    // Validate input
-    if (!user_id || typeof user_id !== 'string') {
-      return NextResponse.json({ error: 'user_id is required' }, { status: 400 })
+    if (user_id && user_id !== userId) {
+      return NextResponse.json({ error: 'user_id does not match the signed-in user' }, { status: 403 })
     }
 
     if (!amount_zar || typeof amount_zar !== 'number' || amount_zar <= 0) {
@@ -96,7 +100,7 @@ export async function POST(request: NextRequest) {
     const admin = await import('firebase-admin')
     await upsertPayment(db, {
       ref,
-      userId: user_id,
+      userId,
       amountZAR: amount_zar,
       currency: 'ZAR',
       status: 'PENDING',
@@ -113,7 +117,7 @@ export async function POST(request: NextRequest) {
     if (process.env.NODE_ENV !== 'production') {
       console.log('[PayFast Create] Payment dual-write', {
         paymentRef: ref,
-        uid: user_id,
+        uid: userId,
         status: 'PENDING',
         wroteGlobal: true,
         wroteUserSubcollection: true,
@@ -130,7 +134,7 @@ export async function POST(request: NextRequest) {
       amountZAR: amount_zar,
       baseUrl: config.baseUrl,
       mode: config.mode,
-      userId: user_id,
+      userId,
       toSign: toSign.substring(0, 100) + '...', // Truncate for security
       computedSignature: signature.substring(0, 8) + '...',
       finalQueryString: queryString.substring(0, 100) + '...', // Truncate for security
