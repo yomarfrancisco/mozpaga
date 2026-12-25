@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { doc, getDoc, updateDoc } from 'firebase/firestore'
+import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { getFirebaseAuth, getFirestoreDb } from '@/lib/firebase'
 import { uploadAvatar } from '@/lib/profile'
 import { resizeImage } from '@/lib/imageResize'
@@ -11,19 +11,27 @@ import { logout } from '@/lib/logout'
 import { profileCopy } from '@/lib/menu/profileCopy'
 import {
   accountPhoneLines,
-  joinedLabel,
-  moneyStillInvested,
-  paymentInProgress,
+  isApprovedOperator,
+  isCompanyApproved,
+  lastDigits,
 } from '@/lib/account/accountState'
+import { isKycApproved } from '@/lib/restrictions'
+import {
+  confirmAccountFreshSms,
+  createAccountApiKey,
+  resendAccountKycLink,
+  revokeAccountApiKey,
+  saveAccountPayoutAccount,
+  saveAccountProofPhone,
+  sendAccountFreshSms,
+} from '@/lib/account/accountClient'
+import { getPayoutBanks } from '@/config/payoutBanks'
 import { useUserProfileStore } from '@/store/userProfile'
-import { useActivityStore } from '@/store/activity'
-import { useVaultStore } from '@/store/vault'
 import type { AppLanguage } from '@/store/useAppLanguage'
 import styles from './AccountPage.module.css'
 
 const EMAIL_HREF = 'mailto:info@mozpaga.xyz'
 const WHATSAPP_HREF = 'https://wa.me/27823306256'
-const GITHUB_HREF = 'https://github.com/yomarfrancisco/mozpaga'
 const DOCS_HREF = 'https://docs.mozpaga.xyz'
 const MOTION_MS = 720
 const VALID_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
@@ -51,6 +59,24 @@ type Fly = {
   phase: 'press' | 'go' | 'home'
 }
 
+type LiveAccount = {
+  phone: string
+  kycStatus: string | null
+  kycSessionStatus: string | null
+  companyName: string
+  companyStatus: string | null
+  proofSmsE164: string
+  bankName: string
+  accountLast4: string
+  keyName: string
+  keySuffix: string
+  keyLive: boolean
+  lastUsedAtMs: number | null
+}
+
+type Sheet = 'sms' | 'payout' | 'proof' | 'key' | 'created' | null
+type Pending = 'payout' | 'proof' | 'key-create' | 'key-replace' | 'key-revoke' | null
+
 function headerAvatar(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-account-header-avatar]')
 }
@@ -63,12 +89,22 @@ function PencilIcon({ size }: { size: number }) {
   )
 }
 
-function OutArrow() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M7 17L17 7M9 7h8v8" stroke="#A1A1AA" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+function looksLikeCompanyName(raw: string): boolean {
+  const name = raw.trim()
+  if (name.length < 3) return false
+  return /\b(pty|ltd|limited|lda|inc|incorporated|cc|proprietary)\b/i.test(name)
+}
+
+function readBank(data: Record<string, unknown> | undefined): { bankName: string; last4: string } {
+  const banks = Array.isArray(data?.linkedBanks) ? (data!.linkedBanks as Array<Record<string, unknown>>) : []
+  const hit = banks.find((bank) => bank.isDefault) || banks[0]
+  if (hit) {
+    return {
+      bankName: String(hit.bankName || '').trim(),
+      last4: lastDigits(String(hit.accountNumber || '')),
+    }
+  }
+  return { bankName: '', last4: '' }
 }
 
 export default function AccountPage({
@@ -85,11 +121,11 @@ export default function AccountPage({
 }: Props) {
   const copy = profileCopy(language)
   const setProfile = useUserProfileStore((s) => s.setProfile)
-  const items = useActivityStore((s) => s.items)
-  const position = useVaultStore((s) => s.position)
-  const vaultHydrated = useVaultStore((s) => s.hydrated)
   const fileRef = useRef<HTMLInputElement>(null)
   const identityFaceRef = useRef<HTMLImageElement>(null)
+  const identityBlurRef = useRef<HTMLImageElement>(null)
+  const companyRef = useRef<HTMLSpanElement>(null)
+  const tilesRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
@@ -97,38 +133,137 @@ export default function AccountPage({
   const [phase, setPhase] = useState<'in' | 'open' | 'out'>('in')
   const [fly, setFly] = useState<Fly | null>(null)
   const [hideIdentityFace, setHideIdentityFace] = useState(false)
-  const [deleteAsk, setDeleteAsk] = useState(false)
-  const [deleteNote, setDeleteNote] = useState<string | null>(null)
   const [pictureError, setPictureError] = useState<string | null>(null)
+  const [pictureReady, setPictureReady] = useState(false)
+  const [tileIndex, setTileIndex] = useState(0)
+  const [sheet, setSheet] = useState<Sheet>(null)
+  const [pending, setPending] = useState<Pending>(null)
+  const [smsCode, setSmsCode] = useState('')
+  const [sheetError, setSheetError] = useState<string | null>(null)
+  const [sheetBusy, setSheetBusy] = useState(false)
+  const [createdKey, setCreatedKey] = useState<string | null>(null)
+  const [bankName, setBankName] = useState(getPayoutBanks('South Africa')[0]?.name || 'Absa')
+  const [holder, setHolder] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [proofPhone, setProofPhone] = useState('')
+  const [live, setLive] = useState<LiveAccount>({
+    phone: '',
+    kycStatus: null,
+    kycSessionStatus: null,
+    companyName: '',
+    companyStatus: null,
+    proofSmsE164: '',
+    bankName: '',
+    accountLast4: '',
+    keyName: '',
+    keySuffix: '',
+    keyLive: false,
+    lastUsedAtMs: null,
+  })
 
-  const user = typeof window === 'undefined' ? null : getFirebaseAuth().currentUser
-  const [phoneRaw, setPhoneRaw] = useState(user?.phoneNumber || '')
-  const phone = accountPhoneLines(phoneRaw)
-  const joined = joinedLabel(user?.metadata.creationTime, language)
+  const picture = face || USER_PLACEHOLDER_AVATAR
+  const approved = isApprovedOperator(live)
+  const kycDone = isKycApproved(live.kycStatus, live.kycSessionStatus)
+  const companyDone = isCompanyApproved(live.companyStatus, live.companyName)
+  const phone = accountPhoneLines(live.phone)
+  const proofLast4 = lastDigits(live.proofSmsE164 || live.phone)
+  const title = approved ? live.companyName : phone.full
+
+  useLayoutEffect(() => {
+    const img = identityBlurRef.current
+    setPictureReady(Boolean(img?.complete && img.naturalWidth > 0))
+  }, [picture])
+
+  useLayoutEffect(() => {
+    const body = tilesRef.current?.closest<HTMLElement>('[data-account-phone-body]')
+    if (body) body.scrollLeft = 0
+  }, [approved, wide, active])
 
   useEffect(() => {
-    const current = getFirebaseAuth().currentUser
-    if (current?.phoneNumber) {
-      setPhoneRaw(current.phoneNumber)
-      return
+    if (!active) return
+    const uid = getFirebaseAuth().currentUser?.uid
+    if (!uid) return
+    const db = getFirestoreDb()
+    const applyUser = (data: Record<string, unknown> | undefined) => {
+      const authPhone = getFirebaseAuth().currentUser?.phoneNumber || ''
+      const nextPhone =
+        authPhone ||
+        String(data?.phoneE164 || data?.phoneNumber || data?.phone || '')
+      const bank = readBank(data)
+      setLive((current) => ({
+        ...current,
+        phone: nextPhone,
+        kycStatus: typeof data?.kycStatus === 'string' ? data.kycStatus : null,
+        kycSessionStatus: typeof data?.kycSessionStatus === 'string' ? data.kycSessionStatus : null,
+        companyName: typeof data?.companyName === 'string' ? data.companyName : '',
+        companyStatus: typeof data?.companyStatus === 'string' ? data.companyStatus : null,
+        proofSmsE164: typeof data?.proofSmsE164 === 'string' ? data.proofSmsE164 : '',
+        bankName: bank.bankName || current.bankName,
+        accountLast4: bank.last4 || current.accountLast4,
+      }))
     }
-    if (!current?.uid) return
-    let cancelled = false
-    void getDoc(doc(getFirestoreDb(), 'users', current.uid)).then((snap) => {
-      if (cancelled) return
+    const unsubUser = onSnapshot(doc(db, 'users', uid), (snap) => applyUser(snap.data() as Record<string, unknown> | undefined))
+    const unsubZar = onSnapshot(doc(db, 'users', uid, 'wallets', 'cashZAR'), (snap) => {
+      const details = snap.data()?.firstPayoutDetails as Record<string, unknown> | undefined
+      if (!details) return
+      setLive((current) => ({
+        ...current,
+        bankName: current.bankName || String(details.bankName || ''),
+        accountLast4: current.accountLast4 || lastDigits(String(details.accountNumber || '')),
+      }))
+    })
+    const unsubAgent = onSnapshot(doc(db, 'users', uid, 'paga', 'agent'), (snap) => {
       const data = snap.data() || {}
-      const next =
-        (typeof data.phoneE164 === 'string' && data.phoneE164) ||
-        (typeof data.phoneNumber === 'string' && data.phoneNumber) ||
-        (typeof data.phone === 'string' && data.phone) ||
-        ''
-      if (next) setPhoneRaw(next)
+      const status = String(data.status || '')
+      setLive((current) => ({
+        ...current,
+        keyName: data.name == null ? '' : String(data.name),
+        keySuffix: data.keySuffix == null ? '' : String(data.keySuffix),
+        keyLive: status === 'active' && Boolean(data.keySuffix),
+        lastUsedAtMs: data.lastActionAtMs == null ? null : Number(data.lastActionAtMs) || null,
+      }))
     })
     return () => {
-      cancelled = true
+      unsubUser()
+      unsubZar()
+      unsubAgent()
     }
   }, [active])
-  const picture = face || USER_PLACEHOLDER_AVATAR
+
+  useLayoutEffect(() => {
+    const el = companyRef.current
+    if (!el) return
+    const fit = () => {
+      el.style.fontSize = ''
+      const max = wide ? 72 : 38
+      const min = wide ? 22 : 16
+      let size = max
+      el.style.fontSize = `${size}px`
+      const maxH = Number.parseFloat(getComputedStyle(el).maxHeight) || el.clientHeight
+      const words = (el.textContent || '').split(/\s+/).filter(Boolean)
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      const wordTooWide = () => {
+        if (!ctx) return el.scrollWidth > el.clientWidth + 1
+        const style = getComputedStyle(el)
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+        return words.some((word) => ctx.measureText(word).width > el.clientWidth + 1)
+      }
+      while (size > min && (el.scrollHeight > maxH + 1 || wordTooWide())) {
+        size -= 1
+        el.style.fontSize = `${size}px`
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    if (el.parentElement) observer.observe(el.parentElement)
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [title, wide, approved])
 
   useLayoutEffect(() => {
     if (!active) return
@@ -138,8 +273,8 @@ export default function AccountPage({
       setHideIdentityFace(false)
       return
     }
-    const live = headerAvatar()?.getBoundingClientRect()
-    const from = live && live.width > 0 ? live : headerRect
+    const liveRect = headerAvatar()?.getBoundingClientRect()
+    const from = liveRect && liveRect.width > 0 ? liveRect : headerRect
     const to = identityFaceRef.current?.getBoundingClientRect()
     if (!from || !to) {
       setPhase('open')
@@ -174,14 +309,15 @@ export default function AccountPage({
   useEffect(() => {
     if (!closing) return
     setMenuOpen(false)
+    setSheet(null)
     if (reducedMotion) {
       headerAvatar()?.style.removeProperty('opacity')
       onClosed()
       return
     }
     const from = identityFaceRef.current?.getBoundingClientRect()
-    const live = headerAvatar()?.getBoundingClientRect()
-    const to = live && live.width > 0 ? live : headerRect
+    const liveRect = headerAvatar()?.getBoundingClientRect()
+    const to = liveRect && liveRect.width > 0 ? liveRect : headerRect
     setPhase('out')
     if (from && to) {
       setHideIdentityFace(true)
@@ -254,62 +390,236 @@ export default function AccountPage({
     }
   }
 
-  const askDelete = () => {
-    const paying = paymentInProgress(items)
-    const invested = vaultHydrated && moneyStillInvested(position)
-    if (paying && invested) {
-      setDeleteNote(copy.deleteBlockedBoth)
-      setDeleteAsk(true)
+  const startSensitive = async (next: Pending) => {
+    setPending(next)
+    setSheet('sms')
+    setSmsCode('')
+    setSheetError(null)
+    const phoneE164 = getFirebaseAuth().currentUser?.phoneNumber || live.phone
+    if (!phoneE164) {
+      setSheetError(copy.pictureFailed)
       return
     }
-    if (paying) {
-      setDeleteNote(copy.deleteBlockedPayment)
-      setDeleteAsk(true)
-      return
+    try {
+      await sendAccountFreshSms(phoneE164)
+    } catch (error) {
+      setSheetError(error instanceof Error ? error.message : copy.pictureFailed)
     }
-    if (invested) {
-      setDeleteNote(copy.deleteBlockedInvested)
-      setDeleteAsk(true)
-      return
-    }
-    setDeleteNote(null)
-    setDeleteAsk(true)
   }
 
-  const confirmDelete = () => {
-    if (deleteNote) {
-      setDeleteAsk(false)
+  const confirmSms = async () => {
+    setSheetBusy(true)
+    setSheetError(null)
+    try {
+      await confirmAccountFreshSms(smsCode)
+      if (pending === 'payout') setSheet('payout')
+      else if (pending === 'proof') {
+        setProofPhone(live.proofSmsE164 || live.phone)
+        setSheet('proof')
+      } else if (pending === 'key-create' || pending === 'key-replace') {
+        const created = await createAccountApiKey()
+        setCreatedKey(created.apiKey)
+        setSheet('created')
+      } else if (pending === 'key-revoke') {
+        await revokeAccountApiKey()
+        setSheet(null)
+      }
+    } catch (error) {
+      setSheetError(error instanceof Error ? error.message : copy.pictureFailed)
+    } finally {
+      setSheetBusy(false)
+    }
+  }
+
+  const savePayout = async () => {
+    setSheetBusy(true)
+    setSheetError(null)
+    if (!looksLikeCompanyName(holder)) {
+      setSheetError(copy.companyNameRequired)
+      setSheetBusy(false)
       return
     }
-    setDeleteNote(copy.deleteNotOn)
-    setDeleteAsk(true)
+    try {
+      await saveAccountPayoutAccount({ bankName, accountHolderName: holder, accountNumber })
+      setSheet(null)
+    } catch (error) {
+      setSheetError(error instanceof Error ? error.message : copy.pictureFailed)
+    } finally {
+      setSheetBusy(false)
+    }
+  }
+
+  const saveProof = async () => {
+    setSheetBusy(true)
+    setSheetError(null)
+    try {
+      await saveAccountProofPhone(proofPhone)
+      setSheet(null)
+    } catch (error) {
+      setSheetError(error instanceof Error ? error.message : copy.pictureFailed)
+    } finally {
+      setSheetBusy(false)
+    }
   }
 
   const motion = reducedMotion ? '' : phase === 'in' ? ` ${styles.enter}` : phase === 'out' ? ` ${styles.leave}` : ''
-  const links = [
-    { href: EMAIL_HREF, label: copy.emailUs, icon: 'email' as const, external: false },
-    { href: WHATSAPP_HREF, label: copy.whatsappUs, icon: 'whatsapp' as const, external: true },
-    { href: GITHUB_HREF, label: 'GitHub', icon: 'github' as const, external: true },
-    { href: DOCS_HREF, label: copy.developerDocs, icon: 'docs' as const, external: true },
-    { href: '/terms', label: copy.terms, icon: 'terms' as const, external: false },
-    { href: '/privacy', label: copy.privacy, icon: 'privacy' as const, external: false },
-  ]
+
+  const tiles = (() => {
+    if (!approved) {
+      return [
+        {
+          key: 'identity',
+          label: copy.identity,
+          value: kycDone ? copy.verified : copy.checkYourSms,
+          faded: false,
+          onTap: kycDone
+            ? undefined
+            : () => {
+                void resendAccountKycLink().catch(() => undefined)
+              },
+        },
+        {
+          key: 'company',
+          label: copy.company,
+          value: companyDone ? copy.approved : copy.confirming,
+          faded: false,
+        },
+        { key: 'payout', label: copy.payOutTo, value: '—', faded: true },
+        { key: 'proof', label: copy.proofTo, value: '—', faded: true },
+      ]
+    }
+    return [
+      {
+        key: 'payout',
+        label: copy.payOutTo,
+        value: live.bankName ? `${live.bankName}\n··${live.accountLast4 || '····'}` : '—',
+        faded: false,
+        onTap: () => void startSensitive('payout'),
+      },
+      {
+        key: 'proof',
+        label: copy.proofTo,
+        value: proofLast4 ? `SMS\n··· ${proofLast4}` : 'SMS',
+        faded: false,
+        onTap: () => void startSensitive('proof'),
+      },
+      {
+        key: 'key',
+        label: copy.apiKey,
+        value: live.keyLive ? `${copy.apiLive}\n··· ${live.keySuffix}` : copy.apiCreate,
+        faded: false,
+        onTap: () => setSheet('key'),
+      },
+    ]
+  })()
+
+  const onTilesScroll = () => {
+    const el = tilesRef.current
+    if (!el) return
+    const tile = el.querySelector<HTMLElement>('[data-account-tile]')
+    const width = (tile?.offsetWidth || 150) + 10
+    setTileIndex(Math.round(el.scrollLeft / width))
+    const body = el.closest<HTMLElement>('[data-account-phone-body]')
+    if (body && body.scrollLeft) body.scrollLeft = 0
+  }
 
   const identity = (
     <div className={`${styles.identity}${wide ? ` ${styles.identityWide}` : ''}${motion}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={picture} alt="" aria-hidden className={styles.identityBlur} />
+      <img
+        ref={identityBlurRef}
+        src={picture}
+        alt=""
+        aria-hidden
+        className={`${styles.identityBlur}${pictureReady ? ` ${styles.pictureOn}` : ''}`}
+        onLoad={() => setPictureReady(true)}
+      />
       <div className={styles.identityShade} aria-hidden />
-      <span className={styles.joined}>{joined}</span>
+      <div className={styles.identityTop}>
+        <span className={styles.status}>
+          {approved ? (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M5 12l5 5 9-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.6" />
+            </svg>
+          )}
+          {approved ? copy.approvedOperator : copy.notVerified}
+        </span>
+        <div className={styles.moreWrap} ref={menuRef}>
+          <button
+            ref={moreRef}
+            type="button"
+            className={styles.more}
+            aria-label={copy.accountOptions}
+            aria-expanded={menuOpen}
+            onClick={() => {
+              const rect = moreRef.current?.getBoundingClientRect()
+              if (rect) setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
+              setMenuOpen((open) => !open)
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#18181B" aria-hidden>
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+          {menuOpen && menuPos && typeof document !== 'undefined'
+            ? createPortal(
+                <div
+                  className={styles.menu}
+                  role="menu"
+                  style={{ top: menuPos.top, right: menuPos.right }}
+                  onMouseDown={(event) => event.stopPropagation()}
+                >
+                  <a className={styles.menuItem} role="menuitem" href={WHATSAPP_HREF} target="_blank" rel="noreferrer">
+                    {copy.whatsapp}
+                  </a>
+                  <a className={styles.menuItem} role="menuitem" href={EMAIL_HREF}>
+                    {copy.email}
+                  </a>
+                  <a className={styles.menuItem} role="menuitem" href="/terms">
+                    {copy.termsShort}
+                  </a>
+                  <a className={styles.menuItem} role="menuitem" href="/privacy">
+                    {copy.privacyShort}
+                  </a>
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      void logout()
+                    }}
+                  >
+                    {copy.signOut}
+                  </button>
+                </div>,
+                document.body
+              )
+            : null}
+        </div>
+      </div>
       <div className={styles.identityFoot}>
-        <span className={`${styles.number}${reducedMotion ? '' : ` ${styles.numberIn}`}`}>
-          {phone.top}
-          {phone.bottom ? (
-            <>
-              <br />
-              {phone.bottom}
-            </>
-          ) : null}
+        <span className={`${styles.nameBlock}${reducedMotion ? '' : ` ${styles.numberIn}`}`}>
+          <span ref={companyRef} className={`${styles.number}${approved ? '' : ` ${styles.phoneTitle}`}`}>
+            {approved ? live.companyName : (
+              <>
+                {phone.top}
+                {phone.bottom ? (
+                  <>
+                    <br />
+                    {phone.bottom}
+                  </>
+                ) : null}
+              </>
+            )}
+          </span>
+          {approved ? <span className={styles.phoneLine}>{phone.full}</span> : null}
         </span>
         <span className={styles.faceWrap}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -332,109 +642,236 @@ export default function AccountPage({
     </div>
   )
 
-  const accounts = (
-    <div className={`${styles.accounts}${motion} ${styles.rise1}`}>
-      <span className={styles.accountsLabel}>{copy.accounts}</span>
-      <div className={styles.accountList}>
-        <div className={styles.accountRow}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={picture} alt="" className={styles.accountFace} />
-          <span className={styles.accountPhone}>{phone.full}</span>
-          <svg className={styles.tick} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M5 12l5 5 9-10" stroke="#5E5E66" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-              <div className={styles.moreWrap} ref={menuRef}>
-            <button
-              ref={moreRef}
-              type="button"
-              className={styles.more}
-              aria-label={copy.accountOptions}
-              aria-expanded={menuOpen}
-              onClick={() => {
-                const rect = moreRef.current?.getBoundingClientRect()
-                if (rect) setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
-                setMenuOpen((open) => !open)
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="#18181B" aria-hidden>
-                <circle cx="5" cy="12" r="2" />
-                <circle cx="12" cy="12" r="2" />
-                <circle cx="19" cy="12" r="2" />
-              </svg>
+  const tileRow = (
+    <div className={`${styles.tilesBlock}${wide ? ` ${styles.tilesWide}` : ''}`}>
+      <div
+        ref={tilesRef}
+        className={`${styles.tiles}${wide ? ` ${styles.tilesGrid}` : ''}`}
+        onScroll={wide ? undefined : onTilesScroll}
+      >
+        {tiles.map((tile, index) => {
+          const body = (
+            <>
+              <span className={styles.tileLabel}>{tile.label}</span>
+              <span className={styles.tileValue}>
+                {tile.value.split('\n').map((line) => (
+                  <span key={line}>
+                    {line}
+                    <br />
+                  </span>
+                ))}
+              </span>
+            </>
+          )
+          const className = `${styles.tile}${tile.faded ? ` ${styles.tileFaded}` : ''}${motion} ${styles[`rise${Math.min(index + 1, 4)}`]}`
+          if (!tile.onTap || tile.faded) {
+            return (
+              <div key={tile.key} data-account-tile="" className={className}>
+                {body}
+              </div>
+            )
+          }
+          return (
+            <button key={tile.key} type="button" data-account-tile="" className={className} onClick={tile.onTap}>
+              {body}
             </button>
-            {menuOpen && menuPos && typeof document !== 'undefined'
-              ? createPortal(
-                  <div
-                    className={styles.menu}
-                    role="menu"
-                    style={{ top: menuPos.top, right: menuPos.right }}
-                    onMouseDown={(event) => event.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      className={styles.menuItem}
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuOpen(false)
-                        void logout()
-                      }}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" stroke="#18181B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M9 16l-4-4 4-4M5 12h11" stroke="#18181B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      {copy.signOut}
-                    </button>
-                  </div>,
-                  document.body
-                )
-              : null}
-          </div>
-        </div>
+          )
+        })}
       </div>
+      {wide ? null : (
+        <div className={styles.dots} aria-hidden>
+          {tiles.map((tile, index) => (
+            <span key={tile.key} className={`${styles.dot}${index === tileIndex ? ` ${styles.dotOn}` : ''}`} />
+          ))}
+        </div>
+      )}
     </div>
   )
 
-  const linkGrid = (
-    <div className={`${styles.links}${wide ? ` ${styles.linksWide}` : ''}`}>
-      {links.map((link, index) => (
-        <a
-          key={link.href}
-          href={link.href}
-          className={`${styles.link}${motion} ${styles[`rise${Math.min(index + 2, 6)}`]}`}
-          {...(link.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-        >
-          <span className={styles.linkTop}>
-            <LinkIcon name={link.icon} wide={wide} />
-            <OutArrow />
-          </span>
-          <span className={styles.linkName}>{link.label}</span>
-        </a>
-      ))}
-    </div>
-  )
+  const sheetNode =
+    sheet && typeof document !== 'undefined'
+      ? createPortal(
+          <div className={styles.confirmBackdrop} role="presentation">
+            <div className={styles.confirmCard} role="dialog">
+              {sheet === 'sms' ? (
+                <>
+                  <p className={styles.confirmTitle}>{copy.freshSms}</p>
+                  <input
+                    className={styles.sheetInput}
+                    value={smsCode}
+                    onChange={(event) => setSmsCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                  />
+                  <div className={styles.confirmActions}>
+                    <button type="button" className={styles.confirmCancel} onClick={() => setSheet(null)}>
+                      {copy.cancel}
+                    </button>
+                    <button type="button" className={styles.confirmGoDark} disabled={sheetBusy} onClick={() => void confirmSms()}>
+                      {copy.confirmCode}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              {sheet === 'payout' ? (
+                <>
+                  <p className={styles.confirmTitle}>{copy.payOutTo}</p>
+                  <select className={styles.sheetInput} value={bankName} onChange={(event) => setBankName(event.target.value)}>
+                    {getPayoutBanks('South Africa').map((bank) => (
+                      <option key={bank.name} value={bank.name}>
+                        {bank.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className={styles.sheetInput}
+                    value={holder}
+                    onChange={(event) => setHolder(event.target.value)}
+                    placeholder={copy.accountHolder}
+                  />
+                  <input
+                    className={styles.sheetInput}
+                    value={accountNumber}
+                    onChange={(event) => setAccountNumber(event.target.value.replace(/[^\d\s]/g, ''))}
+                    placeholder={copy.accountNumber}
+                    inputMode="numeric"
+                  />
+                  <div className={styles.confirmActions}>
+                    <button type="button" className={styles.confirmCancel} onClick={() => setSheet(null)}>
+                      {copy.cancel}
+                    </button>
+                    <button type="button" className={styles.confirmGoDark} disabled={sheetBusy} onClick={() => void savePayout()}>
+                      {copy.save}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              {sheet === 'proof' ? (
+                <>
+                  <p className={styles.confirmTitle}>{copy.proofTo}</p>
+                  <input
+                    className={styles.sheetInput}
+                    value={proofPhone}
+                    onChange={(event) => setProofPhone(event.target.value)}
+                    placeholder={copy.proofPhone}
+                  />
+                  <div className={styles.confirmActions}>
+                    <button type="button" className={styles.confirmCancel} onClick={() => setSheet(null)}>
+                      {copy.cancel}
+                    </button>
+                    <button type="button" className={styles.confirmGoDark} disabled={sheetBusy} onClick={() => void saveProof()}>
+                      {copy.save}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              {sheet === 'key' ? (
+                <>
+                  <p className={styles.confirmTitle}>{copy.apiKey}</p>
+                  {live.keyLive ? (
+                    <div className={styles.keyMeta}>
+                      <span>
+                        {copy.keyName}: {live.keyName || 'PAGA'}
+                      </span>
+                      <span>
+                        {copy.lastUsed}:{' '}
+                        {live.lastUsedAtMs ? new Date(live.lastUsedAtMs).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-GB') : copy.neverUsed}
+                      </span>
+                      <a href={DOCS_HREF} target="_blank" rel="noreferrer">
+                        {copy.docsLink}
+                      </a>
+                    </div>
+                  ) : (
+                    <a href={DOCS_HREF} target="_blank" rel="noreferrer">
+                      {copy.docsLink}
+                    </a>
+                  )}
+                  <div className={styles.confirmActions}>
+                    <button type="button" className={styles.confirmCancel} onClick={() => setSheet(null)}>
+                      {copy.close}
+                    </button>
+                    {live.keyLive ? (
+                      <>
+                        <button type="button" className={styles.confirmGoDark} onClick={() => void startSensitive('key-replace')}>
+                          {copy.replaceKey}
+                        </button>
+                        <button type="button" className={styles.confirmGo} onClick={() => void startSensitive('key-revoke')}>
+                          {copy.revokeKey}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className={styles.confirmGoDark} onClick={() => void startSensitive('key-create')}>
+                        {copy.apiCreate}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : null}
+              {sheet === 'created' && createdKey ? (
+                <>
+                  <p className={styles.confirmTitle}>{copy.keyOnce}</p>
+                  <code className={styles.fullKey}>{createdKey}</code>
+                  <div className={styles.confirmActions}>
+                    <button
+                      type="button"
+                      className={styles.confirmCancel}
+                      onClick={() => {
+                        void navigator.clipboard.writeText(createdKey)
+                      }}
+                    >
+                      {copy.copyKey}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.confirmGoDark}
+                      onClick={() => {
+                        setCreatedKey(null)
+                        setSheet(null)
+                      }}
+                    >
+                      {copy.close}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              {sheetError ? <p className={styles.note}>{sheetError}</p> : null}
+            </div>
+          </div>,
+          document.body
+        )
+      : null
+
+  const flyer =
+    fly && typeof document !== 'undefined'
+      ? createPortal(
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={picture}
+            alt=""
+            className={`${styles.flyer}${fly.phase === 'press' ? ` ${styles.flyerPress}` : ''}${
+              fly.phase === 'go' || fly.phase === 'home' ? ` ${styles.flyerGo}` : ''
+            }`}
+            style={
+              fly.phase === 'go' || fly.phase === 'home'
+                ? { left: fly.toLeft, top: fly.toTop, width: fly.toSize, height: fly.toSize }
+                : { left: fly.left, top: fly.top, width: fly.size, height: fly.size }
+            }
+          />,
+          document.body
+        )
+      : null
 
   const body = (
     <>
       {wide ? (
         <div className={styles.wideBody}>
           {identity}
-          <div className={styles.wideRight}>
-            {accounts}
-            {linkGrid}
-            <button type="button" className={`${styles.delete}${motion} ${styles.rise6}`} onClick={askDelete}>
-              {copy.deleteAccount}
-            </button>
-          </div>
+          {tileRow}
         </div>
       ) : (
-        <div className={styles.scroll}>
+        <div className={styles.phoneBody} data-account-phone-body="">
           {identity}
-          {accounts}
-          {linkGrid}
-          <button type="button" className={`${styles.delete}${motion} ${styles.rise6}`} onClick={askDelete}>
-            {copy.deleteAccount}
-          </button>
+          {tileRow}
         </div>
       )}
       {pictureError ? <p className={styles.note}>{pictureError}</p> : null}
@@ -449,52 +886,9 @@ export default function AccountPage({
           if (file) void changePicture(file)
         }}
       />
-      {deleteAsk ? (
-        <div className={styles.confirmBackdrop} role="presentation">
-          <div className={styles.confirmCard} role="alertdialog" aria-labelledby="account-delete-title">
-            <p id="account-delete-title" className={styles.confirmTitle}>
-              {deleteNote || copy.deleteAsk}
-            </p>
-            <div className={styles.confirmActions}>
-              <button type="button" className={styles.confirmCancel} onClick={() => setDeleteAsk(false)}>
-                {deleteNote && deleteNote !== copy.deleteAsk ? copy.close : copy.cancel}
-              </button>
-              {deleteNote ? null : (
-                <button type="button" className={styles.confirmGo} onClick={confirmDelete}>
-                  {copy.deleteAccount}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {sheetNode}
     </>
   )
-
-  const flyer =
-    fly && typeof document !== 'undefined'
-      ? createPortal(
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={picture}
-            alt=""
-            className={`${styles.flyer}${fly.phase === 'press' ? ` ${styles.flyerPress}` : ''}${
-              fly.phase === 'go' || fly.phase === 'home' ? ` ${styles.flyerGo}` : ''
-            }`}
-            style={
-              fly.phase === 'go' || fly.phase === 'home'
-                ? {
-                    left: fly.toLeft,
-                    top: fly.toTop,
-                    width: fly.toSize,
-                    height: fly.toSize,
-                  }
-                : { left: fly.left, top: fly.top, width: fly.size, height: fly.size }
-            }
-          />,
-          document.body
-        )
-      : null
 
   if (wide) {
     return (
@@ -516,55 +910,5 @@ export default function AccountPage({
       {body}
       {flyer}
     </div>
-  )
-}
-
-function LinkIcon({ name, wide }: { name: 'email' | 'whatsapp' | 'github' | 'docs' | 'terms' | 'privacy'; wide: boolean }) {
-  const size = wide ? 26 : 24
-  const stroke = { stroke: '#18181B', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
-  if (name === 'email') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M3 6h18v12H3z" {...stroke} />
-        <path d="M3 7l9 6 9-6" {...stroke} />
-      </svg>
-    )
-  }
-  if (name === 'whatsapp') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19z" {...stroke} />
-        <path d="M9.3 8.5c-.6 2.8 3.2 6.7 6 6.2l.4-1.7-1.9-.9-.9.8c-.9-.4-1.5-1.1-1.9-1.9l.8-.9-.8-1.9z" {...stroke} />
-      </svg>
-    )
-  }
-  if (name === 'github') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M9 21v-3.5c-3.5 1-4.5-1.5-6-2M15 21v-3.6c0-1 .1-1.5-.5-2.1 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.6 5.4 2.9 5.4 2.9a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.3c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" {...stroke} />
-      </svg>
-    )
-  }
-  if (name === 'docs') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" {...stroke} />
-        <path d="M4 5.5V21" {...stroke} />
-      </svg>
-    )
-  }
-  if (name === 'terms') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M7 3h7l5 5v13H7z" {...stroke} />
-        <path d="M14 3v5h5M9 13h6M9 17h6" {...stroke} />
-      </svg>
-    )
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M7 11V8a5 5 0 0 1 10 0v3" {...stroke} />
-      <rect x="5" y="11" width="14" height="10" rx="2" {...stroke} />
-    </svg>
   )
 }

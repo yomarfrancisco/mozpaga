@@ -650,6 +650,68 @@ export async function revokeUnifiedPairing(uid: string): Promise<void> {
   })
 }
 
+/** Create or replace the same MCP/REST key the pairing flow issues. Returns the secret once. */
+export async function issueUnifiedApiKey(params: {
+  uid: string
+  name?: string
+}): Promise<{ apiKey: string; keySuffix: string; name: string }> {
+  const uid = params.uid
+  const now = Date.now()
+  const existing = (await pagaAgentRef(uid).get()).data() || {}
+  if (existing.keyHash) {
+    const oldHash = String(existing.keyHash)
+    await Promise.all(
+      (['pagaAgentKeys', 'deskAgentKeys', 'agentKeys'] as const).map((col) =>
+        db().collection(col).doc(oldHash).delete().catch(() => undefined)
+      )
+    )
+  }
+
+  const apiKey = randomUnifiedApiKey()
+  const keyHash = hashSecret(apiKey)
+  const keySuffix = apiKey.slice(-4)
+  const name = String(params.name || existing.name || 'PAGA').trim() || 'PAGA'
+  const deskMandate = asDeskMandate(existing.deskMandate ?? existing.mandate)
+  const vaultMandate = asVaultMandate(
+    existing.vaultMandate ?? existing.mandate,
+    existing.agentWallet == null ? null : String(existing.agentWallet)
+  )
+  const agentPatch = {
+    status: 'active',
+    name,
+    clientKind: existing.clientKind || 'unknown',
+    keySuffix,
+    keyHash,
+    pairingCodeHash: null,
+    pairingExpiresAtMs: null,
+    deskMandate,
+    vaultMandate,
+    mandate: deskMandate,
+    agentWallet: existing.agentWallet || null,
+    connectedAtMs: existing.connectedAtMs || now,
+    lastActionText: existing.keyHash ? 'replaced' : 'created',
+    lastActionAtMs: now,
+    updatedAtMs: now,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }
+  const scopes = computeScopes(agentPatch)
+  await mirrorAgentAndKey({
+    uid,
+    agentPatch: { ...agentPatch, scopes },
+    keyHash,
+    keyPayload: {
+      uid,
+      status: 'active',
+      name,
+      clientKind: agentPatch.clientKind,
+      scopes,
+      createdAtMs: now,
+      updatedAtMs: now,
+    },
+  })
+  return { apiKey, keySuffix, name }
+}
+
 export async function resolveUnifiedApiKey(token: string): Promise<{
   uid: string
   keyHash: string

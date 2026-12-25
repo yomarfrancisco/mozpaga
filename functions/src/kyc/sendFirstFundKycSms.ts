@@ -228,6 +228,36 @@ export async function maybeSendFirstFundKycSms(params: {
   }
 }
 
+/** Text a fresh KYC link. Used when the operator taps Identity on Account. */
+export async function resendKycInviteSms(userId: string): Promise<{ sent: boolean; skipped?: string }> {
+  const userRef = db().collection('users').doc(userId)
+  const snap = await userRef.get()
+  const data = snap.data() || {}
+  const status = String(data.kycStatus || data.kycSessionStatus || '').toLowerCase()
+  if (APPROVED_STATUSES.has(data.kycStatus) || APPROVED_STATUSES.has(data.kycSessionStatus) || status === 'approved') {
+    return { sent: false, skipped: 'already_approved' }
+  }
+
+  const phone = await resolveUserPhone(userId)
+  if (!phone) return { sent: false, skipped: 'no_phone' }
+
+  const { url, sessionId } = await createDiditSession(userId)
+  const body =
+    `PAGA: Complete identity verification to unlock withdrawals and larger settlements. ` +
+    `Open this secure KYC link: ${url}`
+  await sendTwilioSms(phone, body)
+  await userRef.set(
+    {
+      kycFundInviteSmsStatus: 'sent',
+      kycFundInviteSmsTo: phone,
+      kycFundInviteSessionId: sessionId,
+      kycFundInviteSmsSentAt: admin.firestore.FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  )
+  return { sent: true }
+}
+
 export const firstFundKycSmsSecrets = [
   diditApiKey,
   twilioAccountSid,
