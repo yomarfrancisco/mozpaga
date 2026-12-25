@@ -1,0 +1,508 @@
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  color: #18181b;
+  font-family: inherit;
+}
+
+.phoneHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 12px;
+  flex: 0 0 auto;
+}
+
+.back {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+.wideBody {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+
+.wideRight {
+  width: 600px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.identity {
+  position: relative;
+  height: 250px;
+  flex-shrink: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #2a2422;
+  color: #fff;
+  padding: 20px 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.identityWide {
+  flex: 1 1 auto;
+  height: auto;
+  min-width: 0;
+  padding: 28px 32px;
+}
+
+.identityBlur {
+  position: absolute;
+  left: -15%;
+  top: -15%;
+  width: 130%;
+  height: 130%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.1);
+}
+
+.identityShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 12, 10, 0.35) 0%, rgba(14, 12, 10, 0.15) 40%, rgba(14, 12, 10, 0.7) 100%);
+}
+
+.joined {
+  position: relative;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.identityFoot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.number {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -1.1px;
+  line-height: 1.06;
+}
+
+.identityWide .number {
+  font-size: 68px;
+  letter-spacing: -2px;
+}
+
+.faceWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.identityFace {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px #fff;
+  background: #2a2422;
+}
+
+.identityWide .identityFace {
+  width: 132px;
+  height: 132px;
+}
+
+.faceHidden {
+  opacity: 0;
+}
+
+.pencil {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.identityWide .pencil {
+  width: 44px;
+  height: 44px;
+}
+
+.pencilOn {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 180ms ease 520ms,
+    transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1) 520ms;
+}
+
+.accounts {
+  position: relative;
+  z-index: 2;
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 18px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.accountsLabel {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.accountList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 132px;
+  overflow: auto;
+}
+
+.accountRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.accountFace {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+}
+
+.accountPhone {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin-right: auto;
+}
+
+.tick {
+  flex-shrink: 0;
+}
+
+.moreWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.more {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #f4f2fb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.menu {
+  position: fixed;
+  z-index: 10060;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  padding: 6px;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 12px;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #18181b;
+  font-family: inherit;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  grid-auto-rows: 98px;
+}
+
+.linksWide {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: minmax(118px, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.link {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 16px 16px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.linksWide .link {
+  padding: 20px 20px 18px;
+}
+
+.linkTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.linkName {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
+}
+
+.linksWide .linkName {
+  font-size: 21px;
+}
+
+.delete {
+  display: block;
+  margin: 8px auto 4px;
+  padding: 10px 0 0;
+  border: none;
+  background: transparent;
+  color: #c0392b;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.note {
+  margin: 8px 4px 0;
+  font-size: 13px;
+  color: #5e5e66;
+}
+
+.confirmBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(24, 24, 27, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.confirmCard {
+  width: min(320px, 100%);
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 22px 20px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.confirmTitle {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.confirmActions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirmCancel,
+.confirmGo {
+  flex: 1;
+  height: 42px;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.confirmCancel {
+  background: #f4f2fb;
+  color: #18181b;
+}
+
+.confirmGo {
+  background: #c0392b;
+  color: #ffffff;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 10050;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px #fff;
+  pointer-events: none;
+  background: #2a2422;
+}
+
+.flyerPress {
+  transform: scale(0.86);
+  transition: transform 90ms ease;
+}
+
+.flyerGo {
+  transform: none;
+  transition:
+    left 420ms cubic-bezier(0.5, 0.15, 1),
+    top 420ms cubic-bezier(0.5, 0.15, 1),
+    width 420ms cubic-bezier(0.5, 0.15, 1),
+    height 420ms cubic-bezier(0.5, 0.15, 1),
+    transform 420ms cubic-bezier(0.5, 0.15, 1);
+}
+
+.enter .identity,
+.enter.identity {
+  animation: accountId 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+}
+
+.numberIn {
+  animation: accountNum 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 220ms both;
+}
+
+.rise1,
+.rise2,
+.rise3,
+.rise4,
+.rise5,
+.rise6 {
+  animation: accountRise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rise1 { animation-delay: 240ms; }
+.rise2 { animation-delay: 280ms; }
+.rise3 { animation-delay: 320ms; }
+.rise4 { animation-delay: 360ms; }
+.rise5 { animation-delay: 400ms; }
+.rise6 { animation-delay: 440ms; }
+
+.leave .identity,
+.leave.identity,
+.leave .accounts,
+.leave .link,
+.leave .delete,
+.leave .number {
+  animation: accountLeave 280ms ease both;
+}
+
+@keyframes accountId {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes accountNum {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes accountRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes accountLeave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter .identity,
+  .enter.identity,
+  .numberIn,
+  .rise1,
+  .rise2,
+  .rise3,
+  .rise4,
+  .rise5,
+  .rise6,
+  .leave .identity,
+  .leave.identity,
+  .leave .accounts,
+  .leave .link,
+  .leave .delete,
+  .pencilOn,
+  .flyerPress,
+  .flyerGo {
+    animation: none;
+    transition: none;
+  }
+
+  .pencil {
+    opacity: 1;
+    transform: none;
+  }
+}

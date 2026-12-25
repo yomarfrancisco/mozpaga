@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useHomeMenuSheet } from '@/store/useHomeMenuSheet'
-import { useProfileEditSheet } from '@/store/useProfileEditSheet'
 import { useUserProfileStore } from '@/store/userProfile'
 import { useNotificationsStore } from '@/state/notifications'
 import { useRoutingAiStore } from '@/store/routingAi'
@@ -28,7 +27,6 @@ import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { isKycApproved } from '@/lib/restrictions'
 import { getFirebaseAuth, getFirestoreDb } from '@/lib/firebase'
-import { logout } from '@/lib/logout'
 import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { formatDeskRateMtPerZar } from '@/lib/desk/deskMoneyFormat'
 import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
@@ -36,13 +34,14 @@ import { videoTileStill } from '@/lib/desk/videoTileStills'
 import VideoTileMedia from './VideoTileMedia'
 import HomeMenuWide from './HomeMenuWide'
 import ActivityPage from './ActivityPage'
+import AccountPage from './AccountPage'
 import styles from './HomeMenuSheet.module.css'
 
 const ROUTE_STILL = videoTileStill('route')
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const MENU_MS = 250
 
-type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity'
+type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity' | 'account'
 
 function ActivityBarsIcon() {
   return (
@@ -126,7 +125,6 @@ function panelClass(active: boolean, side: 'left' | 'right' | 'center') {
  */
 export default function HomeMenuSheet() {
   const { isOpen, close } = useHomeMenuSheet()
-  const openProfileEdit = useProfileEditSheet((s) => s.open)
   const avatarUrl = useUserProfileStore((s) => s.profile.avatarUrl)
   const language = useAppLanguage((s) => s.language)
   const setLanguage = useAppLanguage((s) => s.setLanguage)
@@ -145,8 +143,11 @@ export default function HomeMenuSheet() {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
   const [openClass, setOpenClass] = useState(false)
-  const [confirmLogout, setConfirmLogout] = useState(false)
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  const [accountClosing, setAccountClosing] = useState(false)
+  const [accountHeaderRect, setAccountHeaderRect] = useState<{ left: number; top: number; width: number } | null>(
+    null
+  )
 
   const face = avatarUrl || USER_PLACEHOLDER_AVATAR
   const languageValue = appLanguageLabel(language)
@@ -227,8 +228,8 @@ export default function HomeMenuSheet() {
   useEffect(() => {
     if (isOpen) {
       setVisible(true)
-      setConfirmLogout(false)
       setConfirmDisconnect(false)
+      setAccountClosing(false)
       setScreen('menu')
       document.documentElement.dataset.homeMenu = 'open'
       const raf = window.requestAnimationFrame(() => {
@@ -240,8 +241,8 @@ export default function HomeMenuSheet() {
     setOpenClass(false)
     const t = window.setTimeout(() => {
       setVisible(false)
-      setConfirmLogout(false)
       setConfirmDisconnect(false)
+      setAccountClosing(false)
       setScreen('menu')
       delete document.documentElement.dataset.homeMenu
     }, MENU_MS)
@@ -260,9 +261,12 @@ export default function HomeMenuSheet() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       if (wideDesktop) return
-      if (confirmLogout || confirmDisconnect) {
-        setConfirmLogout(false)
+      if (confirmDisconnect) {
         setConfirmDisconnect(false)
+        return
+      }
+      if (screen === 'account') {
+        setAccountClosing(true)
         return
       }
       if (screen !== 'menu') {
@@ -273,7 +277,7 @@ export default function HomeMenuSheet() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visible, confirmLogout, confirmDisconnect, screen, close, wideDesktop])
+  }, [visible, confirmDisconnect, screen, close, wideDesktop])
 
   /** "Go to vault": close the menu, open the desk on the Earn side. */
   const goToVault = () => {
@@ -297,16 +301,10 @@ export default function HomeMenuSheet() {
   }
 
   const openAccount = () => {
-    close()
-    window.setTimeout(() => openProfileEdit(), MENU_MS + 40)
-  }
-
-  const confirmAndLogout = () => {
-    setConfirmLogout(false)
-    close()
-    window.setTimeout(() => {
-      void logout()
-    }, MENU_MS)
+    const rect = document.querySelector<HTMLElement>('[data-account-header-avatar]')?.getBoundingClientRect()
+    setAccountHeaderRect(rect ? { left: rect.left, top: rect.top, width: rect.width } : null)
+    setAccountClosing(false)
+    setScreen('account')
   }
 
   const selectLanguage = (next: AppLanguage) => {
@@ -344,13 +342,10 @@ export default function HomeMenuSheet() {
         rateLine={rateLine}
         soon={soon}
         showSoon={showSoon}
-        confirmLogout={confirmLogout}
         confirmDisconnect={confirmDisconnect}
-        setConfirmLogout={setConfirmLogout}
         setConfirmDisconnect={setConfirmDisconnect}
         onClose={closeWide}
         onOpenAccount={openAccount}
-        onLogout={confirmAndLogout}
         onDisconnect={() => void confirmAndDisconnect()}
         onUnlock={unlockVault}
         onGoToVault={goToVault}
@@ -399,7 +394,9 @@ export default function HomeMenuSheet() {
           <div ref={panelsRef} className={styles.panels}>
             {/* —— Menu —— */}
             <div
-              className={`${styles.panel} ${styles.panelMenu} ${panelClass(screen === 'menu', menuOff)}`}
+              className={`${styles.panel} ${styles.panelMenu} ${
+                screen === 'account' ? styles.panelFade : panelClass(screen === 'menu', menuOff)
+              }`}
               aria-hidden={screen !== 'menu'}
             >
               <div className={styles.inner}>
@@ -413,7 +410,7 @@ export default function HomeMenuSheet() {
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={face} alt="" className={styles.youAvatar} />
+                    <img src={face} alt="" className={styles.youAvatar} data-account-header-avatar="" />
                     <span className={styles.youText}>
                       <span className={styles.phone}>{maskedPhone}</span>
                       <span className={`${styles.statusLine} ${kycApproved ? '' : styles.statusOff}`}>
@@ -431,15 +428,6 @@ export default function HomeMenuSheet() {
                       tabIndex={screen === 'menu' ? 0 : -1}
                     >
                       <ActivityBarsIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.roundBtn} ${styles.logoutBtn}`}
-                      aria-label="Log out"
-                      onClick={() => setConfirmLogout(true)}
-                      tabIndex={screen === 'menu' ? 0 : -1}
-                    >
-                      <LogoutDoorIcon />
                     </button>
                   </div>
                 </div>
@@ -603,6 +591,31 @@ export default function HomeMenuSheet() {
               />
             </div>
 
+            <div
+              className={`${styles.panel} ${styles.panelAccount} ${
+                screen === 'account' ? styles.panelActive : styles.panelHidden
+              }`}
+              aria-hidden={screen !== 'account'}
+            >
+              {screen === 'account' ? (
+                <AccountPage
+                  wide={false}
+                  active={screen === 'account'}
+                  language={language}
+                  reducedMotion={reducedMotion}
+                  face={face}
+                  headerRect={accountHeaderRect}
+                  closing={accountClosing}
+                  onBack={() => setAccountClosing(true)}
+                  onClosed={() => {
+                    setAccountClosing(false)
+                    setScreen('menu')
+                  }}
+                  backIcon={<BackChevronIcon />}
+                />
+              ) : null}
+            </div>
+
             {/* —— Language (board 102.2): stacked cards, front = in use —— */}
             <div
               className={`${styles.panel} ${styles.panelLang} ${panelClass(screen === 'language', subOff)}`}
@@ -705,27 +718,6 @@ export default function HomeMenuSheet() {
             </div>
           ) : null}
 
-          {confirmLogout ? (
-            <div className={styles.confirmBackdrop} role="presentation">
-              <div className={styles.confirmCard} role="alertdialog" aria-labelledby="home-menu-logout-title">
-                <p id="home-menu-logout-title" className={styles.confirmTitle}>
-                  Log out?
-                </p>
-                <div className={styles.confirmActions}>
-                  <button
-                    type="button"
-                    className={styles.confirmCancel}
-                    onClick={() => setConfirmLogout(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button type="button" className={styles.confirmLogout} onClick={confirmAndLogout}>
-                    Log out
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

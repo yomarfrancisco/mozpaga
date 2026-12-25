@@ -16,13 +16,14 @@ import RouteStack from './RouteStack'
 import CursorMenuPage from './CursorMenuPage'
 import VideoTileMedia from './VideoTileMedia'
 import ActivityPage from './ActivityPage'
+import AccountPage from './AccountPage'
 import styles from './HomeMenuWide.module.css'
 
 const ROUTE_STILL = videoTileStill('route')
 const CURSOR_ICON = '/assets/agents/cursor.png'
 const GROW_MS = 280
 
-type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity'
+type MenuScreen = 'menu' | 'routes' | 'language' | 'cursor' | 'activity' | 'account'
 
 function ActivityBarsIcon() {
   return (
@@ -89,13 +90,10 @@ type Props = {
   rateLine: string
   soon: string | null
   showSoon: (key: string) => void
-  confirmLogout: boolean
   confirmDisconnect: boolean
-  setConfirmLogout: (v: boolean) => void
   setConfirmDisconnect: (v: boolean) => void
   onClose: () => void
   onOpenAccount: () => void
-  onLogout: () => void
   onDisconnect: () => void
   onUnlock: () => void | Promise<void>
   onGoToVault: () => void
@@ -117,13 +115,10 @@ export default function HomeMenuWide({
   rateLine,
   soon,
   showSoon,
-  confirmLogout,
   confirmDisconnect,
-  setConfirmLogout,
   setConfirmDisconnect,
   onClose,
   onOpenAccount,
-  onLogout,
   onDisconnect,
   onUnlock,
   onGoToVault,
@@ -140,11 +135,15 @@ export default function HomeMenuWide({
   const [screen, setScreen] = useState<MenuScreen>('menu')
   const [grow, setGrow] = useState<Grow | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [accountClosing, setAccountClosing] = useState(false)
+  const [accountHeaderRect, setAccountHeaderRect] = useState<{ left: number; top: number; width: number } | null>(
+    null
+  )
 
   const tileFor = (next: MenuScreen) => {
     if (next === 'routes') return routeTileRef.current
     if (next === 'language') return langTileRef.current
-    if (next === 'activity') return null
+    if (next === 'activity' || next === 'account') return null
     return cursorTileRef.current
   }
 
@@ -239,9 +238,16 @@ export default function HomeMenuWide({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (confirmLogout || confirmDisconnect) {
-          setConfirmLogout(false)
+        if (confirmDisconnect) {
           setConfirmDisconnect(false)
+          return
+        }
+        if (screen === 'account') {
+          setAccountClosing(true)
+          return
+        }
+        if (screen !== 'menu') {
+          goBack()
           return
         }
         onClose()
@@ -269,7 +275,7 @@ export default function HomeMenuWide({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [confirmLogout, confirmDisconnect, onClose, setConfirmLogout, setConfirmDisconnect])
+  }, [confirmDisconnect, onClose, setConfirmDisconnect, screen, goBack])
 
   const sectionTitle =
     screen === 'routes'
@@ -278,7 +284,9 @@ export default function HomeMenuWide({
         ? copy.language
         : screen === 'activity'
           ? copy.activity
-          : 'Cursor'
+          : screen === 'account'
+            ? copy.account
+            : 'Cursor'
 
   const stageNow = stageRef.current
   const growStyle = grow
@@ -324,9 +332,21 @@ export default function HomeMenuWide({
 
         {screen === 'menu' ? (
           <div className={styles.profileHead}>
-            <button type="button" className={styles.youRow} onClick={onOpenAccount} aria-label="Account">
+            <button
+              type="button"
+              className={styles.youRow}
+              onClick={() => {
+                const rect = document
+                  .querySelector<HTMLElement>('[data-account-header-avatar]')
+                  ?.getBoundingClientRect()
+                setAccountHeaderRect(rect ? { left: rect.left, top: rect.top, width: rect.width } : null)
+                setAccountClosing(false)
+                openSection('account')
+              }}
+              aria-label="Account"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={face} alt="" className={styles.youAvatar} />
+              <img src={face} alt="" className={styles.youAvatar} data-account-header-avatar="" />
               <span className={styles.youText}>
                 <span className={styles.phone}>{maskedPhone}</span>
                 <span className={`${styles.statusLine}${kycApproved ? '' : ` ${styles.statusOff}`}`}>
@@ -344,19 +364,19 @@ export default function HomeMenuWide({
               >
                 <ActivityBarsIcon />
               </button>
-              <button
-                type="button"
-                className={styles.roundBtn}
-                aria-label={copy.logOut}
-                onClick={() => setConfirmLogout(true)}
-              >
-                <LogoutDoorIcon />
-              </button>
             </div>
           </div>
         ) : (
           <div className={styles.sectionHead}>
-            <button type="button" className={styles.roundBtn} aria-label="Back" onClick={goBack}>
+            <button
+              type="button"
+              className={styles.roundBtn}
+              aria-label="Back"
+              onClick={() => {
+                if (screen === 'account') setAccountClosing(true)
+                else goBack()
+              }}
+            >
               <BackChevronIcon />
             </button>
             <h2 className={styles.sectionTitle}>{sectionTitle}</h2>
@@ -366,8 +386,10 @@ export default function HomeMenuWide({
         <div ref={stageRef} className={styles.stage}>
           <div
             className={`${styles.menu}${
-              sectionActive && screen === 'activity' && !reducedMotion ? ` ${styles.menuSlideOut}` : ''
-            }${sectionActive && screen !== 'activity' && !reducedMotion ? ` ${styles.menuHidden}` : ''}${
+              sectionActive && (screen === 'activity' || screen === 'account') && !reducedMotion
+                ? ` ${screen === 'account' ? styles.menuFadeOut : styles.menuSlideOut}`
+                : ''
+            }${sectionActive && screen !== 'activity' && screen !== 'account' && !reducedMotion ? ` ${styles.menuHidden}` : ''}${
               sectionActive && reducedMotion ? ` ${styles.fadeOut}` : ''
             }`}
             aria-hidden={sectionActive}
@@ -550,6 +572,24 @@ export default function HomeMenuWide({
                 />
               ) : null}
 
+              {screen === 'account' ? (
+                <AccountPage
+                  wide
+                  active={screen === 'account'}
+                  language={language}
+                  reducedMotion={reducedMotion}
+                  face={face}
+                  headerRect={accountHeaderRect}
+                  closing={accountClosing}
+                  onBack={() => setAccountClosing(true)}
+                  onClosed={() => {
+                    setAccountClosing(false)
+                    setScreen('menu')
+                  }}
+                  backIcon={<BackChevronIcon />}
+                />
+              ) : null}
+
               {screen === 'cursor' ? (
                 <CursorMenuPage
                   active={screen === 'cursor'}
@@ -583,23 +623,6 @@ export default function HomeMenuWide({
           </div>
         ) : null}
 
-        {confirmLogout ? (
-          <div className={styles.confirmBackdrop} role="presentation">
-            <div className={styles.confirmCard} role="alertdialog" aria-labelledby="home-menu-wide-logout-title">
-              <p id="home-menu-wide-logout-title" className={styles.confirmTitle}>
-                {copy.logOutAsk}
-              </p>
-              <div className={styles.confirmActions}>
-                <button type="button" className={styles.confirmCancel} onClick={() => setConfirmLogout(false)}>
-                  {copy.cancel}
-                </button>
-                <button type="button" className={styles.confirmGo} onClick={onLogout}>
-                  {copy.logOut}
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
       </div>
     </div>
   )
