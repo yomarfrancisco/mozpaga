@@ -38,9 +38,9 @@ import FirebaseAuthListener from '@/components/FirebaseAuthListener'
 import LanguageSync from '@/components/LanguageSync'
 
 export const metadata: Metadata = {
-  title: 'PAGA · Dollars that find a way through',
+  title: 'PAGA · AI-native settlement infrastructure',
   description:
-    'PAGA agents get your payments through where banks and stablecoins stall.',
+    'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
   applicationName: 'PAGA',
   metadataBase: new URL('https://www.mozpaga.xyz'),
   keywords: [
@@ -89,9 +89,9 @@ export const metadata: Metadata = {
   },
   manifest: '/assets/core/favicon_io_G/site.webmanifest',
   openGraph: {
-    title: 'PAGA · Dollars that find a way through',
+    title: 'PAGA · AI-native settlement infrastructure',
     description:
-      'PAGA agents get your payments through where banks and stablecoins stall.',
+      'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
     url: 'https://www.mozpaga.xyz',
     siteName: 'PAGA',
     type: 'website',
@@ -106,9 +106,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'PAGA · Dollars that find a way through',
+    title: 'PAGA · AI-native settlement infrastructure',
     description:
-      'PAGA agents get your payments through where banks and stablecoins stall.',
+      'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
     images: ['/assets/core/favicon_io_G/android-chrome-512x512.png'],
   },
   alternates: {
@@ -181,8 +181,8 @@ export default function RootLayout({
               '@type': 'FinancialService',
               name: 'PAGA',
               description:
-                'PAGA agents get your payments through where banks and stablecoins stall.',
-              slogan: 'Dollars that find a way through',
+                'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
+              slogan: 'AI-native settlement infrastructure',
               url: 'https://www.mozpaga.xyz',
               logo: 'https://www.mozpaga.xyz/assets/core/favicon_io_G/android-chrome-512x512.png',
             }),
