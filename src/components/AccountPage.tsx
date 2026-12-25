@@ -89,6 +89,58 @@ function PencilIcon({ size }: { size: number }) {
   )
 }
 
+function MenuIcon({ kind }: { kind: 'whatsapp' | 'email' | 'terms' | 'privacy' | 'signout' }) {
+  const common = {
+    width: 20,
+    height: 20,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: '#18181B',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  }
+  if (kind === 'whatsapp') {
+    return (
+      <svg {...common}>
+        <path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19z" />
+        <path d="M9.3 8.5c-.6 2.8 3.2 6.7 6 6.2l.4-1.7-1.9-.9-.9.8c-.9-.4-1.5-1.1-1.9-1.9l.8-.9-.8-1.9z" />
+      </svg>
+    )
+  }
+  if (kind === 'email') {
+    return (
+      <svg {...common}>
+        <path d="M3 6h18v12H3z" />
+        <path d="M3 7l9 6 9-6" />
+      </svg>
+    )
+  }
+  if (kind === 'terms') {
+    return (
+      <svg {...common}>
+        <path d="M6 3h9l4 4v14H6z" />
+        <path d="M9 12h7M9 16h7" />
+      </svg>
+    )
+  }
+  if (kind === 'privacy') {
+    return (
+      <svg {...common}>
+        <path d="M6 11h12v9H6z" />
+        <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+      <path d="M9 16l-4-4 4-4M5 12h11" />
+    </svg>
+  )
+}
+
 function looksLikeCompanyName(raw: string): boolean {
   const name = raw.trim()
   if (name.length < 3) return false
@@ -127,8 +179,6 @@ export default function AccountPage({
   const companyRef = useRef<HTMLSpanElement>(null)
   const tilesRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const moreRef = useRef<HTMLButtonElement>(null)
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [phase, setPhase] = useState<'in' | 'open' | 'out'>('in')
   const [fly, setFly] = useState<Fly | null>(null)
@@ -177,7 +227,10 @@ export default function AccountPage({
   useLayoutEffect(() => {
     const body = tilesRef.current?.closest<HTMLElement>('[data-account-phone-body]')
     if (body) body.scrollLeft = 0
-  }, [approved, wide, active])
+    const identity = body?.querySelector<HTMLElement>('[data-account-identity]')
+    if (identity) identity.scrollLeft = 0
+    if (tilesRef.current && tilesRef.current.scrollLeft < 1) tilesRef.current.scrollLeft = 0
+  }, [approved, wide, active, menuOpen])
 
   useEffect(() => {
     if (!active) return
@@ -504,6 +557,12 @@ export default function AccountPage({
         onTap: () => void startSensitive('proof'),
       },
       {
+        key: 'notify',
+        label: copy.notifyMeAbove,
+        value: copy.notifyAmount,
+        faded: false,
+      },
+      {
         key: 'key',
         label: copy.apiKey,
         value: live.keyLive ? `${copy.apiLive}\n··· ${live.keySuffix}` : copy.apiCreate,
@@ -516,26 +575,44 @@ export default function AccountPage({
   const onTilesScroll = () => {
     const el = tilesRef.current
     if (!el) return
-    const tile = el.querySelector<HTMLElement>('[data-account-tile]')
-    const width = (tile?.offsetWidth || 150) + 10
-    setTileIndex(Math.round(el.scrollLeft / width))
+    const max = Math.max(1, el.scrollWidth - el.clientWidth)
+    setTileIndex(Math.round((el.scrollLeft / max) * 2))
     const body = el.closest<HTMLElement>('[data-account-phone-body]')
     if (body && body.scrollLeft) body.scrollLeft = 0
   }
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const body = tilesRef.current?.closest<HTMLElement>('[data-account-phone-body]')
+    if (!body) return
+    const identity = body.querySelector<HTMLElement>('[data-account-identity]')
+    const hold = () => {
+      if (body.scrollLeft) body.scrollLeft = 0
+      if (identity && identity.scrollLeft) identity.scrollLeft = 0
+    }
+    hold()
+    body.addEventListener('scroll', hold)
+    identity?.addEventListener('scroll', hold)
+    return () => {
+      body.removeEventListener('scroll', hold)
+      identity?.removeEventListener('scroll', hold)
+    }
+  }, [menuOpen])
+
   const identity = (
-    <div className={`${styles.identity}${wide ? ` ${styles.identityWide}` : ''}${motion}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={identityBlurRef}
-        src={picture}
-        alt=""
-        aria-hidden
-        className={`${styles.identityBlur}${pictureReady ? ` ${styles.pictureOn}` : ''}`}
-        onLoad={() => setPictureReady(true)}
-      />
-      <div className={styles.identityShade} aria-hidden />
-      <div className={styles.identityTop}>
+    <div data-account-identity="" className={`${styles.identity}${wide ? ` ${styles.identityWide}` : ''}${motion}`}>
+      <div className={styles.identityClip} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={identityBlurRef}
+          src={picture}
+          alt=""
+          className={`${styles.identityBlur}${pictureReady ? ` ${styles.pictureOn}` : ''}`}
+          onLoad={() => setPictureReady(true)}
+        />
+        <div className={styles.identityShade} />
+      </div>
+      <div className={`${styles.identityTop}${menuOpen ? ` ${styles.identityTopOpen}` : ''}`}>
         <span className={styles.status}>
           {approved ? (
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -550,16 +627,11 @@ export default function AccountPage({
         </span>
         <div className={styles.moreWrap} ref={menuRef}>
           <button
-            ref={moreRef}
             type="button"
             className={styles.more}
             aria-label={copy.accountOptions}
             aria-expanded={menuOpen}
-            onClick={() => {
-              const rect = moreRef.current?.getBoundingClientRect()
-              if (rect) setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
-              setMenuOpen((open) => !open)
-            }}
+            onClick={() => setMenuOpen((open) => !open)}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#18181B" aria-hidden>
               <circle cx="5" cy="12" r="2" />
@@ -567,41 +639,38 @@ export default function AccountPage({
               <circle cx="19" cy="12" r="2" />
             </svg>
           </button>
-          {menuOpen && menuPos && typeof document !== 'undefined'
-            ? createPortal(
-                <div
-                  className={styles.menu}
-                  role="menu"
-                  style={{ top: menuPos.top, right: menuPos.right }}
-                  onMouseDown={(event) => event.stopPropagation()}
-                >
-                  <a className={styles.menuItem} role="menuitem" href={WHATSAPP_HREF} target="_blank" rel="noreferrer">
-                    {copy.whatsapp}
-                  </a>
-                  <a className={styles.menuItem} role="menuitem" href={EMAIL_HREF}>
-                    {copy.email}
-                  </a>
-                  <a className={styles.menuItem} role="menuitem" href="/terms">
-                    {copy.termsShort}
-                  </a>
-                  <a className={styles.menuItem} role="menuitem" href="/privacy">
-                    {copy.privacyShort}
-                  </a>
-                  <button
-                    type="button"
-                    className={styles.menuItem}
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      void logout()
-                    }}
-                  >
-                    {copy.signOut}
-                  </button>
-                </div>,
-                document.body
-              )
-            : null}
+          {menuOpen ? (
+            <div className={styles.menu} role="menu" onMouseDown={(event) => event.stopPropagation()}>
+              <a className={styles.menuItem} role="menuitem" href={WHATSAPP_HREF} target="_blank" rel="noreferrer">
+                <MenuIcon kind="whatsapp" />
+                {copy.whatsapp}
+              </a>
+              <a className={styles.menuItem} role="menuitem" href={EMAIL_HREF}>
+                <MenuIcon kind="email" />
+                {copy.email}
+              </a>
+              <a className={styles.menuItem} role="menuitem" href="/terms">
+                <MenuIcon kind="terms" />
+                {copy.termsShort}
+              </a>
+              <a className={styles.menuItem} role="menuitem" href="/privacy">
+                <MenuIcon kind="privacy" />
+                {copy.privacyShort}
+              </a>
+              <button
+                type="button"
+                className={styles.menuItem}
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  void logout()
+                }}
+              >
+                <MenuIcon kind="signout" />
+                {copy.signOut}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
       <div className={styles.identityFoot}>
@@ -654,10 +723,10 @@ export default function AccountPage({
             <>
               <span className={styles.tileLabel}>{tile.label}</span>
               <span className={styles.tileValue}>
-                {tile.value.split('\n').map((line) => (
-                  <span key={line}>
+                {tile.value.split('\n').map((line, lineIndex, lines) => (
+                  <span key={`${tile.key}-${line}`}>
                     {line}
-                    <br />
+                    {lineIndex < lines.length - 1 ? <br /> : null}
                   </span>
                 ))}
               </span>
@@ -680,8 +749,8 @@ export default function AccountPage({
       </div>
       {wide ? null : (
         <div className={styles.dots} aria-hidden>
-          {tiles.map((tile, index) => (
-            <span key={tile.key} className={`${styles.dot}${index === tileIndex ? ` ${styles.dotOn}` : ''}`} />
+          {[0, 1, 2].map((index) => (
+            <span key={index} className={`${styles.dot}${index === tileIndex ? ` ${styles.dotOn}` : ''}`} />
           ))}
         </div>
       )}
