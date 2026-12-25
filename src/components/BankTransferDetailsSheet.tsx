@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import Image from 'next/image'
 import ActionSheet from './ActionSheet'
-import { CountryCode, DEPOSIT_BANK_ACCOUNTS, MOZAMBIQUE_BANK_ACCOUNTS, SOUTH_AFRICA_BANK_ACCOUNTS, type SelectedBank, type BankAccountDetails } from '@/config/depositBankAccounts'
+import { CountryCode, getDepositBankDetails, type SelectedBank, type BankAccountDetails } from '@/config/depositBankAccounts'
 import '@/styles/bank-transfer-details-sheet.css'
 import '@/styles/send-details-sheet.css'
 
@@ -27,14 +27,7 @@ export default function BankTransferDetailsSheet({
   onAttachProof,
   isSubmitting = false,
 }: BankTransferDetailsSheetProps) {
-  let config: BankAccountDetails
-  if (countryCode === 'MZ' && bank) {
-    config = MOZAMBIQUE_BANK_ACCOUNTS[bank as keyof typeof MOZAMBIQUE_BANK_ACCOUNTS] ?? DEPOSIT_BANK_ACCOUNTS[countryCode]
-  } else if (countryCode === 'ZA' && bank === 'FNB') {
-    config = SOUTH_AFRICA_BANK_ACCOUNTS[bank]
-  } else {
-    config = DEPOSIT_BANK_ACCOUNTS[countryCode]
-  }
+  const config: BankAccountDetails = getDepositBankDetails(countryCode, bank)
 
   const showBackButton = !!onBack
   const fileInputRef = useRef<HTMLInputElement>(null)

@@ -279,7 +279,7 @@ export function buildPayoutProofFields(
     payinAmountMzn: payinMzn,
     payinAmountLabel: payinMzn != null ? formatDeskMajorMzn(payinMzn) : '—',
     payerName: String(extras.payerName || '').trim() || 'You',
-    payinBankName: 'Moza Banco',
+    payinBankName: 'Bank',
     payinBankSlug: 'moza',
     receivedAtLabel: receivedMs
       ? `${formatPayInDayLabel(receivedMs)} · ${formatPaidAt(receivedMs).split(' · ')[1] || ''}`
@@ -403,7 +403,7 @@ export function buildPayoutProofFieldsFromSnapshot(
         payinAmountLabel:
           snapshot.payinAmountMzn != null ? formatDeskMajorMzn(snapshot.payinAmountMzn) : '—',
         payerName: String(snapshot.payerName || '').trim() || 'You',
-        payinBankName: 'Moza Banco',
+        payinBankName: String(snapshot.payinBankName || '').trim() || 'Bank',
         payinBankSlug: 'moza',
         receivedAtLabel: receivedMs
           ? `${formatPayInDayLabel(receivedMs)} · ${formatPaidAt(receivedMs).split(' · ')[1] || ''}`

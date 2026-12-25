@@ -58,8 +58,8 @@ const MOZAMBIQUE_BANKS: Array<{
   },
   {
     code: 'MOZA',
-    name: 'Moza Banco',
-    subtitle: 'Deposits to Moza Banco',
+    name: 'MOZA',
+    subtitle: 'Deposits to MOZA',
     logoPath: BANK_LOGOS.MOZA,
   },
   {

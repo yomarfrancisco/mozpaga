@@ -148,8 +148,8 @@ import {
 import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessage'
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
-  FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
+  useFundMznAccounts,
 } from '@/lib/notifications/fundMznAccounts'
 import { useConnectivityStore } from '@/store/connectivity'
 import { IMMEDIATE_PAYOUT_ZAR } from '@/lib/notifications/fundIntroCopy'
@@ -761,12 +761,13 @@ function ActivityItemCard({
     indexForFundAccountNumber(item.fundAccountNumber)
   )
   const hasPayoutAccount = (profile.linkedBanks?.length || 0) > 0
-  const inboundBank = FUND_MZN_ACCOUNTS[fundAccountIdx] || FUND_MZN_ACCOUNTS[0]
+  const fundAccounts = useFundMznAccounts()
+  const inboundBank = fundAccounts[fundAccountIdx] || fundAccounts[0]
   const fundIntroOpts = {
-    bankFull: inboundBank.bankFull,
+    bankFull: inboundBank?.bankFull,
     sellMznPerZar: liveSellMznPerZar,
     instantCapZar: IMMEDIATE_PAYOUT_ZAR,
-    claimFastest: FUND_MZN_ACCOUNTS.length > 1,
+    claimFastest: fundAccounts.length > 1,
   }
   const actionsUnlocked = entranceSettled !== false
   const showDownload = actionsUnlocked && canDownloadProof(item)

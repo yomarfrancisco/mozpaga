@@ -23,6 +23,7 @@ import { useVideoTileDesktop } from '@/lib/desk/useVideoTileDesktop'
 import { videoTileStill } from '@/lib/desk/videoTileStills'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'
 import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
+import { resolveReceivedInbound } from '@/lib/notifications/mznReceivedPlan'
 import VideoTileMedia from '@/components/VideoTileMedia'
 import '@/lib/desk/deskVideoTile.css'
 import styles from './MznReceivedMessage.module.css'
@@ -98,7 +99,8 @@ export function MznReceivedMessage({
   const paysOutInParts = totalZar > DAILY_LIQUID_ZAR_CAP + 0.005
   const headline =
     totalMzn > 0 ? `${formatDeskBoardMzn(totalMzn)} received.` : 'Mt received.'
-  const metaLine = `At Moza Banco · ${formatDeskRateMtPerZar(liveSell)} · ${formatRateTime(item.createdAt)}`
+  const inboundBank = resolveReceivedInbound(item.fundAccountNumber).bankFull
+  const metaLine = `${inboundBank ? `At ${inboundBank} · ` : ''}${formatDeskRateMtPerZar(liveSell)} · ${formatRateTime(item.createdAt)}`
   const zarLine = formatDeskBoardZar(totalZar)
   const zarLabel = paysOutInParts ? 'ready · pays out in parts' : 'ready to pay out'
 

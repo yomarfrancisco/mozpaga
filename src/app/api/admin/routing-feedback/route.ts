@@ -11,6 +11,12 @@ import {
   type RecentFeedbackBrief,
 } from '@/lib/routing/interpretContext'
 import { firestoreTimestampMs, isMemoryOrHistoryQuestion } from '@/lib/routing/routingTime'
+import { setRoutingInventory } from '@/lib/routing/inventoryRuntime'
+import {
+  DEFAULT_CARDS,
+  DEFAULT_FORBIDDEN_PAIRS,
+  DEFAULT_MACHINES,
+} from '@/lib/server/paymentCatalog'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -188,6 +194,11 @@ export async function POST(request: NextRequest) {
     if (decoded.uid !== AGENT_UID) {
       return NextResponse.json({ error: 'Conversion routing is limited to the designated admin' }, { status: 403 })
     }
+    setRoutingInventory({
+      cards: DEFAULT_CARDS,
+      machines: DEFAULT_MACHINES,
+      forbiddenPairs: DEFAULT_FORBIDDEN_PAIRS,
+    })
 
     const assignments = Array.isArray(body?.assignments)
       ? body.assignments

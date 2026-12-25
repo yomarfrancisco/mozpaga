@@ -11,7 +11,7 @@ import {
 } from '@/lib/fx/transitDayClock'
 import { bankTileForTitle } from '@/lib/activity/bankTiles'
 import {
-  FUND_MZN_ACCOUNTS,
+  getFundMznAccounts,
   fundAccountBrandTileSrc,
   indexForFundAccountNumber,
   type FundMznAccount,
@@ -95,10 +95,20 @@ function formatLandedInHours(landsAtMs: number, arrivedAtMs: number): string {
 export function resolveReceivedInbound(
   fundAccountNumber?: string | null
 ): FundMznAccount {
-  if (fundAccountNumber) {
-    return FUND_MZN_ACCOUNTS[indexForFundAccountNumber(fundAccountNumber)] || FUND_MZN_ACCOUNTS[0]
+  const accounts = getFundMznAccounts()
+  const fallback: FundMznAccount = {
+    id: 'MOZA',
+    bankShort: '',
+    bankFull: '',
+    tileKey: 'generic',
+    recipient: '',
+    nib: '',
+    refCode: '',
   }
-  return FUND_MZN_ACCOUNTS[0]
+  if (fundAccountNumber) {
+    return accounts[indexForFundAccountNumber(fundAccountNumber)] || accounts[0] || fallback
+  }
+  return accounts[0] || fallback
 }
 
 /**

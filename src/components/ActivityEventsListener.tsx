@@ -20,6 +20,7 @@ import {
   markRoutingInstructionToasted,
 } from '@/lib/notifications/routingToastDedupe'
 import type { ActivityItem } from '@/store/activity'
+import { ensurePaymentCatalog } from '@/lib/paymentCatalogClient'
 
 const DROPDOWN_KINDS = new Set([
   'BANK_TRANSFER_CONFIRMED',
@@ -114,6 +115,7 @@ export default function ActivityEventsListener() {
     const unsubscribe = subscribeToActivityEvents(
       (items) => {
         useActivityUnreadStore.getState().syncLatest(latestLiquidityActivityAt(items))
+        void ensurePaymentCatalog({ refresh: true }).catch(() => {})
       },
       {
         onNew: (items) => {

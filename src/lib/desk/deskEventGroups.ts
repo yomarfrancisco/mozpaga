@@ -7,6 +7,7 @@ import { BANK_TILES } from '@/lib/activity/bankTiles'
 import { displayDeskTitle } from '@/lib/desk/deskCopy'
 import { formatMznMoney, formatZarMoney } from '@/lib/desk/routingStepMessage'
 import { sastParts } from '@/lib/routing/routingTime'
+import { getPaymentCatalog } from '@/lib/paymentCatalogClient'
 
 export type DeskGroupKind =
   | 'zar_booked'
@@ -44,7 +45,12 @@ export type DeskEventGroup = {
   memberIds: string[]
 }
 
-const OUR_MERCHANT_RE = /\b(BRICS(?:\s+AI)?|IMANI|ECONOMETRICA|LEMON|WOLF)\b/i
+function ourMerchantRe(): RegExp {
+  const tokens = getPaymentCatalog().merchantTokens
+  if (!tokens.length) return /$^/
+  const escaped = tokens.map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return new RegExp(`\\b(${escaped.join('|')})\\b`, 'i')
+}
 const OTHER_COUNTERPARTY_RE =
   /\b(Smartapp|Vercel|Woolworths|Real\s+Time\s+Cl|Takealot|Spotify|Apple|Google|Uber)\b/i
 
@@ -237,7 +243,7 @@ export function classifyDeskEvent(item: ActivityItem): Classified | null {
 
   if (/^(?:Bank\s*[·.•]\s*)?FNB\b/i.test(title) && /approved/i.test(title)) {
     const merchant = parseMerchant(body, title)
-    if (OTHER_COUNTERPARTY_RE.test(body) && !OUR_MERCHANT_RE.test(merchant)) {
+    if (OTHER_COUNTERPARTY_RE.test(body) && !ourMerchantRe().test(merchant)) {
       return { kind: 'other_movements', source: 'FNB', dayKey }
     }
     return { kind: 'swipe_approved', source: 'FNB', dayKey }
@@ -250,7 +256,7 @@ export function classifyDeskEvent(item: ActivityItem): Classified | null {
     /^(?:Bank\s*[·.•]\s*)?FNB\b/i.test(title) &&
     (/POS paid in/i.test(title) || /reserved/i.test(title))
   ) {
-    if (OUR_MERCHANT_RE.test(body) && /reserved/i.test(title)) {
+    if (ourMerchantRe().test(body) && /reserved/i.test(title)) {
       return { kind: 'swipe_approved', source: 'FNB', dayKey }
     }
     return { kind: 'other_movements', source: 'FNB', dayKey }
@@ -424,7 +430,7 @@ function tryPairSwipes(items: ActivityItem[]): {
       false
     ) {
       const merchant = parseMerchant(body, title)
-      if (OUR_MERCHANT_RE.test(merchant) || OUR_MERCHANT_RE.test(body)) {
+      if (ourMerchantRe().test(merchant) || ourMerchantRe().test(body)) {
         candidates.push({ item, zar, txMs, merchant, side: 'sa' })
       }
     }

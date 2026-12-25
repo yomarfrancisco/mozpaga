@@ -118,7 +118,7 @@ export function DeskPayoutAccountForm({ zarAmount }: { zarAmount: number }) {
                 setAccountHolderName(e.target.value)
                 if (holderError) setHolderError(null)
               }}
-              placeholder="ECONOMETRICA (PTY) LTD"
+              placeholder="Account holder name"
               autoComplete="organization"
             />
             {holderError ? <span className={styles.fieldError}>{holderError}</span> : null}

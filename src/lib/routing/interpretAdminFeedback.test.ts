@@ -5,6 +5,18 @@ import {
   parseRoutingAssignmentsFromBody,
   usefulClarification,
 } from './interpretAdminFeedback'
+import { setRoutingInventory } from './inventoryRuntime'
+import {
+  DEFAULT_CARDS,
+  DEFAULT_FORBIDDEN_PAIRS,
+  DEFAULT_MACHINES,
+} from '@/lib/server/paymentCatalog'
+
+setRoutingInventory({
+  cards: DEFAULT_CARDS,
+  machines: DEFAULT_MACHINES,
+  forbiddenPairs: DEFAULT_FORBIDDEN_PAIRS,
+})
 
 describe('parseObviousFeedback', () => {
   it('reads an unavailable card without calling the LLM', () => {

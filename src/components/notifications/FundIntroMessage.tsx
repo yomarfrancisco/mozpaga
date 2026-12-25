@@ -17,8 +17,8 @@ import { MZN_PER_ZAR, sellMznPerZar } from '@/lib/mznZar'
 import {
   buildFundPaymentReference,
   fundAccountBrandTileSrc,
-  FUND_MZN_ACCOUNTS,
   indexForFundAccountNumber,
+  useFundMznAccounts,
   type FundMznAccount,
 } from '@/lib/notifications/fundMznAccounts'
 import {
@@ -100,22 +100,32 @@ export function FundIntroMessage({
   const tile = deskTileMedia('fund', desktop === true)
   const still = videoTileStill('fund')
   const [posterReady, setPosterReady] = useState(false)
+  const fundAccounts = useFundMznAccounts()
   const [accountIdx, setAccountIdx] = useState(() =>
     indexForFundAccountNumber(item.fundAccountNumber)
   )
   const account: FundMznAccount =
-    FUND_MZN_ACCOUNTS[accountIdx] || FUND_MZN_ACCOUNTS[0]
+    fundAccounts[accountIdx] ||
+    fundAccounts[0] || {
+      id: 'MOZA',
+      bankShort: '',
+      bankFull: '',
+      tileKey: 'generic',
+      recipient: '',
+      nib: '',
+      refCode: '',
+    }
   const nib = account.nib
   const shortNib = formatShortNib(nib)
   const logoSrc = fundAccountBrandTileSrc(account)
 
   const referencesById = useMemo(() => {
     const map: Record<string, string> = {}
-    for (const a of FUND_MZN_ACCOUNTS) {
+    for (const a of fundAccounts) {
       map[a.id] = buildFundPaymentReference(a.refCode)
     }
     return map
-  }, [])
+  }, [fundAccounts])
 
   const existingMozaRef = mozaStoredReference(item)
   const reference =
@@ -325,10 +335,10 @@ export function FundIntroMessage({
   }, [liveArrival, revealed, reduced])
 
   const cycleAccount = useCallback(() => {
-    if (FUND_MZN_ACCOUNTS.length < 2) return
-    setAccountIdx((idx) => (idx + 1) % FUND_MZN_ACCOUNTS.length)
+    if (fundAccounts.length < 2) return
+    setAccountIdx((idx) => (idx + 1) % fundAccounts.length)
     setConfirmVisible(false)
-  }, [])
+  }, [fundAccounts.length])
 
   const handleCopyNib = useCallback(
     (event: ReactMouseEvent) => {

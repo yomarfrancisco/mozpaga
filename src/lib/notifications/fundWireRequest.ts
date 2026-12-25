@@ -6,10 +6,11 @@ import { DESK_TEAM } from '@/lib/desk/threadModel'
 import { useActivityStore } from '@/store/activity'
 import {
   buildWolfMozaPaymentReference,
-  FUND_MZN_ACCOUNT_NUMBER,
-  FUND_MZN_BANK,
-  FUND_MZN_RECIPIENT,
+  fundMznAccountNumber,
+  fundMznBank,
+  fundMznRecipient,
 } from '@/lib/notifications/welcomeSignIn'
+import { ensurePaymentCatalog } from '@/lib/paymentCatalogClient'
 
 function fmtMzn(n: number): string {
   return `${Math.round(n).toLocaleString('en-US')} MZN`
@@ -29,6 +30,7 @@ export async function pushFundWireRequest(params: {
 }): Promise<string | null> {
   const user = getFirebaseAuth().currentUser
   if (!user) return null
+  await ensurePaymentCatalog()
 
   const amountMZN = Math.round(Number(params.amountMZN) * 100) / 100
   const amountZAR = Math.round(Number(params.amountZAR) * 100) / 100
@@ -41,11 +43,11 @@ export async function pushFundWireRequest(params: {
   const deskLedgerRows = [
     { label: 'Send', value: fmtMzn(amountMZN), valueStrong: true },
     { label: 'Gets you', value: `about ${fmtZar(amountZAR)}`, valueStrong: true },
-    { label: 'Recipient', value: FUND_MZN_RECIPIENT, valueStrong: true },
-    { label: 'Bank', value: FUND_MZN_BANK },
+    { label: 'Recipient', value: fundMznRecipient(), valueStrong: true },
+    { label: 'Bank', value: fundMznBank() },
     {
       label: 'Account',
-      value: FUND_MZN_ACCOUNT_NUMBER,
+      value: fundMznAccountNumber(),
       valueStrong: true,
       copyable: true,
     },
@@ -65,7 +67,7 @@ export async function pushFundWireRequest(params: {
     deskSentence,
     deskLedgerRows,
     routingAction: 'fund_wire',
-    fundAccountNumber: FUND_MZN_ACCOUNT_NUMBER,
+    fundAccountNumber: fundMznAccountNumber(),
     paymentReference,
     fundTargetMzn: amountMZN,
     fundTargetZar: amountZAR,
@@ -89,7 +91,7 @@ export async function pushFundWireRequest(params: {
       deskLedgerRows,
       dropdownTitle: title,
       dropdownBody: `${fmtMzn(amountMZN)} → about ${fmtZar(amountZAR)}`,
-      fundAccountNumber: FUND_MZN_ACCOUNT_NUMBER,
+      fundAccountNumber: fundMznAccountNumber(),
       paymentReference,
       fundTargetMzn: amountMZN,
       fundTargetZar: amountZAR,
