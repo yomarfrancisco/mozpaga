@@ -230,9 +230,8 @@ export const vault_goalProofs = functions
 export const vault_writeGoalSnapshot = functions
   .region('us-central1')
   .https.onCall(async (_data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     const doc = await writeGoalSnapshot()
     return { ok: true, ...doc }
   })

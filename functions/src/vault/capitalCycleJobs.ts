@@ -272,9 +272,8 @@ export const vault_settleCapitalAtReturn = functions
 export const vault_runDeskCapitalCommit = functions
   .region('us-central1')
   .https.onCall(async (_data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     return runCapitalCommitFromDesk()
   })
 
@@ -282,9 +281,8 @@ export const vault_runDeskCapitalCommit = functions
 export const vault_runDeskCapitalSettle = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     return runCapitalSettleFromCycle({
       cycleDay: data?.cycleDay ? String(data.cycleDay) : undefined,
       marginUsdc: data?.marginUsdc != null ? Number(data.marginUsdc) : undefined,
@@ -295,9 +293,8 @@ export const vault_runDeskCapitalSettle = functions
 export const vault_bookCorridorMargin = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     const cycleDay = String(data?.cycleDay || cycleDayToSettleAt())
     const booked = await bookCorridorMarginForCycle({ cycleDay })
     return { ok: true, ...booked }

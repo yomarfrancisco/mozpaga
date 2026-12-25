@@ -7,6 +7,7 @@
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { isAdminUid } from '../admin/adminAccess'
 
 const db = admin.firestore()
 
@@ -17,6 +18,7 @@ export const tx_updateTransactionChatStep = functions
       throw new functions.https.HttpsError('unauthenticated', 'Login required')
     }
 
+    const uid = context.auth.uid
     const { txId, chatStep, sambaMessage } = data
 
     if (!txId || typeof txId !== 'string') {
@@ -33,15 +35,22 @@ export const tx_updateTransactionChatStep = functions
       throw new functions.https.HttpsError('not-found', 'Transaction not found')
     }
 
+    const tx = txSnap.data()!
+    const isParticipant = Array.isArray(tx.participants) && tx.participants.includes(uid)
+    if (!isParticipant && !isAdminUid(uid)) {
+      throw new functions.https.HttpsError('permission-denied', 'Not authorized for this transaction')
+    }
+    if (sambaMessage && !isAdminUid(uid)) {
+      throw new functions.https.HttpsError('permission-denied', 'Admin only')
+    }
+
     const now = admin.firestore.Timestamp.now()
 
-    // Update transaction chatStep
     await txRef.update({
       chatStep,
       updatedAt: now,
     })
 
-    // If Samba message provided, create it
     if (sambaMessage && typeof sambaMessage === 'string') {
       const msgRef = txRef.collection('messages').doc()
       await msgRef.set({
@@ -56,4 +65,3 @@ export const tx_updateTransactionChatStep = functions
 
     return { ok: true, chatStep }
   })
-

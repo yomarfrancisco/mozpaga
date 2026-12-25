@@ -11,6 +11,7 @@
 
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
+import { refuseDisabledCallable } from './adminAccess'
 
 const db = admin.firestore()
 
@@ -230,27 +231,10 @@ export async function backfillDirectory(): Promise<{ success: number; skipped: n
 export const admin_backfillDirectory = functions
   .region('us-central1')
   .runWith({ timeoutSeconds: 540, memory: '512MB' })
-  .https.onCall(async (data, context) => {
-    // For now, allow authenticated users to run backfill
-    // TODO: Add proper admin role check or ALLOW_ADMIN_ENDPOINTS env var check
+  .https.onCall(async (_data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'Login required')
     }
-
-    // Optional: Add additional auth check here (e.g., check for admin role)
-    // if (!isAdmin(context.auth.uid)) {
-    //   throw new functions.https.HttpsError('permission-denied', 'Unauthorized')
-    // }
-
-    try {
-      const result = await backfillDirectory()
-      return result
-    } catch (error) {
-      console.error('[admin_backfillDirectory] Error', error)
-      throw new functions.https.HttpsError(
-        'internal',
-        error instanceof Error ? error.message : 'Failed to backfill directory'
-      )
-    }
+    refuseDisabledCallable()
   })
 

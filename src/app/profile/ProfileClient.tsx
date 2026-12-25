@@ -947,9 +947,11 @@ export default function ProfileClient() {
                   const userId = auth.currentUser.uid
 
                   // Call PayFast create API
+                  const token = await auth.currentUser.getIdToken()
                   const response = await fetch('/api/payfast/create', {
                     method: 'POST',
                     headers: {
+                      Authorization: `Bearer ${token}`,
                       'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -1218,9 +1220,11 @@ export default function ProfileClient() {
                 const userId = auth.currentUser.uid
 
                 // Call PayFast create API
+                const token = await auth.currentUser.getIdToken()
                 const response = await fetch('/api/payfast/create', {
                   method: 'POST',
                   headers: {
+                    Authorization: `Bearer ${token}`,
                     'Content-Type': 'application/json',
                   },
                   body: JSON.stringify({

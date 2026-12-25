@@ -264,10 +264,8 @@ export async function withVaultIdempotency<T extends Record<string, unknown>>(pa
 export const vault_setSafetyConfig = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
-    if (!context.auth?.uid) {
-      throw new functions.https.HttpsError('unauthenticated', 'Sign in required')
-    }
-    // Stage 6: any signed-in ops user can toggle; tighten to admin claim later.
+    const { assertAdmin } = await import('../admin/adminAccess')
+    assertAdmin(context)
     const patch: Partial<VaultSafetyConfig> = {}
     if (data?.depositsPaused != null) patch.depositsPaused = Boolean(data.depositsPaused)
     if (data?.pauseReason !== undefined) {

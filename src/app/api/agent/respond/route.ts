@@ -39,36 +39,45 @@ export async function POST(request: NextRequest) {
 
     // Extract token using shared helper (handles header casing + body fallback)
     const token = extractBearerToken(request, body)
-    const hasAuthToken = Boolean(token)
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Login required', requestId },
+        { status: 401 }
+      )
+    }
 
-    // Verify token once and extract uid/admin status (for tool calls)
-    let decodedUid: string | undefined
-    let decodedIsAdmin: boolean | undefined
+    let decodedUid: string
+    let decodedIsAdmin = false
+    try {
+      const auth = getAdminAuth()
+      const decoded = await auth.verifyIdToken(token)
+      decodedUid = decoded.uid
+      verifiedUid = decodedUid
 
-    if (token) {
-      try {
-        const auth = getAdminAuth()
-        const decoded = await auth.verifyIdToken(token)
-        decodedUid = decoded.uid
-        verifiedUid = decodedUid
+      const adminUids = (process.env.AMA_ADMIN_UIDS || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+      decodedIsAdmin = adminUids.includes(decodedUid)
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid token', requestId },
+        { status: 401 }
+      )
+    }
 
-        // Check admin status
-        const adminUids = (process.env.AMA_ADMIN_UIDS || '')
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean)
-        decodedIsAdmin = adminUids.includes(decodedUid)
-      } catch (tokenError: any) {
-        console.warn('[Agent Respond] Token verification failed:', tokenError.message)
-        // Continue without decoded uid - router will try to verify again if needed
-      }
+    if (userId !== decodedUid) {
+      return NextResponse.json(
+        { error: 'userId does not match the signed-in user', requestId },
+        { status: 403 }
+      )
     }
 
     // Server log per request (no secrets)
     console.log('[Agent Respond]', {
       requestId,
       uid: verifiedUid || 'unverified',
-      hasAuthToken,
+      hasAuthToken: true,
       messageLength: messageText.length,
     })
 

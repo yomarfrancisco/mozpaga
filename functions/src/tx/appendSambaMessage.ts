@@ -8,6 +8,7 @@
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { isAdminUid } from '../admin/adminAccess'
 
 const db = admin.firestore()
 
@@ -38,9 +39,9 @@ export const tx_appendSambaMessage = functions
 
     const tx = txSnap.data()!
 
-    // Verify caller is a participant; prevents arbitrary writes
-    if (!tx.participants || !tx.participants.includes(userId)) {
-      throw new functions.https.HttpsError('permission-denied', 'Not a participant in this transaction')
+    // System voice is admin-only. A participant cannot forge Samba messages.
+    if (!isAdminUid(userId)) {
+      throw new functions.https.HttpsError('permission-denied', 'Admin only')
     }
 
     const now = admin.firestore.Timestamp.now()
