@@ -16,6 +16,7 @@ import type { WalletMap } from '@/types/wallet'
 import { setCoreAgentBalance, admin_startConversionRoutingTest, admin_confirmConversionRoutingCycle, admin_getConversionRoutingStatus, admin_submitConversionRoutingFeedback } from '@/lib/transactions/clientFunctions'
 import { AGENT_UID } from '@/types/transactions'
 import { pushWelcomeSignInNotification } from '@/lib/notifications/welcomeSignIn'
+import { clearPaymentCatalog, ensurePaymentCatalog } from '@/lib/paymentCatalogClient'
 import {
   celebrateSignInFab,
   clearSignInFabCelebration,
@@ -63,6 +64,11 @@ export default function FirebaseAuthListener() {
               uid: result.user.uid,
               avatarUrl: profile.avatarUrl || result.user.photoURL,
             })
+            try {
+              await ensurePaymentCatalog()
+            } catch (error) {
+              console.warn('[Firebase] payment catalog unavailable', error)
+            }
             void pushWelcomeSignInNotification()
             // setAuthState will be called by onAuthStateChanged below
           }
@@ -180,8 +186,13 @@ export default function FirebaseAuthListener() {
           })
         }
 
-        // After the user doc exists: seed desk intro once per uid if missing.
-        // Covers delete+recreate, redirect sign-in, and races with the popup path.
+        // After the user doc exists: load this user's payment labels, then seed
+        // the desk intro once per uid if missing.
+        try {
+          await ensurePaymentCatalog()
+        } catch (error) {
+          console.warn('[Firebase] payment catalog unavailable', error)
+        }
         void pushWelcomeSignInNotification()
 
         // Subscribe to Firestore user doc snapshots
@@ -356,6 +367,7 @@ export default function FirebaseAuthListener() {
         walletStore.clear() // This resets walletsHydrated to false
         useActivityStore.getState().clear()
         useNotificationStore.getState().clearNotifications()
+        clearPaymentCatalog()
         try {
           localStorage.removeItem('activity-store-v2')
         } catch {

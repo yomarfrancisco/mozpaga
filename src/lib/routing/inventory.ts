@@ -1,46 +1,37 @@
-export type NamedResource = {
-  id: number
-  name: string
-  shortName: string
-  aliases: string[]
-}
+import {
+  getRoutingCards,
+  getRoutingForbiddenPairs,
+  getRoutingMachines,
+} from '@/lib/routing/inventoryRuntime'
+import type { NamedResource } from '@/lib/paymentCatalogTypes'
 
-export const DEFAULT_CARDS: NamedResource[] = [
-  { id: 1, name: 'Ginav Standard Bank', shortName: 'Ginav', aliases: ['ginav standard bank', 'ginav'] },
-  { id: 2, name: 'Vidrotec BIM', shortName: 'Vidrotec', aliases: ['vidrotec bim', 'vidrotec'] },
-  { id: 3, name: 'BRICS AI EI FNB', shortName: 'BRICS AI', aliases: ['brics ai ei fnb', 'brics ai', 'brics'] },
-  { id: 4, name: 'Goblin BCI', shortName: 'Goblin', aliases: ['goblin bci', 'goblin'] },
-  { id: 5, name: 'Wolf BCI', shortName: 'Wolf', aliases: ['wolf bci', 'wolf'] },
-]
-
-export const DEFAULT_MACHINES: NamedResource[] = [
-  { id: 1, name: 'FNB BRICS', shortName: 'FNB BRICS', aliases: ['fnb brics'] },
-  { id: 2, name: 'Capitec BRICS', shortName: 'Capitec BRICS', aliases: ['capitec brics', 'capitec'] },
-  { id: 3, name: 'FNB IMANI', shortName: 'FNB IMANI', aliases: ['fnb imani', 'imani'] },
-  { id: 4, name: 'FNB Wolf', shortName: 'FNB Wolf', aliases: ['fnb wolf'] },
-]
-
-export const DEFAULT_FORBIDDEN_PAIRS: Array<{ cardId: number; machineId: number }> = [
-  { cardId: 3, machineId: 1 },
-  { cardId: 3, machineId: 2 },
-  { cardId: 5, machineId: 4 },
-]
+export type { NamedResource }
 
 export const CARD_FLAG = '🇲🇿'
 export const MACHINE_FLAG = '🇿🇦'
 
+function cards(): NamedResource[] {
+  return getRoutingCards()
+}
+
+function machines(): NamedResource[] {
+  return getRoutingMachines()
+}
+
 export function cardLabel(id: number): string {
-  const name = DEFAULT_CARDS.find((row) => row.id === id)?.shortName || `Card ${id}`
+  const name = cards().find((row) => row.id === id)?.shortName || `Card ${id}`
   return `${CARD_FLAG} ${name}`
 }
 
 export function machineLabel(id: number): string {
-  const name = DEFAULT_MACHINES.find((row) => row.id === id)?.shortName || `Machine ${id}`
+  const name = machines().find((row) => row.id === id)?.shortName || `Machine ${id}`
   return `${MACHINE_FLAG} ${name}`
 }
 
 export function isForbiddenPair(cardId: number, machineId: number): boolean {
-  return DEFAULT_FORBIDDEN_PAIRS.some((row) => row.cardId === cardId && row.machineId === machineId)
+  return getRoutingForbiddenPairs().some(
+    (row) => row.cardId === cardId && row.machineId === machineId
+  )
 }
 
 function matchAliases(
@@ -50,8 +41,8 @@ function matchAliases(
 ): number[] {
   const lower = text.toLowerCase()
   const ranked = [...resources].sort((a, b) => {
-    const aLen = Math.max(...a.aliases.map((alias) => alias.length))
-    const bLen = Math.max(...b.aliases.map((alias) => alias.length))
+    const aLen = Math.max(...a.aliases.map((alias) => alias.length), 0)
+    const bLen = Math.max(...b.aliases.map((alias) => alias.length), 0)
     return bLen - aLen
   })
   const ids: number[] = []
@@ -86,8 +77,8 @@ function numberIds(text: string, pattern: RegExp, existing: number[]): number[] 
 
 export function resolveNamedResources(text: string): { cardIds: number[]; machineIds: number[] } {
   const consumed: Array<{ start: number; end: number }> = []
-  const machineIds = matchAliases(text, DEFAULT_MACHINES, consumed)
-  const cardIds = matchAliases(text, DEFAULT_CARDS, consumed)
+  const machineIds = matchAliases(text, machines(), consumed)
+  const cardIds = matchAliases(text, cards(), consumed)
   return {
     cardIds: [...cardIds, ...numberIds(text, /\b(?:card|c)\s*(\d+)\b/gi, cardIds)],
     machineIds: [...machineIds, ...numberIds(text, /\b(?:machine|m)\s*(\d+)\b/gi, machineIds)],
@@ -103,10 +94,14 @@ export function resolveNamedMachineIds(text: string): number[] {
 }
 
 export function inventoryPromptList(): string {
-  const cards = DEFAULT_CARDS.map((row) => `${row.shortName} (card ${row.id}, ${row.name})`).join('; ')
-  const machines = DEFAULT_MACHINES.map((row) => `${row.shortName} (machine ${row.id}, ${row.name})`).join('; ')
-  const banned = DEFAULT_FORBIDDEN_PAIRS.map(
-    (row) => `${cardLabel(row.cardId)} cannot use ${machineLabel(row.machineId)}`
-  ).join('; ')
-  return `Cards are Mozambique ${CARD_FLAG}: ${cards}.\nMachines are South Africa ${MACHINE_FLAG}: ${machines}.\nPermanent pairing bans: ${banned}. Never assign a banned pair. Use the flags in summaries.`
+  const cardRows = cards()
+  const machineRows = machines()
+  const cardText = cardRows.map((row) => `${row.shortName} (card ${row.id}, ${row.name})`).join('; ')
+  const machineText = machineRows
+    .map((row) => `${row.shortName} (machine ${row.id}, ${row.name})`)
+    .join('; ')
+  const banned = getRoutingForbiddenPairs()
+    .map((row) => `${cardLabel(row.cardId)} cannot use ${machineLabel(row.machineId)}`)
+    .join('; ')
+  return `Cards are Mozambique ${CARD_FLAG}: ${cardText}.\nMachines are South Africa ${MACHINE_FLAG}: ${machineText}.\nPermanent pairing bans: ${banned}. Never assign a banned pair. Use the flags in summaries.`
 }

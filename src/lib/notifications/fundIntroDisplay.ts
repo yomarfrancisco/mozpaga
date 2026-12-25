@@ -18,11 +18,12 @@ export function formatShortNib(nib: string): string {
 
 /**
  * Short payment reference for the chat bubble.
- * WOLFMOZA202612118188 → "WOLF 8188" (WOLF + last 4 digits).
+ * PREFIX202612118188 → "PREFIX 8188".
  */
 export function formatShortFundReference(reference: string): string {
   const raw = String(reference || '').trim().toUpperCase()
   const digits = raw.replace(/\D/g, '')
   const tail = digits.length >= 4 ? digits.slice(-4) : digits.padStart(4, '0')
-  return `WOLF ${tail}`
+  const prefix = raw.replace(/[^A-Z]/g, '').slice(0, 4) || 'REF'
+  return `${prefix} ${tail}`
 }

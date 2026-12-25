@@ -12,7 +12,7 @@ import {
 } from '@/lib/desk/deskMoneyFormat'
 import { nextSettleAt09hSastExclusive } from '@/lib/fx/transitDayClock'
 import { sastParts } from '@/lib/routing/routingTime'
-import { FUND_MZN_ACCOUNTS } from '@/lib/notifications/fundMznAccounts'
+import { useFundMznAccounts } from '@/lib/notifications/fundMznAccounts'
 import {
   buildPartRouteTiles,
   shortBankLabel,
@@ -400,7 +400,15 @@ function RoutingPartsList({
   sentAtMs: number
   learningNote?: string | null
 }) {
-  const inbound = FUND_MZN_ACCOUNTS[0]!
+  const inbound = useFundMznAccounts()[0] || {
+    id: 'MOZA' as const,
+    bankShort: '',
+    bankFull: '',
+    tileKey: 'generic' as const,
+    recipient: '',
+    nib: '',
+    refCode: '',
+  }
   const payoutName = shortBankLabel(
     String(payoutBankTag || 'FNB').split(/\s+/)[0] || 'FNB'
   )

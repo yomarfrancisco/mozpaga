@@ -8,10 +8,11 @@ import {
 } from '@/lib/desk/deskMoneyFormat'
 import {
   buildWolfMozaPaymentReference,
-  FUND_MZN_ACCOUNT_NUMBER,
-  FUND_MZN_BANK,
-  FUND_MZN_RECIPIENT,
+  fundMznAccountNumber,
+  fundMznBank,
+  fundMznRecipient,
 } from '@/lib/notifications/welcomeSignIn'
+import { ensurePaymentCatalog } from '@/lib/paymentCatalogClient'
 
 const PAGE_W = 210
 const MARGIN = 22
@@ -80,6 +81,7 @@ export async function downloadFundQuotePdf(params: {
   const amountMZN = Math.round(Number(params.amountMZN) * 100) / 100
   const amountZAR = Math.round(Number(params.amountZAR) * 100) / 100
   if (!(amountMZN > 0.005) || !(amountZAR > 0.005)) return
+  await ensurePaymentCatalog()
 
   const paymentReference = buildWolfMozaPaymentReference()
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
@@ -94,7 +96,7 @@ export async function downloadFundQuotePdf(params: {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(11)
   doc.setTextColor(94, 94, 102)
-  doc.text('Send MZN to Moza. Quote at today’s sell rate.', MARGIN, y)
+  doc.text(`Send MZN to ${fundMznBank() || 'the fund account'}. Quote at today’s sell rate.`, MARGIN, y)
   y += 14
 
   doc.setFont('helvetica', 'bold')
@@ -113,9 +115,9 @@ export async function downloadFundQuotePdf(params: {
   doc.line(MARGIN, y, PAGE_W - MARGIN, y)
   y += 12
 
-  y = row(doc, y, 'Recipient', FUND_MZN_RECIPIENT, { strong: true })
-  y = row(doc, y, 'Bank', FUND_MZN_BANK)
-  y = row(doc, y, 'NIB', FUND_MZN_ACCOUNT_NUMBER, { strong: true })
+  y = row(doc, y, 'Recipient', fundMznRecipient(), { strong: true })
+  y = row(doc, y, 'Bank', fundMznBank())
+  y = row(doc, y, 'NIB', fundMznAccountNumber(), { strong: true })
   y = row(doc, y, 'Reference', paymentReference, { strong: true })
   y += 8
 

@@ -8,7 +8,7 @@ import {
   parseDeskMoneyToken,
 } from '@/lib/desk/deskMoneyFormat'
 import { bankTileForBankName } from '@/lib/activity/bankTiles'
-import { FUND_MZN_ACCOUNTS } from '@/lib/notifications/fundMznAccounts'
+import { getFundMznAccounts } from '@/lib/notifications/fundMznAccounts'
 import {
   buildPartRouteTiles,
   shortBankLabel,
@@ -187,7 +187,15 @@ function tileOrFallback(name: string, fallbackSrc: string): RouteTile {
 function resolveRouteTiles(item: ActivityItem, legIndex: number): RouteTile[] {
   const stored = (item as { deskRouteTiles?: RouteTile[] }).deskRouteTiles
   if (stored?.length) return stored
-  const inbound = FUND_MZN_ACCOUNTS[0]!
+  const inbound = getFundMznAccounts()[0] || {
+    id: 'MOZA' as const,
+    bankShort: '',
+    bankFull: '',
+    tileKey: 'generic' as const,
+    recipient: '',
+    nib: '',
+    refCode: '',
+  }
   const bank = shortBankLabel(resolveBankTag(item).split(/\s+/)[0] || 'FNB')
   return buildPartRouteTiles({
     inbound,

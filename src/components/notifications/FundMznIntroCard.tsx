@@ -7,9 +7,9 @@ import { doc, getDoc } from 'firebase/firestore'
 import type { ActivityItem } from '@/store/activity'
 import {
   buildFundPaymentReference,
-  FUND_MZN_ACCOUNTS,
   fundAccountBrandTileSrc,
   indexForFundAccountNumber,
+  useFundMznAccounts,
   type FundMznAccount,
 } from '@/lib/notifications/fundMznAccounts'
 import {
@@ -143,16 +143,26 @@ export function FundMznIntroCard({
   void hasPayoutAccount
 
   const copy = COPY[locale]
-  const selected: FundMznAccount = FUND_MZN_ACCOUNTS[accountIdx] || FUND_MZN_ACCOUNTS[0]
+  const fundAccounts = useFundMznAccounts()
+  const selected: FundMznAccount = fundAccounts[accountIdx] ||
+    fundAccounts[0] || {
+      id: 'MOZA',
+      bankShort: '',
+      bankFull: '',
+      tileKey: 'generic',
+      recipient: '',
+      nib: '',
+      refCode: '',
+    }
   const account = selected.nib
   const recipient = selected.recipient
-  const [referencesById] = useState(() => {
+  const referencesById = (() => {
     const map: Record<string, string> = {}
-    for (const a of FUND_MZN_ACCOUNTS) {
+    for (const a of fundAccounts) {
       map[a.id] = buildFundPaymentReference(a.refCode)
     }
     return map
-  })
+  })()
   const existingMozaRef =
     item.paymentReference ||
     item.deskLedgerRows?.find((row) => /^reference$/i.test(row.label))?.value ||
@@ -170,7 +180,8 @@ export function FundMznIntroCard({
   }
 
   const cycleAccount = () => {
-    setAccountIdx((accountIdx + 1) % FUND_MZN_ACCOUNTS.length)
+    if (fundAccounts.length < 1) return
+    setAccountIdx((accountIdx + 1) % fundAccounts.length)
     setCopiedKey(null)
   }
 

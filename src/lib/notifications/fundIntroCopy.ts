@@ -1,6 +1,6 @@
 import type { ActivityItem } from '@/store/activity'
 import {
-  FUND_MZN_ACCOUNTS,
+  getFundMznAccounts,
   indexForFundAccountNumber,
 } from '@/lib/notifications/fundMznAccounts'
 import { MZN_PER_ZAR, sellMznPerZar, zarToMzn } from '@/lib/mznZar'
@@ -72,10 +72,13 @@ export function fundIntroTitle(
         : `Send ${formatDeskMajorMzn(mzn)}.`
     }
   }
+  const accounts = getFundMznAccounts()
   const bank =
     opts?.bankFull ||
-    FUND_MZN_ACCOUNTS[indexForFundAccountNumber(item?.fundAccountNumber)]?.bankFull ||
-    FUND_MZN_ACCOUNTS[0].bankFull
+    accounts[indexForFundAccountNumber(item?.fundAccountNumber)]?.bankFull ||
+    accounts[0]?.bankFull ||
+    ''
+  if (!bank) return locale === 'pt' ? 'Envie MZN.' : 'Send MZN.'
   return locale === 'pt' ? `Envie MZN para ${bank}.` : `Send MZN to ${bank}.`
 }
 
@@ -98,7 +101,7 @@ export function fundIntroLine(
   const claimFastest =
     typeof opts?.claimFastest === 'boolean'
       ? opts.claimFastest
-      : FUND_MZN_ACCOUNTS.length > 1
+      : getFundMznAccounts().length > 1
   const restEn = `${cap} is instant; the rest follows in parts, at fixed times.`
   const restPt = `${cap} é instantâneo; o resto segue em partes, a horas fixas.`
 

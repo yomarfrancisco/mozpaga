@@ -8,18 +8,31 @@ import { useActivityStore } from '@/store/activity'
 import type { ActivityItem } from '@/store/activity'
 import { useNotificationStore } from '@/store/notifications'
 import { markRoutingInstructionToasted } from '@/lib/notifications/routingToastDedupe'
+import { ensurePaymentCatalog, primaryFundAccount } from '@/lib/paymentCatalogClient'
 
 /** Bumped when the Day-1 fund card identity changes (not live copy). */
 export const WELCOME_PAGA_EVENT_ID = 'welcome-fund-mzn-v6'
 
-/** Moza NIB (21 digits). */
-export const FUND_MZN_ACCOUNT_NUMBER = '000800006256068410128'
-export const FUND_MZN_RECIPIENT = 'WOLF DIGITAL, LDA.'
-export const FUND_MZN_BANK = 'Moza Banco'
+export function fundMznAccountNumber(): string {
+  return primaryFundAccount()?.nib || ''
+}
+export function fundMznRecipient(): string {
+  return primaryFundAccount()?.recipient || ''
+}
+export function fundMznBank(): string {
+  return primaryFundAccount()?.bankFull || ''
+}
 
 /** Short dropdown copy — keep ≤2 lines in the top toast. */
-export const WELCOME_PAGA_DROPDOWN_BODY =
-  'Send MZN to Moza Banco. First R10 000 instant; the rest follows in parts, at fixed times.'
+export function welcomePagaDropdownBody(): string {
+  const bank = fundMznBank()
+  return bank
+    ? `Send MZN to ${bank}. First R10 000 instant; the rest follows in parts, at fixed times.`
+    : 'Send MZN. First R10 000 instant; the rest follows in parts, at fixed times.'
+}
+
+/** @deprecated Prefer welcomePagaDropdownBody() after the payment catalog loads. */
+export const WELCOME_PAGA_DROPDOWN_BODY = welcomePagaDropdownBody()
 
 export function firstNameFromUser(params: {
   displayName?: string | null
@@ -109,13 +122,14 @@ export function isFirstSignupSession(
   return sameSession && recentlyCreated
 }
 
-/** Payment ref pattern: WOLFMOZA + YYYYMMDD + 3-digit sequence. */
+/** Payment ref pattern: account prefix + YYYYMMDD + 3-digit sequence. */
 export function buildWolfMozaPaymentReference(now = new Date()): string {
+  const prefix = primaryFundAccount()?.referencePrefix || 'PAYMOZA'
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
   const seq = String((Date.now() % 900) + 100)
-  return `WOLFMOZA${y}${m}${d}${seq}`
+  return `${prefix}${y}${m}${d}${seq}`
 }
 
 export type WelcomeFundPayload = {
@@ -144,21 +158,21 @@ export function buildWelcomePagaDeskPayload(params: {
   })
   void firstName
   return {
-    title: `Send MZN to ${FUND_MZN_BANK}.`,
+    title: `Send MZN to ${fundMznBank()}.`,
     deskSentence: buildFundMznDeskSentence(firstName),
     deskLedgerRows: [
       {
         label: 'Recipient',
-        value: FUND_MZN_RECIPIENT,
+        value: fundMznRecipient(),
         valueStrong: true,
       },
       {
         label: 'Bank',
-        value: FUND_MZN_BANK,
+        value: fundMznBank(),
       },
       {
         label: 'NIB',
-        value: FUND_MZN_ACCOUNT_NUMBER,
+        value: fundMznAccountNumber(),
         valueStrong: true,
         copyable: true,
       },
@@ -171,8 +185,8 @@ export function buildWelcomePagaDeskPayload(params: {
     ],
     deskNote: FUND_MZN_NOTE,
     deskNoteAlt: FUND_MZN_NOTE_PT,
-    dropdownBody: WELCOME_PAGA_DROPDOWN_BODY,
-    fundAccountNumber: FUND_MZN_ACCOUNT_NUMBER,
+    dropdownBody: welcomePagaDropdownBody(),
+    fundAccountNumber: fundMznAccountNumber(),
     paymentReference: params.paymentReference,
   }
 }
@@ -266,6 +280,12 @@ export async function pushWelcomeSignInNotification(
 
   const user = getFirebaseAuth().currentUser
   if (!user) return
+  try {
+    await ensurePaymentCatalog()
+  } catch (error) {
+    console.warn('[Welcome] payment catalog unavailable', error)
+    return
+  }
 
   if (welcomeInFlight && welcomeInFlightUid === user.uid) {
     await welcomeInFlight

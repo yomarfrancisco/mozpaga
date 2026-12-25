@@ -11,9 +11,9 @@ import {
   parseDeskMoneyToken,
 } from '@/lib/desk/deskMoneyFormat'
 import { CountryFlag, FLAG_MZ } from '@/components/notifications/DeskCorridorFlags'
+import { resolveReceivedInbound } from '@/lib/notifications/mznReceivedPlan'
+import { fundAccountBrandTileSrc } from '@/lib/notifications/fundMznAccounts'
 import styles from './MznReceivedVisual.module.css'
-
-const MOZA_TILE = '/assets/banks/bank-moza.png'
 
 const ANIM_MS = 2400
 
@@ -138,20 +138,22 @@ export function MznReceivedVisual({
   const shownMzn = totalMzn * progress
   const shownZar = totalZar * progress
   const fillPct = Math.max(0, Math.min(100, progress * 100))
+  const inbound = resolveReceivedInbound(item.fundAccountNumber)
+  const inboundBank = inbound.bankFull || 'Bank'
 
   return (
     <div className={styles.root} ref={rootRef} aria-label="MZN received today">
-      <section className={styles.watch} aria-label="Moza Banco">
+      <section className={styles.watch} aria-label={inboundBank}>
         <div className={styles.bankLabel}>
           <img
             className={styles.bankTile}
-            src={MOZA_TILE}
+            src={fundAccountBrandTileSrc(inbound)}
             alt=""
             width={28}
             height={28}
             draggable={false}
           />
-          <span className={styles.bankName}>Moza Banco</span>
+          <span className={styles.bankName}>{inboundBank}</span>
         </div>
         <div className={styles.miniCard} aria-hidden>
           <div className={styles.lane}>MZN</div>

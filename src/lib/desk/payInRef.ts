@@ -26,7 +26,7 @@ function isSyntheticGroupId(groupId: string): boolean {
 
 /**
  * Short pay-in id from the Moza deposit reference the user already copied
- * (e.g. WOLFMOZA20261208974 → "8974"). Does not invent an id from synthetic groupIds.
+ * (e.g. PREFIX20261208974 → "8974"). Does not invent an id from synthetic groupIds.
  */
 export function payInShortId(item: ActivityItem | null | undefined): string | null {
   if (!item) return null
