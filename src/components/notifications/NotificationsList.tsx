@@ -149,8 +149,8 @@ import { DeskOfflineMessage } from '@/components/notifications/DeskOfflineMessag
 import { DeskTypingDots } from '@/components/notifications/DeskTypingDots'
 import {
   indexForFundAccountNumber,
-  useFundMznAccounts,
 } from '@/lib/notifications/fundMznAccounts'
+import { useFundMznAccounts } from '@/lib/notifications/useFundMznAccounts'
 import { useConnectivityStore } from '@/store/connectivity'
 import { IMMEDIATE_PAYOUT_ZAR } from '@/lib/notifications/fundIntroCopy'
 import { SpeakerAvatar } from '@/components/notifications/SpeakerAvatar'

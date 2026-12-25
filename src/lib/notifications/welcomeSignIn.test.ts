@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { applyPaymentCatalog } from '@/lib/paymentCatalogClient'
+import { applyPaymentCatalog } from '@/lib/paymentCatalogState'
 import { FUND_MZN_ACCOUNTS } from '@/lib/server/paymentCatalog'
 import {
   fundMznAccountNumber,

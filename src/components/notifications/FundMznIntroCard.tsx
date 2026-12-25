@@ -9,9 +9,9 @@ import {
   buildFundPaymentReference,
   fundAccountBrandTileSrc,
   indexForFundAccountNumber,
-  useFundMznAccounts,
   type FundMznAccount,
 } from '@/lib/notifications/fundMznAccounts'
+import { useFundMznAccounts } from '@/lib/notifications/useFundMznAccounts'
 import {
   fundIntroLine,
   fundIntroPrimaryLabel,

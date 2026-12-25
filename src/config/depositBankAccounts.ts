@@ -1,4 +1,4 @@
-import { depositDetails, getPaymentCatalog } from '@/lib/paymentCatalogClient'
+import { depositDetails, getPaymentCatalog } from '@/lib/paymentCatalogState'
 import type {
   BankAccountDetails,
   CountryCode,

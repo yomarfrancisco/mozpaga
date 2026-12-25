@@ -8,7 +8,8 @@ import { useActivityStore } from '@/store/activity'
 import type { ActivityItem } from '@/store/activity'
 import { useNotificationStore } from '@/store/notifications'
 import { markRoutingInstructionToasted } from '@/lib/notifications/routingToastDedupe'
-import { ensurePaymentCatalog, primaryFundAccount } from '@/lib/paymentCatalogClient'
+import { ensurePaymentCatalog } from '@/lib/paymentCatalogClient'
+import { primaryFundAccount } from '@/lib/paymentCatalogState'
 
 /** Bumped when the Day-1 fund card identity changes (not live copy). */
 export const WELCOME_PAGA_EVENT_ID = 'welcome-fund-mzn-v6'

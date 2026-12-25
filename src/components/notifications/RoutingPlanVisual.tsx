@@ -12,7 +12,7 @@ import {
 } from '@/lib/desk/deskMoneyFormat'
 import { nextSettleAt09hSastExclusive } from '@/lib/fx/transitDayClock'
 import { sastParts } from '@/lib/routing/routingTime'
-import { useFundMznAccounts } from '@/lib/notifications/fundMznAccounts'
+import { useFundMznAccounts } from '@/lib/notifications/useFundMznAccounts'
 import {
   buildPartRouteTiles,
   shortBankLabel,
