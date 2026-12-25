@@ -567,6 +567,12 @@
   margin: 0 0 50px;
 }
 
+.landingSignupCopyWrap {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+
 .landingSignupCopy {
   margin: 0 0 24px;
   padding: 0;
@@ -581,18 +587,27 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.landingSignupCopyMeasure {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.landingSignupCopyPending {
+  visibility: hidden;
+}
+
 .landingSignupCopyLead {
   font-weight: 700;
 }
 
 .landingSignupCopyRest {
-  display: none;
-}
-
-@media (min-width: 1200px) {
-  .landingSignupCopyRest {
-    display: inline;
-  }
+  display: inline;
+  font-weight: 400;
 }
 
 .signupTileContent .landingPhoneField {
@@ -2040,6 +2055,10 @@
     font-weight: 600;
   }
 
+  .signupTileContent .landingSignupCopyWrap {
+    max-width: 520px;
+  }
+
   .signupTileContent .landingSignupCopy,
   .signupOtpCopy {
     margin: 0 0 32px;
@@ -2047,6 +2066,10 @@
     font-size: 21px;
     line-height: 1.4;
     letter-spacing: -0.3px;
+  }
+
+  .signupTileContent .landingSignupCopyMeasure {
+    margin: 0;
   }
 
   .signupOtpCopy {
@@ -2192,6 +2215,10 @@
   .signupOtpCopy {
     margin-bottom: 16px;
     font-size: 18px;
+  }
+
+  .signupTileContent .landingSignupCopyMeasure {
+    margin-bottom: 0;
   }
 
   .signupOtpChange {

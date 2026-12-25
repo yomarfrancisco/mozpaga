@@ -41,6 +41,7 @@ import { useConnectivityStore } from '@/store/connectivity'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
+import LandingSignupCopy from './LandingSignupCopy'
 import VideoTileMedia from './VideoTileMedia'
 import styles from './AuthModal.module.css'
 
@@ -811,15 +812,7 @@ export default function AuthEntrySheet() {
                   <br />
                   {landingPhone.headlineOut ?? 'Dollars'} out.
                 </h1>
-                <p className={styles.landingSignupCopy}>
-                  <strong className={styles.landingSignupCopyLead}>
-                    AI-native settlement infrastructure for licensed FX operators.
-                  </strong>
-                  <span className={styles.landingSignupCopyRest}>
-                    {' '}
-                    Dollars delivered where banks and stablecoins can&apos;t reach.
-                  </span>
-                </p>
+                <LandingSignupCopy />
                 {phoneField}
               </div>
             </div>
