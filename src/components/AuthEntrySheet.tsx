@@ -813,9 +813,9 @@ export default function AuthEntrySheet() {
                 </h1>
                 <p className={styles.landingSignupCopy}>
                   <strong className={styles.landingSignupCopyLead}>
-                    Payments where banks and stablecoins can&apos;t reach.
+                    AI-native settlement infrastructure for licensed FX operators.
                   </strong>{' '}
-                  Each payment lands within 24 hours.
+                  Dollars delivered where banks and stablecoins can&apos;t reach.
                 </p>
                 {phoneField}
               </div>
