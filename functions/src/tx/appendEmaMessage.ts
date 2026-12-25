@@ -31,18 +31,16 @@ export const tx_appendEmaMessage = functions
       throw new functions.https.HttpsError('invalid-argument', 'text is required')
     }
 
+    // System voice is admin-only. A participant cannot forge Ema messages.
+    if (!isAdminUid(userId)) {
+      throw new functions.https.HttpsError('permission-denied', 'Admin only')
+    }
+
     const txRef = db.collection('transactions').doc(txId)
     const txSnap = await txRef.get()
 
     if (!txSnap.exists) {
       throw new functions.https.HttpsError('not-found', 'Transaction not found')
-    }
-
-    const tx = txSnap.data()!
-
-    // System voice is admin-only. A participant cannot forge Ema messages.
-    if (!isAdminUid(userId)) {
-      throw new functions.https.HttpsError('permission-denied', 'Admin only')
     }
 
     const now = admin.firestore.Timestamp.now()
