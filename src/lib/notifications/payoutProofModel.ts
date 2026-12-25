@@ -403,7 +403,7 @@ export function buildPayoutProofFieldsFromSnapshot(
         payinAmountLabel:
           snapshot.payinAmountMzn != null ? formatDeskMajorMzn(snapshot.payinAmountMzn) : '—',
         payerName: String(snapshot.payerName || '').trim() || 'You',
-        payinBankName: String(snapshot.payinBankName || '').trim() || 'Bank',
+        payinBankName: 'Bank',
         payinBankSlug: 'moza',
         receivedAtLabel: receivedMs
           ? `${formatPayInDayLabel(receivedMs)} · ${formatPaidAt(receivedMs).split(' · ')[1] || ''}`
