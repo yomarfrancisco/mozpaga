@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 2px 12px;
+  padding: 0 2px 2px;
   flex: 0 0 auto;
 }
 
@@ -25,7 +25,7 @@
   border: none;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -37,7 +37,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
 }
 
 .phoneBody {
@@ -48,6 +48,7 @@
   flex: 1 1 auto;
   overflow: hidden;
   overflow-x: clip;
+  overflow-anchor: none;
 }
 
 .wideBody {
@@ -62,7 +63,7 @@
   flex: 1 1 auto;
   min-height: 0;
   border-radius: 28px;
-  overflow: hidden;
+  overflow: visible;
   background: #2a2422;
   color: #fff;
   padding: 20px 22px;
@@ -76,6 +77,14 @@
   flex: 1 1 auto;
   min-width: 0;
   padding: 28px 32px;
+}
+
+.identityClip {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .identityBlur {
@@ -110,6 +119,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.identityTopOpen {
+  z-index: 6;
 }
 
 .status {
@@ -152,6 +165,8 @@
 
 .phoneTitle {
   font-size: 34px;
+  letter-spacing: -1px;
+  line-height: 1.04;
 }
 
 .identityWide .number {
@@ -258,9 +273,12 @@
 }
 
 .menu {
-  position: fixed;
-  z-index: 10060;
+  position: absolute;
+  right: 0;
+  top: 44px;
+  z-index: 6;
   background: #ffffff;
+  color: #18181b;
   border-radius: 20px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
   padding: 8px 4px;
@@ -269,9 +287,11 @@
 .menuItem {
   display: flex;
   align-items: center;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 18px 10px 14px;
+  height: 42px;
+  padding: 0 18px 0 14px;
   font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
@@ -282,6 +302,10 @@
   font-family: inherit;
   text-decoration: none;
   text-align: left;
+}
+
+.menuItem svg {
+  flex-shrink: 0;
 }
 
 .tilesBlock {
@@ -307,6 +331,7 @@
   margin: 0;
   padding: 0 14px;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 14px;
 }
 
 .tiles::-webkit-scrollbar {
@@ -372,6 +397,7 @@
   font-weight: 600;
   letter-spacing: -0.4px;
   line-height: 1.12;
+  white-space: nowrap;
 }
 
 .tilesGrid .tileValue {
