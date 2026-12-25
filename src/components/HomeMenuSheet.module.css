@@ -679,6 +679,25 @@
   overflow: hidden;
 }
 
+.panelAccount {
+  padding: 22px 14px 14px;
+  overflow: hidden;
+  background: #f4f2fb;
+}
+
+.panelFade {
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+  transition: opacity 280ms ease;
+}
+
+.panelHidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+}
+
 .langHeader {
   display: flex;
   align-items: center;
