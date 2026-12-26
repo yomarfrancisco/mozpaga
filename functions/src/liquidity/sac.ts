@@ -280,13 +280,43 @@ export type SacTrainReport = {
   alpha: number
 }
 
+export function fitActorMeans(
+  weights: SacWeights,
+  samples: Array<{ state: number[]; proposed: number[] }>,
+  steps = 80
+): void {
+  if (!samples.length) return
+  for (let step = 0; step < steps; step++) {
+    const sample = samples[step % samples.length]
+    const hidden = hiddenOf(weights, sample.state)
+    const drawn = proposeMeanAction(weights, sample.state)
+    for (let a = 0; a < SAC_ACTION_DIM; a++) {
+      const target = Math.max(0.01, Math.min(0.99, sample.proposed[a] || 0))
+      const err = drawn.proposed[a] - target
+      weights.bMean[a] -= 0.05 * err
+      for (let h = 0; h < hidden.length; h++) weights.wMean[a][h] -= 0.05 * err * hidden[h]
+    }
+  }
+}
+
 export function trainSac(input: {
   steps: number
   seed: number
   rollout: (weights: SacWeights, rng: () => number) => Transition[]
+  initialWeights?: SacWeights
 }): SacTrainReport {
   const rng = mulberry32(input.seed)
-  const weights = createWeights(input.seed)
+  const weights = input.initialWeights
+    ? {
+        ...input.initialWeights,
+        w1: input.initialWeights.w1.map((row) => row.slice()),
+        b1: input.initialWeights.b1.slice(),
+        wMean: input.initialWeights.wMean.map((row) => row.slice()),
+        bMean: input.initialWeights.bMean.slice(),
+        wLogStd: input.initialWeights.wLogStd.map((row) => row.slice()),
+        bLogStd: input.initialWeights.bLogStd.slice(),
+      }
+    : createWeights(input.seed)
   const q1 = new Critic(rng)
   const q2 = new Critic(rng)
   const t1 = new Critic(rng)

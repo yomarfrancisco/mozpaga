@@ -7,6 +7,7 @@ import * as admin from 'firebase-admin'
 import type { RouteEvidence } from '../belief/types'
 import {
   defaultBeliefConfig,
+  evidenceDay,
   filterCapacityBelief,
   observationsFromEvidence,
   type PathSpec,
@@ -24,7 +25,11 @@ function pathIdFor(row: RouteEvidence): string | null {
 
 export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<void> {
   const usable = evidence.filter((row) => row.attemptEligibility === 'eligible_submitted')
-  const origin = usable.map((row) => row.eventAt.slice(0, 10)).sort()[0] || new Date().toISOString().slice(0, 10)
+  const origin =
+    usable
+      .map((row) => evidenceDay(row.eventAt))
+      .filter((day): day is string => Boolean(day))
+      .sort()[0] || new Date().toISOString().slice(0, 10)
   const observations = observationsFromEvidence(usable, pathIdFor, origin)
   const pathIds = [...new Set(observations.map((row) => row.pathId))].sort()
   const paths: PathSpec[] = (pathIds.length ? pathIds : ['unseen']).map((id) => ({

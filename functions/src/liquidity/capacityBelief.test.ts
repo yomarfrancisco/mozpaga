@@ -293,4 +293,20 @@ describe('hidden-liquidity belief', () => {
     assert.equal(observation.executionCycle, 0)
     assert.equal(observation.arrivedCycle, 2)
   })
+
+  it('reads a spoken production date onto the same send day', () => {
+    const row = {
+      kind: 'authorised',
+      attemptEligibility: 'eligible_submitted',
+      causeClass: 'unknown',
+      requestedZar: 8000,
+      settledZar: null,
+      eventAt: '3 December 2026',
+      ingestedAt: '5 December 2026',
+      issuerAcquirerPairId: 'pair-1',
+    } as RouteEvidence
+    const [observation] = observationsFromEvidence([row], (item) => item.issuerAcquirerPairId, '2026-12-01')
+    assert.equal(observation.executionCycle, 2)
+    assert.equal(observation.arrivedCycle, 4)
+  })
 })

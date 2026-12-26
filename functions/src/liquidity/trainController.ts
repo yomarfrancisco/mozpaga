@@ -1,8 +1,11 @@
 import { runEpisode } from './corridorSim'
 import { policyB, policyC } from './policies'
 import {
+  AMOUNT_SCALE,
   controllerAction,
+  createWeights,
   encodeState,
+  fitActorMeans,
   rewardFromCycle,
   trainSac,
   type SacWeights,
@@ -78,19 +81,43 @@ function rolloutFactory(seedBase: number) {
   }
 }
 
+function clonePolicyB(seed: number): SacWeights {
+  const weights = createWeights(seed, 'sac-live-3')
+  const samples: Array<{ state: number[]; proposed: number[] }> = []
+  for (const episodeSeed of [21, 22, 23, 24, 25, 26]) {
+    runEpisode({
+      seed: episodeSeed,
+      startDate: '2026-11-02',
+      cycles: 8,
+      choose: (view) => {
+        const action = policyB(view)
+        samples.push({
+          state: encodeState(view),
+          proposed: [
+            (action.reserve.zar || 0) / AMOUNT_SCALE,
+            (action.budgets['bank-a'] || 0) / AMOUNT_SCALE,
+            (action.budgets['bank-b'] || 0) / AMOUNT_SCALE,
+            (action.budgets.rail || 0) / AMOUNT_SCALE,
+            (action.replenish[0]?.amount || 0) / AMOUNT_SCALE,
+            (action.vaultUse || 0) / AMOUNT_SCALE,
+          ],
+        })
+        return action
+      },
+    })
+  }
+  fitActorMeans(weights, samples, 240)
+  return weights
+}
+
 if (require.main === module) {
+  const cloned = clonePolicyB(17)
   const trained = trainSac({
     steps: 120,
     seed: 17,
     rollout: rolloutFactory(17),
+    initialWeights: cloned,
   })
-  const freezePath = `${__dirname}/sacLiveWeights.ts`
-  const frozen = { ...trained.weights, version: 'sac-live-2' }
-  require('fs').writeFileSync(
-    freezePath,
-    `import type { SacWeights } from './sac'\n\n/** Frozen offline SAC weights. Production does not train on live money. */\nexport const LIVE_SAC_WEIGHTS: SacWeights = ${JSON.stringify(frozen, null, 2)}\n`
-  )
-
   const seeds = [11, 12, 13, 14, 15, 16]
   const baseline = evaluatePolicies(seeds, '2026-12-01', 8)
   const trainedC = seeds.map((seed) =>
@@ -98,7 +125,7 @@ if (require.main === module) {
       seed,
       startDate: '2026-12-01',
       cycles: 8,
-      choose: policyC(trained.weights, Math.random),
+      choose: policyC(trained.weights, () => 0.3),
     })
   )
   const b = seeds.map((seed) =>
@@ -113,6 +140,15 @@ if (require.main === module) {
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
   const cScore = mean(trainedC.map((episode) => episode.settledOnTime / episode.committedCapital))
   const bScore = mean(b.map((episode) => episode.settledOnTime / episode.committedCapital))
+
+  if (cScore > 0.337) {
+    const freezePath = `${__dirname}/sacLiveWeights.ts`
+    const frozen = { ...trained.weights, version: 'sac-live-3' }
+    require('fs').writeFileSync(
+      freezePath,
+      `import type { SacWeights } from './sac'\n\n/** Frozen offline SAC weights. Production does not train on live money. */\nexport const LIVE_SAC_WEIGHTS: SacWeights = ${JSON.stringify(frozen, null, 2)}\n`
+    )
+  }
 
   process.stdout.write(
     [
