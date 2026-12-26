@@ -2,59 +2,80 @@
 
 [![Test](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml/badge.svg)](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml)
 
-**AI-native settlement infrastructure for licensed FX operators.**
+Settlement infrastructure for licensed FX operators on corridors where bank liquidity is hidden.
 
-Dollars delivered where banks and stablecoins can't reach.
+## The problem
 
-Live product: [www.mozpaga.xyz](https://www.mozpaga.xyz)
+Banks ration dollars and local currency through queues, limits, and internal policy, so a payment can fail even when demand and accounts exist. PAGA has to infer that hidden capacity, split the obligation across legal routes, and keep enough float in place for settlement to continue.
 
-This repository is the production web app and Firebase Functions backend for **PAGA** — a continuous FX settlement product for closed-currency corridors (today: Mozambique ↔ South Africa), with a second desk for USDC earn / vault capital.
+## The paper
 
-## What this app is
+The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/records/24773733).
 
-Mobile-first Next.js client plus Cloud Functions for:
+## The engine
 
-- **Routing desk** — MZN / ZAR inventory, live sell Mt/R, multi-part settlement plans, bank-rail payouts, desk AI feed
-- **Phantom desk** — Rewards + USDC vault, rate panel, Phantom SIWS / agent pairing
-- **Auth & profiles** — invite-gated phone / WhatsApp sign-in, payout accounts, activity timeline
-- **Agent surfaces** — one unified MCP (`/api/paga/mcp`) with scope-gated corridor + vault tools; desk/vault REST twins remain
+The live settlement engine lives in `functions/src/engine/`. Firebase adapters stay outside that folder.
 
-## Stack
+| Paper section | Code | Test |
+|---|---|---|
+| §2.1–§2.2 capacity belief | `functions/src/engine/belief/` | `capacityBelief.test.ts`, `declineCause.test.ts` |
+| §2.3 allocation | `functions/src/engine/allocation/` | `correlatedRouter.test.ts`, `surrogate.test.ts`, `pathUniverse.test.ts` |
+| §3 control | `functions/src/engine/control/` | `sac.test.ts`, `ledgers.test.ts` |
+| Execution and the US$5,000 gate | `functions/src/engine/execution/` | `bankLiaison.test.ts` |
+| Simulator, replay, Appendix A | `functions/src/engine/simulator/` | `corridorSim.test.ts`, `replay.test.ts`, `appendixA.test.ts` |
+| Live desk entry | `functions/src/engine/liveEngine.ts` | `liveEngine.test.ts` |
 
-- **Frontend:** Next.js 14 (App Router), TypeScript, vanilla CSS
-- **Backend:** Firebase Auth, Firestore, Cloud Functions
-- **Deploy:** Vercel (`www.mozpaga.xyz`) + Firebase Cloud Functions
+## Results
 
-## Quickstart
+Held-out simulator comparison: [paper record](https://zenodo.org/records/24773733). Reproduce the current table with `pnpm compare`.
+
+On those held-out seeds, frozen Soft Actor-Critic (`sac-live-3`) settled 0.449 on-time value per unit of capital. Policy B settled 0.386. That comparison is simulation. The live desk uses the same frozen weights. Production does not train on live money.
+
+The live product is [www.mozpaga.xyz](https://www.mozpaga.xyz). Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
+
+## Run the tests and the comparison
 
 ```bash
 pnpm install
+pnpm --dir functions install
+pnpm test
+pnpm compare
+```
+
+`pnpm test` runs every `*.test.ts` file. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  evidence[Bank evidence] --> belief[Capacity belief]
+  belief --> allocation[Path allocation]
+  belief --> control[SAC control]
+  control --> allocation
+  allocation --> execution[Bank liaison]
+  execution --> evidence
+  vault[Vault USDC] -.-> control
+```
+
+The controller treats vault USDC as a funding source. That part is early.
+
+## The app
+
+This repository is the Next.js app and Firebase Functions backend for PAGA. The live corridor today is Mozambique ↔ South Africa. Developer docs are at [docs.mozpaga.xyz](https://docs.mozpaga.xyz).
+
+```bash
 pnpm dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173).
 
-```bash
-pnpm build
-pnpm start   # production server on :4173
-```
+## Licence
 
-Functions:
+MIT. See [LICENSE](LICENSE).
 
-```bash
-pnpm functions:build
-pnpm functions:deploy
-```
+## Security
 
-## Useful paths
-
-| Path | Role |
-|------|------|
-| `/` | Home — routing or Phantom card stack + desk |
-| `/profile` | Profile, payout details, socials |
-| `/connectors/paga` | Agent / Claude connector docs |
-| `/privacy` | Privacy policy |
-| `functions/` | Settlement, vault, auth, inbound bank mail |
+Report a vulnerability to [info@mozpaga.xyz](mailto:info@mozpaga.xyz). See [SECURITY.md](SECURITY.md).
 
 ## Contact
 
