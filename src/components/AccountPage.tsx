@@ -82,10 +82,46 @@ function headerAvatar(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-account-header-avatar]')
 }
 
-function PencilIcon({ size }: { size: number }) {
+function PencilIcon({ size, color = '#18181B' }: { size: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M4 20l1-4L16 5l3 3L8 19z" stroke="#18181B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 20l1-4L16 5l3 3L8 19z" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function PlusIcon({ size, color = '#18181B' }: { size: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 5v14M5 12h14" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function CopyIcon({ size, color = '#18181B' }: { size: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="8" y="8" width="11" height="11" rx="2" stroke={color} strokeWidth="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke={color} strokeWidth="2" />
+    </svg>
+  )
+}
+
+function TickIcon({ size, color = '#ffffff' }: { size: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M5 12l5 5 9-10" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ReplaceIcon({ size, color = '#18181B' }: { size: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M17 2l4 4-4 4" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <path d="M7 22l-4-4 4-4" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke={color} strokeWidth="2" strokeLinecap="round" />
     </svg>
   )
 }
@@ -186,7 +222,8 @@ export default function AccountPage({
   const [hideIdentityFace, setHideIdentityFace] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
   const [pictureReady, setPictureReady] = useState(false)
-  const [tileIndex, setTileIndex] = useState(0)
+  const [justCreatedKey, setJustCreatedKey] = useState<string | null>(null)
+  const [keyCopied, setKeyCopied] = useState(false)
   const [sheet, setSheet] = useState<Sheet>(null)
   const [pending, setPending] = useState<Pending>(null)
   const [smsCode, setSmsCode] = useState('')
@@ -473,7 +510,9 @@ export default function AccountPage({
       } else if (pending === 'key-create' || pending === 'key-replace') {
         const created = await createAccountApiKey()
         setCreatedKey(created.apiKey)
-        setSheet('created')
+        setJustCreatedKey(created.apiKey)
+        setKeyCopied(false)
+        setSheet(null)
       } else if (pending === 'key-revoke') {
         await revokeAccountApiKey()
         setSheet(null)
@@ -518,14 +557,59 @@ export default function AccountPage({
 
   const motion = reducedMotion ? '' : phase === 'in' ? ` ${styles.enter}` : phase === 'out' ? ` ${styles.leave}` : ''
 
-  const tiles = (() => {
+  const handleKeyTileTap = () => {
+    if (justCreatedKey && !keyCopied) {
+      void navigator.clipboard.writeText(justCreatedKey)
+      setKeyCopied(true)
+      window.setTimeout(() => {
+        setJustCreatedKey(null)
+        setKeyCopied(false)
+      }, 2000)
+    } else if (!justCreatedKey && !live.keyLive) {
+      void startSensitive('key-create')
+    } else if (!justCreatedKey) {
+      setSheet('key')
+    }
+  }
+
+  const getKeyTileState = (): 'none' | 'created' | 'copied' | 'live' => {
+    if (justCreatedKey && keyCopied) return 'copied'
+    if (justCreatedKey) return 'created'
+    if (live.keyLive) return 'live'
+    return 'none'
+  }
+
+  const getKeyAriaLabel = () => {
+    const state = getKeyTileState()
+    if (state === 'none') return copy.createApiKey
+    if (state === 'created' || state === 'copied') return copy.copyApiKey
+    return copy.replaceApiKey
+  }
+
+  type TileConfig = {
+    key: string
+    label: string
+    value: string
+    faded: boolean
+    highlight?: boolean
+    ariaLabel?: string
+    actionIcon?: React.ReactNode
+    actionLight?: boolean
+    actionDark?: boolean
+    onTap?: () => void
+  }
+
+  const tiles: TileConfig[] = (() => {
     if (!approved) {
+      const identityHasAction = !kycDone
+      const companyHasAction = false
       return [
         {
           key: 'identity',
           label: copy.identity,
           value: kycDone ? copy.verified : copy.checkYourSms,
           faded: false,
+          actionIcon: identityHasAction ? <PencilIcon size={wide ? 16 : 14} /> : undefined,
           onTap: kycDone
             ? undefined
             : () => {
@@ -537,68 +621,48 @@ export default function AccountPage({
           label: copy.company,
           value: companyDone ? copy.approved : copy.confirming,
           faded: false,
+          actionIcon: companyHasAction ? <PencilIcon size={wide ? 16 : 14} /> : undefined,
         },
-        { key: 'payout', label: copy.payOutTo, value: '—', faded: true },
-        { key: 'proof', label: copy.proofTo, value: '—', faded: true },
       ]
     }
+    const keyState = getKeyTileState()
+    const keyValue = (() => {
+      if (keyState === 'copied') return copy.copied
+      if (keyState === 'created') return `${copy.copyKey}\n··· ${live.keySuffix || justCreatedKey?.slice(-4) || ''}`
+      if (keyState === 'live') return `${copy.apiLive}\n··· ${live.keySuffix}`
+      return ''
+    })()
+    const keyIcon = (() => {
+      const size = wide ? 16 : 14
+      if (keyState === 'none') return <PlusIcon size={size} />
+      if (keyState === 'created') return <CopyIcon size={size} color="#18181B" />
+      if (keyState === 'copied') return <TickIcon size={size} color="#ffffff" />
+      return <ReplaceIcon size={size} />
+    })()
     return [
       {
         key: 'payout',
         label: copy.payOutTo,
         value: live.bankName ? `${live.bankName}\n··${live.accountLast4 || '····'}` : '—',
         faded: false,
+        ariaLabel: copy.changePayoutAccount,
+        actionIcon: <PencilIcon size={wide ? 16 : 14} />,
         onTap: () => void startSensitive('payout'),
-      },
-      {
-        key: 'proof',
-        label: copy.proofTo,
-        value: proofLast4 ? `SMS\n··· ${proofLast4}` : 'SMS',
-        faded: false,
-        onTap: () => void startSensitive('proof'),
-      },
-      {
-        key: 'notify',
-        label: copy.notifyMeAbove,
-        value: copy.notifyAmount,
-        faded: false,
       },
       {
         key: 'key',
         label: copy.apiKey,
-        value: live.keyLive ? `${copy.apiLive}\n··· ${live.keySuffix}` : copy.apiCreate,
+        value: keyValue,
         faded: false,
-        onTap: () => setSheet('key'),
+        highlight: keyState === 'created',
+        ariaLabel: getKeyAriaLabel(),
+        actionIcon: keyIcon,
+        actionLight: keyState === 'created',
+        actionDark: keyState === 'copied',
+        onTap: handleKeyTileTap,
       },
     ]
   })()
-
-  const onTilesScroll = () => {
-    const el = tilesRef.current
-    if (!el) return
-    const max = Math.max(1, el.scrollWidth - el.clientWidth)
-    setTileIndex(Math.round((el.scrollLeft / max) * 2))
-    const body = el.closest<HTMLElement>('[data-account-phone-body]')
-    if (body && body.scrollLeft) body.scrollLeft = 0
-  }
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const body = tilesRef.current?.closest<HTMLElement>('[data-account-phone-body]')
-    if (!body) return
-    const identity = body.querySelector<HTMLElement>('[data-account-identity]')
-    const hold = () => {
-      if (body.scrollLeft) body.scrollLeft = 0
-      if (identity && identity.scrollLeft) identity.scrollLeft = 0
-    }
-    hold()
-    body.addEventListener('scroll', hold)
-    identity?.addEventListener('scroll', hold)
-    return () => {
-      body.removeEventListener('scroll', hold)
-      identity?.removeEventListener('scroll', hold)
-    }
-  }, [menuOpen])
 
   const identity = (
     <div data-account-identity="" className={`${styles.identity}${wide ? ` ${styles.identityWide}` : ''}${motion}`}>
@@ -717,9 +781,9 @@ export default function AccountPage({
       <div
         ref={tilesRef}
         className={`${styles.tiles}${wide ? ` ${styles.tilesGrid}` : ''}`}
-        onScroll={wide ? undefined : onTilesScroll}
       >
         {tiles.map((tile, index) => {
+          const actionClass = `${styles.tileAction}${tile.actionLight ? ` ${styles.tileActionLight}` : ''}${tile.actionDark ? ` ${styles.tileActionDark}` : ''}`
           const body = (
             <>
               <span className={styles.tileLabel}>{tile.label}</span>
@@ -731,9 +795,14 @@ export default function AccountPage({
                   </span>
                 ))}
               </span>
+              {tile.actionIcon ? (
+                <span className={actionClass} aria-hidden>
+                  {tile.actionIcon}
+                </span>
+              ) : null}
             </>
           )
-          const className = `${styles.tile}${tile.faded ? ` ${styles.tileFaded}` : ''}${motion} ${styles[`rise${Math.min(index + 1, 4)}`]}`
+          const className = `${styles.tile}${tile.faded ? ` ${styles.tileFaded}` : ''}${tile.highlight ? ` ${styles.tileHighlight}` : ''}${motion} ${styles[`rise${Math.min(index + 1, 4)}`]}`
           if (!tile.onTap || tile.faded) {
             return (
               <div key={tile.key} data-account-tile="" className={className}>
@@ -742,19 +811,12 @@ export default function AccountPage({
             )
           }
           return (
-            <button key={tile.key} type="button" data-account-tile="" className={className} onClick={tile.onTap}>
+            <button key={tile.key} type="button" data-account-tile="" className={className} aria-label={tile.ariaLabel} onClick={tile.onTap}>
               {body}
             </button>
           )
         })}
       </div>
-      {wide ? null : (
-        <div className={styles.pager} aria-hidden>
-          {[0, 1, 2].map((index) => (
-            <span key={index} className={`${styles.pagerDot}${index === tileIndex ? ` ${styles.pagerDotOn}` : ''}`} />
-          ))}
-        </div>
-      )}
     </div>
   )
 

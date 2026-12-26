@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 2px 12px;
+  padding: 0 14px 12px;
   flex: 0 0 auto;
 }
 
@@ -31,6 +31,7 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  margin-left: -10px;
 }
 
 .title {
@@ -312,46 +313,35 @@
   flex-direction: column;
   gap: 16px;
   flex: 0 0 auto;
-  margin: 0 -14px;
+  margin: 0;
 }
 
 .tilesWide {
-  width: 440px;
+  width: 220px;
   flex-shrink: 0;
   margin: 0;
 }
 
 .tiles {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
   margin: 0;
-  padding: 0 14px;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 14px;
-}
-
-.tiles::-webkit-scrollbar {
-  display: none;
+  padding: 0;
 }
 
 .tilesGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  height: 100%;
 }
 
 .tile {
-  flex: 0 0 150px;
+  position: relative;
   height: 104px;
-  scroll-snap-align: start;
   background: #ffffff;
   border: none;
   border-radius: 24px;
@@ -370,6 +360,7 @@
   flex: none;
   width: auto;
   height: auto;
+  min-height: 100px;
   min-width: 0;
   border-radius: 28px;
   padding: 22px 24px 22px 26px;
@@ -378,6 +369,10 @@
 .tileFaded {
   opacity: 0.45 !important;
   cursor: default;
+}
+
+.tileHighlight {
+  background: #e8e4f4;
 }
 
 .tileLabel {
@@ -405,28 +400,32 @@
   line-height: 1.1;
 }
 
-.pager {
+.tileAction {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e8e4f4;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 12px;
+  pointer-events: none;
 }
 
-.pagerDot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: #d3cde8;
-  cursor: pointer;
-  transition: width 220ms ease, background-color 220ms ease;
+.tilesGrid .tileAction {
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
 }
 
-.pagerDot.pagerDotOn {
-  width: 18px;
+.tileActionLight {
+  background: #ffffff;
+}
+
+.tileActionDark {
   background: #18181b;
 }
 
@@ -633,8 +632,7 @@
   .pencilOn,
   .flyerPress,
   .flyerGo,
-  .flyerBack,
-  .pagerDot {
+  .flyerBack {
     animation: none;
     transition: none;
   }
