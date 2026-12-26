@@ -16,7 +16,19 @@ export type RouterPath = {
   accountId: string
   currency: LedgerCurrency
   capGroup: string | null
+  /** Shared resources this path consumes, such as an issuer, card, acquirer or POS. */
+  capGroups?: string[]
   fee: number
+}
+
+/** Controller budget plus every shared resource the path draws on. */
+export function pathCapGroups(path: RouterPath): string[] {
+  const groups: string[] = []
+  if (path.capGroup) groups.push(path.capGroup)
+  for (const group of path.capGroups || []) {
+    if (group && !groups.includes(group)) groups.push(group)
+  }
+  return groups
 }
 
 export type PathAmount = { pathId: string; amount: number }
@@ -75,6 +87,82 @@ function maxFlow(graph: Edge[][], source: number, sink: number): number {
   return flow
 }
 
+function overlappingCaps(paths: RouterPath[]): boolean {
+  return paths.some((path) => pathCapGroups(path).length > 1)
+}
+
+/**
+ * Maximum placeable amount when a path consumes several shared resources.
+ * Paper eq. (5) is a packing LP; overlapping caps are not a single-group flow.
+ */
+function maxPlaceablePacking(
+  obligation: number,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number {
+  const n = paths.length
+  if (!n || !(obligation > 0)) return 0
+  const rows: number[][] = []
+  const rhs: number[] = []
+  for (const accountId of [...new Set(paths.map((path) => path.accountId))]) {
+    rows.push(paths.map((path) => (path.accountId === accountId ? 1 : 0)))
+    rhs.push(Math.max(0, freeByAccount[accountId] || 0))
+  }
+  for (const group of [...new Set(paths.flatMap(pathCapGroups))]) {
+    rows.push(paths.map((path) => (pathCapGroups(path).includes(group) ? 1 : 0)))
+    rhs.push(Math.max(0, caps[group] ?? obligation))
+  }
+  return Math.min(obligation, simplexMaxSum(rows, rhs, n))
+}
+
+/** Maximise Σ q_i subject to A q ≤ b and q ≥ 0. Bland's rule. */
+function simplexMaxSum(A: number[][], b: number[], n: number): number {
+  const m = A.length
+  if (!n) return 0
+  if (!m) return Number.POSITIVE_INFINITY
+  const cols = n + m
+  const tableau = Array.from({ length: m + 1 }, () => Array(cols + 1).fill(0))
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < n; j++) tableau[i][j] = A[i][j]
+    tableau[i][n + i] = 1
+    tableau[i][cols] = Math.max(0, b[i])
+  }
+  for (let j = 0; j < n; j++) tableau[m][j] = -1
+  const basis = Array.from({ length: m }, (_, i) => n + i)
+  for (let step = 0; step < 10_000; step++) {
+    let enter = -1
+    for (let j = 0; j < cols; j++) {
+      if (tableau[m][j] < -1e-12) {
+        enter = j
+        break
+      }
+    }
+    if (enter < 0) break
+    let leave = -1
+    let best = Number.POSITIVE_INFINITY
+    for (let i = 0; i < m; i++) {
+      if (tableau[i][enter] <= 1e-12) continue
+      const ratio = tableau[i][cols] / tableau[i][enter]
+      if (ratio < best - 1e-12 || (Math.abs(ratio - best) <= 1e-12 && (leave < 0 || basis[i] < basis[leave]))) {
+        best = ratio
+        leave = i
+      }
+    }
+    if (leave < 0) return Number.POSITIVE_INFINITY
+    const pivot = tableau[leave][enter]
+    for (let j = 0; j <= cols; j++) tableau[leave][j] /= pivot
+    for (let i = 0; i <= m; i++) {
+      if (i === leave) continue
+      const factor = tableau[i][enter]
+      if (Math.abs(factor) <= 1e-15) continue
+      for (let j = 0; j <= cols; j++) tableau[i][j] -= factor * tableau[leave][j]
+    }
+    basis[leave] = enter
+  }
+  return Math.max(0, tableau[m][cols])
+}
+
 /** Smallest unplaced remainder: obligation minus the most that balances and caps can fund. */
 export function smallestResidual(
   obligation: number,
@@ -82,8 +170,12 @@ export function smallestResidual(
   freeByAccount: Record<string, number>,
   caps: Record<string, number>
 ): number {
+  if (overlappingCaps(paths)) {
+    const placed = maxPlaceablePacking(obligation, paths, freeByAccount, caps)
+    return Math.max(0, obligation - placed)
+  }
   const accounts = [...new Set(paths.map((path) => path.accountId))]
-  const groups = [...new Set(paths.map((path) => path.capGroup).filter((group): group is string => Boolean(group)))]
+  const groups = [...new Set(paths.flatMap(pathCapGroups))]
   const source = 0
   const accountOffset = 1
   const pathOffset = accountOffset + accounts.length
@@ -98,8 +190,9 @@ export function smallestResidual(
   }
   paths.forEach((path, index) => {
     const pathNode = pathOffset + index
+    const group = pathCapGroups(path)[0]
     addEdge(graph, accountIndex.get(path.accountId)!, pathNode, obligation)
-    if (path.capGroup) addEdge(graph, pathNode, groupIndex.get(path.capGroup)!, obligation)
+    if (group) addEdge(graph, pathNode, groupIndex.get(group)!, obligation)
     else addEdge(graph, pathNode, sink, obligation)
   })
   for (const group of groups) {
@@ -139,7 +232,9 @@ function feasible(
     const amount = amounts[i]
     if (amount < -1e-9) return false
     byAccount[paths[i].accountId] = (byAccount[paths[i].accountId] || 0) + amount
-    if (paths[i].capGroup) byGroup[paths[i].capGroup!] = (byGroup[paths[i].capGroup!] || 0) + amount
+    for (const group of pathCapGroups(paths[i])) {
+      byGroup[group] = (byGroup[group] || 0) + amount
+    }
   }
   for (const [accountId, used] of Object.entries(byAccount)) {
     if (used - (freeByAccount[accountId] || 0) > 1e-6) return false
@@ -309,14 +404,17 @@ export function concentrateOnBestPath(input: {
   for (const { path } of ranked) {
     if (!(left > 0)) break
     const accountLeft = (input.freeByAccount[path.accountId] || 0) - (usedAccount[path.accountId] || 0)
-    const groupLeft = path.capGroup
-      ? (input.caps[path.capGroup] ?? input.obligation) - (usedGroup[path.capGroup] || 0)
-      : input.obligation
+    let groupLeft = input.obligation
+    for (const group of pathCapGroups(path)) {
+      groupLeft = Math.min(groupLeft, (input.caps[group] ?? input.obligation) - (usedGroup[group] || 0))
+    }
     const take = Math.max(0, Math.min(left, accountLeft, groupLeft))
     if (!(take > 0)) continue
     amounts.push({ pathId: path.id, amount: take })
     usedAccount[path.accountId] = (usedAccount[path.accountId] || 0) + take
-    if (path.capGroup) usedGroup[path.capGroup] = (usedGroup[path.capGroup] || 0) + take
+    for (const group of pathCapGroups(path)) {
+      usedGroup[group] = (usedGroup[group] || 0) + take
+    }
     left -= take
   }
   return amounts
