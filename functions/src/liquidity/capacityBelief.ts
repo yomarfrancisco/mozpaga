@@ -127,9 +127,40 @@ export function causeFromClass(cause: CauseClass | null | undefined): CapacityCa
   return 'non_liquidity'
 }
 
+const MONTHS: Record<string, string> = {
+  january: '01',
+  february: '02',
+  march: '03',
+  april: '04',
+  may: '05',
+  june: '06',
+  july: '07',
+  august: '08',
+  september: '09',
+  october: '10',
+  november: '11',
+  december: '12',
+}
+
+export function evidenceDay(value: string): string | null {
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10)
+  const spoken = value.trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)
+  if (spoken) {
+    const month = MONTHS[spoken[2].toLowerCase()]
+    if (!month) return null
+    return `${spoken[3]}-${month}-${spoken[1].padStart(2, '0')}`
+  }
+  const parsed = Date.parse(value)
+  if (!Number.isFinite(parsed)) return null
+  return new Date(parsed).toISOString().slice(0, 10)
+}
+
 export function cycleIndex(iso: string, originIso: string): number {
-  const day = Date.parse(iso.slice(0, 10) + 'T00:00:00.000Z')
-  const origin = Date.parse(originIso.slice(0, 10) + 'T00:00:00.000Z')
+  const dayIso = evidenceDay(iso)
+  const originDay = evidenceDay(originIso)
+  if (!dayIso || !originDay) return 0
+  const day = Date.parse(dayIso + 'T00:00:00.000Z')
+  const origin = Date.parse(originDay + 'T00:00:00.000Z')
   if (!Number.isFinite(day) || !Number.isFinite(origin)) return 0
   return Math.max(0, Math.round((day - origin) / 86_400_000))
 }

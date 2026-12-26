@@ -6,6 +6,7 @@
 import type { RouteEvidence } from '../belief/types'
 import {
   defaultBeliefConfig,
+  evidenceDay,
   filterCapacityBelief,
   observationsFromEvidence,
   regimeAwareDelivery,
@@ -68,7 +69,10 @@ function specsFor(pathIds: string[]): PathSpec[] {
 }
 
 function originOf(evidence: RouteEvidence[], nowIso: string): string {
-  const dates = evidence.map((row) => row.eventAt.slice(0, 10)).sort()
+  const dates = evidence
+    .map((row) => evidenceDay(row.eventAt))
+    .filter((day): day is string => Boolean(day))
+    .sort()
   return dates[0] || nowIso.slice(0, 10)
 }
 
