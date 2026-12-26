@@ -18,6 +18,7 @@ import { routeIdentityFromBankDecline, routeIdentityFromDeskPair } from './route
 import type { CauseClass, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
 import { refreshCapacityBelief } from '../liquidity/liveBelief'
+import { recentEvidenceByDay } from '../liquidity/capacityBelief'
 
 function db() {
   return admin.firestore()
@@ -25,12 +26,11 @@ function db() {
 
 async function refreshBeliefSnapshots(hintKeys?: string[]): Promise<void> {
   try {
-    const snap = await db()
-      .collection(ROUTE_EVIDENCE_COLLECTION)
-      .orderBy('eventAt', 'desc')
-      .limit(400)
-      .get()
-    const evidence = snap.docs.map((doc) => doc.data() as RouteEvidence).reverse()
+    const snap = await db().collection(ROUTE_EVIDENCE_COLLECTION).limit(1000).get()
+    const evidence = recentEvidenceByDay(
+      snap.docs.map((doc) => doc.data() as RouteEvidence),
+      400
+    )
     const asOf = new Date().toISOString()
     const beliefs = foldEvidence(evidence, asOf)
     const batch = db().batch()

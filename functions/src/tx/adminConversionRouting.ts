@@ -59,6 +59,7 @@ import { persistRouteEvidence } from '../belief/persist'
 import { formatDeskClock, scheduleTicketPath } from '../routing/attemptSchedule'
 import { beliefHintForAssignments, rankAssignmentsByBelief } from '../routing/beliefRank'
 import { liveEngineEnabled, runLiveDeskEngine } from '../liquidity/liveEngine'
+import { recentEvidenceByDay } from '../liquidity/capacityBelief'
 import {
   assignmentsFingerprint,
   shouldReplayDayAfterFlowRevision,
@@ -1202,12 +1203,11 @@ function writeIssuedReplenish(
 
 async function loadRecentRouteEvidence(limit = 80): Promise<RouteEvidence[]> {
   try {
-    const snap = await db
-      .collection(ROUTE_EVIDENCE_COLLECTION)
-      .orderBy('eventAt', 'desc')
-      .limit(limit)
-      .get()
-    return snap.docs.map((doc) => doc.data() as RouteEvidence).reverse()
+    const snap = await db.collection(ROUTE_EVIDENCE_COLLECTION).limit(1000).get()
+    return recentEvidenceByDay(
+      snap.docs.map((doc) => doc.data() as RouteEvidence),
+      limit
+    )
   } catch (error) {
     console.warn('[routeEvidence] load skipped', error)
     return []

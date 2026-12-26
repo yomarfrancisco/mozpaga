@@ -4,7 +4,9 @@ import {
   capacityLikelihood,
   defaultBeliefConfig,
   filterCapacityBelief,
+  evidenceDay,
   observationsFromEvidence,
+  recentEvidenceByDay,
   type CapacityObservation,
   type PathSpec,
 } from './capacityBelief'
@@ -308,5 +310,35 @@ describe('hidden-liquidity belief', () => {
     const [observation] = observationsFromEvidence([row], (item) => item.issuerAcquirerPairId, '2026-12-01')
     assert.equal(observation.executionCycle, 2)
     assert.equal(observation.arrivedCycle, 4)
+  })
+
+  it('reads a day-first slash date onto the same send day', () => {
+    assert.equal(evidenceDay('30/09/2026'), '2026-09-30')
+    const row = {
+      kind: 'authorised',
+      attemptEligibility: 'eligible_submitted',
+      causeClass: 'unknown',
+      requestedZar: 8000,
+      settledZar: null,
+      eventAt: '30/09/2026',
+      ingestedAt: '2026-10-02T10:00:00.000Z',
+      issuerAcquirerPairId: 'pair-1',
+    } as RouteEvidence
+    const [observation] = observationsFromEvidence([row], (item) => item.issuerAcquirerPairId, '2026-09-01')
+    assert.equal(observation.executionCycle, 29)
+    assert.equal(observation.arrivedCycle, 31)
+  })
+
+  it('keeps the latest calendar days when spoken dates sort first as strings', () => {
+    const rows = [
+      { eventAt: '6 November 2026' },
+      { eventAt: '2026-12-16T10:00:00.000Z' },
+      { eventAt: '30/09/2026' },
+      { eventAt: '2026-12-01T10:00:00.000Z' },
+    ]
+    assert.deepEqual(
+      recentEvidenceByDay(rows, 2).map((row) => row.eventAt),
+      ['2026-12-01T10:00:00.000Z', '2026-12-16T10:00:00.000Z']
+    )
   })
 })

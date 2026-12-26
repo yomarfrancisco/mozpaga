@@ -150,9 +150,26 @@ export function evidenceDay(value: string): string | null {
     if (!month) return null
     return `${spoken[3]}-${month}-${spoken[1].padStart(2, '0')}`
   }
+  const slash = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (slash) {
+    const day = Number(slash[1])
+    const month = Number(slash[2])
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null
+    return `${slash[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  }
   const parsed = Date.parse(value)
   if (!Number.isFinite(parsed)) return null
   return new Date(parsed).toISOString().slice(0, 10)
+}
+
+export function recentEvidenceByDay<T extends { eventAt: string }>(rows: T[], limit: number): T[] {
+  return [...rows]
+    .sort((a, b) => {
+      const dayA = evidenceDay(a.eventAt) || ''
+      const dayB = evidenceDay(b.eventAt) || ''
+      return dayA.localeCompare(dayB) || a.eventAt.localeCompare(b.eventAt)
+    })
+    .slice(-Math.max(0, limit))
 }
 
 export function cycleIndex(iso: string, originIso: string): number {

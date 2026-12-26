@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+import { evidenceDay } from '../liquidity/capacityBelief'
 import type { NewRouteEvidenceInput, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
 
@@ -94,10 +95,14 @@ export function compareEvidence(a: RouteEvidence, b: RouteEvidence): number {
     (b.kind === 'zar_available' || b.kind === 'settlement_credited') && b.settledAt
       ? b.settledAt
       : b.eventAt
+  const dayCmp = (evidenceDay(aKey) || aKey).localeCompare(evidenceDay(bKey) || bKey)
+  if (dayCmp !== 0) return dayCmp
   const ea = aKey.localeCompare(bKey)
   if (ea !== 0) return ea
-  const ia = a.ingestedAt.localeCompare(b.ingestedAt)
+  const ia = (evidenceDay(a.ingestedAt) || a.ingestedAt).localeCompare(evidenceDay(b.ingestedAt) || b.ingestedAt)
   if (ia !== 0) return ia
+  const ingested = a.ingestedAt.localeCompare(b.ingestedAt)
+  if (ingested !== 0) return ingested
   return a.observationId.localeCompare(b.observationId)
 }
 
