@@ -42,7 +42,7 @@ describe('live settlement engine', () => {
   it('is on and scores the published path universe', () => {
     assert.equal(CONTROLLER_SWITCH.mode, 'live')
     assert.equal(liveEngineEnabled(), true)
-    assert.equal(LIVE_SAC_WEIGHTS.version, 'sac-live-2')
+    assert.equal(LIVE_SAC_WEIGHTS.version, 'sac-live-3')
     const decision = runLiveDeskEngine({
       obligation: 20_000,
       availableCapital: 25_000,

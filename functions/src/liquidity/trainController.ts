@@ -141,7 +141,7 @@ if (require.main === module) {
   const cScore = mean(trainedC.map((episode) => episode.settledOnTime / episode.committedCapital))
   const bScore = mean(b.map((episode) => episode.settledOnTime / episode.committedCapital))
 
-  if (cScore > 0.337) {
+  if (cScore > 0.372) {
     const freezePath = `${__dirname}/sacLiveWeights.ts`
     const frozen = { ...trained.weights, version: 'sac-live-3' }
     require('fs').writeFileSync(

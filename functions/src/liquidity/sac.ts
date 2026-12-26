@@ -411,6 +411,10 @@ export function trainSac(input: {
       weights.bLogStd[a] += 0.002 * (0.4 - Math.exp(Math.max(-4, Math.min(1, weights.bLogStd[a]))))
       for (let h = 0; h < hidden.length; h++) {
         weights.wMean[a][h] += 0.01 * grad * hidden[h]
+        const hiddenGrad = 0.01 * grad * weights.wMean[a][h] * (1 - hidden[h] ** 2)
+        weights.b1[h] += hiddenGrad
+        const width = Math.min(sample.state.length, weights.w1[h]?.length || 0)
+        for (let j = 0; j < width; j++) weights.w1[h][j] += hiddenGrad * sample.state[j]
       }
     }
   }
