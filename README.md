@@ -1,5 +1,7 @@
 # PAGA
 
+[![Test](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml/badge.svg)](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml)
+
 **AI-native settlement infrastructure for licensed FX operators.**
 
 Dollars delivered where banks and stablecoins can't reach.
