@@ -21,6 +21,7 @@ import {
   type EftRoute,
 } from './eftRouteCatalog'
 import { draftBankInstruction, phraseBankInstruction } from '../liquidity/bankLiaison'
+import { loadComplianceApproval } from '../liquidity/complianceApproval'
 
 const db = () => admin.firestore()
 const TEST_ALLOWLIST = ['ygor@brics.ninja'] as const
@@ -406,7 +407,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
     beneficiary: companyLabel(route.beneficiaryCompany.legalName, route.beneficiaryCompany.tradingAs),
     invoiceNumber,
     body: bodyEn,
-    complianceApproved: Boolean(input.complianceApproved),
+    complianceApproved: Boolean(input.complianceApproved) || (await loadComplianceApproval(docId)),
   }
   const liaison = draftBankInstruction(instruction, await phraseBankInstruction(instruction))
   if (!liaison.send) {

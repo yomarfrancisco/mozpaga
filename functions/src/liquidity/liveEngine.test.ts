@@ -4,6 +4,7 @@ import { buildRouteEvidence } from '../belief/evidence'
 import type { NewRouteEvidenceInput, RouteEvidence } from '../belief/types'
 import { liveEngineEnabled, runLiveDeskEngine } from './liveEngine'
 import { PATH_UNIVERSE_SIZE } from './pathUniverse'
+import { LIVE_SAC_WEIGHTS } from './sacLiveWeights'
 import { CONTROLLER_SWITCH } from './shadowLog'
 
 function row(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInput, 'kind' | 'eventAt'>): RouteEvidence {
@@ -40,6 +41,7 @@ describe('live settlement engine', () => {
   it('is on and scores the published path universe', () => {
     assert.equal(CONTROLLER_SWITCH.mode, 'live')
     assert.equal(liveEngineEnabled(), true)
+    assert.equal(LIVE_SAC_WEIGHTS.version, 'sac-live-1')
     const decision = runLiveDeskEngine({
       obligation: 20_000,
       availableCapital: 25_000,
@@ -66,6 +68,19 @@ describe('live settlement engine', () => {
     assert.ok(decision.assignments.length > 0)
     assert.ok(decision.deployedAmount > 0)
     assert.ok(decision.deployedAmount <= 20_000)
+    for (const row of decision.assignments) {
+      const pathId = `card${row.cardId}__pos${row.machineId}`
+      assert.ok(row.amount <= (decision.budgets[pathId] || 0) + 1e-6)
+    }
+    const groupUsed: Record<string, number> = { 'bank-a': 0, 'bank-b': 0, rail: 0 }
+    for (const row of decision.assignments) {
+      const pathId = `card${row.cardId}__pos${row.machineId}`
+      const group = decision.pathGroups[pathId] || 'rail'
+      groupUsed[group] = (groupUsed[group] || 0) + row.amount
+    }
+    assert.ok(groupUsed['bank-a'] <= (decision.budgetGroups['bank-a'] || 0) + 1e-6)
+    assert.ok(groupUsed['bank-b'] <= (decision.budgetGroups['bank-b'] || 0) + 1e-6)
+    assert.ok(groupUsed.rail <= (decision.budgetGroups.rail || 0) + 1e-6)
     const pairs = new Set(decision.assignments.map((row) => `${row.cardId}:${row.machineId}`))
     for (const key of pairs) {
       assert.ok(['1:1', '2:2', '3:3', '4:4'].includes(key))

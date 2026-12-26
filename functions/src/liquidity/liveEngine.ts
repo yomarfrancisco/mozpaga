@@ -15,12 +15,13 @@ import {
 import { allocateObligation, type PathAmount, type RouterPath } from './correlatedRouter'
 import { emptyBooks } from './ledgers'
 import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './pathUniverse'
-import { controllerAction, createWeights, type SacWeights } from './sac'
+import { AMOUNT_SCALE, controllerAction, type SacWeights } from './sac'
+import { LIVE_SAC_WEIGHTS } from './sacLiveWeights'
 import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-1'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-2'
 export const LIVE_ACTIVE_PATHS = 4
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
@@ -37,6 +38,9 @@ export type LiveEngineDecision = {
   surrogate: number
   reserveZar: number
   replenishZar: number
+  budgets: Record<string, number>
+  budgetGroups: Record<string, number>
+  pathGroups: Record<string, string>
   assignments: Array<{ cardId: number; machineId: number; amount: number }>
   deployedAmount: number
   amounts: PathAmount[]
@@ -127,6 +131,9 @@ export function runLiveDeskEngine(input: {
     surrogate: 0,
     reserveZar: 0,
     replenishZar: 0,
+    budgets: {},
+    budgetGroups: {},
+    pathGroups: {},
     assignments: [],
     deployedAmount: 0,
     amounts: [],
@@ -141,12 +148,25 @@ export function runLiveDeskEngine(input: {
     return regimeAwareDelivery(belief, paths, { [id]: path.amountZar })
   })
 
+  const liveScale = Math.max(1, Math.max(input.availableCapital, input.obligation) / AMOUNT_SCALE)
+  const scaledBelief = {
+    ...belief,
+    paths: belief.paths.map((path) => ({
+      ...path,
+      meanCapacity: path.meanCapacity / liveScale,
+      sdCapacity: path.sdCapacity / liveScale,
+    })),
+    particles: belief.particles.map((particle) => ({
+      ...particle,
+      xi: particle.xi.map((value) => value - Math.log(liveScale)),
+    })),
+  }
   const books = emptyBooks()
   books.assets.push({
     id: 'liquid-zar',
     accountId: 'zar',
     currency: 'ZAR',
-    amount: Math.max(0, input.availableCapital),
+    amount: Math.max(0, input.availableCapital) / liveScale,
     stage: 'liquid',
   })
   const view: ObservableCycle = {
@@ -156,28 +176,44 @@ export function runLiveDeskEngine(input: {
     weekday: new Date(input.nowIso).getUTCDay(),
     hourSast: 9,
     books,
-    belief,
+    belief: scaledBelief,
     observationsKnown: [],
-    demand: input.obligation,
-    obligationsDue: input.obligation,
-    freeZar: Math.max(0, input.availableCapital),
+    demand: input.obligation / liveScale,
+    obligationsDue: input.obligation / liveScale,
+    freeZar: Math.max(0, input.availableCapital) / liveScale,
   }
-  const weights = input.weights || createWeights(17, 'sac-live-0')
+  const weights = input.weights || LIVE_SAC_WEIGHTS
   const controlled = controllerAction(weights, view, input.rng || Math.random)
-  const reserveZar = Math.max(0, controlled.action.reserve.zar || 0)
-  const replenishZar = controlled.action.replenish.reduce((sum, row) => sum + row.amount, 0)
+  const reserveZar = Math.max(0, (controlled.action.reserve.zar || 0) * liveScale)
+  const replenishZar = controlled.action.replenish.reduce((sum, row) => sum + row.amount, 0) * liveScale
   const deployable = Math.max(0, Math.min(input.obligation, input.availableCapital - reserveZar))
   const probe = Math.max(500, Math.min(deployable || input.obligation, 5_000))
   const active = prunePaths(input.legalPairs, belief, paths, probe)
-  const routerPaths: RouterPath[] = active.map((pair) => ({
+  const budgetSlots = [
+    (controlled.action.budgets['bank-a'] || 0) * liveScale,
+    (controlled.action.budgets['bank-b'] || 0) * liveScale,
+    (controlled.action.budgets.rail || 0) * liveScale,
+  ]
+  const groupNames = ['bank-a', 'bank-b', 'rail'] as const
+  const budgetGroups: Record<string, number> = {
+    'bank-a': Math.max(0, Math.min(deployable, budgetSlots[0] || 0)),
+    'bank-b': Math.max(0, Math.min(deployable, budgetSlots[1] || 0)),
+    rail: Math.max(0, Math.min(deployable, budgetSlots[2] || 0)),
+  }
+  const routerPaths: RouterPath[] = active.map((pair, index) => ({
     id: pathIdForPair(pair.cardId, pair.machineId),
     accountId: 'zar',
     currency: 'ZAR',
-    capGroup: `card${pair.cardId}`,
+    capGroup: groupNames[index < 2 ? index : 2],
     fee: 0,
   }))
-  const caps: Record<string, number> = {}
-  for (const path of routerPaths) caps[path.capGroup!] = deployable
+  const caps: Record<string, number> = { ...budgetGroups }
+  const budgets: Record<string, number> = {}
+  const pathGroups: Record<string, string> = {}
+  routerPaths.forEach((path) => {
+    budgets[path.id] = budgetGroups[path.capGroup!] || 0
+    pathGroups[path.id] = path.capGroup || 'rail'
+  })
   const grid = Math.max(500, Math.round(deployable / 8 / 500) * 500 || 500)
   const allocated = allocateObligation({
     obligation: deployable,
@@ -213,6 +249,9 @@ export function runLiveDeskEngine(input: {
     surrogate: surrogateJt(belief, fitted, amountMap),
     reserveZar,
     replenishZar,
+    budgets,
+    budgetGroups,
+    pathGroups,
     assignments,
     deployedAmount,
     amounts: allocated.amounts,

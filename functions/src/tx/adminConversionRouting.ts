@@ -1572,6 +1572,9 @@ function writeIssuedCycle(
           optimalityGap: engine.optimalityGap,
           reserveZar: engine.reserveZar,
           replenishZar: engine.replenishZar,
+          budgets: engine.budgets,
+          budgetGroups: engine.budgetGroups,
+          pathGroups: engine.pathGroups,
         }
       : null,
     status: 'awaiting_execution' as CycleStatus,
