@@ -4,9 +4,12 @@
  * Temperature is tuned from the variety of corrected actions.
  */
 
+import { compressedCycleState } from './compressedState'
 import type { ObservableCycle, SimAction } from './corridorSim'
 
-export const SAC_STATE_DIM = 16
+/** Frozen live weights read the first 16 features. Later features are the paper eq. (9) remainder. */
+export const SAC_LIVE_STATE_DIM = 16
+export const SAC_STATE_DIM = 39
 export const SAC_ACTION_DIM = 6
 export const AMOUNT_SCALE = 100
 
@@ -90,32 +93,53 @@ export function createWeights(seed = 1, version = 'sac-shadow-0'): SacWeights {
 function hiddenOf(weights: SacWeights, state: number[]): number[] {
   return weights.b1.map((bias, i) => {
     let sum = bias
-    for (let j = 0; j < state.length; j++) sum += weights.w1[i][j] * state[j]
+    const width = Math.min(state.length, weights.w1[i]?.length || 0)
+    for (let j = 0; j < width; j++) sum += weights.w1[i][j] * state[j]
     return tanh(sum)
   })
 }
 
 export function encodeState(view: ObservableCycle): number[] {
+  const compressed = compressedCycleState(view)
   const paths = view.belief.paths
-  const mean = (index: number) => (paths[index]?.meanCapacity || 0) / AMOUNT_SCALE
-  const sd = (index: number) => (paths[index]?.sdCapacity || 0) / AMOUNT_SCALE
-  return [
-    view.belief.regime[0],
-    view.belief.regime[1],
-    view.belief.regime[2],
+  const named = ['bank-a', 'bank-b', 'rail'].map((id) => paths.find((path) => path.pathId === id))
+  const slots = named.every(Boolean) ? named : [paths[0], paths[1], paths[2]]
+  const mean = (index: number) => (slots[index]?.meanCapacity || 0) / AMOUNT_SCALE
+  const sd = (index: number) => (slots[index]?.sdCapacity || 0) / AMOUNT_SCALE
+  const live = [
+    compressed.regime[0],
+    compressed.regime[1],
+    compressed.regime[2],
     mean(0),
     mean(1),
     mean(2),
     sd(0),
     sd(1),
     sd(2),
-    view.freeZar / AMOUNT_SCALE,
+    compressed.limits.freeZar / AMOUNT_SCALE,
     view.demand / AMOUNT_SCALE,
-    view.obligationsDue / AMOUNT_SCALE,
+    compressed.obligations.due / AMOUNT_SCALE,
     view.bankingDay ? 1 : 0,
     view.weekday / 6,
     view.hourSast / 24,
     view.books.assets.filter((asset) => asset.currency === 'USDC').reduce((sum, asset) => sum + asset.amount, 0) / AMOUNT_SCALE,
+  ]
+  const paper = compressed.paths.flatMap((path) => [
+    path.meanLogCapacity,
+    path.sdLogCapacity,
+    path.epsilon,
+    path.theta[0],
+    path.theta[1],
+    path.theta[2],
+  ])
+  return [
+    ...live,
+    ...paper,
+    compressed.balances.liquidZar / AMOUNT_SCALE,
+    compressed.balances.holdZar / AMOUNT_SCALE,
+    compressed.limits.restrictedZar / AMOUNT_SCALE,
+    compressed.obligations.hoursToDeadline / 24,
+    compressed.demandForecast / AMOUNT_SCALE,
   ]
 }
 
@@ -156,6 +180,24 @@ export function safeAction(): number[] {
   return [0, 0, 0, 0, 0, 0]
 }
 
+/** Euclidean projection onto {x ≥ 0, Σ x ≤ cap}. Paper eq. (11). */
+export function projectOntoCappedSimplex(values: number[], cap: number): number[] {
+  const limit = Math.max(0, cap)
+  const clipped = values.map((value) => Math.max(0, value))
+  const total = clipped.reduce((sum, value) => sum + value, 0)
+  if (!(limit > 0)) return clipped.map(() => 0)
+  if (total <= limit + 1e-12) return clipped
+  const sorted = clipped.slice().sort((a, b) => b - a)
+  let cumulative = 0
+  let theta = 0
+  for (let j = 0; j < sorted.length; j++) {
+    cumulative += sorted[j]
+    const candidate = (cumulative - limit) / (j + 1)
+    if (sorted[j] - candidate > 0) theta = candidate
+  }
+  return clipped.map((value) => Math.max(0, value - theta))
+}
+
 export function projectAction(proposed: number[], view: ObservableCycle): Projection {
   const free = Math.max(0, view.freeZar)
   const hold = view.books.assets
@@ -164,25 +206,22 @@ export function projectAction(proposed: number[], view: ObservableCycle): Projec
   const vault = view.books.assets
     .filter((asset) => asset.currency === 'USDC' && asset.stage === 'liquid')
     .reduce((sum, asset) => sum + asset.amount, 0)
+  const proposedZar = proposed.map((value) => value * AMOUNT_SCALE)
+  const reserved = projectOntoCappedSimplex(
+    [proposedZar[0] || 0, proposedZar[1] || 0, proposedZar[2] || 0, proposedZar[3] || 0],
+    free
+  )
   const corrected = [
-    Math.min(free, Math.max(0, proposed[0] * AMOUNT_SCALE)),
-    Math.min(free, Math.max(0, proposed[1] * AMOUNT_SCALE)),
-    Math.min(free, Math.max(0, proposed[2] * AMOUNT_SCALE)),
-    Math.min(free, Math.max(0, proposed[3] * AMOUNT_SCALE)),
-    Math.min(hold, Math.max(0, proposed[4] * AMOUNT_SCALE)),
-    view.hourSast >= 15 ? 0 : Math.min(vault, Math.max(0, proposed[5] * AMOUNT_SCALE)),
+    reserved[0],
+    reserved[1],
+    reserved[2],
+    reserved[3],
+    Math.min(hold, Math.max(0, proposedZar[4] || 0)),
+    view.hourSast >= 15 ? 0 : Math.min(vault, Math.max(0, proposedZar[5] || 0)),
   ]
-  const budgetSum = corrected[1] + corrected[2] + corrected[3]
-  if (budgetSum > free && budgetSum > 0) {
-    const scale = free / budgetSum
-    corrected[1] *= scale
-    corrected[2] *= scale
-    corrected[3] *= scale
-  }
   let distance = 0
   for (let i = 0; i < SAC_ACTION_DIM; i++) {
-    const scaledProposed = proposed[i] * AMOUNT_SCALE
-    distance += ((scaledProposed - corrected[i]) / AMOUNT_SCALE) ** 2
+    distance += ((proposedZar[i] - corrected[i]) / AMOUNT_SCALE) ** 2
   }
   return { proposed, corrected, distance }
 }
@@ -235,7 +274,8 @@ class Critic {
     let out = this.b2
     for (let i = 0; i < this.b1.length; i++) {
       let sum = this.b1[i]
-      for (let j = 0; j < input.length; j++) sum += this.w1[i][j] * input[j]
+      const width = Math.min(input.length, this.w1[i]?.length || 0)
+      for (let j = 0; j < width; j++) sum += this.w1[i][j] * input[j]
       out += this.w2[i] * tanh(sum)
     }
     return out

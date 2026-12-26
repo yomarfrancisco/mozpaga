@@ -7,7 +7,7 @@ PAGA’s scarce resource is float. The router answers where a payment can settle
 - Three ledgers keep assets, obligations and restrictions apart. Free float is calculated, never stored.
 - A capacity belief estimates hidden path capacity, uncertainty and the corridor regime from settlement outcomes. Authorisation and delivery are separate. A documents or compliance decline does not lower estimated capacity.
 - The live desk scores 22,400 potential paths across 15 banks, then the regime-aware allocator partitions the cycle obligation across legal card and POS pairs. Paths that share an issuer, card, acquirer or POS terminal cannot count the same liquidity twice.
-- Soft Actor-Critic sets reserves, replenishment and route budgets. Training stays offline. Production does not learn from live money. The controller switch can turn the engine off.
+- Soft Actor-Critic sets reserves, replenishment and route budgets. The controller encodes a compressed belief: regime, path capacity, delivery odds, balances, obligations, limits and demand. Training stays offline. Production does not learn from live money. The controller switch can turn the engine off.
 - LLM bank-liaison drafts carry ledger-fixed amounts and beneficiaries. Settlement is established through deterministic reconciliation against authenticated bank evidence. Instructions above US$5,000 need compliance approval.
 
 ## Reward
