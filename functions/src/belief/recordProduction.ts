@@ -1,6 +1,6 @@
 /**
  * Production writers: bank / desk events → RouteEvidence + belief snapshots.
- * Never mutates the live absorbing planCycle default — explain / rank only.
+ * Updates route beliefs and the paper capacity belief from settlement outcomes.
  */
 import * as admin from 'firebase-admin'
 import type { SettlementInvoice } from '../settlement/invoice'
@@ -17,6 +17,7 @@ import { ROUTE_BELIEFS_COLLECTION, ROUTE_EVIDENCE_COLLECTION } from './collectio
 import { routeIdentityFromBankDecline, routeIdentityFromDeskPair } from './routeIdentity'
 import type { CauseClass, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
+import { refreshCapacityBelief } from '../liquidity/liveBelief'
 
 function db() {
   return admin.firestore()
@@ -45,6 +46,7 @@ async function refreshBeliefSnapshots(hintKeys?: string[]): Promise<void> {
       )
     }
     await batch.commit()
+    await refreshCapacityBelief(evidence)
   } catch (error) {
     console.warn('[belief] snapshot refresh skipped', error)
   }

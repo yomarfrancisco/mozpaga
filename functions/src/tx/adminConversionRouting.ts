@@ -58,6 +58,7 @@ import {
 import { persistRouteEvidence } from '../belief/persist'
 import { formatDeskClock, scheduleTicketPath } from '../routing/attemptSchedule'
 import { beliefHintForAssignments, rankAssignmentsByBelief } from '../routing/beliefRank'
+import { liveEngineEnabled, runLiveDeskEngine } from '../liquidity/liveEngine'
 import {
   assignmentsFingerprint,
   shouldReplayDayAfterFlowRevision,
@@ -167,6 +168,7 @@ import {
   applyPathWrites,
   classifyPathWrite,
   frozenQuoteFromSell,
+  legalPairs,
   parsePathBook,
   parsePathWrite,
   residualPaymentId,
@@ -1436,11 +1438,31 @@ function writeIssuedCycle(
           residuals: liveBook.residuals,
         })
       : planned.cardAssignments
+  const engine = liveEngineEnabled()
+    ? runLiveDeskEngine({
+        obligation: planned.deployedAmount,
+        availableCapital: planned.availableCapital,
+        legalPairs: legalPairs(state, overlay, liveBook.notes),
+        evidence,
+        nowIso: now.toDate().toISOString(),
+      })
+    : null
+  const engineAssignments =
+    engine && engine.assignments.length > 0 ? engine.assignments : rankedAssignments
   const shockLine = liveBook.lastShockLine
   const persistBook: PathBook = { ...liveBook, lastShockLine: undefined }
+  const deployedAmount =
+    engine && engine.assignments.length > 0 ? engine.deployedAmount : planned.deployedAmount
   const plan = {
     ...planned,
-    cardAssignments: stampAssignmentDecisions(rankedAssignments, now.toMillis()),
+    deployedAmount,
+    idleCapital: Math.max(0, planned.availableCapital - deployedAmount),
+    cardCountUsed: new Set(engineAssignments.map((row) => row.cardId)).size,
+    selectionReason:
+      engine && engine.assignments.length > 0
+        ? `Bayesian router · delivery ${(engine.deliveryProbability * 100).toFixed(1)}% · ${engine.scoredPaths} paths`
+        : planned.selectionReason,
+    cardAssignments: stampAssignmentDecisions(engineAssignments, now.toMillis()),
   }
   const ticketPath = scheduleTicketPath({
     assignments: plan.cardAssignments,
@@ -1539,6 +1561,19 @@ function writeIssuedCycle(
     operatingPolicyVersion: OPERATING_POLICY_VERSION,
     operatingBrief: opsBrief,
     beliefHint: beliefHint || null,
+    settlementEngine: engine
+      ? {
+          modelVersion: engine.modelVersion,
+          pathUniverse: engine.pathUniverse,
+          banks: engine.banks,
+          scoredPaths: engine.scoredPaths,
+          regime: engine.regime,
+          deliveryProbability: engine.deliveryProbability,
+          optimalityGap: engine.optimalityGap,
+          reserveZar: engine.reserveZar,
+          replenishZar: engine.replenishZar,
+        }
+      : null,
     status: 'awaiting_execution' as CycleStatus,
     createdAt: now,
     completedAt: null,

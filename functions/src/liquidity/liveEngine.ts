@@ -1,0 +1,220 @@
+/**
+ * Live settlement engine: capacity belief, path universe, SAC budgets, paper allocator.
+ * Amounts stay on legal desk pairs. The engine does not mark settlement.
+ */
+
+import type { RouteEvidence } from '../belief/types'
+import {
+  defaultBeliefConfig,
+  filterCapacityBelief,
+  observationsFromEvidence,
+  regimeAwareDelivery,
+  type CapacityBelief,
+  type PathSpec,
+} from './capacityBelief'
+import { allocateObligation, type PathAmount, type RouterPath } from './correlatedRouter'
+import { emptyBooks } from './ledgers'
+import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './pathUniverse'
+import { controllerAction, createWeights, type SacWeights } from './sac'
+import { CONTROLLER_SWITCH } from './shadowLog'
+import { fitIfrTails, surrogateJt } from './surrogate'
+import type { ObservableCycle } from './corridorSim'
+
+export const LIVE_ENGINE_VERSION = 'settlement-engine-1'
+export const LIVE_ACTIVE_PATHS = 4
+
+export type DeskPair = { cardId: number; machineId: number; amount?: number }
+
+export type LiveEngineDecision = {
+  modelVersion: string
+  enabled: boolean
+  pathUniverse: number
+  banks: number
+  scoredPaths: number
+  regime: [number, number, number]
+  deliveryProbability: number
+  optimalityGap: number
+  surrogate: number
+  reserveZar: number
+  replenishZar: number
+  assignments: Array<{ cardId: number; machineId: number; amount: number }>
+  deployedAmount: number
+  amounts: PathAmount[]
+}
+
+function pathIdForPair(cardId: number, machineId: number): string {
+  return `card${cardId}__pos${machineId}`
+}
+
+function pathIdForEvidence(row: RouteEvidence): string | null {
+  if (row.cardId && row.posTerminalId) return `card${row.cardId}__pos${row.posTerminalId}`
+  if ((row.channel || 'card') === 'eft') return row.eftCorridorId || row.issuerAcquirerPairId
+  return row.issuerAcquirerPairId
+}
+
+function specsFor(pathIds: string[]): PathSpec[] {
+  return pathIds.map((id) => ({
+    id,
+    groupId: id.split('__')[0] || id,
+    mu: Math.log(80_000),
+    rho: 0.85,
+    sigma: 0.06,
+    zeta: [0, -0.1, -0.24],
+  }))
+}
+
+function originOf(evidence: RouteEvidence[], nowIso: string): string {
+  const dates = evidence.map((row) => row.eventAt.slice(0, 10)).sort()
+  return dates[0] || nowIso.slice(0, 10)
+}
+
+function liveBelief(evidence: RouteEvidence[], pathIds: string[], nowIso: string) {
+  const origin = originOf(evidence, nowIso)
+  const observations = observationsFromEvidence(evidence, pathIdForEvidence, origin)
+  const ids = pathIds.length ? pathIds : ['unseen']
+  const paths = specsFor(ids)
+  const asOf = Math.max(
+    0,
+    Math.round((Date.parse(nowIso.slice(0, 10) + 'T00:00:00.000Z') - Date.parse(origin + 'T00:00:00.000Z')) / 86_400_000)
+  )
+  const belief = filterCapacityBelief(paths, observations, asOf, {
+    ...defaultBeliefConfig(asOf + 3),
+    particleCount: 160,
+  })
+  return { belief, paths, origin }
+}
+
+function prunePaths(
+  pairs: DeskPair[],
+  belief: CapacityBelief & { particles: Array<{ regime: number; xi: number[]; weight: number }> },
+  pathSpecs: PathSpec[],
+  probe: number
+): DeskPair[] {
+  return pairs
+    .map((pair) => {
+      const id = pathIdForPair(pair.cardId, pair.machineId)
+      const delivery = regimeAwareDelivery(belief, pathSpecs, { [id]: probe })
+      return { pair, delivery }
+    })
+    .sort((a, b) => b.delivery - a.delivery)
+    .slice(0, LIVE_ACTIVE_PATHS)
+    .map((row) => row.pair)
+}
+
+export function liveEngineEnabled(): boolean {
+  return CONTROLLER_SWITCH.enabled && CONTROLLER_SWITCH.mode === 'live'
+}
+
+export function runLiveDeskEngine(input: {
+  obligation: number
+  availableCapital: number
+  legalPairs: DeskPair[]
+  evidence: RouteEvidence[]
+  nowIso: string
+  weights?: SacWeights
+  rng?: () => number
+}): LiveEngineDecision {
+  const universe = enumeratePotentialPaths()
+  const empty: LiveEngineDecision = {
+    modelVersion: LIVE_ENGINE_VERSION,
+    enabled: liveEngineEnabled(),
+    pathUniverse: PATH_UNIVERSE_SIZE,
+    banks: CORRIDOR_BANKS.length,
+    scoredPaths: universe.length,
+    regime: [1, 0, 0],
+    deliveryProbability: 0,
+    optimalityGap: 0,
+    surrogate: 0,
+    reserveZar: 0,
+    replenishZar: 0,
+    assignments: [],
+    deployedAmount: 0,
+    amounts: [],
+  }
+  if (!liveEngineEnabled() || !(input.obligation > 0) || !input.legalPairs.length) return empty
+
+  const pathIds = [...new Set(input.legalPairs.map((pair) => pathIdForPair(pair.cardId, pair.machineId)))]
+  const { belief, paths } = liveBelief(input.evidence, pathIds, input.nowIso)
+  const scored = scorePotentialPaths(universe, (path) => {
+    const id = pathIdForPair(path.cardId, path.machineId)
+    if (!pathIds.includes(id)) return 0
+    return regimeAwareDelivery(belief, paths, { [id]: path.amountZar })
+  })
+
+  const books = emptyBooks()
+  books.assets.push({
+    id: 'liquid-zar',
+    accountId: 'zar',
+    currency: 'ZAR',
+    amount: Math.max(0, input.availableCapital),
+    stage: 'liquid',
+  })
+  const view: ObservableCycle = {
+    cycle: 0,
+    date: input.nowIso.slice(0, 10),
+    bankingDay: true,
+    weekday: new Date(input.nowIso).getUTCDay(),
+    hourSast: 9,
+    books,
+    belief,
+    observationsKnown: [],
+    demand: input.obligation,
+    obligationsDue: input.obligation,
+    freeZar: Math.max(0, input.availableCapital),
+  }
+  const weights = input.weights || createWeights(17, 'sac-live-0')
+  const controlled = controllerAction(weights, view, input.rng || Math.random)
+  const reserveZar = Math.max(0, controlled.action.reserve.zar || 0)
+  const replenishZar = controlled.action.replenish.reduce((sum, row) => sum + row.amount, 0)
+  const deployable = Math.max(0, Math.min(input.obligation, input.availableCapital - reserveZar))
+  const probe = Math.max(500, Math.min(deployable || input.obligation, 5_000))
+  const active = prunePaths(input.legalPairs, belief, paths, probe)
+  const routerPaths: RouterPath[] = active.map((pair) => ({
+    id: pathIdForPair(pair.cardId, pair.machineId),
+    accountId: 'zar',
+    currency: 'ZAR',
+    capGroup: `card${pair.cardId}`,
+    fee: 0,
+  }))
+  const caps: Record<string, number> = {}
+  for (const path of routerPaths) caps[path.capGroup!] = deployable
+  const grid = Math.max(500, Math.round(deployable / 8 / 500) * 500 || 500)
+  const allocated = allocateObligation({
+    obligation: deployable,
+    paths: routerPaths,
+    freeByAccount: { zar: deployable },
+    caps,
+    belief,
+    pathSpecs: paths,
+    grid,
+    rng: input.rng || Math.random,
+  })
+  const fitted = fitIfrTails(belief, paths)
+  const amountMap: Record<string, number> = {}
+  for (const row of allocated.amounts) amountMap[row.pathId] = row.amount
+  const assignments = allocated.amounts
+    .map((row) => {
+      const pair = active.find((item) => pathIdForPair(item.cardId, item.machineId) === row.pathId)
+      if (!pair || !(row.amount > 0)) return null
+      return { cardId: pair.cardId, machineId: pair.machineId, amount: Math.round(row.amount * 100) / 100 }
+    })
+    .filter((row): row is { cardId: number; machineId: number; amount: number } => Boolean(row))
+  const deployedAmount = assignments.reduce((sum, row) => sum + row.amount, 0)
+
+  return {
+    modelVersion: LIVE_ENGINE_VERSION,
+    enabled: true,
+    pathUniverse: PATH_UNIVERSE_SIZE,
+    banks: CORRIDOR_BANKS.length,
+    scoredPaths: scored.length,
+    regime: belief.regime,
+    deliveryProbability: allocated.deliveryProbability,
+    optimalityGap: allocated.optimalityGap,
+    surrogate: surrogateJt(belief, fitted, amountMap),
+    reserveZar,
+    replenishZar,
+    assignments,
+    deployedAmount,
+    amounts: allocated.amounts,
+  }
+}

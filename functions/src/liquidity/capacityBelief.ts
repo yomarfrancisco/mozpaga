@@ -159,6 +159,16 @@ export function observationsFromEvidence(
         executionCycle,
         arrivedCycle,
       })
+    } else if (row.kind === 'captured' && row.settledZar != null && row.settledZar < row.requestedZar) {
+      out.push({
+        kind: 'partial',
+        pathId,
+        requested: row.requestedZar,
+        filled: row.settledZar,
+        bankLimitStated: false,
+        executionCycle,
+        arrivedCycle,
+      })
     } else if (row.kind === 'zar_available' || row.kind === 'settlement_credited') {
       out.push({
         kind: 'delivered',
@@ -167,6 +177,28 @@ export function observationsFromEvidence(
         executionCycle,
         arrivedCycle,
       })
+    } else if (row.kind === 'delayed' || row.kind === 'under_review') {
+      const authorised = evidence.some(
+        (other) =>
+          other.economicPaymentId &&
+          other.economicPaymentId === row.economicPaymentId &&
+          other.kind === 'authorised'
+      )
+      const delivered = evidence.some(
+        (other) =>
+          other.economicPaymentId &&
+          other.economicPaymentId === row.economicPaymentId &&
+          (other.kind === 'zar_available' || other.kind === 'settlement_credited')
+      )
+      if (authorised && !delivered) {
+        out.push({
+          kind: 'authorised_undelivered',
+          pathId,
+          amount,
+          executionCycle,
+          arrivedCycle,
+        })
+      }
     }
   }
   return out
