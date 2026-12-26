@@ -2,7 +2,7 @@
  * Pure builders that turn settlement / desk / operator events into RouteEvidence.
  * Persistence is optional — callers decide production vs simulation collection.
  */
-import { buildRouteEvidence, pairId } from './evidence'
+import { buildRouteEvidence, pairId } from '../engine/belief/evidence'
 import type {
   CauseClass,
   EvidenceProvenance,
@@ -10,7 +10,7 @@ import type {
   EvidenceTrustClass,
   RouteEvidence,
   RouteEvidenceKind,
-} from './types'
+} from '../engine/belief/types'
 
 export type RouteIdentityInput = {
   merchantPrincipalId: string

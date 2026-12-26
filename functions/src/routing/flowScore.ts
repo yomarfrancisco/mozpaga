@@ -5,7 +5,7 @@
  * λ = 0 → pure tightness / cold prior (simulatable thin-data desk).
  * λ → 1 → belief + FX dominate; legal set still comes from Q-best / bank rules.
  */
-import type { RouteBeliefSnapshot } from '../belief/types'
+import type { RouteBeliefSnapshot } from '../engine/belief/types'
 import { COST_MARKUP_BCI, costRateForBankMarkup } from '../fx/quotedMznZar'
 import { costMarkupForDeskCardId } from '../settlement/register'
 

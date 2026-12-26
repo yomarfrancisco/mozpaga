@@ -1,12 +1,12 @@
-import { sortEvidence } from './evidence'
+import { sortEvidence } from '../engine/belief/evidence'
 import type {
   BeliefLevel,
   BeliefMaturity,
   ReviewState,
   RouteBeliefSnapshot,
   RouteEvidence,
-} from './types'
-import { BELIEF_SCHEMA_VERSION } from './types'
+} from '../engine/belief/types'
+import { BELIEF_SCHEMA_VERSION } from '../engine/belief/types'
 
 const DAY_MS = 86_400_000
 const ROLLING_WINDOW_DAYS = 14

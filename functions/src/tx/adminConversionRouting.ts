@@ -58,15 +58,15 @@ import {
 import { persistRouteEvidence } from '../belief/persist'
 import { formatDeskClock, scheduleTicketPath } from '../routing/attemptSchedule'
 import { beliefHintForAssignments, rankAssignmentsByBelief } from '../routing/beliefRank'
-import { liveEngineEnabled, runLiveDeskEngine } from '../liquidity/liveEngine'
-import { recentEvidenceByDay } from '../liquidity/capacityBelief'
+import { liveEngineEnabled, runLiveDeskEngine } from '../engine/liveEngine'
+import { recentEvidenceByDay } from '../engine/belief/capacityBelief'
 import { attachStatedDeclineReasons } from '../belief/statedDeclineReasons'
 import {
   assignmentsFingerprint,
   shouldReplayDayAfterFlowRevision,
 } from '../routing/flowScore'
-import type { RouteEvidence } from '../belief/types'
-import { ROUTE_EVIDENCE_COLLECTION } from '../belief/collections'
+import type { RouteEvidence } from '../engine/belief/types'
+import { ROUTE_EVIDENCE_COLLECTION } from '../engine/belief/collections'
 import { mznCoversRestock, receiptsCoverRestock } from '../inbound/restockMatch'
 import {
   applyWindowPathWrite,

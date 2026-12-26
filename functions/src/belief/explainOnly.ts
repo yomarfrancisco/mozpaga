@@ -2,7 +2,7 @@
  * E0 explain-only facts for the Routing Manager. Never shows probabilities, capacity, or bank balances.
  * Action source remains the production control planner — this layer explains only.
  */
-import type { ExplanationFact, PlannerAction, RouteBeliefSnapshot, RouteEvidence } from './types'
+import type { ExplanationFact, PlannerAction, RouteBeliefSnapshot, RouteEvidence } from '../engine/belief/types'
 
 export type ExplainOnlyMoment = {
   id: string

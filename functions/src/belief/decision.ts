@@ -9,8 +9,8 @@ import type {
   PlannerActKind,
   RouteBeliefSnapshot,
   RouteEvidence,
-} from './types'
-import { BELIEF_SCHEMA_VERSION } from './types'
+} from '../engine/belief/types'
+import { BELIEF_SCHEMA_VERSION } from '../engine/belief/types'
 import { foldEvidence } from './fold'
 
 export function hashDecisionState(state: DecisionState): string {

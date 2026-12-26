@@ -13,13 +13,13 @@ import {
 import { defaultEftCorridorId } from '../routing/channelSplit'
 import { foldEvidence } from './fold'
 import { persistRouteEvidence } from './persist'
-import { ROUTE_BELIEFS_COLLECTION, ROUTE_EVIDENCE_COLLECTION } from './collections'
-import { routeIdentityFromBankDecline, routeIdentityFromDeskPair } from './routeIdentity'
-import { causeClassFromBankReason } from './declineCause'
-import type { CauseClass, RouteEvidence } from './types'
-import { BELIEF_SCHEMA_VERSION } from './types'
+import { ROUTE_BELIEFS_COLLECTION, ROUTE_EVIDENCE_COLLECTION } from '../engine/belief/collections'
+import { routeIdentityFromBankDecline, routeIdentityFromDeskPair } from '../engine/belief/routeIdentity'
+import { causeClassFromBankReason } from '../engine/belief/declineCause'
+import type { CauseClass, RouteEvidence } from '../engine/belief/types'
+import { BELIEF_SCHEMA_VERSION } from '../engine/belief/types'
 import { refreshCapacityBelief } from '../liquidity/liveBelief'
-import { recentEvidenceByDay } from '../liquidity/capacityBelief'
+import { recentEvidenceByDay } from '../engine/belief/capacityBelief'
 
 function db() {
   return admin.firestore()

@@ -4,8 +4,8 @@
  */
 import { assembleDecisionState } from '../belief/decision'
 import { resolveRouteBelief } from '../belief/fold'
-import { cardIssuerBankIdFromIssuingBank } from '../belief/routeIdentity'
-import type { RouteBeliefSnapshot, RouteEvidence } from '../belief/types'
+import { cardIssuerBankIdFromIssuingBank } from '../engine/belief/routeIdentity'
+import type { RouteBeliefSnapshot, RouteEvidence } from '../engine/belief/types'
 import { buyerByDeskCardId, railByMachineId } from '../settlement/register'
 import { pairTightness } from './pathEngine'
 import type { ExhaustionNote, PathResidual } from './pathEngine'

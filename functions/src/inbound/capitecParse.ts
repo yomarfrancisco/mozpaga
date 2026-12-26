@@ -1,6 +1,6 @@
 /** Capitec card-sale receipt. An approval is ZAR landing from a conversion. */
 
-import { receiptDeclineReason } from '../belief/declineCause'
+import { receiptDeclineReason } from '../engine/belief/declineCause'
 import { classifyPosReceiptStatus } from './fnbParse'
 
 export type CapitecReceipt = {

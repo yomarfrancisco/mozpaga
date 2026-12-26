@@ -5,14 +5,14 @@
  * Ambiguous / unmatched evidence goes to quarantine — never the production fold.
  */
 import * as admin from 'firebase-admin'
-import type { RouteEvidence } from './types'
-import { evidencePayloadEquals } from './appendOnly'
+import type { RouteEvidence } from '../engine/belief/types'
+import { evidencePayloadEquals } from '../engine/belief/appendOnly'
 import {
   DECISION_RECORDS_COLLECTION,
   ROUTE_EVIDENCE_COLLECTION,
   ROUTE_EVIDENCE_QUARANTINE_COLLECTION,
   ROUTE_EVIDENCE_SIM_COLLECTION,
-} from './collections'
+} from '../engine/belief/collections'
 
 export {
   DECISION_RECORDS_COLLECTION,
@@ -20,7 +20,7 @@ export {
   ROUTE_EVIDENCE_COLLECTION,
   ROUTE_EVIDENCE_QUARANTINE_COLLECTION,
   ROUTE_EVIDENCE_SIM_COLLECTION,
-} from './collections'
+} from '../engine/belief/collections'
 
 function db() {
   return admin.firestore()
