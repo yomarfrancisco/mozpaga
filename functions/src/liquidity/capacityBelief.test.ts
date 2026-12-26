@@ -209,6 +209,27 @@ describe('hidden-liquidity belief', () => {
     assert.ok(Math.abs(sparse.meanCapacity - observed.meanCapacity) < Math.abs(other.meanCapacity - observed.meanCapacity))
   })
 
+  it('moves a sparse path particle tail with its group, paper eq. (2)', () => {
+    const prior = filterCapacityBelief(paths, [], 0, config())
+    const after = filterCapacityBelief(
+      paths,
+      [
+        { kind: 'authorised', pathId: 'bank-a', amount: 100, executionCycle: 0, arrivedCycle: 0 },
+        { kind: 'authorised', pathId: 'bank-a', amount: 110, executionCycle: 0, arrivedCycle: 0 },
+      ],
+      0,
+      config()
+    )
+    const sparseIndex = paths.findIndex((path) => path.id === 'bank-b')
+    const railIndex = paths.findIndex((path) => path.id === 'rail')
+    const sparsePrior = prior.particles.reduce((sum, particle) => sum + particle.weight * Math.exp(particle.xi[sparseIndex]), 0)
+    const sparseAfter = after.particles.reduce((sum, particle) => sum + particle.weight * Math.exp(particle.xi[sparseIndex]), 0)
+    const railPrior = prior.particles.reduce((sum, particle) => sum + particle.weight * Math.exp(particle.xi[railIndex]), 0)
+    const railAfter = after.particles.reduce((sum, particle) => sum + particle.weight * Math.exp(particle.xi[railIndex]), 0)
+    assert.ok(sparseAfter > sparsePrior)
+    assert.ok(Math.abs(railAfter - railPrior) < Math.abs(sparseAfter - sparsePrior))
+  })
+
   it('keeps authorisation and delivery as different events', () => {
     const authorised = filterCapacityBelief(
       paths,

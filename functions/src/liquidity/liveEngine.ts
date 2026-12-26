@@ -23,7 +23,7 @@ import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-6'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-7'
 export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
@@ -139,7 +139,7 @@ function liveBelief(evidence: RouteEvidence[], pathIds: string[], nowIso: string
 
 function prunePaths(
   pairs: DeskPair[],
-  belief: CapacityBelief & { particles: Array<{ regime: number; xi: number[]; weight: number }> },
+  belief: CapacityBelief & { particles: Array<{ regime: number; xi: number[]; mu?: number[]; weight: number }> },
   pathSpecs: PathSpec[],
   probe: number
 ): DeskPair[] {
@@ -208,6 +208,7 @@ export function runLiveDeskEngine(input: {
     particles: belief.particles.map((particle) => ({
       ...particle,
       xi: particle.xi.map((value) => value - Math.log(liveScale)),
+      mu: particle.mu?.map((value) => value - Math.log(liveScale)),
     })),
   }
   const books = emptyBooks()
@@ -288,7 +289,7 @@ export function runLiveDeskEngine(input: {
     .map((row) => {
       const pair = active.find((item) => pathIdForPair(item.cardId, item.machineId) === row.pathId)
       if (!pair || !(row.amount > 0)) return null
-      return { cardId: pair.cardId, machineId: pair.machineId, amount: Math.round(row.amount * 100) / 100 }
+      return { cardId: pair.cardId, machineId: pair.machineId, amount: Math.floor((row.amount + 1e-9) * 100) / 100 }
     })
     .filter((row): row is { cardId: number; machineId: number; amount: number } => Boolean(row))
   const deployedAmount = assignments.reduce((sum, row) => sum + row.amount, 0)
