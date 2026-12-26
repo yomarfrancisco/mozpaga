@@ -33,7 +33,8 @@ import styles from './AccountPage.module.css'
 const EMAIL_HREF = 'mailto:info@mozpaga.xyz'
 const WHATSAPP_HREF = 'https://wa.me/27823306256'
 const DOCS_HREF = 'https://docs.mozpaga.xyz'
-const MOTION_MS = 720
+const OPEN_MS = 380
+const CLOSE_MS = 300
 const VALID_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 
 type Props = {
@@ -347,12 +348,12 @@ export default function AccountPage({
     })
     const press = window.setTimeout(() => {
       setFly((current) => (current ? { ...current, phase: 'go' } : current))
-    }, 90)
+    }, 60)
     const done = window.setTimeout(() => {
       setFly(null)
       setHideIdentityFace(false)
       setPhase('open')
-    }, MOTION_MS)
+    }, OPEN_MS)
     return () => {
       window.clearTimeout(press)
       window.clearTimeout(done)
@@ -395,7 +396,7 @@ export default function AccountPage({
       setFly(null)
       setHideIdentityFace(false)
       onClosed()
-    }, MOTION_MS)
+    }, CLOSE_MS)
     return () => window.clearTimeout(done)
   }, [closing, reducedMotion, onClosed, headerRect])
 
@@ -918,8 +919,8 @@ export default function AccountPage({
             src={picture}
             alt=""
             className={`${styles.flyer}${fly.phase === 'press' ? ` ${styles.flyerPress}` : ''}${
-              fly.phase === 'go' || fly.phase === 'home' ? ` ${styles.flyerGo}` : ''
-            }`}
+              fly.phase === 'go' ? ` ${styles.flyerGo}` : ''
+            }${fly.phase === 'home' ? ` ${styles.flyerBack}` : ''}`}
             style={
               fly.phase === 'go' || fly.phase === 'home'
                 ? { left: fly.toLeft, top: fly.toTop, width: fly.toSize, height: fly.toSize }
