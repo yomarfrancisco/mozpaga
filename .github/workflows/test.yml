@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - uses: pnpm/action-setup@v4
 
@@ -36,4 +36,5 @@ jobs:
         run: pnpm test
 
       - name: Reproduce the policy comparison
+        if: always()
         run: pnpm compare
