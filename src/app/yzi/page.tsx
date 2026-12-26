@@ -1054,7 +1054,7 @@ export default function YziPage() {
                 <ShortAnswerCard
                   href="#fees"
                   title="The economics hold at 2–3%."
-                  description="At US$40m annual volume we break even below a 2.5% fee, and a 3% fee yields US$205k operating profit before tax. Real-time FX monitoring can improve allocation discipline, but it does not create dollars or guarantee delivery. The engine learns bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually; the raise funds their automation, starting with Malawi."
+                  description="At US$40m annual volume we break even below a 2.5% fee, and a 3% fee yields US$205k operating profit before tax. Real-time FX monitoring can improve allocation discipline, but it does not create dollars or guarantee delivery. The capacity model is built to learn bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually; the raise funds their automation, starting with Malawi."
                 />
               </div>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
@@ -1300,7 +1300,7 @@ export default function YziPage() {
                 </span>
               </HighlightBox>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                It infers hidden liquidity across regulated banks, partitions large payments across routes and continuously rebalances capital. The mathematics extends Pickhardt and Richter’s Lightning Network routing research to correlated bank liquidity, delayed settlement and capital controls. I published it in{' '}
+                The capacity model is built to infer hidden liquidity across regulated banks, partition large payments across routes and rebalance capital. The live desk still selects routes from its current rules. The mathematics extends Pickhardt and Richter’s Lightning Network routing research to correlated bank liquidity, delayed settlement and capital controls. I published it in{' '}
                 <a href="https://zenodo.org/records/24773733" style={{ color: '#5B4BC4' }}>
                   <i>Settlement Under Hidden Liquidity</i>
                 </a>
@@ -2054,7 +2054,7 @@ export default function YziPage() {
                 Can the engine scale without Omar’s relationships?
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Yes. Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The engine now selects routes and learns bank capacity directly from settlement outcomes. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
+                Yes. Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The live desk still selects routes from its current rules. The repo now holds the capacity model, the three ledgers and the offline controller. Testing continues before any of that sets live float. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
               </p>
 
               <h3
@@ -2067,7 +2067,7 @@ export default function YziPage() {
                   margin: 0,
                 }}
               >
-                Three systems operate at scale
+                Three systems, and where each one stands
               </h3>
               <div
                 style={{
@@ -2078,11 +2078,11 @@ export default function YziPage() {
               >
                 <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Bayesian routing</span>
-                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Infers hidden, time-varying bank capacity and partitions payments to maximise settlement probability before the deadline.</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Estimates hidden, time-varying bank capacity from settlement outcomes, including the corridor regime, and splits a payment across paths that can settle before the deadline. The live desk still sends payments with its current rules.</span>
                 </div>
                 <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Soft Actor-Critic reinforcement learning</span>
-                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Manages reserves, replenishment and route budgets to maximise reliable throughput per unit of capital.</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5E5E66' }}>Sets reserves, replenishment and route budgets so settlement can continue across cycles. Training stays offline. It is not yet setting live float. Testing continues.</span>
                 </div>
                 <div style={{ background: '#F4F2FB', borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>LLM bank-liaison agents</span>

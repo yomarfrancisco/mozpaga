@@ -1127,7 +1127,7 @@ export default function TechstarsPage() {
                 <ShortAnswerCard
                   href="#fees"
                   title="The economics hold at 2–3%."
-                  description="At US$40m annual volume we break even below a 2.5% fee, and a 3% fee yields US$205k operating profit before tax. The engine learns bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually; the raise funds their automation, starting with Malawi."
+                  description="At US$40m annual volume we break even below a 2.5% fee, and a 3% fee yields US$205k operating profit before tax. The capacity model is built to learn bank capacity from settlement outcomes, not relationships. We already settle neighbouring corridors manually; the raise funds their automation, starting with Malawi."
                 />
               </div>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: MUTED, margin: 0 } as CSSProperties}>
@@ -2000,7 +2000,7 @@ export default function TechstarsPage() {
                 The engine, not the relationships
               </h2>
               <p style={{ fontSize: 16, lineHeight: 1.6, textWrap: 'pretty', color: CHARCOAL, margin: 0 } as CSSProperties}>
-                Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The engine now selects routes and learns bank capacity directly from settlement outcomes. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
+                Omar contributed four decades of experience managing fragmented bank liquidity: judging which banks would release currency, splitting payments and watching what cleared. I recognised that as a partially observable, sequential optimisation problem and encoded it into software. The live desk still selects routes from its current rules. The repo now holds the capacity model, the three ledgers and the offline controller. Testing continues before any of that sets live float. Replication requires authorised banking access, observable transactions and local regulatory permissions, not bank APIs.
               </p>
 
               <h3
@@ -2013,7 +2013,7 @@ export default function TechstarsPage() {
                   margin: 0,
                 }}
               >
-                Three systems operate at scale
+                Three systems, and where each one stands
               </h3>
               <div
                 style={{
@@ -2024,11 +2024,11 @@ export default function TechstarsPage() {
               >
                 <div style={{ background: '#F4F2FB', borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>Bayesian routing</span>
-                  <span style={{ fontSize: 15, lineHeight: 1.55, color: '#5E5E66', textWrap: 'pretty' } as CSSProperties}>Infers hidden, time-varying bank capacity and partitions payments to maximise settlement probability before the deadline.</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.55, color: '#5E5E66', textWrap: 'pretty' } as CSSProperties}>Estimates hidden, time-varying bank capacity from settlement outcomes, including the corridor regime, and splits a payment across paths that can settle before the deadline. The live desk still sends payments with its current rules.</span>
                 </div>
                 <div style={{ background: '#F4F2FB', borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>Soft Actor-Critic reinforcement learning</span>
-                  <span style={{ fontSize: 15, lineHeight: 1.55, color: '#5E5E66', textWrap: 'pretty' } as CSSProperties}>Manages reserves, replenishment and route budgets to maximise reliable throughput per unit of capital.</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.55, color: '#5E5E66', textWrap: 'pretty' } as CSSProperties}>Sets reserves, replenishment and route budgets so settlement can continue across cycles. Training stays offline. It is not yet setting live float. Testing continues.</span>
                 </div>
                 <div style={{ background: '#F4F2FB', borderRadius: 24, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>LLM bank-liaison agents</span>
