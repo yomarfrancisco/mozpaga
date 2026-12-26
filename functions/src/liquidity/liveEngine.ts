@@ -23,7 +23,7 @@ import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-4'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-5'
 export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }

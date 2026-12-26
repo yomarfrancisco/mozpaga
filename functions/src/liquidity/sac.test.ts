@@ -7,8 +7,12 @@ import {
   AMOUNT_SCALE,
   PENALTY_WEIGHTS,
   SETTLEMENT_INCOME_RATE,
+  SAC_LIVE_STATE_DIM,
+  SAC_STATE_DIM,
   createWeights,
+  encodeState,
   projectAction,
+  projectOntoCappedSimplex,
   proposeMeanAction,
   rewardFromCycle,
   safeAction,
@@ -56,6 +60,7 @@ describe('SAC projection and learning', () => {
       const budgets = projected.corrected[1] + projected.corrected[2] + projected.corrected[3]
       assert.ok(projected.corrected[0] <= state.freeZar + 1e-9)
       assert.ok(budgets <= state.freeZar + 1e-9)
+      assert.ok(projected.corrected[0] + budgets <= state.freeZar + 1e-9)
       assert.ok(projected.corrected[4] <= 25 + 1e-9)
       assert.ok(projected.corrected.every((amount) => amount >= -1e-9))
     }
@@ -75,6 +80,23 @@ describe('SAC projection and learning', () => {
     assert.equal(late.corrected[5], 0)
   })
 
+  it('projects an infeasible reserve and budget proposal onto the Euclidean feasible set', () => {
+    const projected = projectOntoCappedSimplex([40, 40, 1, 1], 40)
+    assert.deepEqual(
+      projected.map((value) => Number(value.toFixed(6))),
+      [20, 20, 0, 0]
+    )
+    const action = projectAction([0.4, 0.4, 0.01, 0.01, 0, 0], view())
+    const used = action.corrected[0] + action.corrected[1] + action.corrected[2] + action.corrected[3]
+    assert.ok(used <= 40 + 1e-9)
+    assert.ok(action.corrected[0] > 0)
+    const feasible = projectAction([0.05, 0.1, 0.1, 0.1, 0, 0], view())
+    assert.deepEqual(
+      feasible.corrected.slice(0, 4).map((value) => Number(value.toFixed(6))),
+      [5, 10, 10, 10]
+    )
+  })
+
   it('scores settlement income and the chosen penalty weights', () => {
     assert.equal(SETTLEMENT_INCOME_RATE, 0.03)
     assert.deepEqual(PENALTY_WEIGHTS, { undelivered: 0.03, missed: 0.25, projection: 0.05 })
@@ -86,6 +108,18 @@ describe('SAC projection and learning', () => {
       replenishCost: 0.2,
     })
     assert.equal(Number(reward.toFixed(2)), 0.6)
+  })
+
+  it('encodes the paper compressed belief without changing the frozen live prefix', () => {
+    const state = encodeState(view())
+    assert.equal(state.length, SAC_STATE_DIM)
+    assert.equal(SAC_LIVE_STATE_DIM, 16)
+    const belief = view().belief
+    assert.equal(state[0], belief.regime[0])
+    assert.ok(Math.abs(state[3] - belief.paths[0].meanCapacity / 100) < 1e-9)
+    assert.ok(state.slice(16).some((value) => value !== 0))
+    assert.ok(state[16] === belief.paths[0].meanLogCapacity)
+    assert.ok(state[18] === belief.paths[0].epsilon)
   })
 
   it('starts with a reserve below free float so settlement can still run', () => {
