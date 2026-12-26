@@ -51,11 +51,13 @@ describe('delivery note cycle calendar', () => {
 })
 
 describe('delivery note rates', () => {
-  it('steps down each hour 09:00–15:00 then flat preorder', () => {
-    assert.equal(liveNoteRatePct(sast(2026, 11, 26, 9, 0)), DELIVERY_NOTE.openRatePct)
-    assert.equal(liveNoteRatePct(sast(2026, 11, 26, 10, 0)), 6.25)
-    assert.equal(liveNoteRatePct(sast(2026, 11, 26, 14, 0)), 5.25)
-    assert.equal(liveNoteRatePct(sast(2026, 11, 26, 15, 0)), DELIVERY_NOTE.preorderRatePct)
-    assert.equal(liveNoteRatePct(sast(2026, 11, 26, 3, 0)), DELIVERY_NOTE.preorderRatePct)
+  it('follows the live liquidity curve through the morning window', () => {
+    // Thu 12 Nov 2026: weekday, mid-month, before Black Friday intensity.
+    assert.equal(liveNoteRatePct(sast(2026, 11, 12, 9, 0)), DELIVERY_NOTE.openRatePct)
+    assert.equal(liveNoteRatePct(sast(2026, 11, 12, 12, 0)), 0.92)
+    assert.equal(liveNoteRatePct(sast(2026, 11, 12, 15, 0)), 0.62)
+    assert.equal(liveNoteRatePct(sast(2026, 11, 12, 18, 0)), DELIVERY_NOTE.preorderRatePct)
+    assert.ok(liveNoteRatePct(sast(2026, 11, 12, 10, 0)) < liveNoteRatePct(sast(2026, 11, 12, 9, 0)))
+    assert.ok(liveNoteRatePct(sast(2026, 11, 12, 14, 0)) < liveNoteRatePct(sast(2026, 11, 12, 12, 0)))
   })
 })

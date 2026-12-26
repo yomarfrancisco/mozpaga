@@ -73,7 +73,8 @@ export function displayDeskBody(body: string | undefined | null): string {
     .replace(/\s*This copy was forwarded from Gmail[^.]*\.\s*/gi, ' ')
     .replace(/\bMt\/R\b/gi, 'MZN/ZAR')
     .replace(/\bSAST\b/g, '')
-    .replace(/\s{2,}/g, ' ')
+    .replace(/[^\S\n]{2,}/g, ' ')
+    .replace(/[^\S\n]+\n/g, '\n')
     .trim()
 }
 
@@ -192,12 +193,12 @@ export function enrichSendBodyWithLiveSpread(
 
   let out = base
   out = out.replace(
-    /for [\d,.]+ MZN at Mt\/R [\d.]+/i,
-    `for ${formatMznAmountUs(econ.sellMzn)} at Mt/R ${econ.sellRate.toFixed(2)}`
+    /for [\d,.]+ MZN at (?:Mt\/R|MZN\/ZAR) \d+(?:\.\d+)?/i,
+    `for ${formatMznAmountUs(econ.sellMzn)} at MZN/ZAR ${econ.sellRate.toFixed(2)}`
   )
   out = out.replace(
-    /Spread [\d.]+ Mt\/R over COST [\d.]+ · That's [\d,.]+ MZN gross profit\./i,
-    `Spread ${econ.spreadPerZar.toFixed(2)} Mt/R over COST ${econ.weightedCost.toFixed(2)} · That's ${formatMznAmountUs(econ.grossProfitMzn)} gross profit.`
+    /Spread \d+(?:\.\d+)? (?:Mt\/R|MZN\/ZAR) over COST \d+(?:\.\d+)? · That's [\d,.]+ MZN gross profit\./i,
+    `Spread ${econ.spreadPerZar.toFixed(2)} MZN/ZAR over COST ${econ.weightedCost.toFixed(2)} · That's ${formatMznAmountUs(econ.grossProfitMzn)} gross profit.`
   )
   return out
 }

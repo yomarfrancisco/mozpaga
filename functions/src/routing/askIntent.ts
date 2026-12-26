@@ -149,7 +149,13 @@ export function classifyAskIntentFast(
   ) {
     return classified('path_write', message, 0.9, pathWrite.write.kind)
   }
-  if (isFrictionNoteReply(message)) {
+  const bareFrictionNote =
+    isFrictionNoteReply(message) &&
+    words <= 3 &&
+    !named.cardIds.length &&
+    !named.machineIds.length &&
+    !/\b(capitec|fnb|bim|bci|moza|rail|pos|swipe|ticket|card|imani|lemon)\b/.test(text)
+  if (isFrictionNoteReply(message) && (bareFrictionNote || !pathWrite)) {
     return classified('friction_question', message, 0.9, 'typed review note')
   }
   if (pathWrite && !namesObviousConstraint(message) && !isInterrogativeAsk(message)) {

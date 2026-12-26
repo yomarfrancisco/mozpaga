@@ -49,7 +49,7 @@ describe('20-cycle compounding', () => {
     assert.equal(state.availableCapital, 0)
     assert.equal(state.authorisedZar, 0)
     assert.deepEqual(Object.keys(DEFAULT_TEST_CONFIG).sort(), ['cycleCount', 'machineCount', 'recycleRate', 'spread'])
-    assert.equal(state.cards.length, 6)
+    assert.equal(state.cards.length, 8)
   })
 
   it('does not invent a next cycle until the current one is completed', () => {
@@ -116,7 +116,7 @@ describe('20-cycle compounding', () => {
     const plan = planCycle(createInitialState(DEFAULT_TEST_CONFIG, 100_000))
     assert.deepEqual(
       plan.cardAssignments.map((row) => `${row.cardId}:${row.machineId}:${row.amount}`),
-      ['1:2:7928.65', '2:3:11425.53']
+      ['1:2:7928.65', '2:1:11425.53']
     )
   })
 

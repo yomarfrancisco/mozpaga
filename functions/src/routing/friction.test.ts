@@ -52,7 +52,7 @@ describe('friction sentence', () => {
       notes: [],
       nowMs: NOW,
     })
-    assert.match(line || '', /Wolf on Rail 3 Capitec has run 3 times in 7 days/)
+    assert.match(line || '', /Wolf on Lemon Capitec has run 3 times in 7 days/)
     assert.match(line || '', /invoice ready|settle/)
   })
 
@@ -107,7 +107,7 @@ describe('note questions', () => {
       pendingKind: null,
     })
     assert.equal(due?.questionKind, 'swipe_outcome')
-    assert.match(due?.body || '', /Goblin on Rail 1 FNB/)
+    assert.match(due?.body || '', /Goblin on Lemon FNB/)
   })
 })
 

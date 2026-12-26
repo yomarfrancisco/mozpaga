@@ -88,6 +88,13 @@ export function toE164(iso2: CountryISO2, digitsOnly: string): string {
   }
 
   let cleaned = digitsOnly
+  const dial = country.code.replace(/^\+/, '')
+  const nationalLengths = Array.isArray(country.length) ? country.length : [country.length]
+
+  // Digits may already include the country calling code.
+  if (cleaned.startsWith(dial) && nationalLengths.some((len) => cleaned.length === dial.length + len)) {
+    cleaned = cleaned.substring(dial.length)
+  }
 
   // Handle ZA trunk "0" stripping
   if (iso2 === 'ZA' && cleaned.startsWith('0')) {

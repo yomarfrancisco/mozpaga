@@ -2,28 +2,30 @@
  * Unit tests for SADC phone resolver
  */
 
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
 import { resolveSadcPhone, toE164, normalizeDigits, type ResolverSignals } from '../resolveSadcPhone'
 
 describe('normalizeDigits', () => {
   it('should strip non-digits and leading +', () => {
-    expect(normalizeDigits('+27 82 123 4567')).toBe('27821234567')
-    expect(normalizeDigits('082-123-4567')).toBe('0821234567')
-    expect(normalizeDigits('+258845123456')).toBe('258845123456')
+    assert.equal(normalizeDigits('+27 82 123 4567'), '27821234567')
+    assert.equal(normalizeDigits('082-123-4567'), '0821234567')
+    assert.equal(normalizeDigits('+258845123456'), '258845123456')
   })
 })
 
 describe('toE164', () => {
   it('should convert ZA number with trunk 0', () => {
-    expect(toE164('ZA', '0821234567')).toBe('+27821234567')
-    expect(toE164('ZA', '27821234567')).toBe('+27821234567')
+    assert.equal(toE164('ZA', '0821234567'), '+27821234567')
+    assert.equal(toE164('ZA', '27821234567'), '+27821234567')
   })
 
   it('should convert MZ number', () => {
-    expect(toE164('MZ', '845123456')).toBe('+258845123456')
+    assert.equal(toE164('MZ', '845123456'), '+258845123456')
   })
 
   it('should convert BW number (8 digits)', () => {
-    expect(toE164('BW', '71234567')).toBe('+26771234567')
+    assert.equal(toE164('BW', '71234567'), '+26771234567')
   })
 })
 
@@ -46,11 +48,11 @@ describe('resolveSadcPhone', () => {
       locale: 'en-ZA',
     })
 
-    expect(result.best).toBeTruthy()
-    expect(result.best?.iso2).toBe('ZA')
-    expect(result.best?.e164).toBe('+27821234567')
-    expect(result.confidence).toBeGreaterThanOrEqual(0.75)
-    expect(result.needsUserConfirm).toBe(false)
+    assert.ok(result.best)
+    assert.equal(result.best?.iso2, 'ZA')
+    assert.equal(result.best?.e164, '+27821234567')
+    assert.ok(result.confidence >= 0.75)
+    assert.equal(result.needsUserConfirm, false)
   })
 
   it('should resolve MZ number', () => {
@@ -62,9 +64,9 @@ describe('resolveSadcPhone', () => {
       locale: 'pt-MZ',
     })
 
-    expect(result.best).toBeTruthy()
-    expect(result.best?.iso2).toBe('MZ')
-    expect(result.best?.e164).toBe('+258845123456')
+    assert.ok(result.best)
+    assert.equal(result.best?.iso2, 'MZ')
+    assert.equal(result.best?.e164, '+258845123456')
   })
 
   it('should resolve BW number (8 digits)', () => {
@@ -75,9 +77,9 @@ describe('resolveSadcPhone', () => {
       timezone: 'Africa/Gaborone',
     })
 
-    expect(result.best).toBeTruthy()
-    expect(result.best?.iso2).toBe('BW')
-    expect(result.best?.e164).toBe('+26771234567')
+    assert.ok(result.best)
+    assert.equal(result.best?.iso2, 'BW')
+    assert.equal(result.best?.e164, '+26771234567')
   })
 
   it('should return needsUserConfirm=true for ambiguous numbers', () => {
@@ -88,8 +90,8 @@ describe('resolveSadcPhone', () => {
       // No signals to help disambiguate
     })
 
-    expect(result.needsUserConfirm).toBe(true)
-    expect(result.confidence).toBeLessThan(0.75)
+    assert.equal(result.needsUserConfirm, true)
+    assert.ok(result.confidence < 0.75)
   })
 
   it('should use geo signal to boost confidence', () => {
@@ -100,8 +102,8 @@ describe('resolveSadcPhone', () => {
       geo: { lat: -26.2, lng: 28.0 }, // Johannesburg area
     })
 
-    expect(result.best?.iso2).toBe('ZA')
-    expect(result.best?.reasons).toContain('geo in country')
+    assert.equal(result.best?.iso2, 'ZA')
+    assert.ok(result.best?.reasons.includes('geo in country'))
   })
 
   it('should return empty result for too-short numbers', () => {
@@ -111,9 +113,8 @@ describe('resolveSadcPhone', () => {
       digitsOnly: '123',
     })
 
-    expect(result.best).toBeNull()
-    expect(result.candidates).toHaveLength(0)
-    expect(result.needsUserConfirm).toBe(true)
+    assert.equal(result.best, null)
+    assert.equal(result.candidates.length, 0)
+    assert.equal(result.needsUserConfirm, true)
   })
 })
-

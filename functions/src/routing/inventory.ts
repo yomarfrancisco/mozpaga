@@ -193,6 +193,23 @@ export function resolveNamedMachineIds(text: string): number[] {
   return resolveNamedResources(text).machineIds
 }
 
+/** Named POS, or every machine on a spoken bank family such as Capitec / FNB. */
+export function resolveLedgerMachineIds(text: string): { ids: number[]; label: string | null } {
+  const named = resolveNamedMachineIds(text)
+  if (named.length === 1) return { ids: named, label: machineShortName(named[0]) }
+  if (named.length > 1) return { ids: named, label: named.map((id) => machineShortName(id)).join(', ') }
+  const lower = text.toLowerCase()
+  const family = (needle: string, label: string) => {
+    const ids = DEFAULT_MACHINES.filter((row) =>
+      `${row.name} ${row.shortName} ${row.aliases.join(' ')}`.toLowerCase().includes(needle)
+    ).map((row) => row.id)
+    return ids.length ? { ids, label } : null
+  }
+  if (/\bcapitec\b/.test(lower)) return family('capitec', 'Capitec') || { ids: [], label: null }
+  if (/\bfnb\b/.test(lower)) return family('fnb', 'FNB') || { ids: [], label: null }
+  return { ids: [], label: null }
+}
+
 export function inventoryPromptList(): string {
   const cards = DEFAULT_CARDS.map((row) => {
     const bank = row.mozBank ? `, receive MZN at ${row.mozBank}` : ''

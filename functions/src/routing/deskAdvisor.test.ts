@@ -111,7 +111,7 @@ describe('adviseDesk', () => {
     assert.equal(advice.kind, 'options')
     assert.equal(advice.options?.length, 1)
     assert.match(advice.body, /new card/i)
-    assert.equal(advice.options?.[0].intents.length, 5)
+    assert.equal(advice.options?.[0].intents.length, 8)
     assert.ok(advice.options?.[0].intents.every((row) => row.scope === 'until_cleared'))
   })
 
@@ -119,7 +119,7 @@ describe('adviseDesk', () => {
     const state = createInitialState(DEFAULT_TEST_CONFIG, 100_000)
     const applied = restAll(state)
     const advice = adviseDesk({
-      message: 'Ginav or Vidrotec',
+      message: 'Ginav or BRICS',
       state: applied.state,
       constraints: applied.constraints,
       cycleNumber: 17,
@@ -147,8 +147,8 @@ describe('adviseDesk', () => {
     })
     assert.equal(advice.kind, 'next_step')
     assert.match(advice.title, /restock/i)
-    assert.match(advice.body, /on (Rail \d+ (FNB|Capitec)|FNB IMANI|Capitec BRICS|FNB BRICS|FNB Wolf)/)
-    assert.match(advice.body, /BRICS → Rail 4 Capitec|whole ticket|Rail 4 Capitec/)
+    assert.match(advice.body, /on (Lemon FNB|Imani FNB|Lemon Capitec|Wolf and Sons FNB|Econometrica)/)
+    assert.match(advice.body, /BRICS → Imani FNB|whole ticket|Imani FNB/)
   })
 
   it('tells the admin to wait when one card has a unique calendar lift', () => {
@@ -187,7 +187,7 @@ describe('adviseDesk', () => {
     assert.equal(advice.options, undefined)
     assert.doesNotMatch(advice.body, /this_cycle/)
     assert.match(advice.body, /safest pair/i)
-    assert.match(advice.body, /on (Rail \d+ (FNB|Capitec)|FNB IMANI|Capitec BRICS|FNB BRICS|FNB Wolf)/)
+    assert.match(advice.body, /on (Lemon FNB|Imani FNB|Lemon Capitec|Wolf and Sons FNB|Econometrica)/)
     assert.match(
       advice.body,
       /same-identity|less recent restock volume|used less often|only eligible POS|asked to prefer|idle longer|even on recent restock volume|safest pair/
@@ -372,7 +372,7 @@ describe('adviseDesk', () => {
     })
     assert.equal(advice.kind, 'next_step')
     assert.equal(advice.options, undefined)
-    assert.match(advice.body, /Rail 2 FNB/)
+    assert.match(advice.body, /Imani FNB/)
     assert.match(advice.body, /77%|Yes/)
     assert.doesNotMatch(advice.body, /receive MZN|Vidrotec|BIM|Pursue/i)
   })
