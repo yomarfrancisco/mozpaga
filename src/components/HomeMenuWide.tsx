@@ -334,7 +334,7 @@ export default function HomeMenuWide({
           <div className={styles.profileHead}>
             <button
               type="button"
-              className={styles.youRow}
+              className={styles.avatarBtn}
               onClick={() => {
                 const rect = document
                   .querySelector<HTMLElement>('[data-account-header-avatar]')
@@ -347,13 +347,6 @@ export default function HomeMenuWide({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={face} alt="" className={styles.youAvatar} data-account-header-avatar="" />
-              <span className={styles.youText}>
-                <span className={styles.phone}>{maskedPhone}</span>
-                <span className={`${styles.statusLine}${kycApproved ? '' : ` ${styles.statusOff}`}`}>
-                  <span className={styles.statusDot} aria-hidden />
-                  {kycApproved ? copy.verified : copy.notVerified}
-                </span>
-              </span>
             </button>
             <div className={styles.headActions}>
               <button

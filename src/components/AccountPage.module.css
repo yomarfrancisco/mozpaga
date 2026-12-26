@@ -245,8 +245,8 @@
   opacity: 1;
   transform: none;
   transition:
-    opacity 180ms ease 520ms,
-    transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1) 520ms;
+    opacity 120ms ease 340ms,
+    transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1) 340ms;
 }
 
 .moreWrap {
@@ -538,59 +538,77 @@
 .flyerGo {
   transform: none;
   transition:
-    left 420ms cubic-bezier(0.5, 0.15, 1),
-    top 420ms cubic-bezier(0.5, 0.15, 1),
-    width 420ms cubic-bezier(0.5, 0.15, 1),
-    height 420ms cubic-bezier(0.5, 0.15, 1),
-    transform 420ms cubic-bezier(0.5, 0.15, 1);
+    left 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    top 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.flyerBack {
+  transform: none;
+  transition:
+    left 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    top 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .enter .identity,
 .enter.identity {
-  animation: accountId 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+  animation: accountIdIn 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 .numberIn {
-  animation: accountNum 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 220ms both;
+  animation: accountNum 180ms cubic-bezier(0.32, 0.72, 0, 1) 160ms both;
 }
 
 .rise1,
 .rise2,
 .rise3,
 .rise4 {
-  animation: accountRise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: accountRise 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-.rise1 { animation-delay: 240ms; }
-.rise2 { animation-delay: 280ms; }
-.rise3 { animation-delay: 320ms; }
-.rise4 { animation-delay: 360ms; }
+.rise1 { animation-delay: 180ms; }
+.rise2 { animation-delay: 180ms; }
+.rise3 { animation-delay: 180ms; }
+.rise4 { animation-delay: 180ms; }
 
 .leave .identity,
-.leave.identity,
-.leave .tile,
-.leave .numberIn {
-  animation: accountLeave 280ms ease both;
+.leave.identity {
+  animation: accountIdOut 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-@keyframes accountId {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: none; }
+.leave .tile,
+.leave .numberIn {
+  animation: accountLeave 160ms ease both;
+}
+
+@keyframes accountIdIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes accountIdOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes accountNum {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes accountRise {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes accountLeave {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(10px); }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -604,9 +622,11 @@
   .leave .identity,
   .leave.identity,
   .leave .tile,
+  .leave .numberIn,
   .pencilOn,
   .flyerPress,
-  .flyerGo {
+  .flyerGo,
+  .flyerBack {
     animation: none;
     transition: none;
   }
