@@ -13,6 +13,7 @@ import {
   type CapacityBelief,
   type PathSpec,
 } from './capacityBelief'
+import { buyerByDeskCardId, railByMachineId } from '../settlement/register'
 import { allocateObligation, type PathAmount, type RouterPath } from './correlatedRouter'
 import { emptyBooks } from './ledgers'
 import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './pathUniverse'
@@ -22,7 +23,7 @@ import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-3'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-4'
 export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
@@ -49,6 +50,50 @@ export type LiveEngineDecision = {
 
 function pathIdForPair(cardId: number, machineId: number): string {
   return `card${cardId}__pos${machineId}`
+}
+
+function issuerSlug(cardId: number): string {
+  const bank = buyerByDeskCardId(cardId)?.issuingBank || 'unknown'
+  return bank.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+function conservativePathCap(
+  belief: CapacityBelief,
+  pathId: string
+): number {
+  const row = belief.paths.find((path) => path.pathId === pathId)
+  if (!row) return 0
+  return Math.max(0, row.meanCapacity - row.sdCapacity)
+}
+
+/** Paper eq. (5): paths that share a bank, card, acquirer or POS cannot count that liquidity twice. */
+export function sharedResourceCaps(
+  pairs: DeskPair[],
+  belief: CapacityBelief
+): { caps: Record<string, number>; groupsByPath: Record<string, string[]> } {
+  const members = new Map<string, string[]>()
+  const add = (group: string, pathId: string) => {
+    const list = members.get(group) || []
+    if (!list.includes(pathId)) list.push(pathId)
+    members.set(group, list)
+  }
+  for (const pair of pairs) {
+    const pathId = pathIdForPair(pair.cardId, pair.machineId)
+    add(`issuer:${issuerSlug(pair.cardId)}`, pathId)
+    add(`card:${pair.cardId}`, pathId)
+    const rail = railByMachineId(pair.machineId)
+    if (rail) add(`acquirer:${rail.acquirer}`, pathId)
+    add(`pos:${pair.machineId}`, pathId)
+  }
+  const caps: Record<string, number> = {}
+  const groupsByPath: Record<string, string[]> = {}
+  for (const pair of pairs) groupsByPath[pathIdForPair(pair.cardId, pair.machineId)] = []
+  for (const [group, pathIds] of members) {
+    if (pathIds.length < 2) continue
+    caps[group] = Math.max(...pathIds.map((pathId) => conservativePathCap(belief, pathId)))
+    for (const pathId of pathIds) groupsByPath[pathId].push(group)
+  }
+  return { caps, groupsByPath }
 }
 
 function pathIdForEvidence(row: RouteEvidence): string | null {
@@ -204,14 +249,19 @@ export function runLiveDeskEngine(input: {
     'bank-b': Math.max(0, Math.min(deployable, budgetSlots[1] || 0)),
     rail: Math.max(0, Math.min(deployable, budgetSlots[2] || 0)),
   }
-  const routerPaths: RouterPath[] = active.map((pair, index) => ({
-    id: pathIdForPair(pair.cardId, pair.machineId),
-    accountId: 'zar',
-    currency: 'ZAR',
-    capGroup: groupNames[index < 2 ? index : 2],
-    fee: 0,
-  }))
-  const caps: Record<string, number> = { ...budgetGroups }
+  const shared = sharedResourceCaps(active, belief)
+  const routerPaths: RouterPath[] = active.map((pair, index) => {
+    const id = pathIdForPair(pair.cardId, pair.machineId)
+    return {
+      id,
+      accountId: 'zar',
+      currency: 'ZAR',
+      capGroup: groupNames[index < 2 ? index : 2],
+      capGroups: shared.groupsByPath[id] || [],
+      fee: 0,
+    }
+  })
+  const caps: Record<string, number> = { ...budgetGroups, ...shared.caps }
   const budgets: Record<string, number> = {}
   const pathGroups: Record<string, string> = {}
   routerPaths.forEach((path) => {

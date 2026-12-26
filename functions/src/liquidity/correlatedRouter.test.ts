@@ -64,6 +64,23 @@ describe('correlated router', () => {
     assert.equal(smallestResidual(100, onlyBankB, { desk: 100 }, { 'bank-b': 10 }), 90)
   })
 
+  it('does not count the same issuer liquidity twice across overlapping caps', () => {
+    const overlapping: RouterPath[] = [
+      { id: 'a', accountId: 'desk', currency: 'USD', capGroup: 'bank-a', capGroups: ['issuer:fnb'], fee: 0 },
+      { id: 'b', accountId: 'desk', currency: 'USD', capGroup: 'bank-b', capGroups: ['issuer:fnb'], fee: 0 },
+      { id: 'c', accountId: 'desk', currency: 'USD', capGroup: null, capGroups: ['issuer:bci'], fee: 0 },
+    ]
+    assert.equal(
+      smallestResidual(100, overlapping, { desk: 100 }, { 'bank-a': 80, 'bank-b': 80, 'issuer:fnb': 30, 'issuer:bci': 80 }),
+      0
+    )
+    const onlyShared: RouterPath[] = overlapping.filter((path) => path.capGroups?.includes('issuer:fnb'))
+    assert.equal(
+      smallestResidual(100, onlyShared, { desk: 100 }, { 'bank-a': 80, 'bank-b': 80, 'issuer:fnb': 30 }),
+      70
+    )
+  })
+
   it('does not allocate owed money', () => {
     const books: LedgerBooks = {
       assets: [{ id: 'cash', accountId: 'desk', currency: 'USD', amount: 100, stage: 'liquid' }],

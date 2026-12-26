@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildRouteEvidence } from '../belief/evidence'
 import type { NewRouteEvidenceInput, RouteEvidence } from '../belief/types'
-import { liveEngineEnabled, runLiveDeskEngine } from './liveEngine'
+import { liveEngineEnabled, runLiveDeskEngine, sharedResourceCaps } from './liveEngine'
+import { defaultBeliefConfig, filterCapacityBelief } from './capacityBelief'
 import { PATH_UNIVERSE_SIZE } from './pathUniverse'
 import { LIVE_SAC_WEIGHTS } from './sacLiveWeights'
 import { CONTROLLER_SWITCH } from './shadowLog'
@@ -85,5 +86,37 @@ describe('live settlement engine', () => {
     for (const key of pairs) {
       assert.ok(['1:1', '2:2', '3:3', '4:4'].includes(key))
     }
+  })
+
+  it('caps paths that share an issuer, card, acquirer or POS', () => {
+    const belief = filterCapacityBelief(
+      [
+        { id: 'card1__pos1', groupId: 'card1', mu: Math.log(80_000), rho: 0.85, sigma: 0.06, zeta: [0, -0.1, -0.24] },
+        { id: 'card6__pos2', groupId: 'card6', mu: Math.log(80_000), rho: 0.85, sigma: 0.06, zeta: [0, -0.1, -0.24] },
+        { id: 'card1__pos4', groupId: 'card1', mu: Math.log(80_000), rho: 0.85, sigma: 0.06, zeta: [0, -0.1, -0.24] },
+      ],
+      [],
+      0,
+      { ...defaultBeliefConfig(3), particleCount: 80 }
+    )
+    const shared = sharedResourceCaps(
+      [
+        { cardId: 1, machineId: 1 },
+        { cardId: 6, machineId: 2 },
+        { cardId: 1, machineId: 4 },
+      ],
+      belief
+    )
+    assert.ok(shared.caps['issuer:fnb-mozambique'] > 0)
+    assert.ok(shared.caps['card:1'] > 0)
+    assert.ok(shared.caps['acquirer:fnb'] > 0)
+    assert.deepEqual(shared.groupsByPath['card1__pos1'].sort(), [
+      'acquirer:fnb',
+      'card:1',
+      'issuer:fnb-mozambique',
+    ])
+    assert.ok(shared.groupsByPath['card6__pos2'].includes('issuer:fnb-mozambique'))
+    assert.ok(shared.groupsByPath['card6__pos2'].includes('acquirer:fnb'))
+    assert.equal(shared.caps['pos:1'], undefined)
   })
 })
