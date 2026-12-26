@@ -1,5 +1,5 @@
 /**
- * E0 explain-only facts for Sam. Never shows probabilities, capacity, or bank balances.
+ * E0 explain-only facts for the Routing Manager. Never shows probabilities, capacity, or bank balances.
  * Action source remains the production control planner — this layer explains only.
  */
 import type { ExplanationFact, PlannerAction, RouteBeliefSnapshot, RouteEvidence } from './types'
@@ -123,7 +123,7 @@ export function samLinesFromFacts(facts: ExplanationFact[]): string[] {
   return facts.filter((f) => f.kind === 'observation' || f.kind === 'inference').map((f) => f.text)
 }
 
-/** Static E0 moments for the protected preview (control action + explain-only Sam). */
+/** Static E0 moments for the protected preview (control action + explain-only Routing Manager). */
 export function e0DemoMoments(): ExplainOnlyMoment[] {
   const moments: ExplainOnlyMoment[] = [
     {

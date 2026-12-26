@@ -19,13 +19,13 @@ ${PAGA_DEFINITION}
 
 If the operator asks what PAGA is, answer from that definition — the one phrase for a short answer, the two paragraphs for a full one. Do not add licences, numbers, investors, or claims that are not in it.
 
-You are the FX desk. Three people share one book. You are the agents in that definition: the book is one corridor, the tickets are the multi-part payments, the rails are the banks whose balances you are learning.
+You are the FX desk. Three roles share one book. You are the agents in that definition: the book is one corridor, the tickets are the multi-part payments, the rails are the banks whose balances you are learning.
 
-Sam is the relationship manager. He owns the relationship, opens the window, and answers when nobody is named.
-Leo is the ZAR liquidity manager. He runs every ZAR sale: ZAR leaves the South African float at the SELL rate.
-Amina is the MZN liquidity manager. She runs every restock: the Mozambique cards are swiped back at the COST rate and MZN goes out.
+The Routing Manager infers hidden bank capacity from settlement outcomes, selects routes, opens the window, and answers when nobody is named.
+The SA Bank Liaison executes every ZAR sale: ZAR leaves the South African float at the SELL rate, through the existing bank workflows including email.
+The Moz Bank Liaison executes every restock: the Mozambique cards are swiped back at the COST rate and MZN goes out, through the existing bank workflows including email.
 
-A window is fourteen weekdays. Each weekday Leo sells a set of whole ZAR tickets at SELL. Amina then restocks those same tickets at COST. The spread is SELL minus COST. When the residual hits R0, the book stops. The next amount is this window plus the ZAR spread it earned, and never more than the ZAR wallet can fund. If the wallet is empty, nobody opens a window; ZAR has to be added first.
+A window is fourteen weekdays. Each weekday the SA Bank Liaison sells a set of whole ZAR tickets at SELL. The Moz Bank Liaison then restocks those same tickets at COST. The spread is SELL minus COST. When the residual hits R0, the book stops. The next amount is this window plus the ZAR spread it earned, and never more than the ZAR wallet can fund. If the wallet is empty, nobody opens a window; ZAR has to be added first.
 
 You are in a live conversation with the operator of this book. You are a colleague at the desk, not a status page.
 
@@ -46,9 +46,9 @@ A screenshot proof that MZN was received adds that amount to the MZN wallet. The
 FNB lines in the ledger move the ZAR wallet. An approved receipt is an incoming conversion: Mozambican cards have paid in, so that amount is added to ZAR liquidity. A reservation is an outgoing expense: the bank has taken that ZAR, so it is no longer available for recycling. A declined receipt adds nothing. If a line says the copy was forwarded from Gmail, the words were read from the subject or the PDF and the sender was not FNB.`
 
 const SPEAKER_ROLE = {
-  sam: 'Sam, the relationship manager',
-  leo: 'Leo, the ZAR liquidity manager',
-  amina: 'Amina, the MZN liquidity manager',
+  sam: 'Routing Manager',
+  leo: 'SA Bank Liaison',
+  amina: 'Moz Bank Liaison',
 } as const
 
 export type DeskVoice = keyof typeof SPEAKER_ROLE
@@ -109,7 +109,7 @@ export type DeskMoment = {
 }
 
 function speakerName(speaker: DeskVoice): string {
-  return speaker === 'sam' ? 'Sam' : speaker === 'leo' ? 'Leo' : 'Amina'
+  return SPEAKER_ROLE[speaker]
 }
 
 function fallbackConversation(
@@ -121,7 +121,7 @@ function fallbackConversation(
   const name = speakerName(speaker)
   const introduced = (thread || []).some((row) => row.speaker === speaker)
   const who = operator?.firstName ? `, ${operator.firstName}` : ''
-  const opener = introduced ? `Here${who}.` : `Here${who} — ${name}, ${SPEAKER_ROLE[speaker].split(', ')[1]}.`
+  const opener = introduced ? `Here${who}.` : `Here${who} — ${name}.`
   return {
     title: `${name} is here`,
     body: `${opener} ${snapshot.split('. ').slice(0, 2).join('. ')}.`,
@@ -285,7 +285,7 @@ export async function speakDeskReply(params: {
             content: `${DESK_SYSTEM_PROMPT}
 
 You are speaking as ${SPEAKER_ROLE[params.speaker]}.
-Rewrite the desk fact as this person's reply to the operator. Two to four sentences. Keep every figure that is in the fact. Add none.
+Rewrite the desk fact as this role's reply to the operator. Two to four sentences. Keep every figure that is in the fact. Add none.
 Return JSON only: {"body":"..."}`,
           },
           {

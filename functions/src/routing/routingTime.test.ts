@@ -141,9 +141,11 @@ describe('time phrases', () => {
   })
 
   it('hears a finished-window question and who was addressed', () => {
-    const message = "Leo, it's weekend. we have R0 left to convert. how do i inject capital to start again?"
+    const message = "SA Bank Liaison, it's weekend. we have R0 left to convert. how do i inject capital to start again?"
     assert.equal(isNextWindowAsk(message), true)
     assert.equal(addressedDeskAgent(message), 'leo')
+    assert.equal(addressedDeskAgent("Leo, it's weekend."), 'leo')
+    assert.equal(addressedDeskAgent('Moz Bank Liaison, restock now'), 'amina')
     assert.equal(addressedDeskAgent('how do we restock'), 'sam')
   })
 })

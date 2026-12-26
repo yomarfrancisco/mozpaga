@@ -2,16 +2,16 @@
  * Continuous calendar cycle.
  * Day 0 = capital inject / window open. Days 1…n walk this loop without a clock pause.
  *
- * Step 1 · Order     — Sam posts the day's ZAR order
- * Step 2 · Invoice   — Amina raises invoices
+ * Step 1 · Order     — Routing Manager posts the day's ZAR order
+ * Step 2 · Invoice   — Moz Bank Liaison raises invoices
  * Step 3 · MZN       — full MZN cover clears the gate
- * Step 4 · Send      — Leo sends ZAR (or Continue if float is short)
- * Step 5 · Recycle   — Amina restocks MZN→ZAR @ COST
+ * Step 4 · Send      — SA Bank Liaison sends ZAR (or Continue if float is short)
+ * Step 5 · Recycle   — Moz Bank Liaison restocks MZN→ZAR @ COST
  * Step 6 · What happened — day recap; Continue → Step 1 on Day n+1
  */
 
 export type CyclePhase =
-  | 'order_open' // Step 1 — Sam order; Continue → invoice
+  | 'order_open' // Step 1 — Routing Manager order; Continue → invoice
   | 'awaiting_invoice' // Step 2 — invoices on desk; Continue → MZN gate
   | 'awaiting_mzn' // Step 3 — waiting for MZN cover; Continue → send
   | 'awaiting_continue' // Step 4 short ZAR

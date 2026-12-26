@@ -890,7 +890,7 @@ export async function downloadConversionProof(txId: string): Promise<void> {
 }
 
 /**
- * Download a settlement invoice PDF or cycle invoice zip raised on Sam's desk.
+ * Download a settlement invoice PDF or cycle invoice zip raised on the Routing Manager desk.
  */
 export async function downloadSettlementInvoice(
   invoiceId: string,

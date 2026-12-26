@@ -338,11 +338,11 @@ export function isAdminContinueOverrideAsk(message: string): boolean {
   )
 }
 
-/** "Leo, ..." / "Amina, ..." picks who answers. Anything else is Sam. */
+/** Role names pick who answers. Unnamed asks stay with the Routing Manager. */
 export function addressedDeskAgent(message: string): 'sam' | 'leo' | 'amina' {
   const text = message.trim().toLowerCase()
-  if (/\bleo\b/.test(text)) return 'leo'
-  if (/\bamina\b/.test(text)) return 'amina'
+  if (/\b(leo|sa bank|south africa|sa liaison)\b/.test(text) || /\bsa\b/.test(text)) return 'leo'
+  if (/\b(amina|moz bank|mozambique|moz liaison)\b/.test(text) || /\bmoz\b/.test(text)) return 'amina'
   return 'sam'
 }
 

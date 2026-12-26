@@ -55,11 +55,11 @@ describe('desk visuals', () => {
       state: createInitialState(DEFAULT_TEST_CONFIG, 100_000),
       walletZar: 10_000,
     })
-    assert.deepEqual(suggestVisuals('Sam you there?', visuals), {})
+    assert.deepEqual(suggestVisuals('Routing Manager you there?', visuals), {})
     assert.deepEqual(suggestVisuals('how much capital is left in the wallet', visuals), {})
   })
 
-  it('never narrates a Leo ZAR sale of R0 when residual remains', () => {
+  it('never narrates an SA Bank Liaison ZAR sale of R0 when residual remains', () => {
     const state = createInitialState(DEFAULT_TEST_CONFIG, 300_000)
     state.completedCycles = 3
     state.cycledZar = 44_822.89

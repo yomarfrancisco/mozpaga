@@ -1,5 +1,5 @@
 /**
- * Conversational ZAR sales-schedule amendments through Sam.
+ * Conversational ZAR sales-schedule amendments through the Routing Manager.
  * Planning-only: never authorises, captures, settles, or fabricates payments.
  * Append-only plan versions; committed financial events are preserved.
  */
