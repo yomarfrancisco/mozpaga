@@ -155,7 +155,7 @@ function enumerateSplits(pathCount: number, total: number, grid: number): number
   const current = Array(pathCount).fill(0)
   const walk = (index: number, left: number) => {
     if (index === pathCount - 1) {
-      if (left >= -1e-9 && Math.abs(left / grid - Math.round(left / grid)) < 1e-8) {
+      if (left >= -1e-9) {
         current[index] = Math.max(0, left)
         out.push(current.slice())
       }

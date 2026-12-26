@@ -62,6 +62,7 @@ export {
 export { onPayoutSmsQueued } from './notifications/payoutPaidSms'
 export { ops_listPayoutSms, ops_revokeProofLinks, ops_resendPayoutSms } from './notifications/payoutSmsOps'
 export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmail'
+export { ops_approveResidualEft } from './liquidity/complianceApproval'
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'
 export { onCashMznWalletWrite } from './treasury/onCashMznWrite'

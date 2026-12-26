@@ -84,6 +84,11 @@ if (require.main === module) {
     seed: 17,
     rollout: rolloutFactory(17),
   })
+  const freezePath = `${__dirname}/sacLiveWeights.json`
+  require('fs').writeFileSync(
+    freezePath,
+    JSON.stringify({ ...trained.weights, version: 'sac-live-1' }, null, 2)
+  )
 
   const seeds = [11, 12, 13, 14, 15, 16]
   const baseline = evaluatePolicies(seeds, '2026-12-01', 8)
