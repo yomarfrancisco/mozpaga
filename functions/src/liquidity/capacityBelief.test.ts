@@ -329,6 +329,30 @@ describe('hidden-liquidity belief', () => {
     assert.equal(observation.arrivedCycle, 31)
   })
 
+  it('reads a stated bank decline reason onto the paper cause split', () => {
+    const outage = {
+      kind: 'declined',
+      attemptEligibility: 'eligible_submitted',
+      causeClass: 'unknown',
+      requestedZar: 8000,
+      settledZar: null,
+      eventAt: '2026-12-01T10:00:00.000Z',
+      ingestedAt: '2026-12-01T10:00:00.000Z',
+      issuerAcquirerPairId: 'pair-1',
+      notes: ['POS decline receipt', 'Reason: Payment systems inoperative'],
+    } as RouteEvidence
+    const limit = {
+      ...outage,
+      notes: ['POS decline receipt', 'Reason: Card limit exceeded - purchase amount'],
+    } as RouteEvidence
+    const [outageObservation] = observationsFromEvidence([outage], (item) => item.issuerAcquirerPairId, '2026-12-01')
+    const [limitObservation] = observationsFromEvidence([limit], (item) => item.issuerAcquirerPairId, '2026-12-01')
+    assert.equal(outageObservation.kind, 'declined')
+    assert.equal(limitObservation.kind, 'declined')
+    if (outageObservation.kind === 'declined') assert.equal(outageObservation.cause, 'non_liquidity')
+    if (limitObservation.kind === 'declined') assert.equal(limitObservation.cause, 'liquidity')
+  })
+
   it('keeps the latest calendar days when spoken dates sort first as strings', () => {
     const rows = [
       { eventAt: '6 November 2026' },

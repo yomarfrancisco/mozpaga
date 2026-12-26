@@ -4,6 +4,7 @@
  * this filter is the capacity estimate the new router reads.
  */
 
+import { causeClassFromEvidence } from '../belief/declineCause'
 import type { CauseClass, RouteEvidence } from '../belief/types'
 
 export const CAPACITY_REGIMES = ['normal', 'tightening', 'freeze'] as const
@@ -123,7 +124,7 @@ export function defaultBeliefConfig(seed = 1): BeliefConfig {
 
 export function causeFromClass(cause: CauseClass | null | undefined): CapacityCause {
   if (!cause || cause === 'unknown') return 'unexplained'
-  if (cause === 'issuer_control_or_liquidity') return 'liquidity'
+  if (cause === 'issuer_control_or_liquidity' || cause === 'card_limit') return 'liquidity'
   return 'non_liquidity'
 }
 
@@ -203,7 +204,7 @@ export function observationsFromEvidence(
         kind: 'declined',
         pathId,
         amount,
-        cause: causeFromClass(row.causeClass),
+        cause: causeFromClass(causeClassFromEvidence(row)),
         executionCycle,
         arrivedCycle,
       })

@@ -1,5 +1,7 @@
 /** FNB ZA notices. Spend reserves card float. Receipts / POS credits add ZAR. */
 
+import { receiptDeclineReason } from '../belief/declineCause'
+
 export type FnbCardSpend = {
   kind: 'card_spend'
   amountZar: number
@@ -132,6 +134,7 @@ export function parseFnbReceipt(text: string): FnbConversionReceipt | null {
     rrn: (text.match(/RRN:\s*([A-Za-z0-9]+)/) || [])[1] || null,
     authCode,
     occurredAt: date ? `${date[1]} ${date[2]}` : null,
+    declineReason: status === 'declined' ? receiptDeclineReason(text) : null,
   }
 }
 
@@ -167,7 +170,7 @@ export function parseMerchantPosReceipt(text: string): FnbConversionReceipt | nu
     authCode,
     occurredAt: date ? `${date[1]}${time ? ` ${time[1]}` : ''}` : null,
     transactionNumber: txn ? txn[1] : null,
-    declineReason: reason ? reason[1].trim() : null,
+    declineReason: reason ? reason[1].trim() : receiptDeclineReason(text),
     noticeBank: 'POS',
   }
 }

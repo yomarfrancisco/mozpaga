@@ -753,6 +753,7 @@ async function recordFnbNotice(
       cardLast4: event.cardLast4,
       merchant: event.merchant,
       bankLabel: event.noticeBank === 'POS' ? 'POS' : 'FNB',
+      declineReason: event.declineReason,
     })
   }
   if (
@@ -1058,6 +1059,7 @@ async function recordCapitecReceipt(
       cardLast4: receipt.cardLast4,
       merchant: receipt.merchant,
       bankLabel: 'Capitec',
+      declineReason: receipt.declineReason,
     })
   }
   if (receipt.status === 'approved') await tryAutoConfirmOpenRestock()
