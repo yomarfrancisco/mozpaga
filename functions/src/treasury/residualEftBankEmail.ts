@@ -411,6 +411,24 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
   }
   const liaison = draftBankInstruction(instruction, await phraseBankInstruction(instruction))
   if (!liaison.send) {
+    await ref.set(
+      {
+        id: docId,
+        kind: 'residual_queue_eft',
+        status: 'held_compliance',
+        userId: input.userId,
+        queueKey,
+        residualMzn,
+        sellRate,
+        amountZar,
+        amountUsd,
+        routeKey: input.routeKey || route.key,
+        holdReason: liaison.reason || 'compliance approval required',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: existing.exists ? existing.data()?.createdAt || admin.firestore.FieldValue.serverTimestamp() : admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    )
     functions.logger.warn('[ResidualEftEmail] held for compliance', { docId, amountZar })
     return
   }
@@ -501,6 +519,37 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
     deliveredTo,
     amountZar,
     attachments: attachments.map((a) => a.filename),
+  })
+}
+
+export async function resumeHeldResidualEft(docId: string): Promise<void> {
+  const snap = await db().collection(OUTBOUND_COLLECTION).doc(docId).get()
+  const data = snap.data() || {}
+  if (!snap.exists || data.status === 'sent') return
+  await sendResidualEftBankEmailInner({
+    userId: String(data.userId || ''),
+    residualMzn: Number(data.residualMzn),
+    sellRate: Number(data.sellRate),
+    queueKey: String(data.queueKey || 'na'),
+    routeKey: typeof data.routeKey === 'string' ? data.routeKey : null,
+    complianceApproved: true,
+  })
+}
+
+export async function listHeldResidualEfts(): Promise<
+  Array<{ docId: string; amountZar: number; amountUsd: number; queueKey: string; heldAt: string | null }>
+> {
+  const snap = await db().collection(OUTBOUND_COLLECTION).where('status', '==', 'held_compliance').limit(50).get()
+  return snap.docs.map((doc) => {
+    const data = doc.data() || {}
+    const heldAt = data.updatedAt && typeof data.updatedAt.toDate === 'function' ? data.updatedAt.toDate().toISOString() : null
+    return {
+      docId: doc.id,
+      amountZar: Number(data.amountZar) || 0,
+      amountUsd: Number(data.amountUsd) || 0,
+      queueKey: String(data.queueKey || ''),
+      heldAt,
+    }
   })
 }
 
