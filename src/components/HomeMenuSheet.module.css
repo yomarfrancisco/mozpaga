@@ -227,11 +227,11 @@
 .accountRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
   flex: 0 0 auto;
-  height: 96px;
+  height: 72px;
   padding: 2px 2px 4px;
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   box-sizing: border-box;
 }
 
@@ -256,8 +256,24 @@
   opacity: 0.85;
 }
 
+.avatarBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+
+.avatarBtn:active {
+  opacity: 0.85;
+}
+
 .accountActions {
-  margin-left: auto;
   display: flex;
   gap: 8px;
   flex-shrink: 0;

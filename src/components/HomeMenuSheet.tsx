@@ -404,20 +404,13 @@ export default function HomeMenuSheet() {
                 <div className={styles.accountRow}>
                   <button
                     type="button"
-                    className={styles.youRow}
+                    className={styles.avatarBtn}
                     onClick={openAccount}
                     aria-label="Account"
                     tabIndex={screen === 'menu' ? 0 : -1}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={face} alt="" className={styles.youAvatar} data-account-header-avatar="" />
-                    <span className={styles.youText}>
-                      <span className={styles.phone}>{maskedPhone}</span>
-                      <span className={`${styles.statusLine} ${kycApproved ? '' : styles.statusOff}`}>
-                        <span className={styles.statusDot} aria-hidden />
-                        {kycApproved ? 'Verified' : 'Not verified'}
-                      </span>
-                    </span>
                   </button>
                   <div className={styles.accountActions}>
                     <button
