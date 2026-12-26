@@ -9,6 +9,7 @@ import {
   SETTLEMENT_INCOME_RATE,
   createWeights,
   projectAction,
+  proposeMeanAction,
   rewardFromCycle,
   safeAction,
   trainSac,
@@ -85,6 +86,14 @@ describe('SAC projection and learning', () => {
       replenishCost: 0.2,
     })
     assert.equal(Number(reward.toFixed(2)), 0.6)
+  })
+
+  it('starts with a reserve below free float so settlement can still run', () => {
+    const weights = createWeights(17)
+    const drawn = proposeMeanAction(weights, Array(16).fill(0))
+    const projected = projectAction(drawn.proposed, view())
+    assert.ok(projected.corrected[0] < 40)
+    assert.ok(projected.corrected[1] + projected.corrected[2] + projected.corrected[3] > 0)
   })
 
   it('learns to replenish when the calculable problem needs more operating float', () => {

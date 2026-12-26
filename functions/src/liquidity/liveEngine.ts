@@ -21,8 +21,8 @@ import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-2'
-export const LIVE_ACTIVE_PATHS = 4
+export const LIVE_ENGINE_VERSION = 'settlement-engine-3'
+export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
 
@@ -183,7 +183,7 @@ export function runLiveDeskEngine(input: {
     freeZar: Math.max(0, input.availableCapital) / liveScale,
   }
   const weights = input.weights || LIVE_SAC_WEIGHTS
-  const controlled = controllerAction(weights, view, input.rng || Math.random)
+  const controlled = controllerAction(weights, view, input.rng || Math.random, true)
   const reserveZar = Math.max(0, (controlled.action.reserve.zar || 0) * liveScale)
   const replenishZar = controlled.action.replenish.reduce((sum, row) => sum + row.amount, 0) * liveScale
   const deployable = Math.max(0, Math.min(input.obligation, input.availableCapital - reserveZar))

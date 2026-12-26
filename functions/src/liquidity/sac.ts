@@ -81,7 +81,7 @@ export function createWeights(seed = 1, version = 'sac-shadow-0'): SacWeights {
     w1: initMatrix(hidden, SAC_STATE_DIM, rng, 0.2),
     b1: Array(hidden).fill(0),
     wMean: initMatrix(SAC_ACTION_DIM, hidden, rng, 0.2),
-    bMean: Array(SAC_ACTION_DIM).fill(0),
+    bMean: [-1.2, 0.2, 0.2, 0.2, -0.4, -1.2],
     wLogStd: initMatrix(SAC_ACTION_DIM, hidden, rng, 0.05),
     bLogStd: Array(SAC_ACTION_DIM).fill(-0.5),
   }
@@ -139,6 +139,17 @@ export function proposeAction(weights: SacWeights, state: number[], rng: () => n
     logProb += -0.5 * noise * noise - logStd - 0.5 * Math.log(2 * Math.PI)
   }
   return { proposed, logProb }
+}
+
+export function proposeMeanAction(weights: SacWeights, state: number[]): { proposed: number[]; logProb: number } {
+  const hidden = hiddenOf(weights, state)
+  const proposed: number[] = []
+  for (let i = 0; i < SAC_ACTION_DIM; i++) {
+    let mean = weights.bMean[i]
+    for (let j = 0; j < hidden.length; j++) mean += weights.wMean[i][j] * hidden[j]
+    proposed.push((tanh(mean) + 1) / 2)
+  }
+  return { proposed, logProb: 0 }
 }
 
 export function safeAction(): number[] {
@@ -316,11 +327,20 @@ export function trainSac(input: {
     alpha = Math.max(0.01, alpha + 0.01 * (targetVariety - correctedVariety))
 
     const hidden = hiddenOf(weights, sample.state)
+    const meanAction = proposeMeanAction(weights, sample.state).proposed.map((value) => value * AMOUNT_SCALE)
     for (let a = 0; a < SAC_ACTION_DIM; a++) {
-      const advantage = -Math.min(q1.value(sample.state, sample.corrected), q2.value(sample.state, sample.corrected))
-      weights.bMean[a] -= 0.001 * advantage * (sample.proposed[a] - 0.5)
+      const up = meanAction.slice()
+      const down = meanAction.slice()
+      up[a] += 1
+      down[a] = Math.max(0, down[a] - 1)
+      const grad =
+        (Math.min(q1.value(sample.state, up), q2.value(sample.state, up)) -
+          Math.min(q1.value(sample.state, down), q2.value(sample.state, down))) /
+        2
+      weights.bMean[a] += 0.01 * grad
+      weights.bLogStd[a] += 0.002 * (0.4 - Math.exp(Math.max(-4, Math.min(1, weights.bLogStd[a]))))
       for (let h = 0; h < hidden.length; h++) {
-        weights.wMean[a][h] -= 0.001 * advantage * hidden[h] * 0.1
+        weights.wMean[a][h] += 0.01 * grad * hidden[h]
       }
     }
   }
@@ -331,14 +351,15 @@ export function trainSac(input: {
 export function controllerAction(
   weights: SacWeights,
   view: ObservableCycle,
-  rng: () => number
+  rng: () => number,
+  deterministic = false
 ): { action: SimAction; projection: Projection; logProb: number } {
   if (!view.bankingDay) {
     const projection = { proposed: safeAction(), corrected: safeAction().map((value) => value * AMOUNT_SCALE), distance: 0 }
     return { action: actionFromCorrected(projection.corrected), projection, logProb: 0 }
   }
   const state = encodeState(view)
-  const drawn = proposeAction(weights, state, rng)
+  const drawn = deterministic ? proposeMeanAction(weights, state) : proposeAction(weights, state, rng)
   const projection = projectAction(drawn.proposed, view)
   return { action: actionFromCorrected(projection.corrected), projection, logProb: drawn.logProb }
 }

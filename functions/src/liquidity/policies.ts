@@ -54,7 +54,7 @@ export function policyB(view: ObservableCycle): SimAction {
 }
 
 export function policyC(weights: SacWeights, rng: () => number): (view: ObservableCycle) => SimAction {
-  return (view) => controllerAction(weights, view, rng).action
+  return (view) => controllerAction(weights, view, rng, true).action
 }
 
 export function plannedDelivery(view: ObservableCycle): number {

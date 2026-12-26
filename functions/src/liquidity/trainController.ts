@@ -80,14 +80,15 @@ function rolloutFactory(seedBase: number) {
 
 if (require.main === module) {
   const trained = trainSac({
-    steps: 30,
+    steps: 120,
     seed: 17,
     rollout: rolloutFactory(17),
   })
-  const freezePath = `${__dirname}/sacLiveWeights.json`
+  const freezePath = `${__dirname}/sacLiveWeights.ts`
+  const frozen = { ...trained.weights, version: 'sac-live-2' }
   require('fs').writeFileSync(
     freezePath,
-    JSON.stringify({ ...trained.weights, version: 'sac-live-1' }, null, 2)
+    `import type { SacWeights } from './sac'\n\n/** Frozen offline SAC weights. Production does not train on live money. */\nexport const LIVE_SAC_WEIGHTS: SacWeights = ${JSON.stringify(frozen, null, 2)}\n`
   )
 
   const seeds = [11, 12, 13, 14, 15, 16]
