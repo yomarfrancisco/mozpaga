@@ -2,7 +2,7 @@
  * Shadow decision record. Nothing here writes a balance or marks settlement.
  */
 
-import type { ObservableCycle, SimAction } from './corridorSim'
+import type { ObservableCycle, SimAction } from '../simulator/corridorSim'
 
 export type ShadowRecord = {
   modelVersion: string

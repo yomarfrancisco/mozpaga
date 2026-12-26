@@ -5,7 +5,7 @@ import {
   causeClassFromEvidence,
   receiptDeclineReason,
 } from './declineCause'
-import { causeFromClass } from '../liquidity/capacityBelief'
+import { causeFromClass } from './capacityBelief'
 
 describe('paper decline causes', () => {
   it('keeps a stated operational outage out of capacity inference', () => {

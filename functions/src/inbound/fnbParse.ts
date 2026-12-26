@@ -1,6 +1,6 @@
 /** FNB ZA notices. Spend reserves card float. Receipts / POS credits add ZAR. */
 
-import { receiptDeclineReason } from '../belief/declineCause'
+import { receiptDeclineReason } from '../engine/belief/declineCause'
 
 export type FnbCardSpend = {
   kind: 'card_spend'

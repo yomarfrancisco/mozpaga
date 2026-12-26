@@ -4,7 +4,7 @@
  */
 
 import * as admin from 'firebase-admin'
-import type { RouteEvidence } from '../belief/types'
+import type { RouteEvidence } from '../engine/belief/types'
 import { attachStatedDeclineReasons } from '../belief/statedDeclineReasons'
 import {
   defaultBeliefConfig,
@@ -12,9 +12,9 @@ import {
   filterCapacityBelief,
   observationsFromEvidence,
   type PathSpec,
-} from './capacityBelief'
-import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE } from './pathUniverse'
-import { LIVE_ENGINE_VERSION } from './liveEngine'
+} from '../engine/belief/capacityBelief'
+import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE } from '../engine/allocation/pathUniverse'
+import { LIVE_ENGINE_VERSION } from '../engine/liveEngine'
 
 export const CAPACITY_BELIEFS_COLLECTION = 'capacityBeliefs'
 

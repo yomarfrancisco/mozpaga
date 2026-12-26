@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from './capacityBelief'
+import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from '../belief/capacityBelief'
 import { fitIfrTails, surrogateJt, weibullSurvival } from './surrogate'
 
 const paths: PathSpec[] = [

@@ -4,8 +4,8 @@
  */
 
 import * as admin from 'firebase-admin'
-import { withStatedDeclineReason } from './declineCause'
-import type { RouteEvidence } from './types'
+import { withStatedDeclineReason } from '../engine/belief/declineCause'
+import type { RouteEvidence } from '../engine/belief/types'
 
 function db() {
   return admin.firestore()

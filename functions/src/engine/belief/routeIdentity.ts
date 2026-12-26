@@ -8,8 +8,8 @@ import {
   resolveBuyerCardLast4,
   resolveMerchantDescriptor,
   type BuyerCardRecord,
-} from '../settlement/register'
-import type { RouteIdentityInput } from './emitters'
+} from '../../settlement/register'
+import type { RouteIdentityInput } from '../../belief/emitters'
 
 export function cardIssuerBankIdFromIssuingBank(bank: string | null | undefined): string | null {
   if (!bank) return null

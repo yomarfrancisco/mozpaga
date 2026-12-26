@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { buildRouteEvidence } from '../belief/evidence'
-import type { NewRouteEvidenceInput, RouteEvidence } from '../belief/types'
+import { buildRouteEvidence } from './belief/evidence'
+import type { NewRouteEvidenceInput, RouteEvidence } from './belief/types'
 import { liveEngineEnabled, runLiveDeskEngine, sharedResourceCaps } from './liveEngine'
-import { defaultBeliefConfig, filterCapacityBelief } from './capacityBelief'
-import { PATH_UNIVERSE_SIZE } from './pathUniverse'
-import { LIVE_SAC_WEIGHTS } from './sacLiveWeights'
-import { CONTROLLER_SWITCH } from './shadowLog'
+import { defaultBeliefConfig, filterCapacityBelief } from './belief/capacityBelief'
+import { PATH_UNIVERSE_SIZE } from './allocation/pathUniverse'
+import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
+import { CONTROLLER_SWITCH } from './control/shadowLog'
 
 function row(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInput, 'kind' | 'eventAt'>): RouteEvidence {
   return buildRouteEvidence({

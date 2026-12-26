@@ -9,15 +9,15 @@ import {
   type CapacityBelief,
   type CapacityObservation,
   type PathSpec,
-} from './capacityBelief'
-import { allocateObligation, type RouterPath } from './correlatedRouter'
+} from '../belief/capacityBelief'
+import { allocateObligation, type RouterPath } from '../allocation/correlatedRouter'
 import {
   assetTotals,
   cloneBooks,
   freeFloatFor,
   type LedgerBooks,
   type LedgerCurrency,
-} from './ledgers'
+} from '../control/ledgers'
 
 export const HOLD_OUT_FROM = '2026-12-13'
 export const DEADLINE_HOURS = 18

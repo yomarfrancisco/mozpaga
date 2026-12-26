@@ -5,7 +5,7 @@
  */
 
 import { compressedCycleState } from './compressedState'
-import type { ObservableCycle, SimAction } from './corridorSim'
+import type { ObservableCycle, SimAction } from '../simulator/corridorSim'
 
 /** Frozen live weights read the first 16 features. Later features are the paper eq. (9) remainder. */
 export const SAC_LIVE_STATE_DIM = 16

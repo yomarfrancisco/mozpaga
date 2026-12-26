@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from './capacityBelief'
+import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from '../belief/capacityBelief'
 import {
   allocateObligation,
   concentrateOnBestPath,
@@ -8,7 +8,7 @@ import {
   smallestResidual,
   type RouterPath,
 } from './correlatedRouter'
-import type { LedgerBooks } from './ledgers'
+import type { LedgerBooks } from '../control/ledgers'
 
 const pathSpecs: PathSpec[] = [
   { id: 'a', groupId: 'bank-a', mu: Math.log(200), rho: 0.8, sigma: 0.05, zeta: [0, -0.12, -0.3] },

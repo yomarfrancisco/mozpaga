@@ -10,11 +10,11 @@ import {
   filterCapacityBelief,
   observationsFromEvidence,
   type PathSpec,
-} from './capacityBelief'
-import { policyB } from './policies'
-import { shadowRecord, type ShadowRecord } from './shadowLog'
+} from '../belief/capacityBelief'
+import { policyB } from '../control/policies'
+import { shadowRecord, type ShadowRecord } from '../control/shadowLog'
 import type { ObservableCycle } from './corridorSim'
-import { emptyBooks } from './ledgers'
+import { emptyBooks } from '../control/ledgers'
 
 export type ReplayDecision = ShadowRecord & {
   executionDate: string

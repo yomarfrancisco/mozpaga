@@ -3,8 +3,8 @@
  * Paper eq. (9): φ(b_t), balances, liabilities, limits, and a demand forecast.
  */
 
-import type { CapacityBelief, PathBelief } from './capacityBelief'
-import type { ObservableCycle } from './corridorSim'
+import type { CapacityBelief, PathBelief } from '../belief/capacityBelief'
+import type { ObservableCycle } from '../simulator/corridorSim'
 import { freeFloat } from './ledgers'
 
 export const CONTROLLER_PATH_IDS = ['bank-a', 'bank-b', 'rail'] as const

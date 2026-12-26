@@ -1,6 +1,6 @@
 import { runEpisode, type EpisodeResult } from './corridorSim'
-import { policy0, policyA, policyB, policyC } from './policies'
-import { createWeights } from './sac'
+import { policy0, policyA, policyB, policyC } from '../control/policies'
+import { createWeights } from '../control/sac'
 
 export type PolicyScore = {
   policy: string

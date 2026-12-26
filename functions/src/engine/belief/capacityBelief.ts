@@ -4,8 +4,8 @@
  * this filter is the capacity estimate the new router reads.
  */
 
-import { causeClassFromEvidence } from '../belief/declineCause'
-import type { CauseClass, RouteEvidence } from '../belief/types'
+import { causeClassFromEvidence } from './declineCause'
+import type { CauseClass, RouteEvidence } from './types'
 
 export const CAPACITY_REGIMES = ['normal', 'tightening', 'freeze'] as const
 export type CapacityRegime = (typeof CAPACITY_REGIMES)[number]

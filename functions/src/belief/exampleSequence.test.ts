@@ -4,10 +4,10 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { buildRouteEvidence, pairId } from './evidence'
+import { buildRouteEvidence, pairId } from '../engine/belief/evidence'
 import { foldEvidence, resolveRouteBelief } from './fold'
 import { decideBeliefThreshold, type CandidatePayment } from './policies'
-import type { RouteEvidence } from './types'
+import type { RouteEvidence } from '../engine/belief/types'
 
 const PAIR = pairId('bci', 'fnb')!
 const BASE = {

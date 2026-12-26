@@ -29,7 +29,7 @@ export function instructionLocked(draft: string, instruction: LedgerInstruction)
 }
 
 export async function phraseBankInstruction(instruction: LedgerInstruction): Promise<string | null> {
-  const { llmApiKey, llmModel } = await import('../routing/interpretFeedback')
+  const { llmApiKey, llmModel } = await import('../../routing/interpretFeedback')
   const key = llmApiKey()
   if (!key) return null
   const response = await fetch('https://api.openai.com/v1/chat/completions', {

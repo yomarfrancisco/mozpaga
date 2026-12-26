@@ -3,7 +3,7 @@
  * Amounts stay on legal desk pairs. The engine does not mark settlement.
  */
 
-import type { RouteEvidence } from '../belief/types'
+import type { RouteEvidence } from './belief/types'
 import {
   defaultBeliefConfig,
   evidenceDay,
@@ -12,16 +12,16 @@ import {
   regimeAwareDelivery,
   type CapacityBelief,
   type PathSpec,
-} from './capacityBelief'
+} from './belief/capacityBelief'
 import { buyerByDeskCardId, railByMachineId } from '../settlement/register'
-import { allocateObligation, type PathAmount, type RouterPath } from './correlatedRouter'
-import { emptyBooks } from './ledgers'
-import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './pathUniverse'
-import { AMOUNT_SCALE, controllerAction, type SacWeights } from './sac'
-import { LIVE_SAC_WEIGHTS } from './sacLiveWeights'
-import { CONTROLLER_SWITCH } from './shadowLog'
-import { fitIfrTails, surrogateJt } from './surrogate'
-import type { ObservableCycle } from './corridorSim'
+import { allocateObligation, type PathAmount, type RouterPath } from './allocation/correlatedRouter'
+import { emptyBooks } from './control/ledgers'
+import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './allocation/pathUniverse'
+import { AMOUNT_SCALE, controllerAction, type SacWeights } from './control/sac'
+import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
+import { CONTROLLER_SWITCH } from './control/shadowLog'
+import { fitIfrTails, surrogateJt } from './allocation/surrogate'
+import type { ObservableCycle } from './simulator/corridorSim'
 
 export const LIVE_ENGINE_VERSION = 'settlement-engine-7'
 export const LIVE_ACTIVE_PATHS = 8

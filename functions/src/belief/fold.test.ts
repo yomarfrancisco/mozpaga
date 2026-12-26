@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { appendEvidence, buildRouteEvidence, sortEvidence } from './evidence'
+import { appendEvidence, buildRouteEvidence, sortEvidence } from '../engine/belief/evidence'
 import { foldEvidence } from './fold'
-import type { NewRouteEvidenceInput, RouteEvidence } from './types'
+import type { NewRouteEvidenceInput, RouteEvidence } from '../engine/belief/types'
 
 function base(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInput, 'kind' | 'eventAt'>): RouteEvidence {
   return buildRouteEvidence({

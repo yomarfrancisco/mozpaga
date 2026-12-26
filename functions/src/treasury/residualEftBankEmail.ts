@@ -20,7 +20,7 @@ import {
   shortInvoiceNumber,
   type EftRoute,
 } from './eftRouteCatalog'
-import { draftBankInstruction, phraseBankInstruction } from '../liquidity/bankLiaison'
+import { draftBankInstruction, phraseBankInstruction } from '../engine/execution/bankLiaison'
 import { loadComplianceApproval } from '../liquidity/complianceApproval'
 
 const db = () => admin.firestore()

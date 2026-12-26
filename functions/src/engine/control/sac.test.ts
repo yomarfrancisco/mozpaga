@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { defaultBeliefConfig, filterCapacityBelief } from './capacityBelief'
-import { defaultPaths, type ObservableCycle } from './corridorSim'
+import { defaultBeliefConfig, filterCapacityBelief } from '../belief/capacityBelief'
+import { defaultPaths, type ObservableCycle } from '../simulator/corridorSim'
 import { emptyBooks } from './ledgers'
 import {
   AMOUNT_SCALE,

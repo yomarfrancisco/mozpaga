@@ -8,7 +8,7 @@ import type {
   PlannerAction,
   RouteBeliefSnapshot,
   RouteEvidence,
-} from './types'
+} from '../engine/belief/types'
 
 export const POLICY_CONTROL = { id: 'control_absorbing_v4', version: '1' } as const
 export const POLICY_BELIEF_THRESHOLD = { id: 'belief_threshold', version: '2' } as const

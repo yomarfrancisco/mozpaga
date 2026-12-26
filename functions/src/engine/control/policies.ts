@@ -1,5 +1,5 @@
-import { allocateObligation, concentrateOnBestPath, type RouterPath } from './correlatedRouter'
-import { defaultPaths, type ObservableCycle, type SimAction } from './corridorSim'
+import { allocateObligation, concentrateOnBestPath, type RouterPath } from '../allocation/correlatedRouter'
+import { defaultPaths, type ObservableCycle, type SimAction } from '../simulator/corridorSim'
 import { controllerAction, type SacWeights } from './sac'
 
 const paths: RouterPath[] = defaultPaths().map((path) => ({

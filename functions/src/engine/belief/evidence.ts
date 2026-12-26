@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import { evidenceDay } from '../liquidity/capacityBelief'
+import { evidenceDay } from './capacityBelief'
 import type { NewRouteEvidenceInput, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
 

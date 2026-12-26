@@ -3,8 +3,8 @@
  * Search uses the fitted tails. Every candidate is scored with particle tails.
  */
 
-import type { CapacityBelief, PathSpec } from './capacityBelief'
-import { regimeAwareDelivery } from './capacityBelief'
+import type { CapacityBelief, PathSpec } from '../belief/capacityBelief'
+import { regimeAwareDelivery } from '../belief/capacityBelief'
 
 export type FittedTail = {
   pathId: string

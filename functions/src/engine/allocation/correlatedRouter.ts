@@ -3,13 +3,13 @@
  * Paper §2.3. Shadow only: this module does not write balances or send instructions.
  */
 
-import { freeFloat, type LedgerBooks, type LedgerCurrency } from './ledgers'
+import { freeFloat, type LedgerBooks, type LedgerCurrency } from '../control/ledgers'
 import {
   regimeAwareDelivery,
   tailFromParticles,
   type CapacityBelief,
   type PathSpec,
-} from './capacityBelief'
+} from '../belief/capacityBelief'
 
 export type RouterPath = {
   id: string

@@ -1,5 +1,5 @@
 import { runEpisode } from './corridorSim'
-import { policyB, policyC } from './policies'
+import { policyB, policyC } from '../control/policies'
 import {
   AMOUNT_SCALE,
   controllerAction,
@@ -9,7 +9,7 @@ import {
   rewardFromCycle,
   trainSac,
   type SacWeights,
-} from './sac'
+} from '../control/sac'
 import { evaluatePolicies, formatScores } from './evaluate'
 
 function rolloutFactory(seedBase: number) {
@@ -142,11 +142,11 @@ if (require.main === module) {
   const bScore = mean(b.map((episode) => episode.settledOnTime / episode.committedCapital))
 
   if (cScore > 0.372) {
-    const freezePath = `${__dirname}/sacLiveWeights.ts`
+    const freezePath = `${__dirname}/../control/sacLiveWeights.ts`
     const frozen = { ...trained.weights, version: 'sac-live-3' }
     require('fs').writeFileSync(
       freezePath,
-      `import type { SacWeights } from './sac'\n\n/** Frozen offline SAC weights. Production does not train on live money. */\nexport const LIVE_SAC_WEIGHTS: SacWeights = ${JSON.stringify(frozen, null, 2)}\n`
+      `import type { SacWeights } from '../control/sac'\n\n/** Frozen offline SAC weights. Production does not train on live money. */\nexport const LIVE_SAC_WEIGHTS: SacWeights = ${JSON.stringify(frozen, null, 2)}\n`
     )
   }
 

@@ -10,7 +10,7 @@ import {
   type CapacityObservation,
   type PathSpec,
 } from './capacityBelief'
-import type { RouteEvidence } from '../belief/types'
+import type { RouteEvidence } from './types'
 
 /** Stationary log capacity in a regime is mu + zeta / (1 - rho). */
 const paths: PathSpec[] = [

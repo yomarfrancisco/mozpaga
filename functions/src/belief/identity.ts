@@ -2,7 +2,7 @@
  * Explicit identity examples for merchant principals vs card-issuing banks.
  * Merchant principals are not card issuers.
  */
-import { CARD_ISSUING_BANKS, MERCHANT_PRINCIPALS } from './types'
+import { CARD_ISSUING_BANKS, MERCHANT_PRINCIPALS } from '../engine/belief/types'
 
 export { CARD_ISSUING_BANKS, MERCHANT_PRINCIPALS }
 

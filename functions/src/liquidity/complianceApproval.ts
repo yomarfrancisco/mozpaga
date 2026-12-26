@@ -5,7 +5,7 @@
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { isOpsUid } from '../treasury/opsAccess'
-import { requiresComplianceApproval } from './complianceGate'
+import { requiresComplianceApproval } from '../engine/execution/complianceGate'
 
 export const COMPLIANCE_APPROVALS_COLLECTION = 'complianceApprovals'
 
