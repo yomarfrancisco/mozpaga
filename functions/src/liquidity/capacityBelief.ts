@@ -1,0 +1,520 @@
+/**
+ * Hidden path capacity, shared regime, and censored outcomes.
+ * Paper §2.1 and §2.2. Existing count/average route beliefs stay in place;
+ * this filter is the capacity estimate the new router reads.
+ */
+
+import type { CauseClass, RouteEvidence } from '../belief/types'
+
+export const CAPACITY_REGIMES = ['normal', 'tightening', 'freeze'] as const
+export type CapacityRegime = (typeof CAPACITY_REGIMES)[number]
+
+export type CapacityCause = 'non_liquidity' | 'liquidity' | 'unexplained'
+
+export type CapacityObservation =
+  | {
+      kind: 'authorised'
+      pathId: string
+      amount: number
+      executionCycle: number
+      arrivedCycle: number
+    }
+  | {
+      kind: 'declined'
+      pathId: string
+      amount: number
+      cause: CapacityCause
+      executionCycle: number
+      arrivedCycle: number
+    }
+  | {
+      kind: 'partial'
+      pathId: string
+      requested: number
+      filled: number
+      bankLimitStated: boolean
+      limitDelta?: number
+      executionCycle: number
+      arrivedCycle: number
+    }
+  | {
+      kind: 'delivered'
+      pathId: string
+      amount: number
+      executionCycle: number
+      arrivedCycle: number
+    }
+  | {
+      kind: 'authorised_undelivered'
+      pathId: string
+      amount: number
+      executionCycle: number
+      arrivedCycle: number
+    }
+
+export type PathSpec = {
+  id: string
+  groupId: string
+  /** Long-run log capacity. */
+  mu: number
+  rho: number
+  sigma: number
+  /** Regime shifts on log capacity: normal, tightening, freeze. */
+  zeta: [number, number, number]
+}
+
+export type BeliefConfig = {
+  particleCount: number
+  transition: number[][]
+  groupSd: number
+  seed: number
+  epsilonAlpha: number
+  epsilonBeta: number
+  thetaAlpha: number
+  thetaBeta: number
+}
+
+export type PathBelief = {
+  pathId: string
+  groupId: string
+  meanCapacity: number
+  sdCapacity: number
+  meanLogCapacity: number
+  sdLogCapacity: number
+  epsilon: number
+  theta: [number, number, number]
+  evidenceCount: number
+  borrowedFromGroup: boolean
+}
+
+export type CapacityBelief = {
+  asOfCycle: number
+  regime: [number, number, number]
+  paths: PathBelief[]
+  particleCount: number
+}
+
+type Particle = {
+  regime: number
+  xi: number[]
+  weight: number
+}
+
+type Beta = { alpha: number; beta: number }
+
+const DEFAULT_TRANSITION = [
+  [0.9, 0.08, 0.02],
+  [0.18, 0.72, 0.1],
+  [0.06, 0.22, 0.72],
+]
+
+export function defaultBeliefConfig(seed = 1): BeliefConfig {
+  return {
+    particleCount: 700,
+    transition: DEFAULT_TRANSITION.map((row) => row.slice()),
+    groupSd: 0.35,
+    seed,
+    epsilonAlpha: 1,
+    epsilonBeta: 9,
+    thetaAlpha: 8,
+    thetaBeta: 2,
+  }
+}
+
+export function causeFromClass(cause: CauseClass | null | undefined): CapacityCause {
+  if (!cause || cause === 'unknown') return 'unexplained'
+  if (cause === 'issuer_control_or_liquidity') return 'liquidity'
+  return 'non_liquidity'
+}
+
+export function cycleIndex(iso: string, originIso: string): number {
+  const day = Date.parse(iso.slice(0, 10) + 'T00:00:00.000Z')
+  const origin = Date.parse(originIso.slice(0, 10) + 'T00:00:00.000Z')
+  if (!Number.isFinite(day) || !Number.isFinite(origin)) return 0
+  return Math.max(0, Math.round((day - origin) / 86_400_000))
+}
+
+/** Map append-only route evidence onto the paper's outcome table. Arrival uses ingestedAt. */
+export function observationsFromEvidence(
+  evidence: RouteEvidence[],
+  pathIdFor: (row: RouteEvidence) => string | null,
+  originIso: string
+): CapacityObservation[] {
+  const out: CapacityObservation[] = []
+  for (const row of evidence) {
+    if (row.attemptEligibility !== 'eligible_submitted') continue
+    const pathId = pathIdFor(row)
+    if (!pathId) continue
+    const executionCycle = cycleIndex(row.eventAt, originIso)
+    const arrivedCycle = cycleIndex(row.ingestedAt || row.eventAt, originIso)
+    const amount = row.requestedZar
+    if (row.kind === 'authorised') {
+      out.push({ kind: 'authorised', pathId, amount, executionCycle, arrivedCycle })
+    } else if (row.kind === 'declined') {
+      out.push({
+        kind: 'declined',
+        pathId,
+        amount,
+        cause: causeFromClass(row.causeClass),
+        executionCycle,
+        arrivedCycle,
+      })
+    } else if (row.kind === 'zar_available' || row.kind === 'settlement_credited') {
+      out.push({
+        kind: 'delivered',
+        pathId,
+        amount: row.settledZar ?? row.requestedZar,
+        executionCycle,
+        arrivedCycle,
+      })
+    }
+  }
+  return out
+}
+
+function mulberry32(seed: number): () => number {
+  let t = seed >>> 0
+  return () => {
+    t += 0x6d2b79f5
+    let r = Math.imul(t ^ (t >>> 15), 1 | t)
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function normal(rng: () => number): number {
+  const u = Math.max(1e-12, rng())
+  const v = Math.max(1e-12, rng())
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+}
+
+function sampleDiscrete(rng: () => number, probs: number[]): number {
+  let draw = rng()
+  for (let i = 0; i < probs.length; i++) {
+    draw -= probs[i]
+    if (draw <= 0) return i
+  }
+  return probs.length - 1
+}
+
+function betaMean(cell: Beta): number {
+  return cell.alpha / (cell.alpha + cell.beta)
+}
+
+function pathIndex(paths: PathSpec[], pathId: string): number {
+  const index = paths.findIndex((path) => path.id === pathId)
+  if (index < 0) throw new Error(`Unknown path ${pathId}`)
+  return index
+}
+
+function capacityOf(particle: Particle, index: number): number {
+  return Math.exp(particle.xi[index])
+}
+
+/** Paper §2.2 outcome table. Returns the capacity likelihood; non-liquidity declines return 1. */
+export function capacityLikelihood(
+  observation: CapacityObservation,
+  capacity: number,
+  epsilon: number
+): number {
+  if (observation.kind === 'authorised') {
+    return capacity >= observation.amount ? 1 - epsilon : 0
+  }
+  if (observation.kind === 'declined') {
+    if (observation.cause === 'non_liquidity') return 1
+    if (observation.cause === 'liquidity') return capacity < observation.amount ? 1 : 0
+    return epsilon + (1 - epsilon) * (capacity < observation.amount ? 1 : 0)
+  }
+  if (observation.kind === 'partial') {
+    if (observation.bankLimitStated) {
+      const delta = observation.limitDelta ?? Math.max(1e-6, observation.filled * 0.01)
+      return capacity >= observation.filled && capacity < observation.filled + delta ? 1 : 0
+    }
+    return capacity >= observation.filled ? 1 : 0
+  }
+  return 1
+}
+
+function initParticles(paths: PathSpec[], config: BeliefConfig, rng: () => number): Particle[] {
+  const particles: Particle[] = []
+  const prior = [1 / 3, 1 / 3, 1 / 3]
+  for (let i = 0; i < config.particleCount; i++) {
+    const regime = sampleDiscrete(rng, prior)
+    const xi = paths.map((path) => path.mu + path.zeta[regime] + config.groupSd * normal(rng))
+    particles.push({ regime, xi, weight: 1 / config.particleCount })
+  }
+  return particles
+}
+
+function predict(particles: Particle[], paths: PathSpec[], config: BeliefConfig, rng: () => number): void {
+  for (const particle of particles) {
+    particle.regime = sampleDiscrete(rng, config.transition[particle.regime])
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[i]
+      particle.xi[i] =
+        path.mu +
+        path.rho * (particle.xi[i] - path.mu) +
+        path.zeta[particle.regime] +
+        path.sigma * normal(rng)
+    }
+  }
+}
+
+function ess(particles: Particle[]): number {
+  let sumSq = 0
+  for (const particle of particles) sumSq += particle.weight * particle.weight
+  return sumSq > 0 ? 1 / sumSq : 0
+}
+
+function resample(particles: Particle[], rng: () => number): void {
+  const n = particles.length
+  const cumulative: number[] = []
+  let total = 0
+  for (const particle of particles) {
+    total += particle.weight
+    cumulative.push(total)
+  }
+  const next: Particle[] = []
+  const step = total / n
+  let cursor = rng() * step
+  let index = 0
+  for (let i = 0; i < n; i++) {
+    while (index < n - 1 && cumulative[index] < cursor) index += 1
+    const chosen = particles[index]
+    next.push({ regime: chosen.regime, xi: chosen.xi.slice(), weight: 1 / n })
+    cursor += step
+  }
+  for (let i = 0; i < n; i++) particles[i] = next[i]
+}
+
+function reweight(
+  particles: Particle[],
+  paths: PathSpec[],
+  observation: CapacityObservation,
+  epsilon: number
+): void {
+  if (observation.kind === 'delivered' || observation.kind === 'authorised_undelivered') return
+  if (observation.kind === 'declined' && observation.cause === 'non_liquidity') return
+  const index = pathIndex(paths, observation.pathId)
+  let total = 0
+  for (const particle of particles) {
+    const likelihood = capacityLikelihood(observation, capacityOf(particle, index), epsilon)
+    particle.weight *= likelihood
+    total += particle.weight
+  }
+  if (!(total > 0)) {
+    for (const particle of particles) particle.weight = 1 / particles.length
+    return
+  }
+  for (const particle of particles) particle.weight /= total
+}
+
+function weightedMean(particles: Particle[], read: (particle: Particle) => number): number {
+  let sum = 0
+  for (const particle of particles) sum += particle.weight * read(particle)
+  return sum
+}
+
+function regimePosterior(particles: Particle[]): [number, number, number] {
+  const mass: [number, number, number] = [0, 0, 0]
+  for (const particle of particles) mass[particle.regime] += particle.weight
+  return mass
+}
+
+function pathMoments(particles: Particle[], index: number): { meanLog: number; sdLog: number; mean: number; sd: number } {
+  const meanLog = weightedMean(particles, (particle) => particle.xi[index])
+  const meanSq = weightedMean(particles, (particle) => particle.xi[index] ** 2)
+  const sdLog = Math.sqrt(Math.max(0, meanSq - meanLog ** 2))
+  const mean = weightedMean(particles, (particle) => Math.exp(particle.xi[index]))
+  const second = weightedMean(particles, (particle) => Math.exp(2 * particle.xi[index]))
+  const sd = Math.sqrt(Math.max(0, second - mean ** 2))
+  return { meanLog, sdLog, mean, sd }
+}
+
+/** Weibull-shaped search tail. Allocation still scores candidates with particle tails. */
+export function capacityTail(belief: CapacityBelief, pathId: string, amount: number): number {
+  const path = belief.paths.find((row) => row.pathId === pathId)
+  if (!path) return 0
+  const scale = Math.max(1e-6, path.meanCapacity)
+  if (!(amount > 0)) return 1
+  return Math.exp(-((amount / scale) ** 2))
+}
+
+export function tailFromParticles(
+  particles: Array<{ regime: number; xi: number[]; weight: number }>,
+  pathIndexValue: number,
+  amount: number,
+  regime: number
+): number {
+  let mass = 0
+  let survive = 0
+  for (const particle of particles) {
+    if (particle.regime !== regime) continue
+    mass += particle.weight
+    if (Math.exp(particle.xi[pathIndexValue]) >= amount) survive += particle.weight
+  }
+  if (!(mass > 0)) return amount <= 0 ? 1 : 0
+  return survive / mass
+}
+
+type FilterState = {
+  particles: Particle[]
+  epsilon: Beta[]
+  theta: Beta[][]
+  evidenceCount: number[]
+}
+
+function cloneState(state: FilterState): FilterState {
+  return {
+    particles: state.particles.map((particle) => ({
+      regime: particle.regime,
+      xi: particle.xi.slice(),
+      weight: particle.weight,
+    })),
+    epsilon: state.epsilon.map((cell) => ({ ...cell })),
+    theta: state.theta.map((row) => row.map((cell) => ({ ...cell }))),
+    evidenceCount: state.evidenceCount.slice(),
+  }
+}
+
+function applyObservation(
+  state: FilterState,
+  paths: PathSpec[],
+  observation: CapacityObservation,
+  rng: () => number
+): void {
+  const index = pathIndex(paths, observation.pathId)
+  state.evidenceCount[index] += 1
+  const epsilon = betaMean(state.epsilon[index])
+
+  if (observation.kind === 'declined' && observation.cause === 'non_liquidity') {
+    state.epsilon[index].alpha += 1
+    return
+  }
+  if (observation.kind === 'authorised') {
+    state.epsilon[index].beta += 1
+  }
+  if (observation.kind === 'declined' && observation.cause === 'unexplained') {
+    const pathCapacity = weightedMean(state.particles, (particle) => capacityOf(particle, index))
+    const short = pathCapacity < observation.amount ? 1 : 0
+    const liquidityShare = ((1 - epsilon) * short) / Math.max(1e-9, epsilon + (1 - epsilon) * short)
+    state.epsilon[index].alpha += 1 - liquidityShare
+  }
+
+  if (observation.kind === 'delivered' || observation.kind === 'authorised_undelivered') {
+    const regime = regimePosterior(state.particles)
+    for (let m = 0; m < 3; m++) {
+      if (observation.kind === 'delivered') state.theta[index][m].alpha += regime[m]
+      else state.theta[index][m].beta += regime[m]
+    }
+    return
+  }
+
+  reweight(state.particles, paths, observation, epsilon)
+  if (ess(state.particles) < state.particles.length / 2) resample(state.particles, rng)
+}
+
+function knownObservations(observations: CapacityObservation[], asOfCycle: number): CapacityObservation[] {
+  return observations
+    .filter((observation) => observation.arrivedCycle <= asOfCycle && observation.executionCycle <= asOfCycle)
+    .slice()
+    .sort((a, b) => a.executionCycle - b.executionCycle || a.arrivedCycle - b.arrivedCycle)
+}
+
+export function filterCapacityBelief(
+  paths: PathSpec[],
+  observations: CapacityObservation[],
+  asOfCycle: number,
+  config: BeliefConfig = defaultBeliefConfig()
+): CapacityBelief & { particles: Particle[] } {
+  if (!paths.length) throw new Error('Capacity belief needs at least one path')
+  const rng = mulberry32(config.seed)
+  const state: FilterState = {
+    particles: initParticles(paths, config, rng),
+    epsilon: paths.map(() => ({ alpha: config.epsilonAlpha, beta: config.epsilonBeta })),
+    theta: paths.map(() =>
+      [0, 1, 2].map(() => ({ alpha: config.thetaAlpha, beta: config.thetaBeta }))
+    ),
+    evidenceCount: paths.map(() => 0),
+  }
+
+  const known = knownObservations(observations, asOfCycle)
+  let cursor = 0
+  for (let cycle = 0; cycle <= asOfCycle; cycle++) {
+    if (cycle > 0) predict(state.particles, paths, config, rng)
+    while (cursor < known.length && known[cursor].executionCycle === cycle) {
+      applyObservation(state, paths, known[cursor], rng)
+      cursor += 1
+    }
+  }
+
+  const regime = regimePosterior(state.particles)
+  const raw = paths.map((path, index) => {
+    const moments = pathMoments(state.particles, index)
+    return {
+      pathId: path.id,
+      groupId: path.groupId,
+      meanCapacity: moments.mean,
+      sdCapacity: moments.sd,
+      meanLogCapacity: moments.meanLog,
+      sdLogCapacity: moments.sdLog,
+      epsilon: betaMean(state.epsilon[index]),
+      theta: state.theta[index].map((cell) => betaMean(cell)) as [number, number, number],
+      evidenceCount: state.evidenceCount[index],
+      borrowedFromGroup: false,
+    }
+  })
+
+  const pathsOut = raw.map((path) => {
+    if (path.evidenceCount > 0) return path
+    const peers = raw.filter((peer) => peer.groupId === path.groupId && peer.evidenceCount > 0)
+    if (!peers.length) return path
+    const meanCapacity = peers.reduce((sum, peer) => sum + peer.meanCapacity, 0) / peers.length
+    const sdCapacity = Math.max(
+      path.sdCapacity,
+      peers.reduce((sum, peer) => sum + peer.sdCapacity, 0) / peers.length
+    )
+    return {
+      ...path,
+      meanCapacity,
+      sdCapacity,
+      meanLogCapacity: Math.log(Math.max(1e-9, meanCapacity)),
+      borrowedFromGroup: true,
+    }
+  })
+
+  return {
+    asOfCycle,
+    regime,
+    paths: pathsOut,
+    particleCount: state.particles.length,
+    particles: cloneState(state).particles,
+  }
+}
+
+export function regimeAwareDelivery(
+  belief: CapacityBelief & { particles?: Particle[] },
+  paths: PathSpec[],
+  amounts: Record<string, number>
+): number {
+  let total = 0
+  for (let regime = 0; regime < 3; regime++) {
+    let product = 1
+    for (const path of paths) {
+      const amount = amounts[path.id] || 0
+      if (!(amount > 0)) continue
+      const row = belief.paths.find((item) => item.pathId === path.id)
+      if (!row) {
+        product = 0
+        break
+      }
+      const index = paths.findIndex((item) => item.id === path.id)
+      const tail = belief.particles
+        ? tailFromParticles(belief.particles, index, amount, regime)
+        : capacityTail(belief, path.id, amount)
+      product *= (1 - row.epsilon) * row.theta[regime] * tail
+    }
+    total += belief.regime[regime] * product
+  }
+  return total
+}

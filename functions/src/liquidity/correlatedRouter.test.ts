@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from './capacityBelief'
+import {
+  allocateObligation,
+  concentrateOnBestPath,
+  shadowCompare,
+  smallestResidual,
+  type RouterPath,
+} from './correlatedRouter'
+import type { LedgerBooks } from './ledgers'
+
+const pathSpecs: PathSpec[] = [
+  { id: 'a', groupId: 'bank-a', mu: Math.log(200), rho: 0.8, sigma: 0.05, zeta: [0, -0.12, -0.3] },
+  { id: 'b', groupId: 'bank-b', mu: Math.log(160), rho: 0.8, sigma: 0.05, zeta: [0, -0.12, -0.3] },
+  { id: 'c', groupId: 'bank-b', mu: Math.log(90), rho: 0.8, sigma: 0.05, zeta: [0, -0.08, -0.25] },
+  { id: 'd', groupId: 'rail', mu: Math.log(70), rho: 0.8, sigma: 0.05, zeta: [0, -0.02, -0.05] },
+]
+
+const paths: RouterPath[] = [
+  { id: 'a', accountId: 'desk', currency: 'USD', capGroup: null, fee: 0 },
+  { id: 'b', accountId: 'desk', currency: 'USD', capGroup: 'bank-b', fee: 0 },
+  { id: 'c', accountId: 'desk', currency: 'USD', capGroup: 'bank-b', fee: 0 },
+  { id: 'd', accountId: 'desk', currency: 'USD', capGroup: null, fee: 0 },
+]
+
+function beliefAfterSqueeze() {
+  const observations = []
+  for (let cycle = 0; cycle < 6; cycle++) {
+    for (const path of pathSpecs) {
+      const tight = path.id === 'd' ? 68 : path.id === 'a' ? 42 : 38
+      observations.push({
+        kind: 'authorised' as const,
+        pathId: path.id,
+        amount: tight * 0.9,
+        executionCycle: cycle,
+        arrivedCycle: cycle,
+      })
+      observations.push({
+        kind: 'declined' as const,
+        pathId: path.id,
+        amount: tight * 1.15,
+        cause: 'liquidity' as const,
+        executionCycle: cycle,
+        arrivedCycle: cycle,
+      })
+    }
+  }
+  return filterCapacityBelief(pathSpecs, observations, 5, { ...defaultBeliefConfig(11), particleCount: 400 })
+}
+
+describe('correlated router', () => {
+  it('leaves the smallest residual when free float cannot fund the obligation', () => {
+    const residual = smallestResidual(100, paths, { desk: 40 }, { 'bank-b': 60 })
+    assert.equal(residual, 60)
+  })
+
+  it('counts a shared bank cap once', () => {
+    const residual = smallestResidual(100, paths, { desk: 100 }, { 'bank-b': 60 })
+    assert.equal(residual, 0)
+    const tight = smallestResidual(100, paths, { desk: 100 }, { 'bank-b': 10 })
+    assert.equal(tight, 0)
+    const onlyBankB: RouterPath[] = paths.filter((path) => path.capGroup === 'bank-b')
+    assert.equal(smallestResidual(100, onlyBankB, { desk: 100 }, { 'bank-b': 10 }), 90)
+  })
+
+  it('does not allocate owed money', () => {
+    const books: LedgerBooks = {
+      assets: [{ id: 'cash', accountId: 'desk', currency: 'USD', amount: 100, stage: 'liquid' }],
+      obligations: [{
+        id: 'owed',
+        accountId: 'desk',
+        currency: 'USD',
+        amount: 70,
+        dueAtMs: Date.parse('2026-12-26T16:00:00.000Z'),
+        kind: 'operator_prefund',
+      }],
+      restrictions: [],
+    }
+    const belief = beliefAfterSqueeze()
+    const compared = shadowCompare({
+      books,
+      currency: 'USD',
+      obligation: 100,
+      paths,
+      caps: { 'bank-b': 60 },
+      belief,
+      pathSpecs,
+      grid: 10,
+      current: [{ pathId: 'a', amount: 100 }],
+    })
+    assert.equal(compared.proposed.placed, 30)
+    assert.equal(compared.proposed.residual, 70)
+    assert.ok(compared.proposed.amounts.every((row) => row.amount <= 30))
+  })
+
+  it('spreads a squeeze differently from filling the strongest path first', () => {
+    const belief = beliefAfterSqueeze()
+    const free = { desk: 100 }
+    const caps = { 'bank-b': 60 }
+    const proposed = allocateObligation({
+      obligation: 100,
+      paths,
+      freeByAccount: free,
+      caps,
+      belief,
+      pathSpecs,
+      grid: 10,
+      rng: () => 0.2,
+    })
+    const current = concentrateOnBestPath({
+      obligation: 100,
+      paths,
+      freeByAccount: free,
+      caps,
+      belief,
+      pathSpecs,
+    })
+    const proposedUsed = proposed.amounts.filter((row) => row.amount > 0).length
+    const currentUsed = current.filter((row) => row.amount > 0).length
+    assert.ok(proposed.residual === 0)
+    assert.ok(proposed.optimalityGap >= 0)
+    assert.ok(proposed.probe)
+    assert.ok(proposedUsed >= 1)
+    assert.notDeepEqual(
+      proposed.amounts.map((row) => `${row.pathId}:${row.amount}`).sort(),
+      current.map((row) => `${row.pathId}:${row.amount}`).sort()
+    )
+    assert.ok(currentUsed >= 1)
+  })
+})
