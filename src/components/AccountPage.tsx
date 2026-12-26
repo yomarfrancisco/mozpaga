@@ -749,9 +749,9 @@ export default function AccountPage({
         })}
       </div>
       {wide ? null : (
-        <div className={styles.dots} aria-hidden>
+        <div className={styles.pager} aria-hidden>
           {[0, 1, 2].map((index) => (
-            <span key={index} className={`${styles.dot}${index === tileIndex ? ` ${styles.dotOn}` : ''}`} />
+            <span key={index} className={`${styles.pagerDot}${index === tileIndex ? ` ${styles.pagerDotOn}` : ''}`} />
           ))}
         </div>
       )}
