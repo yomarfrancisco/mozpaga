@@ -23,7 +23,7 @@ import { CONTROLLER_SWITCH } from './shadowLog'
 import { fitIfrTails, surrogateJt } from './surrogate'
 import type { ObservableCycle } from './corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-5'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-6'
 export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
@@ -268,7 +268,9 @@ export function runLiveDeskEngine(input: {
     budgets[path.id] = budgetGroups[path.capGroup!] || 0
     pathGroups[path.id] = path.capGroup || 'rail'
   })
-  const grid = Math.max(500, Math.round(deployable / 8 / 500) * 500 || 500)
+  const positiveCaps = Object.values(caps).filter((value) => value > 0)
+  const tightestCap = positiveCaps.length ? Math.min(...positiveCaps) : deployable
+  const grid = Math.max(1, Math.min(tightestCap, Math.max(500, Math.round(deployable / 8 / 500) * 500 || 500)))
   const allocated = allocateObligation({
     obligation: deployable,
     paths: routerPaths,

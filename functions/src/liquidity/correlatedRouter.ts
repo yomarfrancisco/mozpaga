@@ -245,6 +245,33 @@ function feasible(
   return true
 }
 
+/** Place as much as the caps allow when the search grid cannot land on a feasible split. */
+function capAwareFill(
+  total: number,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number[] {
+  const amounts = paths.map(() => 0)
+  const usedAccount: Record<string, number> = {}
+  const usedGroup: Record<string, number> = {}
+  let left = total
+  paths.forEach((path, index) => {
+    if (!(left > 0)) return
+    const accountLeft = (freeByAccount[path.accountId] || 0) - (usedAccount[path.accountId] || 0)
+    let groupLeft = left
+    for (const group of pathCapGroups(path)) {
+      groupLeft = Math.min(groupLeft, (caps[group] ?? total) - (usedGroup[group] || 0))
+    }
+    const take = Math.max(0, Math.min(left, accountLeft, groupLeft))
+    amounts[index] = take
+    usedAccount[path.accountId] = (usedAccount[path.accountId] || 0) + take
+    for (const group of pathCapGroups(path)) usedGroup[group] = (usedGroup[group] || 0) + take
+    left -= take
+  })
+  return amounts
+}
+
 function enumerateSplits(pathCount: number, total: number, grid: number): number[][] {
   const out: number[][] = []
   const current = Array(pathCount).fill(0)
@@ -357,6 +384,15 @@ export function allocateObligation(input: {
       bestValue = value
       bestSplit = split
     }
+  }
+  if (!splits.length && placed > 0) {
+    const filled = capAwareFill(placed, input.paths, input.freeByAccount, input.caps)
+    const amounts: Record<string, number> = {}
+    input.paths.forEach((path, index) => {
+      amounts[path.id] = filled[index]
+    })
+    bestSplit = filled
+    bestValue = deliveryOf(input.belief, input.pathSpecs, amounts)
   }
   const amounts = input.paths
     .map((path, index) => ({ pathId: path.id, amount: bestSplit[index] }))

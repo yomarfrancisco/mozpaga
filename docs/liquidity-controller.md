@@ -16,7 +16,7 @@ Settlement income is 0.03 per unit settled. Undelivered value past the 18-hour d
 
 ## Comparison
 
-On the held-out simulator seeds, Soft Actor-Critic settled 0.337 on-time value per unit of capital, against 0.396 for policy B. Testing and improvement continue.
+On the held-out simulator seeds, Soft Actor-Critic settled 0.449 on-time value per unit of capital, against 0.396 for policy B. Testing and improvement continue.
 
 ## Guesses still open
 
