@@ -67,7 +67,12 @@ export type PathSpec = {
 export type BeliefConfig = {
   particleCount: number
   transition: number[][]
+  /** Paper eq. (2): ω_g, path μ around the group mean. */
   groupSd: number
+  /** Paper eq. (2): ψ_g, path ζ around the group regime shift. */
+  zetaSd: number
+  /** Hyperprior sd on the group mean μ̄_g. */
+  groupMeanSd: number
   seed: number
   epsilonAlpha: number
   epsilonBeta: number
@@ -95,10 +100,18 @@ export type CapacityBelief = {
   particleCount: number
 }
 
-type Particle = {
+export type CapacityParticle = {
   regime: number
   xi: number[]
   weight: number
+  mu?: number[]
+}
+
+type Particle = CapacityParticle & {
+  mu: number[]
+  zeta: Array<[number, number, number]>
+  groupMu: number[]
+  groupZeta: Array<[number, number, number]>
 }
 
 type Beta = { alpha: number; beta: number }
@@ -114,6 +127,8 @@ export function defaultBeliefConfig(seed = 1): BeliefConfig {
     particleCount: 700,
     transition: DEFAULT_TRANSITION.map((row) => row.slice()),
     groupSd: 0.35,
+    zetaSd: 0.04,
+    groupMeanSd: 0.18,
     seed,
     epsilonAlpha: 1,
     epsilonBeta: 9,
@@ -316,13 +331,88 @@ export function capacityLikelihood(
   return 1
 }
 
+function groupLayout(paths: PathSpec[]): { ids: string[]; ofPath: number[] } {
+  const ids: string[] = []
+  const ofPath = paths.map((path) => {
+    let index = ids.indexOf(path.groupId)
+    if (index < 0) {
+      index = ids.length
+      ids.push(path.groupId)
+    }
+    return index
+  })
+  return { ids, ofPath }
+}
+
+function groupPriorMeans(
+  paths: PathSpec[],
+  ofPath: number[],
+  groupCount: number
+): { mu: number[]; zeta: Array<[number, number, number]> } {
+  const mu = Array.from({ length: groupCount }, () => 0)
+  const zeta = Array.from({ length: groupCount }, () => [0, 0, 0] as [number, number, number])
+  const counts = Array.from({ length: groupCount }, () => 0)
+  paths.forEach((path, index) => {
+    const group = ofPath[index]
+    mu[group] += path.mu
+    zeta[group][0] += path.zeta[0]
+    zeta[group][1] += path.zeta[1]
+    zeta[group][2] += path.zeta[2]
+    counts[group] += 1
+  })
+  for (let group = 0; group < groupCount; group++) {
+    const n = Math.max(1, counts[group])
+    mu[group] /= n
+    zeta[group] = [zeta[group][0] / n, zeta[group][1] / n, zeta[group][2] / n]
+  }
+  return { mu, zeta }
+}
+
+function cloneZeta(row: [number, number, number]): [number, number, number] {
+  return [row[0], row[1], row[2]]
+}
+
+function cloneParticle(particle: Particle, weight = particle.weight): Particle {
+  return {
+    regime: particle.regime,
+    xi: particle.xi.slice(),
+    mu: particle.mu.slice(),
+    zeta: particle.zeta.map(cloneZeta),
+    groupMu: particle.groupMu.slice(),
+    groupZeta: particle.groupZeta.map(cloneZeta),
+    weight,
+  }
+}
+
+/** Paper eq. (2): draw group means, then path μ and ζ, then ξ. */
 function initParticles(paths: PathSpec[], config: BeliefConfig, rng: () => number): Particle[] {
   const particles: Particle[] = []
   const prior = [1 / 3, 1 / 3, 1 / 3]
+  const groups = groupLayout(paths)
+  const means = groupPriorMeans(paths, groups.ofPath, groups.ids.length)
   for (let i = 0; i < config.particleCount; i++) {
     const regime = sampleDiscrete(rng, prior)
-    const xi = paths.map((path) => path.mu + path.zeta[regime] + config.groupSd * normal(rng))
-    particles.push({ regime, xi, weight: 1 / config.particleCount })
+    const groupMu = means.mu.map((value) => value + config.groupMeanSd * normal(rng))
+    const groupZeta = means.zeta.map(cloneZeta)
+    const mu = paths.map((_, index) => groupMu[groups.ofPath[index]] + config.groupSd * normal(rng))
+    const zeta = paths.map((_, index) => {
+      const row = groupZeta[groups.ofPath[index]]
+      return [
+        row[0] + config.zetaSd * normal(rng),
+        row[1] + config.zetaSd * normal(rng),
+        row[2] + config.zetaSd * normal(rng),
+      ] as [number, number, number]
+    })
+    const xi = paths.map((_, index) => mu[index] + zeta[index][regime])
+    particles.push({
+      regime,
+      xi,
+      mu,
+      zeta,
+      groupMu,
+      groupZeta,
+      weight: 1 / config.particleCount,
+    })
   }
   return particles
 }
@@ -333,9 +423,9 @@ function predict(particles: Particle[], paths: PathSpec[], config: BeliefConfig,
     for (let i = 0; i < paths.length; i++) {
       const path = paths[i]
       particle.xi[i] =
-        path.mu +
-        path.rho * (particle.xi[i] - path.mu) +
-        path.zeta[particle.regime] +
+        particle.mu[i] +
+        path.rho * (particle.xi[i] - particle.mu[i]) +
+        particle.zeta[i][particle.regime] +
         path.sigma * normal(rng)
     }
   }
@@ -362,7 +452,7 @@ function resample(particles: Particle[], rng: () => number): void {
   for (let i = 0; i < n; i++) {
     while (index < n - 1 && cumulative[index] < cursor) index += 1
     const chosen = particles[index]
-    next.push({ regime: chosen.regime, xi: chosen.xi.slice(), weight: 1 / n })
+    next.push(cloneParticle(chosen, 1 / n))
     cursor += step
   }
   for (let i = 0; i < n; i++) particles[i] = next[i]
@@ -447,11 +537,7 @@ type FilterState = {
 
 function cloneState(state: FilterState): FilterState {
   return {
-    particles: state.particles.map((particle) => ({
-      regime: particle.regime,
-      xi: particle.xi.slice(),
-      weight: particle.weight,
-    })),
+    particles: state.particles.map((particle) => cloneParticle(particle)),
     epsilon: state.epsilon.map((cell) => ({ ...cell })),
     theta: state.theta.map((row) => row.map((cell) => ({ ...cell }))),
     evidenceCount: state.evidenceCount.slice(),
@@ -507,7 +593,7 @@ export function filterCapacityBelief(
   observations: CapacityObservation[],
   asOfCycle: number,
   config: BeliefConfig = defaultBeliefConfig()
-): CapacityBelief & { particles: Particle[] } {
+): CapacityBelief & { particles: CapacityParticle[] } {
   if (!paths.length) throw new Error('Capacity belief needs at least one path')
   const rng = mulberry32(config.seed)
   const state: FilterState = {
@@ -574,7 +660,7 @@ export function filterCapacityBelief(
 }
 
 export function regimeAwareDelivery(
-  belief: CapacityBelief & { particles?: Particle[] },
+  belief: CapacityBelief & { particles?: CapacityParticle[] },
   paths: PathSpec[],
   amounts: Record<string, number>
 ): number {
