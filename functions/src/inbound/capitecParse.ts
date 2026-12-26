@@ -1,5 +1,6 @@
 /** Capitec card-sale receipt. An approval is ZAR landing from a conversion. */
 
+import { receiptDeclineReason } from '../belief/declineCause'
 import { classifyPosReceiptStatus } from './fnbParse'
 
 export type CapitecReceipt = {
@@ -13,6 +14,7 @@ export type CapitecReceipt = {
   transactionNumber: string | null
   authCode: string | null
   occurredAt: string | null
+  declineReason?: string | null
 }
 
 export function parseCapitecReceipt(text: string): CapitecReceipt | null {
@@ -38,6 +40,7 @@ export function parseCapitecReceipt(text: string): CapitecReceipt | null {
     transactionNumber: txn ? txn[1] : null,
     authCode: auth,
     occurredAt: date ? `${date[1]}${time ? ` ${time[1]}` : ''}` : null,
+    declineReason: classifyPosReceiptStatus(text, auth) === 'declined' ? receiptDeclineReason(text) : null,
   }
 }
 

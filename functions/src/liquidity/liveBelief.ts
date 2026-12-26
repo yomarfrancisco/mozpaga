@@ -5,6 +5,7 @@
 
 import * as admin from 'firebase-admin'
 import type { RouteEvidence } from '../belief/types'
+import { attachStatedDeclineReasons } from '../belief/statedDeclineReasons'
 import {
   defaultBeliefConfig,
   evidenceDay,
@@ -24,7 +25,9 @@ function pathIdFor(row: RouteEvidence): string | null {
 }
 
 export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<void> {
-  const usable = evidence.filter((row) => row.attemptEligibility === 'eligible_submitted')
+  const usable = (await attachStatedDeclineReasons(evidence)).filter(
+    (row) => row.attemptEligibility === 'eligible_submitted'
+  )
   const origin =
     usable
       .map((row) => evidenceDay(row.eventAt))

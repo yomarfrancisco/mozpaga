@@ -127,6 +127,7 @@ describe('FNB notices', () => {
     assert.equal(imani?.cardLast4, '8594')
     assert.equal(imani?.authCode, '000000')
     assert.equal(imani?.merchant, 'imani')
+    assert.equal(imani?.declineReason, null)
     const copy = bankNoticeCopy(imani!, false)
     assert.match(copy.title, /declined/i)
     assert.doesNotMatch(copy.title, /approved/i)

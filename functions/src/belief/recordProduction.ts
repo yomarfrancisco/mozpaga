@@ -15,6 +15,7 @@ import { foldEvidence } from './fold'
 import { persistRouteEvidence } from './persist'
 import { ROUTE_BELIEFS_COLLECTION, ROUTE_EVIDENCE_COLLECTION } from './collections'
 import { routeIdentityFromBankDecline, routeIdentityFromDeskPair } from './routeIdentity'
+import { causeClassFromBankReason } from './declineCause'
 import type { CauseClass, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
 import { refreshCapacityBelief } from '../liquidity/liveBelief'
@@ -127,6 +128,7 @@ export async function recordDeclineFromBankReceipt(input: {
   merchant: string | null
   bankLabel: string
   causeClass?: CauseClass
+  declineReason?: string | null
   eventAt?: string
 }): Promise<void> {
   const mapped = routeIdentityFromBankDecline({
@@ -141,9 +143,12 @@ export async function recordDeclineFromBankReceipt(input: {
     ...mapped.identity,
     eventAt,
     requestedZar: input.amountZar,
-    causeClass: input.causeClass || 'unknown',
+    causeClass: input.causeClass || causeClassFromBankReason(input.declineReason),
     evidenceRef: input.evidenceId,
-    notes: [`${input.bankLabel} decline receipt`],
+    notes: [
+      `${input.bankLabel} decline receipt`,
+      ...(input.declineReason ? [`Reason: ${input.declineReason}`] : []),
+    ],
   })
   const result = await persistRouteEvidence(payload)
   if (result.wrote) {

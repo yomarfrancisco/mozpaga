@@ -42,7 +42,7 @@ export const EMITTER_COVERAGE: EmitterCoverageRow[] = [
     routeAttribution: 'card last4 → desk card; merchant descriptor → principal/rail when known',
     idempotencyKey: 'kind=declined + payment + eventAt',
     notes:
-      'FNB / Capitec / Econometrica-style POS declines. causeClass stays unknown unless classified.',
+      'FNB / Capitec / Econometrica-style POS declines. Stated receipt reasons classify the paper cause; a bare decline stays unknown.',
   },
   {
     event: 'under review',

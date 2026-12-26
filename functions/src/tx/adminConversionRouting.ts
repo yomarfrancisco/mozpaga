@@ -60,6 +60,7 @@ import { formatDeskClock, scheduleTicketPath } from '../routing/attemptSchedule'
 import { beliefHintForAssignments, rankAssignmentsByBelief } from '../routing/beliefRank'
 import { liveEngineEnabled, runLiveDeskEngine } from '../liquidity/liveEngine'
 import { recentEvidenceByDay } from '../liquidity/capacityBelief'
+import { attachStatedDeclineReasons } from '../belief/statedDeclineReasons'
 import {
   assignmentsFingerprint,
   shouldReplayDayAfterFlowRevision,
@@ -1204,9 +1205,11 @@ function writeIssuedReplenish(
 async function loadRecentRouteEvidence(limit = 80): Promise<RouteEvidence[]> {
   try {
     const snap = await db.collection(ROUTE_EVIDENCE_COLLECTION).limit(1000).get()
-    return recentEvidenceByDay(
-      snap.docs.map((doc) => doc.data() as RouteEvidence),
-      limit
+    return attachStatedDeclineReasons(
+      recentEvidenceByDay(
+        snap.docs.map((doc) => doc.data() as RouteEvidence),
+        limit
+      )
     )
   } catch (error) {
     console.warn('[routeEvidence] load skipped', error)
@@ -4599,6 +4602,7 @@ export async function recordBankReceiptDecline(params: {
   cardLast4: string | null
   merchant: string | null
   bankLabel: string
+  declineReason?: string | null
 }): Promise<void> {
   const adminUid = ROUTING_ADMIN_UID
   const testRunId = await currentTestId(adminUid)
@@ -4688,6 +4692,7 @@ export async function recordBankReceiptDecline(params: {
       cardLast4: params.cardLast4,
       merchant: params.merchant,
       bankLabel: params.bankLabel,
+      declineReason: params.declineReason,
     })
   } catch (error) {
     console.warn('[belief] decline evidence skipped', error)
