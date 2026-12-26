@@ -150,7 +150,7 @@ describe('Ask intent classifier', () => {
           },
         ],
       })
-      assert.match(leaningAdvice.body, /Rail 3 Capitec|POS concentration|no POS concentration/i)
+      assert.match(leaningAdvice.body, /Lemon Capitec|POS concentration|no POS concentration/i)
       assert.match(whyAdvice.body, /stored issuance reason|Stored reason/i)
       assert.deepEqual(openaiCalls, [])
     } finally {

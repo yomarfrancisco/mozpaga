@@ -39,7 +39,7 @@ describe('Throughput golden fixture seed 21 R100k', () => {
     const routes = dumpRoutes(day2, 2).routes
     assert.deepEqual(routes, [
       { card: 'Ginav', pos: 'Imani FNB', amount: 7_486.73 },
-      { card: 'Goblin', pos: 'Lemon FNB', amount: 12_999.81 },
+      { card: 'Kayman', pos: 'Lemon FNB', amount: 12_999.81 },
     ])
     assert.equal(
       routes.every((row) => row.amount <= 15_000),

@@ -51,11 +51,12 @@ export function prospectiveScenario(input: {
   scenario.startingCapitalZar = Math.max(0, input.availableZar)
   scenario.horizonDays = horizonDays
   scenario.initialCards = initialCards
+  const liveCardNames = ['BRICS', 'Ginav', 'Vidrotec', 'Wolf', 'Goblin', 'Kayman', 'WolfMoza', 'GoblinMoza']
   const baseNames = scenario.initialCardNames?.length
     ? [...scenario.initialCardNames]
-    : ['BRICS', 'Ginav', 'Vidrotec', 'Wolf', 'Goblin', 'Kayman', 'WolfMoza', 'GoblinMoza']
+    : [...liveCardNames]
   while (baseNames.length < initialCards) {
-    baseNames.push(`Card ${baseNames.length + 1}`)
+    baseNames.push(liveCardNames[baseNames.length] || `Card ${baseNames.length + 1}`)
   }
   scenario.initialCardNames = baseNames.slice(0, initialCards)
   scenario.initialPos = initialPos

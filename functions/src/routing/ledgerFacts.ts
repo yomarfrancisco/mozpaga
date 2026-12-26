@@ -3,7 +3,7 @@
  */
 
 import { formatZar } from './conversionRouter'
-import { cardShortName, machineShortName, resolveNamedCardIds, resolveNamedMachineIds } from './inventory'
+import { cardShortName, machineShortName, resolveLedgerMachineIds, resolveNamedCardIds } from './inventory'
 import type { DeskTx } from './frictionHistory'
 import { formatSast, sastParts, sastToUtcMs } from './routingTime'
 
@@ -100,26 +100,26 @@ export function answerLedgerFactAsk(params: {
   }
 
   if (/\bwhen did we last (?:use|swipe)\b/.test(text) || /\blast (?:use|used|swiped?) on\b/.test(text)) {
-    const machineId = resolveNamedMachineIds(params.message)[0]
+    const machines = resolveLedgerMachineIds(params.message)
     const cardId = resolveNamedCardIds(params.message)[0]
     const match = rows.filter((row) => {
-      if (machineId && row.machineId !== machineId) return false
+      if (machines.ids.length && !machines.ids.includes(row.machineId)) return false
       if (cardId && row.cardId !== cardId) return false
-      return Boolean(machineId || cardId)
+      return Boolean(machines.ids.length || cardId)
     })
-    if (!machineId && !cardId) {
+    if (!machines.ids.length && !cardId) {
       return {
         title: 'Name a card or POS',
         body: 'Say which card or POS to look up, for example “when did we last use Capitec?”',
       }
     }
     if (!match.length) {
-      const name = machineId ? machineShortName(machineId) : cardShortName(cardId)
+      const name = machines.label || cardShortName(cardId)
       return { title: `No ${name} swipe on the ledger`, body: `${name} has no executed swipe on the dated desk log.` }
     }
     const latest = Math.max(...match.map(atMs))
     const cluster = match.filter((row) => atMs(row) === latest)
-    const name = machineId ? machineShortName(machineId) : cardShortName(cardId)
+    const name = machines.label || cardShortName(cardId)
     const group = cluster[0].restockGroupId
       ? lastCluster(rows.filter((row) => row.restockGroupId === cluster[0].restockGroupId))
       : cluster
@@ -162,21 +162,21 @@ export function answerLedgerFactAsk(params: {
 
   if (/\bhow much\b/.test(text)) {
     const { from, label } = windowFrom(params.message, params.nowMs)
-    const machineId = resolveNamedMachineIds(params.message)[0]
+    const machines = resolveLedgerMachineIds(params.message)
     const cardId = resolveNamedCardIds(params.message)[0]
     const match = rows.filter((row) => {
       if (atMs(row) < from) return false
-      if (machineId && row.machineId !== machineId) return false
+      if (machines.ids.length && !machines.ids.includes(row.machineId)) return false
       if (cardId && row.cardId !== cardId) return false
-      return Boolean(machineId || cardId)
+      return Boolean(machines.ids.length || cardId)
     })
-    if (!machineId && !cardId) {
+    if (!machines.ids.length && !cardId) {
       return {
         title: 'Name a card or POS',
         body: 'Say which card or POS to total, for example “how much has FNB Wolf taken today?”',
       }
     }
-    const name = machineId ? machineShortName(machineId) : cardShortName(cardId)
+    const name = machines.label || cardShortName(cardId)
     const total = match.reduce((sum, row) => sum + row.amountZar, 0)
     return {
       title: `${name} ${label}`,
@@ -188,18 +188,18 @@ export function answerLedgerFactAsk(params: {
 
   if (/\bdid we use\b/.test(text)) {
     const { from, label } = windowFrom(params.message, params.nowMs)
-    const machineId = resolveNamedMachineIds(params.message)[0]
+    const machines = resolveLedgerMachineIds(params.message)
     const cardId = resolveNamedCardIds(params.message)[0]
-    if (!machineId && !cardId) {
+    if (!machines.ids.length && !cardId) {
       return { title: 'Name a card or POS', body: 'Say which card or POS, for example “did we use Ginav today?”' }
     }
     const match = rows.filter((row) => {
       if (atMs(row) < from) return false
-      if (machineId && row.machineId !== machineId) return false
+      if (machines.ids.length && !machines.ids.includes(row.machineId)) return false
       if (cardId && row.cardId !== cardId) return false
       return true
     })
-    const name = cardId ? cardShortName(cardId) : machineShortName(machineId)
+    const name = cardId ? cardShortName(cardId) : machines.label || 'POS'
     if (!match.length) {
       return { title: `${name} ${label}`, body: `No. ${name} has no executed swipe on the ledger ${label}.` }
     }

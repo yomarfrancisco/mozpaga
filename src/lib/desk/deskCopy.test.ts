@@ -113,7 +113,7 @@ describe('desk copy display', () => {
       { amountZar: 4000, bankShort: 'BCI' },
     ])
     // Weighted COST = (6000*4.24 + 4000*4.20) / 10000 = 4.224
-    assert.match(out, /for 46,200\.00 MZN at Mt\/R 4\.62/)
-    assert.match(out, /Spread 0\.40 Mt\/R over COST 4\.22 · That's 3,960\.00 MZN gross profit\./)
+    assert.match(out, /for 47,040\.00 MZN at MZN\/ZAR 4\.70/)
+    assert.match(out, /Spread 0\.48 MZN\/ZAR over COST 4\.22 · That's 4,800\.00 MZN gross profit\./)
   })
 })

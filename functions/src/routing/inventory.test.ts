@@ -10,9 +10,9 @@ import {
 describe('named inventory', () => {
   it('maps spoken names to kernel cards and rails', () => {
     assert.deepEqual(resolveNamedCardIds('Wolf is lost'), [4])
-    assert.deepEqual(resolveNamedMachineIds('Rail 4 Capitec is down'), [4])
+    assert.deepEqual(resolveNamedMachineIds('Wolf and Sons FNB is down'), [4])
     assert.deepEqual(resolveNamedResources('Rail 2 FNB is down'), { cardIds: [], machineIds: [2] })
-    assert.deepEqual(resolveNamedMachineIds('Capitec is down'), [4])
+    assert.deepEqual(resolveNamedMachineIds('Lemon Capitec is down'), [3])
     assert.deepEqual(resolveNamedCardIds('BRICS is unavailable'), [1])
   })
 
