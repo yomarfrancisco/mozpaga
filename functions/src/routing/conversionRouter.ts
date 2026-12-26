@@ -1342,7 +1342,7 @@ export function buildAgentReplyCopy(
 }
 
 /**
- * Sell ZAR card — day total only. Timed tickets belong on Amina's restock.
+ * Sell ZAR card — day total only. Timed tickets belong on the Moz Bank Liaison restock.
  */
 export function buildActivityCopy(
   plan: CyclePlan,

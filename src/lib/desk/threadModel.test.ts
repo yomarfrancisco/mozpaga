@@ -12,7 +12,7 @@ import {
 
 function item(extra: Record<string, unknown> & { id: string; title: string }) {
   return {
-    actor: { type: 'ai', name: 'Sam' },
+    actor: { type: 'ai', name: 'Routing Manager' },
     createdAt: 1_000,
     kind: 'CONVERSION_ROUTING_INSTRUCTION',
     ...extra,
@@ -20,7 +20,7 @@ function item(extra: Record<string, unknown> & { id: string; title: string }) {
 }
 
 describe('FX Desk thread', () => {
-  it('puts the operator on the right and Sam on the left', () => {
+  it('puts the operator on the right and the Routing Manager on the left', () => {
     const rows = buildDeskThread([
       item({
         id: 'ask-1',

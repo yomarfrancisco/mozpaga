@@ -76,7 +76,7 @@ async function buildInvoiceZip(invoices: SettlementInvoice[]): Promise<{
   return { storagePath, filename, totalZar: Math.round(totalZar * 100) / 100 }
 }
 
-/** One Sam desk card + one zip for a batch of invoices (not one message per PDF). */
+/** One Routing Manager desk card + one zip for a batch of invoices (not one message per PDF). */
 export async function publishInvoicePackDeskNotice(params: {
   invoices: SettlementInvoice[]
   testRunId?: string
@@ -203,7 +203,7 @@ export async function publishInvoicePackDeskNotice(params: {
   )
 }
 
-/** Single-invoice backfills still go through the pack publisher (one zip, one Sam card). */
+/** Single-invoice backfills still go through the pack publisher (one zip, one Routing Manager card). */
 export async function publishInvoiceDeskNotice(invoice: SettlementInvoice): Promise<void> {
   await publishInvoicePackDeskNotice({
     invoices: [invoice],

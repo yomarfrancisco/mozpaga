@@ -166,7 +166,7 @@ export function evidenceFromCapture(
 }
 
 /**
- * Structured operator report — not free-text Sam chat.
+ * Structured operator report — not free-text Routing Manager chat.
  * Trust class remains operator_observation; fold must not treat as verified bank fact.
  */
 export function evidenceFromOperatorReport(

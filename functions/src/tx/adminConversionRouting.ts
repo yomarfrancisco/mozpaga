@@ -1494,7 +1494,7 @@ function writeIssuedCycle(
         })),
       })
   if (orderLedger) assertOrderLedger(orderLedger, { soft: true })
-  // Sequential desk: Day open is Step 1 only. Leo's Step 4 card is created later.
+  // Sequential desk: Day open is Step 1 only. The SA Bank Liaison Step 4 card is created later.
   const cyclePhase: CyclePhase = blocked ? 'hold' : 'order_open'
   const planHash = hashPayload({
     cycleNumber: plan.cycleNumber,
@@ -1696,7 +1696,7 @@ async function supersedeDayTicketCard(
   )
 }
 
-/** Create Leo's Step 4 card from the frozen OrderLedger (never re-quotes live). */
+/** Create the SA Bank Liaison Step 4 card from the frozen OrderLedger (never re-quotes live). */
 async function ensureLeoSendEvent(
   adminUid: string,
   testRunId: string,
@@ -1834,11 +1834,11 @@ export async function advanceSequentialStep(adminUid: string): Promise<{
   if (!(cycleNumber > 0)) {
     return { title: 'No day open', body: 'Open Day 1 with $ first.', advanced: false, deskStep: 0 }
   }
-  // Recycle / Leo confirm own their Continue — never steal them via a stale deskStep.
+  // Recycle / SA Bank Liaison confirm own their Continue — never steal them via a stale deskStep.
   if (awaitingKind === 'replenish' || phase === 'awaiting_recycle') {
     return {
       title: stepCardTitle(5),
-      body: 'Step 5 · Replace ZAR is open — Continue on Amina’s restock card after the COST swipe.',
+      body: 'Step 5 · Replace ZAR is open — Continue on the Moz Bank Liaison restock card after the COST swipe.',
       advanced: false,
       deskStep: 5,
     }
@@ -1846,7 +1846,7 @@ export async function advanceSequentialStep(adminUid: string): Promise<{
   if (awaitingKind === 'deploy' && (phase === 'awaiting_send' || phase === 'awaiting_continue' || deskStep >= 4)) {
     return {
       title: stepCardTitle(4),
-      body: 'Step 4 is already open — Continue / I’ve sent ZAR on Leo’s card.',
+      body: 'Step 4 is already open — Continue / I’ve sent ZAR on the SA Bank Liaison card.',
       advanced: false,
       deskStep: 4,
     }
@@ -2076,7 +2076,7 @@ export async function advanceSequentialStep(adminUid: string): Promise<{
     return {
       title: stepCardTitle(3),
       body: covered
-        ? 'Step 2 done. Step 3 · MZN is prefunded — Continue to open Leo’s send.'
+        ? 'Step 2 done. Step 3 · MZN is prefunded — Continue to open the SA Bank Liaison send.'
         : 'Step 2 done. Step 3 · MZN is waiting on full cover — Continue when funded.',
       advanced: true,
       deskStep: 3,
@@ -2125,7 +2125,7 @@ export async function advanceSequentialStep(adminUid: string): Promise<{
   if (phase === 'awaiting_send' || phase === 'awaiting_continue') {
     return {
       title: stepCardTitle(4),
-      body: 'Step 4 is already open — Continue / I’ve sent ZAR on Leo’s card.',
+      body: 'Step 4 is already open — Continue / I’ve sent ZAR on the SA Bank Liaison card.',
       advanced: false,
       deskStep: 4,
     }
@@ -2153,7 +2153,7 @@ export async function tryAdvanceContinuousCycle(): Promise<void> {
   const data = snap.data() || {}
   if (data.status !== 'active') return
   const phase = typeof data.cyclePhase === 'string' ? data.cyclePhase : ''
-  // Only unlock Leo after Step 3 Continue (deskStep >= 4). Legacy runs use deskStep 0.
+  // Only unlock the SA Bank Liaison after Step 3 Continue (deskStep >= 4). Legacy runs use deskStep 0.
   const deskStep = num(data.deskStep, 0)
   if (phase !== 'awaiting_mzn' && phase !== 'awaiting_continue') return
   if (deskStep >= 1 && deskStep < 4) return
@@ -2234,7 +2234,7 @@ export async function tryAdvanceContinuousCycle(): Promise<void> {
     return
   }
 
-  // Unlock Leo send for the scheduled order — rewrite body with live weighted bank COST.
+  // Unlock the SA Bank Liaison send for the scheduled order — rewrite body with live weighted bank COST.
   const cycleSnapForUnlock = await testRef.collection('cycles').doc(String(cycleNumber)).get()
   const cycleForUnlock = cycleSnapForUnlock.data() || {}
   const unlockAssignments = Array.isArray(cycleForUnlock.cardAssignments)
@@ -2501,7 +2501,7 @@ function deskMoment(params: {
     )
   }
   if (params.awaiting?.issuedAtMs) {
-    const who = params.awaiting.kind === 'replenish' ? 'Amina' : 'Leo'
+    const who = params.awaiting.kind === 'replenish' ? 'Moz Bank Liaison' : 'SA Bank Liaison'
     const what = params.awaiting.kind === 'replenish' ? 'restock' : 'ZAR sale'
     activity.push(
       `${formatVisibleSast(params.awaiting.issuedAtMs, params.nowMs)} (${minutesAgoLabel(params.awaiting.issuedAtMs, params.nowMs)}): ${who} put the ${what}${params.awaiting.amountZar ? ` of ${formatZar(params.awaiting.amountZar)}` : ''} on the desk. Still waiting.`
@@ -2824,7 +2824,7 @@ async function issueCycle(
         plannedMeta
       )
     ).then(async (issued) => {
-      // Continuous order: Sam Step 1 only. Leo / invoices wait for Continue.
+      // Continuous order: Routing Manager Step 1 only. SA Bank Liaison / invoices wait for Continue.
       try {
         await publishSamDayBrief({
           adminUid,
@@ -2835,9 +2835,9 @@ async function issueCycle(
           now,
         })
       } catch (error) {
-        console.warn('[issueCycle] Sam day brief skipped', error)
+        console.warn('[issueCycle] Routing Manager day brief skipped', error)
       }
-      // Retire any premature Leo card so Step 4 cannot appear before Step 1.
+      // Retire any premature SA Bank Liaison card so Step 4 cannot appear before Step 1.
       if (issued.kind === 'deploy') {
         const leoId = eventId(testRunId, issued.plan.cycleNumber)
         const leoRef = db.collection('users').doc(adminUid).collection('activityEvents').doc(leoId)
@@ -2875,7 +2875,7 @@ async function publishSamDayBrief(input: {
   revision?: number
   forceReplay?: boolean
 }): Promise<void> {
-  // Recycle is Step 5 on Amina's restock card — never post a fake Step 1 for it.
+  // Recycle is Step 5 on the Moz Bank Liaison restock card — never post a fake Step 1 for it.
   if (input.kind === 'replenish') return
 
   const schedule = scheduleTicketPath({
@@ -3227,10 +3227,10 @@ async function replayDayTicketsAfterScheduleAmendment(params: {
     if (!advanced.advanced && advanced.deskStep < targetStep) break
   }
 
-  // If we need Step 4 open, supersede any stale Leo card so ensureLeo can rewrite amounts.
+  // If we need Step 4 open, supersede any stale SA Bank Liaison card so ensureLeo can rewrite amounts.
   if (targetStep >= 4) {
     await supersedeDayTicketCard(adminUid, eventId(testRunId, cycleNumber), now, reason)
-    // Clear the existence guard by writing a fresh Leo card via ensure after phase unlock.
+    // Clear the existence guard by writing a fresh SA Bank Liaison card via ensure after phase unlock.
     const leoRef = db.collection('users').doc(adminUid).collection('activityEvents').doc(eventId(testRunId, cycleNumber))
     const leoSnap = await leoRef.get()
     if (leoSnap.exists && String(leoSnap.data()?.status) === 'superseded') {
@@ -4035,7 +4035,7 @@ export async function confirmOpenCycle(adminUid: string, data: Record<string, un
       )
     }
 
-    // Steps 1–3 use Continue to walk the sequence — not Leo confirm.
+    // Steps 1–3 use Continue to walk the sequence — not SA Bank Liaison confirm.
     {
       const gateSnap = await db.collection(TESTS).doc(testRunId).get()
       const gate = gateSnap.data() || {}
@@ -5058,7 +5058,7 @@ async function applySalesScheduleAmendmentOnDesk(params: {
     : planBody
 
   await db.runTransaction(async (tx) => {
-    // Sam conversational reply
+    // Routing Manager conversational reply
     publishAdviceCard(tx, {
       adminUid,
       testRunId,
@@ -5121,7 +5121,7 @@ async function applySalesScheduleAmendmentOnDesk(params: {
       )
     }
 
-    // If something is already committed, only revise the uncommitted Leo remainder (no full rewind).
+    // If something is already committed, only revise the uncommitted SA Bank Liaison remainder (no full rewind).
     if (revisesToday && cycleSnap.exists && committedZar > 0 && awaitingKind === 'deploy') {
       const previousEventId = currentRoutingEventId(testRunId, cycleNumber, cycleData)
       if (previousEventId) {
@@ -5973,7 +5973,7 @@ export const admin_submitConversionRoutingFeedback = functions
             title = overrideEarliest ? 'Continue — next day' : 'Restock confirmed'
             body = overrideEarliest
               ? 'Clock gate overridden. Restock closed and the next scheduled day is opening.'
-              : 'Restock closed and the book is continuing. The next scheduled day should be on the desk — Sam will brief the order, then Amina’s invoice.'
+              : 'Restock closed and the book is continuing. The next scheduled day should be on the desk — the Routing Manager will brief the order, then the Moz Bank Liaison invoice.'
           } else if (title === 'Still waiting') {
             const expectedZar = num(testData.replenishAmountZar, 0)
             const expectedMzn = num(testData.replenishAmountMzn, 0)
@@ -5981,7 +5981,7 @@ export const admin_submitConversionRoutingFeedback = functions
             title = 'Swipe to continue'
             body = [
               `Restock of ${formatZar(expectedZar)} is still open.`,
-              `Amina needs Mozambican COST cover of about MZN ${roundMoney(expectedMzn).toLocaleString('en-ZA')} (wallet shows MZN ${roundMoney(bal).toLocaleString('en-ZA')}).`,
+              `The Moz Bank Liaison needs Mozambican COST cover of about MZN ${roundMoney(expectedMzn).toLocaleString('en-ZA')} (wallet shows MZN ${roundMoney(bal).toLocaleString('en-ZA')}).`,
               'After the cards are swiped, say proceed again — or tap I’ve swiped / Continue on the restock card.',
             ].join(' ')
           }
@@ -5992,7 +5992,7 @@ export const admin_submitConversionRoutingFeedback = functions
         const afterPhase = String((await testRef.get()).data()?.cyclePhase || '')
         advanced = afterPhase !== before
         if (afterPhase === 'awaiting_send') {
-          title = 'Leo can send'
+          title = 'SA Bank Liaison can send'
           body = 'ZAR float now covers the send. Continue on Step 4 when ZAR has left.'
         } else if (!advanced) {
           title = 'Need ZAR to continue'
@@ -6012,7 +6012,7 @@ export const admin_submitConversionRoutingFeedback = functions
           } else {
             title = 'Confirm the send'
             body =
-              'Open Leo’s send card and confirm when ZAR has left, or say proceed again after it is done.'
+              'Open the SA Bank Liaison send card and confirm when ZAR has left, or say proceed again after it is done.'
           }
         }
       }
@@ -6651,7 +6651,7 @@ function keypadGateFromDoc(data: admin.firestore.DocumentData): 'send' | 'restoc
   const phase = typeof data.cyclePhase === 'string' ? data.cyclePhase : ''
   const awaitingKind = typeof data.awaitingKind === 'string' ? data.awaitingKind : ''
   if (awaitingKind === 'replenish' || phase === 'awaiting_recycle') return 'restock'
-  // Only when Leo’s send is actually unlocked — not merely deskStep >= 4.
+  // Only when the SA Bank Liaison send is actually unlocked — not merely deskStep >= 4.
   if (awaitingKind === 'deploy' || phase === 'awaiting_send') return 'send'
   return null
 }
@@ -6942,7 +6942,7 @@ export async function simulateNextDeskDay(adminUid: string): Promise<Record<stri
         break
       }
 
-      // Step 3 done but Leo not unlocked yet — fund + unlock, do not open keypad early.
+      // Step 3 done but SA Bank Liaison not unlocked yet — fund + unlock, do not open keypad early.
       if (phase === 'awaiting_mzn' && deskStep >= 4) {
         await ensureSimulatedZarCover(adminUid, num(data.expectedOrderZar, 0))
         await tryAdvanceContinuousCycle()
@@ -6955,7 +6955,7 @@ export async function simulateNextDeskDay(adminUid: string): Promise<Record<stri
         const stepped = await advanceSequentialStep(adminUid)
         steps.push(`mzn:${cycleNumber}:${stepped.advanced}`)
         if (!stepped.advanced) {
-          // Retry once after funding Leo unlock path
+          // Retry once after funding the SA Bank Liaison unlock path
           await tryAdvanceContinuousCycle()
           const again = await advanceSequentialStep(adminUid)
           steps.push(`mzn-retry:${again.advanced}`)

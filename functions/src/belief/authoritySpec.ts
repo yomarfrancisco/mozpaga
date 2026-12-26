@@ -1,7 +1,7 @@
 /**
  * Stage E UI authority boundary — specification only (not wired).
  *
- * Sam / free-text LLM remain read-only. Accept and Wait are not hooked to the desk yet.
+ * The Routing Manager / free-text LLM remain read-only. Accept and Wait are not hooked to the desk yet.
  */
 
 export const PLANNER_ACT_AUTHORITY_SPEC = {

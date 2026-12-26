@@ -1,6 +1,6 @@
 /**
  * Per-ticket swipe times for the restock path (SAST).
- * Sell cards stay day-level ("by COB"); clocks live on Amina's swipe list.
+ * Sell cards stay day-level ("by COB"); clocks live on the Moz Bank Liaison swipe list.
  *
  * Times come from Operating Calendar Rulebook §7.3 (base slots + jitter).
  * The 120-minute floor applies only to the same card or the same POS — adjacent
@@ -166,7 +166,7 @@ export function scheduleTicketPath(input: {
   }
 }
 
-/** First-slot helper for Sam briefs. */
+/** First-slot helper for Routing Manager briefs. */
 export function suggestAttemptTime(input: {
   nowMs?: number
   lastAttemptAtMs?: number | null

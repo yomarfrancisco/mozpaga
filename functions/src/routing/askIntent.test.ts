@@ -37,6 +37,7 @@ describe('Ask intent classifier', () => {
   })
 
   it('hears a greeting as conversation, not an unclear Ask', () => {
+    assert.equal(classifyAskIntentFast('Routing Manager you there?')?.intent, 'conversation')
     assert.equal(classifyAskIntentFast('Sam you there?')?.intent, 'conversation')
     assert.equal(classifyAskIntentFast('Do you know who I am?')?.intent, 'conversation')
     assert.equal(mayMutateRoute('conversation'), false)

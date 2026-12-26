@@ -76,15 +76,15 @@ export function buildDeskVisuals(params: {
     (typeof params.holdReason === 'string' && params.holdReason.trim()) ||
     'No ticket on the desk today. The residual stays open for the next operating day.'
   const nextAction = windowIsFinished(state)
-    ? 'The book is at R0. Sam can open the next window from the ZAR wallet.'
+    ? 'The book is at R0. The Routing Manager can open the next window from the ZAR wallet.'
     : awaiting === 'replenish'
       ? openAmount > 0 || state.bufferUsed > 0
-        ? `Amina is waiting on the restock of ${formatZar(openAmount || state.bufferUsed)}.`
-        : `Amina has no restock ticket on the desk. ${holdNote}`
+        ? `The Moz Bank Liaison is waiting on the restock of ${formatZar(openAmount || state.bufferUsed)}.`
+        : `The Moz Bank Liaison has no restock ticket on the desk. ${holdNote}`
       : openAmount > 0
-        ? `Leo is waiting on the ZAR sale of ${formatZar(openAmount)}.`
+        ? `The SA Bank Liaison is waiting on the ZAR sale of ${formatZar(openAmount)}.`
         : residual > 0
-          ? `Leo has no ZAR sale ticket today — this is a hold, not an empty book. ${formatZar(residual)} still to convert. ${holdNote}`
+          ? `The SA Bank Liaison has no ZAR sale ticket today — this is a hold, not an empty book. ${formatZar(residual)} still to convert. ${holdNote}`
           : holdNote
 
   const snapshot = [

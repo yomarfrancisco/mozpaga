@@ -1,5 +1,5 @@
 /**
- * Compact operational fields for the existing Sam → Leo → Amina desk.
+ * Compact operational fields for the Routing Manager → SA Bank Liaison → Moz Bank Liaison desk.
  * Appended to newly issued instructions only — historical bodies are left alone.
  */
 import { OPERATING_POLICY_V1, OPERATING_POLICY_VERSION, networkDailyCeilingZar } from './operatingPolicyV1'

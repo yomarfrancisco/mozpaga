@@ -19,9 +19,10 @@ describe('desk system prompt', () => {
   })
 
   it('names the three agents and forbids invented figures', () => {
-    assert.match(DESK_SYSTEM_PROMPT, /Sam is the relationship manager/)
-    assert.match(DESK_SYSTEM_PROMPT, /Leo is the ZAR liquidity manager/)
-    assert.match(DESK_SYSTEM_PROMPT, /Amina is the MZN liquidity manager/)
+    assert.match(DESK_SYSTEM_PROMPT, /The Routing Manager infers hidden bank capacity/)
+    assert.match(DESK_SYSTEM_PROMPT, /The SA Bank Liaison executes every ZAR sale/)
+    assert.match(DESK_SYSTEM_PROMPT, /The Moz Bank Liaison executes every restock/)
+    assert.doesNotMatch(DESK_SYSTEM_PROMPT, /\bSam\b|\bLeo\b|\bAmina\b/)
     assert.match(DESK_SYSTEM_PROMPT, /do not invent a rate/i)
     assert.match(DESK_SYSTEM_PROMPT, /do not choose a rail/i)
   })
@@ -35,12 +36,12 @@ describe('desk system prompt', () => {
 
   it('treats the old classifier cards as canned', () => {
     assert.equal(isCannedDeskAdvice('Need a clearer Ask', 'I am not sure'), true)
-    assert.equal(isCannedDeskAdvice('Here', "I'm Sam."), false)
+    assert.equal(isCannedDeskAdvice('Here', "I'm the Routing Manager."), false)
   })
 
   it('allows a greeting that adds no new figures', () => {
     const facts = 'Day 3 of 14 is open. R82,516.96 of R111,038.15 still to convert.'
-    assert.equal(replyAddsNoNewMoney("I'm here. I'm Sam, the relationship manager.", facts), true)
+    assert.equal(replyAddsNoNewMoney("I'm here. I'm the Routing Manager.", facts), true)
     assert.equal(replyAddsNoNewMoney('Residual is R82,516.96 of R111,038.15.', facts), true)
     assert.equal(replyAddsNoNewMoney('We still have R50,000 to convert.', facts), false)
   })
@@ -48,7 +49,7 @@ describe('desk system prompt', () => {
   it('keeps a reply only when it repeats the fact figures and adds none', () => {
     const fact = 'This window is finished. R0 of R100,000 left. I recommend R102,340.'
     assert.equal(
-      replyStaysInsideFacts('Leo here. R0 of R100,000 is left, so I recommend R102,340 next.', fact),
+      replyStaysInsideFacts('SA Bank Liaison here. R0 of R100,000 is left, so I recommend R102,340 next.', fact),
       true
     )
     assert.equal(
