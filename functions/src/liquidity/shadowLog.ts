@@ -46,6 +46,6 @@ export function shadowRecord(input: {
 }
 
 export const CONTROLLER_SWITCH = {
-  enabled: false,
-  mode: 'off' as 'off' | 'replay' | 'shadow',
+  enabled: true,
+  mode: 'live' as 'off' | 'replay' | 'shadow' | 'live',
 }

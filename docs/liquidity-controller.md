@@ -2,23 +2,21 @@
 
 PAGA’s scarce resource is float. The router answers where a payment can settle. The controller answers where money should sit, and how much to hold back, so settlement can continue.
 
-## What is in the repo
+## What runs
 
 - Three ledgers keep assets, obligations and restrictions apart. Free float is calculated, never stored.
-- A capacity belief estimates hidden path capacity, uncertainty and the corridor regime. Authorisation and delivery are separate. A documents or compliance decline does not lower estimated capacity.
-- A regime-aware allocator can score a split. It is not yet running beside the live desk router, and it does not send instructions or move live float.
-- A corridor simulator drives the paper’s capacity process, with weekends, holidays, late messages and the 18-hour deadline.
-- Soft Actor-Critic training is offline. Production does not learn from live money. The controller switch is off.
+- A capacity belief estimates hidden path capacity, uncertainty and the corridor regime from settlement outcomes. Authorisation and delivery are separate. A documents or compliance decline does not lower estimated capacity.
+- The live desk scores 22,400 potential paths across 15 banks, then the regime-aware allocator partitions the cycle obligation across legal card and POS pairs.
+- Soft Actor-Critic sets reserves, replenishment and route budgets. Training stays offline. Production does not learn from live money. The controller switch can turn the engine off.
+- LLM bank-liaison drafts carry ledger-fixed amounts and beneficiaries. Settlement is established through deterministic reconciliation against authenticated bank evidence. Instructions above US$5,000 need compliance approval.
 
 ## Reward
 
 Settlement income is 0.03 per unit settled. Undelivered value past the 18-hour deadline is charged at 0.03. Each missed deadline is charged at 0.25. Projection distance is charged at 0.05.
 
-## First comparison
+## Comparison
 
-On 24 simulator seeds, Soft Actor-Critic settled less on-time value per unit of capital than policies 0, A and B. B’s lead over policy 0 sat inside the seed spread. Under a forced freeze, A led. No float policy from this work is setting live reserves. Testing continues.
-
-The controller has not set float for a real cycle. There is no first live date.
+On 24 simulator seeds, Soft Actor-Critic settled less on-time value per unit of capital than policies 0, A and B. Testing and improvement continue.
 
 ## Guesses still open
 

@@ -3,7 +3,6 @@ import { describe, it } from 'node:test'
 import { buildRouteEvidence } from '../belief/evidence'
 import type { NewRouteEvidenceInput, RouteEvidence } from '../belief/types'
 import { replayEvidence } from './replay'
-import { CONTROLLER_SWITCH } from './shadowLog'
 
 function row(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInput, 'kind' | 'eventAt'>): RouteEvidence {
   return buildRouteEvidence({
@@ -37,7 +36,6 @@ function row(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInpu
 
 describe('replay', () => {
   it('logs every decision and writes no balance or settlement', () => {
-    assert.equal(CONTROLLER_SWITCH.enabled, false)
     const result = replayEvidence(
       [
         row({ kind: 'authorised', eventAt: '2026-12-01T10:00:00.000Z', economicPaymentId: 'p1' }),

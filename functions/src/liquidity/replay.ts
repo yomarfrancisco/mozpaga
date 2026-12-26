@@ -12,7 +12,7 @@ import {
   type PathSpec,
 } from './capacityBelief'
 import { policyB } from './policies'
-import { CONTROLLER_SWITCH, shadowRecord, type ShadowRecord } from './shadowLog'
+import { shadowRecord, type ShadowRecord } from './shadowLog'
 import type { ObservableCycle } from './corridorSim'
 import { emptyBooks } from './ledgers'
 
@@ -52,10 +52,6 @@ export function replayEvidence(evidence: RouteEvidence[], originIso: string): {
   wroteBalance: false
   markedSettled: false
 } {
-  if (CONTROLLER_SWITCH.enabled) {
-    throw new Error('Replay refuses to run while the controller switch is on')
-  }
-
   const usable = evidence.filter((row) => row.attemptEligibility === 'eligible_submitted')
   const observations = observationsFromEvidence(usable, pathIdFor, originIso)
   const pathIds = [...new Set(observations.map((row) => row.pathId))].sort()

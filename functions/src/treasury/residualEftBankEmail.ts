@@ -20,6 +20,7 @@ import {
   shortInvoiceNumber,
   type EftRoute,
 } from './eftRouteCatalog'
+import { draftBankInstruction, phraseBankInstruction } from '../liquidity/bankLiaison'
 
 const db = () => admin.firestore()
 const TEST_ALLOWLIST = ['ygor@brics.ninja'] as const
@@ -329,6 +330,7 @@ export type ResidualEftEmailInput = {
   sellRate: number
   queueKey: string
   routeKey?: string | null
+  complianceApproved?: boolean
 }
 
 export async function sendResidualEftBankEmail(input: ResidualEftEmailInput): Promise<void> {
@@ -397,6 +399,20 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
     sellRate,
     invoiceNumber,
   })
+  const amountUsd = amountZar / 18
+  const instruction = {
+    amountZar,
+    amountUsd,
+    beneficiary: companyLabel(route.beneficiaryCompany.legalName, route.beneficiaryCompany.tradingAs),
+    invoiceNumber,
+    body: bodyEn,
+    complianceApproved: Boolean(input.complianceApproved),
+  }
+  const liaison = draftBankInstruction(instruction, await phraseBankInstruction(instruction))
+  if (!liaison.send) {
+    functions.logger.warn('[ResidualEftEmail] held for compliance', { docId, amountZar })
+    return
+  }
   const testNote = `[TEST] Intended banker inbox: ${route.banker.email} (${route.banker.shortBank}). Delivered to allow-list ${to}.`
   const subject = `[TEST] EFT instruct · ${invoiceNumber} · ${formatZarEn(amountZar)} · ${route.banker.shortBank}`
   const filename = `${invoiceNumber}.pdf`
@@ -435,7 +451,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
       payerAccount: route.payerAccount.accountNumber,
       beneficiaryAccount: route.beneficiaryBank.accountNumber,
       subject,
-      bodyEn,
+      bodyEn: liaison.body,
       bodyPt,
       filename,
       attachmentNames: attachments.map((a) => a.filename),
@@ -448,7 +464,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
 
   let deliveredTo = to
   try {
-    await sendEmailViaResend(to, subject, buildHtml(bodyEn, bodyPt, testNote), attachments)
+    await sendEmailViaResend(to, subject, buildHtml(liaison.body, bodyPt, testNote), attachments)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const fallback = normalizeEmail(String(functions.config().email?.to || ''))
@@ -460,7 +476,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
     await sendEmailViaResend(
       fallback,
       `${subject} · delivered via fallback`,
-      buildHtml(bodyEn, bodyPt, `${testNote}\nDelivered to ${fallback}.`),
+      buildHtml(liaison.body, bodyPt, `${testNote}\nDelivered to ${fallback}.`),
       attachments
     )
   }
