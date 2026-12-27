@@ -786,7 +786,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"position\": {\n    \"availableUsdc\": 100,\n    \"committedUsdc\": 0,\n    \"inUseUsdc\": 400,\n    \"pendingWithdrawalUsdc\": 0,\n    \"pagPoints\": 12.5,\n    \"pendingWithdrawal\": null,\n    \"suppliedUsdc\": 500,\n    \"idleUsdc\": 100,\n    \"offeredUsdc\": 0,\n    \"usedUsdc\": 400,\n    \"redemptionRequestedUsdc\": 0,\n    \"withdrawableNowUsd\": 100,\n    \"earnedUsdToday\": 12.5,\n    \"linkedSolanaWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"note\": \"Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here.\"\n  }\n}"
+        "text": "{\n  \"ok\": true,\n  \"position\": {\n    \"availableUsdc\": 100,\n    \"committedUsdc\": 0,\n    \"inUseUsdc\": 400,\n    \"pendingWithdrawalUsdc\": 0,\n    \"pagPoints\": 12.5,\n    \"pendingWithdrawal\": null,\n    \"suppliedUsdc\": 500,\n    \"idleUsdc\": 100,\n    \"offeredUsdc\": 0,\n    \"usedUsdc\": 400,\n    \"redemptionRequestedUsdc\": 0,\n    \"withdrawableNowUsd\": 100,\n    \"earnedUsdToday\": 12.5,\n    \"linkedSolanaWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"note\": \"availableUsdc is idle. committedUsdc is offered and not yet used. inUseUsdc is funding deliveries. Prefer inUseUsdc and offeredUsdc over legacy aliases.\"\n  }\n}"
       }
     ],
     "isError": false,
@@ -808,7 +808,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "earnedUsdToday": 12.5,
         "linkedSolanaWallet": "AGENT_SOLANA_ADDRESS",
         "redeemToWallet": "AGENT_SOLANA_ADDRESS",
-        "note": "Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here."
+        "note": "availableUsdc is idle. committedUsdc is offered and not yet used. inUseUsdc is funding deliveries. Prefer inUseUsdc and offeredUsdc over legacy aliases."
       }
     },
     "_meta": {
@@ -860,7 +860,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"corridor\": \"MZN_ZAR\",\n  \"deposit\": {\n    \"asset\": \"USDC\",\n    \"chain\": \"Solana\",\n    \"treasury\": \"TREASURY_FROM_GET_TERMS\",\n    \"mint\": \"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\n    \"autoCommit\": true,\n    \"depositsPaused\": false,\n    \"pauseReason\": null,\n    \"note\": \"Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered).\"\n  },\n  \"caps\": {\n    \"maxUsdcPerWallet\": 50000,\n    \"maxUsdcPerCycle\": 250000,\n    \"minMeaningfulUsdc\": 5000\n  },\n  \"cycle\": {\n    \"cutoff\": \"15:00 SAST\",\n    \"returnAt\": \"09:00 SAST next day\",\n    \"typicalLockHours\": 18,\n    \"liveReturnPct\": 1,\n    \"openRatePct\": 1,\n    \"afternoonTroughPct\": 0.55,\n    \"lateBumpPct\": 0.25,\n    \"corridorMarginBandPct\": [\n      10,\n      12\n    ],\n    \"fillRule\": \"Mandate-eligible offers, then FIFO by offer time\",\n    \"deskFloatCeilingZar\": 100000,\n    \"providerShareOfVaultMarginPct\": 40,\n    \"vaultSameDayCutoffSast\": \"15:00\",\n    \"note\": \"Providers earn only on vault-attributable margin (capital actually used), at 40% of that slice. Desk float (routing + own books) up to R100k/user/day keeps 100% with PAGA. Same-day vault beyond R100k only before 15:00 SAST. Daily yield follows the liquidity curve (~0.55–1.2%). Variable — not a fixed APY.\"\n  },\n  \"rewards\": {\n    \"unit\": \"PAG\",\n    \"accrual\": \"Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.\",\n    \"claimToUsdc\": \"Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.\",\n    \"withdrawTogether\": true\n  },\n  \"withdrawal\": {\n    \"destination\": \"Deposit wallet only (linkedSolanaWallet). No destination field.\",\n    \"slaHours\": 24,\n    \"statuses\": [\n      \"processing\",\n      \"scheduled\",\n      \"paid\"\n    ],\n    \"midCycle\": \"In-use capital cannot leave mid-cycle; idle + offered (cancel) can.\"\n  },\n  \"auth\": {\n    \"pairingApiKey\": true,\n    \"siwsForWrites\": true,\n    \"oauthReadOnly\": \"Directory OAuth Bearer (paga_oauth_*) is accepted for read tools; writes require paired API key + SIWS.\"\n  }\n}"
+        "text": "{\n  \"ok\": true,\n  \"corridor\": \"MZN_ZAR\",\n  \"deposit\": {\n    \"asset\": \"USDC\",\n    \"chain\": \"Solana\",\n    \"treasury\": \"TREASURY_FROM_GET_TERMS\",\n    \"mint\": \"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\n    \"autoCommit\": true,\n    \"depositsPaused\": false,\n    \"pauseReason\": null,\n    \"note\": \"Send SPL USDC to treasury, or pay solanaPayUrl from deposit_instructions. Confirmed deposits are committed automatically and offered for the cycle.\"\n  },\n  \"caps\": {\n    \"maxUsdcPerWallet\": 50000,\n    \"maxUsdcPerCycle\": 250000,\n    \"minMeaningfulUsdc\": 5000\n  },\n  \"cycle\": {\n    \"cutoff\": \"15:00 SAST\",\n    \"returnAt\": \"09:00 SAST next day\",\n    \"typicalLockHours\": 18,\n    \"liveReturnPct\": 1,\n    \"openRatePct\": 1,\n    \"afternoonTroughPct\": 0.55,\n    \"lateBumpPct\": 0.25,\n    \"corridorMarginBandPct\": [\n      10,\n      12\n    ],\n    \"fillRule\": \"Mandate-eligible offers, then FIFO by offer time\",\n    \"deskFloatCeilingZar\": 100000,\n    \"providerShareOfVaultMarginPct\": 40,\n    \"vaultSameDayCutoffSast\": \"15:00\",\n    \"note\": \"Providers earn only on vault-attributable margin (capital actually used), at 40% of that slice. Desk float (routing + own books) up to R100k/user/day keeps 100% with PAGA. Same-day vault beyond R100k only before 15:00 SAST. Daily yield follows the liquidity curve (~0.55–1.2%). Variable — not a fixed APY.\"\n  },\n  \"rewards\": {\n    \"unit\": \"PAG\",\n    \"accrual\": \"Accrues on USDC that funds deliveries (in use) for the cycle and is stored as pagAccrued until claim.\",\n    \"claimToUsdc\": \"Claim converts PAG to USDC under the live rule and uses the same withdrawal pipeline to the deposit wallet, within 24 hours. Reward claim is not available to agents.\",\n    \"withdrawTogether\": true\n  },\n  \"withdrawal\": {\n    \"destination\": \"Deposit wallet only (linkedSolanaWallet). No destination field.\",\n    \"slaHours\": 24,\n    \"statuses\": [\n      \"processing\",\n      \"scheduled\",\n      \"paid\"\n    ],\n    \"midCycle\": \"In-use capital cannot leave mid-cycle; idle + offered (cancel) can.\"\n  },\n  \"auth\": {\n    \"pairingApiKey\": true,\n    \"siwsForWrites\": true,\n    \"oauthReadOnly\": \"Directory OAuth Bearer (paga_oauth_*) is accepted for read tools; writes require paired API key + SIWS.\"\n  }\n}"
       }
     ],
     "isError": false,
@@ -875,7 +875,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "autoCommit": true,
         "depositsPaused": false,
         "pauseReason": null,
-        "note": "Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered)."
+        "note": "Send SPL USDC to treasury, or pay solanaPayUrl from deposit_instructions. Confirmed deposits are committed automatically and offered for the cycle."
       },
       "caps": {
         "maxUsdcPerWallet": 50000,
@@ -902,8 +902,8 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
       },
       "rewards": {
         "unit": "PAG",
-        "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.",
-        "claimToUsdc": "Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.",
+        "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle and is stored as pagAccrued until claim.",
+        "claimToUsdc": "Claim converts PAG to USDC under the live rule and uses the same withdrawal pipeline to the deposit wallet, within 24 hours. Reward claim is not available to agents.",
         "withdrawTogether": true
       },
       "withdrawal": {
@@ -971,7 +971,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"disclosures\": [\n    \"USDC funding deliveries leaves the on-chain treasury into the MZN↔ZAR corridor until cycle return.\",\n    \"Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.\",\n    \"In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.\",\n    \"PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.\",\n    \"Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.\",\n    \"Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).\",\n    \"Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.\",\n    \"Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.\",\n    \"Mutating MCP writes require SIWS once an agent wallet is registered; idempotencyKey is supported on withdrawals.\",\n    \"Directory OAuth tokens are read-only on the vault MCP.\"\n  ]\n}"
+        "text": "{\n  \"ok\": true,\n  \"disclosures\": [\n    \"USDC funding deliveries leaves the on-chain treasury into the MZN↔ZAR corridor until cycle return.\",\n    \"Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.\",\n    \"In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.\",\n    \"PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.\",\n    \"Reward claim is not available to agents. Accrued PAG remains on get_position.\",\n    \"Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).\",\n    \"Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.\",\n    \"Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.\",\n    \"Mutating MCP writes require SIWS once an agent wallet is registered; idempotencyKey is supported on withdrawals.\",\n    \"Directory OAuth tokens are read-only on the vault MCP.\"\n  ]\n}"
       }
     ],
     "isError": false,
@@ -982,7 +982,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.",
         "In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.",
         "PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.",
-        "Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.",
+        "Reward claim is not available to agents. Accrued PAG remains on get_position.",
         "Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).",
         "Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.",
         "Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.",
@@ -1231,7 +1231,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_cycle_risk
 
-Delivery / cycle risk summary.
+Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands.
 
 - **Scope:** `vault.allocate`
 - **REST equivalent:** `GET /api/vault/rest/v1/cycle-risk`
@@ -1268,7 +1268,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"cycles\": [\n    {\n      \"date\": \"2026-12-15\",\n      \"hours\": 18,\n      \"onTime\": true\n    }\n  ],\n  \"live\": {\n    \"startedAt\": 1797404400000,\n    \"elapsedHours\": 5,\n    \"dueAt\": 1797490800000\n  },\n  \"risk\": {\n    \"early\": 0.31,\n    \"onTime\": 0.65,\n    \"late\": 0.03,\n    \"severe\": 0.009,\n    \"notReturned\": 0.001\n  },\n  \"level\": \"low\",\n  \"drivers\": [\n    {\n      \"key\": \"cycle_history\",\n      \"status\": \"Steady\",\n      \"ok\": true\n    },\n    {\n      \"key\": \"route_failures\",\n      \"status\": \"Low\",\n      \"ok\": true\n    }\n  ],\n  \"buffer\": {\n    \"amount\": 250000\n  }\n}"
+        "text": "{\n  \"ok\": true,\n  \"cycles\": [\n    {\n      \"date\": \"2026-12-15\",\n      \"filledUsdc\": 0,\n      \"demandUsdc\": 2000,\n      \"accountingIntervalHours\": 24.58,\n      \"durationDefinition\": \"committedAtMs_to_settledAtMs\",\n      \"capitalDeployed\": false,\n      \"hours\": 24.58,\n      \"onTime\": null\n    }\n  ],\n  \"live\": {\n    \"startedAt\": 1797404400000,\n    \"elapsedHours\": 5,\n    \"dueAt\": 1797490800000\n  },\n  \"risk\": null,\n  \"level\": \"unassessed\",\n  \"drivers\": [],\n  \"buffer\": {\n    \"amount\": 250000\n  },\n  \"assessment\": {\n    \"status\": \"unassessed\",\n    \"empirical\": false,\n    \"model\": null,\n    \"asOfMs\": 1797422400000,\n    \"sources\": {\n      \"live\": \"clock\",\n      \"cycles\": \"accounting\",\n      \"risk\": \"unavailable\",\n      \"drivers\": \"unavailable\",\n      \"buffer\": \"config\"\n    },\n    \"historyStatus\": \"insufficient\",\n    \"note\": \"risk, level and drivers are unassessed. No calibrated delivery-risk model is published. cycles are vault accounting records: accountingIntervalHours is committedAtMs to settledAtMs, not capital-return time. Read indicators for observed operational data.\"\n  },\n  \"indicators\": {\n    \"vaultUtilisationPct\": {\n      \"id\": \"vaultUtilisationPct\",\n      \"value\": null,\n      \"unit\": \"percent\",\n      \"observedAtMs\": 1797422100000,\n      \"status\": \"unavailable\",\n      \"kind\": \"unavailable\",\n      \"definition\": \"usedUsdc / suppliedUsdc × 100. Unavailable when supplied vault USDC is zero or missing.\"\n    },\n    \"remainingDemandUsdc\": {\n      \"id\": \"remainingDemandUsdc\",\n      \"value\": 2000,\n      \"unit\": \"USDC\",\n      \"observedAtMs\": 1797422400000,\n      \"status\": \"observed\",\n      \"kind\": \"observed\",\n      \"definition\": \"demandUsdc − filledUsdc for the current cycle. Null when either input is missing.\"\n    },\n    \"cyclesWithDeployedCapital\": {\n      \"id\": \"cyclesWithDeployedCapital\",\n      \"value\": 0,\n      \"unit\": \"count\",\n      \"observedAtMs\": 1797422400000,\n      \"status\": \"observed\",\n      \"kind\": \"observed\",\n      \"definition\": \"Settled cycles whose filledUsdc is at least 5000 USDC.\"\n    },\n    \"usdcPegDeviationBps\": {\n      \"id\": \"usdcPegDeviationBps\",\n      \"value\": -1.9,\n      \"unit\": \"bps\",\n      \"observedAtMs\": 1797422100000,\n      \"status\": \"observed\",\n      \"kind\": \"observed\",\n      \"definition\": \"(USDC price − 1) × 10,000. Null when the peg price is missing.\"\n    }\n  }\n}"
       }
     ],
     "isError": false,
@@ -1277,8 +1277,13 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
       "cycles": [
         {
           "date": "2026-12-15",
-          "hours": 18,
-          "onTime": true
+          "filledUsdc": 0,
+          "demandUsdc": 2000,
+          "accountingIntervalHours": 24.58,
+          "durationDefinition": "committedAtMs_to_settledAtMs",
+          "capitalDeployed": false,
+          "hours": 24.58,
+          "onTime": null
         }
       ],
       "live": {
@@ -1286,28 +1291,64 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "elapsedHours": 5,
         "dueAt": 1797490800000
       },
-      "risk": {
-        "early": 0.31,
-        "onTime": 0.65,
-        "late": 0.03,
-        "severe": 0.009,
-        "notReturned": 0.001
-      },
-      "level": "low",
-      "drivers": [
-        {
-          "key": "cycle_history",
-          "status": "Steady",
-          "ok": true
-        },
-        {
-          "key": "route_failures",
-          "status": "Low",
-          "ok": true
-        }
-      ],
+      "risk": null,
+      "level": "unassessed",
+      "drivers": [],
       "buffer": {
         "amount": 250000
+      },
+      "assessment": {
+        "status": "unassessed",
+        "empirical": false,
+        "model": null,
+        "asOfMs": 1797422400000,
+        "sources": {
+          "live": "clock",
+          "cycles": "accounting",
+          "risk": "unavailable",
+          "drivers": "unavailable",
+          "buffer": "config"
+        },
+        "historyStatus": "insufficient",
+        "note": "risk, level and drivers are unassessed. No calibrated delivery-risk model is published. cycles are vault accounting records: accountingIntervalHours is committedAtMs to settledAtMs, not capital-return time. Read indicators for observed operational data."
+      },
+      "indicators": {
+        "vaultUtilisationPct": {
+          "id": "vaultUtilisationPct",
+          "value": null,
+          "unit": "percent",
+          "observedAtMs": 1797422100000,
+          "status": "unavailable",
+          "kind": "unavailable",
+          "definition": "usedUsdc / suppliedUsdc × 100. Unavailable when supplied vault USDC is zero or missing."
+        },
+        "remainingDemandUsdc": {
+          "id": "remainingDemandUsdc",
+          "value": 2000,
+          "unit": "USDC",
+          "observedAtMs": 1797422400000,
+          "status": "observed",
+          "kind": "observed",
+          "definition": "demandUsdc − filledUsdc for the current cycle. Null when either input is missing."
+        },
+        "cyclesWithDeployedCapital": {
+          "id": "cyclesWithDeployedCapital",
+          "value": 0,
+          "unit": "count",
+          "observedAtMs": 1797422400000,
+          "status": "observed",
+          "kind": "observed",
+          "definition": "Settled cycles whose filledUsdc is at least 5000 USDC."
+        },
+        "usdcPegDeviationBps": {
+          "id": "usdcPegDeviationBps",
+          "value": -1.9,
+          "unit": "bps",
+          "observedAtMs": 1797422100000,
+          "status": "observed",
+          "kind": "observed",
+          "definition": "(USDC price − 1) × 10,000. Null when the peg price is missing."
+        }
       }
     },
     "_meta": {
@@ -1512,7 +1553,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys.\"\n}"
       }
     ],
     "isError": false,
@@ -1533,7 +1574,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
         "expiresAtMs": 1797423000000
       },
       "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+      "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
     },
     "_meta": {
       "httpStatus": 200,
@@ -1699,7 +1740,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys.\"\n}"
       }
     ],
     "isError": false,
@@ -1720,7 +1761,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
         "expiresAtMs": 1797423000000
       },
       "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+      "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
     },
     "_meta": {
       "httpStatus": 200,
@@ -1824,7 +1865,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys.\"\n}"
       }
     ],
     "isError": false,
@@ -1845,7 +1886,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
         "expiresAtMs": 1797423000000
       },
       "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+      "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
     },
     "_meta": {
       "httpStatus": 200,
@@ -1947,7 +1988,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys.\"\n}"
       }
     ],
     "isError": false,
@@ -1968,7 +2009,7 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
         "expiresAtMs": 1797423000000
       },
       "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+      "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
     },
     "_meta": {
       "httpStatus": 200,

@@ -2,7 +2,7 @@
  * Bootstrap UI veil for Phantom 30-day + Cycle history charts.
  *
  * Live rate snapshots and vault cycles keep recording (capitalMetrics /
- * collectors). Charts stay on hypothesized series until scale is high enough
- * to show real variability. Set to `false` to lift the veil on both tabs.
+ * collectors). Cycle history stays empty until authentic capital-return
+ * records exist. The 30-day series stays illustrative and must be labelled.
  */
 export const VAULT_HISTORY_UI_VEIL = true

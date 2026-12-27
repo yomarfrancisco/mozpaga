@@ -1,36 +1,50 @@
 /**
- * Parts 38–39 — Cycle + Delivery risk payload (same wire shape as the app).
- * Desk cycle times when present; risk + drivers are placeholders for now.
+ * Cycle clock + unassessed delivery-risk payload.
+ * risk, level and drivers are unavailable until a calibrated model lands.
+ * Cycle rows are accounting records, not capital-return performance.
  */
+
+import {
+  buildCycleRiskIndicators,
+  MIN_DEPLOYED_USDC,
+  type CycleRiskIndicators,
+} from './cycleRiskIndicators'
 
 export const CYCLE_TARGET_HOURS = 24
 
-export const DELIVERY_RISK_THRESHOLDS = {
-  moderateFrom: 0.05,
-  highFrom: 0.2,
-} as const
-
-export type CycleRiskLevel = 'low' | 'moderate' | 'high'
+export type CycleRiskLevel = 'unassessed'
 
 export type CompletedCycle = {
   date: string
-  hours: number
-  onTime: boolean
+  filledUsdc: number | null
+  demandUsdc: number | null
+  accountingIntervalHours: number | null
+  durationDefinition: 'committedAtMs_to_settledAtMs'
+  capitalDeployed: boolean
+  /** @deprecated Accounting interval only. Not capital-return time. */
+  hours: number | null
+  /** Always null. Schedule duration is not an on-time capital return. */
+  onTime: null
 }
 
-export type DeliveryRiskSplit = {
-  early: number
-  onTime: number
-  late: number
-  severe: number
-  notReturned: number
+export type CycleRiskAssessment = {
+  status: 'unassessed' | 'empirical' | 'unavailable'
+  empirical: boolean
+  model: string | null
+  asOfMs: number
+  sources: {
+    live: 'clock'
+    cycles: 'accounting' | 'unavailable'
+    risk: 'unavailable'
+    drivers: 'unavailable'
+    buffer: 'config'
+  }
+  historyStatus: 'insufficient' | 'observed'
+  note: string
 }
 
-export type CycleRiskDriverWire = {
-  key: string
-  status: string
-  ok: boolean
-}
+export const CYCLE_RISK_UNASSESSED_NOTE =
+  'risk, level and drivers are unassessed. No calibrated delivery-risk model is published. cycles are vault accounting records: accountingIntervalHours is committedAtMs to settledAtMs, not capital-return time. Read indicators for observed operational data.'
 
 type RawCycleHint = {
   cycleDay?: string
@@ -40,13 +54,10 @@ type RawCycleHint = {
   settledAtMs?: number
   lockHours?: number
   hours?: number
+  filledUsdc?: number
+  demandUsdc?: number
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
-/** SAST parts via +2h UTC shift (matches app routingTime). */
 function sastParts(ms: number): {
   year: number
   month: number
@@ -98,102 +109,77 @@ function cycleWindow(nowMs: number): { openAtMs: number; returnAtMs: number } {
   return { openAtMs, returnAtMs }
 }
 
-function placeholderCompletedCycles(nowMs: number, count = 30): CompletedCycle[] {
-  const seedHours = [
-    22.4, 21.1, 23.0, 20.8, 22.9, 21.6, 19.8, 23.4, 22.1, 20.5, 21.8, 23.1, 22.6,
-    25.4, 21.2, 20.9, 22.7, 23.5, 21.4, 19.6, 22.0, 23.2, 20.7, 21.9, 22.8, 23.6,
-    21.3, 20.4, 22.5, 23.87,
-  ]
-  const out: CompletedCycle[] = []
-  for (let i = 0; i < count; i++) {
-    const daysAgo = count - i
-    const atMs = nowMs - daysAgo * 24 * 3600_000
-    const p = sastParts(atMs)
-    const hours = seedHours[i % seedHours.length] ?? 22
-    out.push({
-      date: `${p.year}-${pad2(p.month)}-${pad2(p.day)}`,
-      hours,
-      onTime: hours <= CYCLE_TARGET_HOURS + 0.05,
-    })
-  }
-  return out
+function finiteOrNull(value: unknown): number | null {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
 }
 
-function resolveCompletedCycles(
-  nowMs: number,
-  hints: RawCycleHint[]
-): CompletedCycle[] {
+function resolveAccountingCycles(hints: RawCycleHint[]): CompletedCycle[] {
   const mapped: Array<CompletedCycle & { atMs: number }> = []
   for (const h of hints) {
     const date = String(h.cycleDay || '').trim()
     if (!date) continue
+    const status = String(h.status || '').trim()
+    if (status !== 'settled') continue
     const settled = Number(h.settledAtMs) || 0
     const committed = Number(h.committedAtMs) || 0
-    let hours = Number(h.hours)
-    if (!(hours > 0) && settled > 0 && committed > 0 && settled > committed) {
-      hours = (settled - committed) / 3_600_000
+    let interval: number | null = null
+    if (settled > 0 && committed > 0 && settled > committed) {
+      interval = Math.round(((settled - committed) / 3_600_000) * 10_000) / 10_000
     }
-    if (!(hours > 0)) hours = Number(h.lockHours) || 0
-    if (!(hours > 0)) continue
+    const filled = finiteOrNull(h.filledUsdc)
     mapped.push({
       date,
-      hours: Math.round(hours * 100) / 100,
-      onTime: hours <= CYCLE_TARGET_HOURS + 0.05,
+      filledUsdc: filled,
+      demandUsdc: finiteOrNull(h.demandUsdc),
+      accountingIntervalHours: interval,
+      durationDefinition: 'committedAtMs_to_settledAtMs',
+      capitalDeployed: filled != null && filled >= MIN_DEPLOYED_USDC,
+      hours: interval,
+      onTime: null,
       atMs: settled || Number(h.atMs) || 0,
     })
   }
   mapped.sort((a, b) => a.atMs - b.atMs || a.date.localeCompare(b.date))
   const dedup = new Map<string, CompletedCycle & { atMs: number }>()
   for (const c of mapped) dedup.set(c.date, c)
-  const real = Array.from(dedup.values())
-  if (real.length >= 7) {
-    return real.slice(-30).map(({ date, hours, onTime }) => ({ date, hours, onTime }))
-  }
-  return placeholderCompletedCycles(nowMs, 30)
+  return Array.from(dedup.values())
+    .slice(-30)
+    .map(({ atMs: _atMs, ...row }) => row)
 }
 
-function levelFromRisk(risk: DeliveryRiskSplit): CycleRiskLevel {
-  const lateMass = Math.max(0, risk.late) + Math.max(0, risk.severe)
-  if (lateMass > DELIVERY_RISK_THRESHOLDS.highFrom) return 'high'
-  if (lateMass >= DELIVERY_RISK_THRESHOLDS.moderateFrom) return 'moderate'
-  return 'low'
-}
-
-function riskAndDrivers(_cycles: CompletedCycle[]): {
-  risk: DeliveryRiskSplit
-  drivers: CycleRiskDriverWire[]
-} {
-  // Placeholder until the risk model lands — default to the Low Part 39 sheet.
+function unassessedAssessment(
+  nowMs: number,
+  cycles: CompletedCycle[]
+): CycleRiskAssessment {
+  const deployed = cycles.filter((c) => c.capitalDeployed).length
   return {
-    risk: {
-      early: 0.31,
-      onTime: 0.65,
-      late: 0.03,
-      severe: 0.009,
-      notReturned: 0.001,
+    status: 'unassessed',
+    empirical: false,
+    model: null,
+    asOfMs: nowMs,
+    sources: {
+      live: 'clock',
+      cycles: cycles.length ? 'accounting' : 'unavailable',
+      risk: 'unavailable',
+      drivers: 'unavailable',
+      buffer: 'config',
     },
-    drivers: [
-      { key: 'cycle_history', status: 'Steady', ok: true },
-      { key: 'route_failures', status: 'Low', ok: true },
-      { key: 'route_capacity', status: 'Ample', ok: true },
-      { key: 'demand', status: 'Normal', ok: true },
-      { key: 'payment_systems', status: 'None', ok: true },
-      { key: 'banks', status: '6 h · spread', ok: true },
-      { key: 'country', status: 'No blocks', ok: true },
-    ],
+    historyStatus: deployed > 0 ? 'observed' : 'insufficient',
+    note: CYCLE_RISK_UNASSESSED_NOTE,
   }
 }
 
 export function buildCycleRiskWire(params?: {
   nowMs?: number
   cycleHints?: RawCycleHint[]
+  indicators?: CycleRiskIndicators
 }) {
   const nowMs = params?.nowMs ?? Date.now()
-  const cycles = resolveCompletedCycles(nowMs, params?.cycleHints || [])
+  const cycles = resolveAccountingCycles(params?.cycleHints || [])
   const { openAtMs, returnAtMs } = cycleWindow(nowMs)
   const elapsedMs = Math.max(0, Math.min(returnAtMs - openAtMs, nowMs - openAtMs))
   const elapsedHours = Math.round((elapsedMs / 3_600_000) * 100) / 100
-  const { risk, drivers } = riskAndDrivers(cycles)
   return {
     cycles,
     live: {
@@ -201,9 +187,11 @@ export function buildCycleRiskWire(params?: {
       elapsedHours,
       dueAt: returnAtMs,
     },
-    risk,
-    level: levelFromRisk(risk),
-    drivers,
+    risk: null,
+    level: 'unassessed' as const,
+    drivers: [] as Array<{ key: string; status: string; ok: boolean }>,
     buffer: { amount: 250_000 },
+    assessment: unassessedAssessment(nowMs, cycles),
+    indicators: params?.indicators ?? buildCycleRiskIndicators({ nowMs }),
   }
 }

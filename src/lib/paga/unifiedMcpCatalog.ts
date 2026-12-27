@@ -109,7 +109,8 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
   },
   {
     name: 'get_cycle_risk',
-    description: 'Delivery / cycle risk summary.',
+    description:
+      'Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands.',
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: { type: 'object', properties: {} },
   },

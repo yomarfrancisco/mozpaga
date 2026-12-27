@@ -397,8 +397,8 @@ export function EarnVaultVisual(_props?: {
       dailyReturnPct: rateModel.dailyReturnPct,
       usdcSharePct: rateModel.usdcSharePct,
       bankSharePct: rateModel.bankSharePct,
-      riskLevelLabel: phantomCache?.display.riskLevelLabel ?? 'Moderate',
-      onTimeLabel: phantomCache?.display.onTimeLabel ?? 'On time — of 30 days',
+      riskLevelLabel: phantomCache?.display.riskLevelLabel ?? 'Unassessed',
+      onTimeLabel: phantomCache?.display.onTimeLabel ?? 'Insufficient data',
       delayed: rateModel.delayed,
     })
   }, [

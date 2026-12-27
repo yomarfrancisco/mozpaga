@@ -11,6 +11,7 @@ import {
 import { liveCycleReturnPct } from './capitalOpportunity'
 import { loadVaultSafety } from './vaultSafety'
 import { buildCycleRiskWire } from './cycleRisk'
+import { loadObservedCycleRiskIndicators } from './cycleRiskIndicatorLoad'
 
 function db() {
   return admin.firestore()
@@ -99,7 +100,7 @@ export function buildPart27Position(
     linkedSolanaWallet: p.linkedSolanaWallet == null ? null : String(p.linkedSolanaWallet),
     redeemToWallet,
     note:
-      'Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here.',
+      'availableUsdc is idle. committedUsdc is offered and not yet used. inUseUsdc is funding deliveries. Prefer inUseUsdc and offeredUsdc over legacy aliases.',
   }
 }
 
@@ -122,7 +123,7 @@ export async function vaultTermsPayload() {
       depositsPaused: safety.depositsPaused,
       pauseReason: safety.pauseReason,
       note:
-        'Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered).',
+        'Send SPL USDC to treasury, or pay solanaPayUrl from deposit_instructions. Confirmed deposits are committed automatically and offered for the cycle.',
     },
     caps: {
       maxUsdcPerWallet: safety.maxUsdcPerWallet,
@@ -147,8 +148,8 @@ export async function vaultTermsPayload() {
     },
     rewards: {
       unit: 'PAG',
-      accrual: 'Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.',
-      claimToUsdc: 'Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.',
+      accrual: 'Accrues on USDC that funds deliveries (in use) for the cycle and is stored as pagAccrued until claim.',
+      claimToUsdc: 'Claim converts PAG to USDC under the live rule and uses the same withdrawal pipeline to the deposit wallet, within 24 hours. Reward claim is not available to agents.',
       withdrawTogether: true,
     },
     withdrawal: {
@@ -174,7 +175,7 @@ export function riskDisclosurePayload() {
       'Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.',
       'In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.',
       'PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.',
-      'Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.',
+      'Reward claim is not available to agents. Accrued PAG remains on get_position.',
       'Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).',
       'Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.',
       'Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.',
@@ -278,37 +279,33 @@ export async function cycleHistoryPayload(limit = 14) {
   }
 }
 
-/** Parts 38–39 — same cycle + delivery-risk object the Earn UI uses. */
+/** Cycle clock, unassessed risk fields, accounting cycle rows and observed indicators. */
 export async function cycleRiskPayload() {
-  const history = await loadOpportunityHistory(30)
-  const cyclesSnap = await db()
-    .collection('vaultCycles')
-    .orderBy('committedAtMs', 'desc')
-    .limit(30)
-    .get()
-    .catch(() => null)
-  const hints = [
-    ...history.map((h) => ({
-      cycleDay: h.cycleDay,
-      status: h.status,
-      atMs: h.atMs,
-      lockHours: h.lockHours,
-    })),
-    ...((cyclesSnap?.docs || []).map((d) => {
-      const x = d.data()
-      return {
-        cycleDay: String(x.cycleDay || d.id),
-        status: String(x.status || ''),
-        atMs: Number(x.settledAtMs) || Number(x.committedAtMs) || 0,
-        committedAtMs: Number(x.committedAtMs) || 0,
-        settledAtMs: Number(x.settledAtMs) || 0,
-        lockHours: Number(x.lockHours) || 0,
-      }
-    }) || []),
-  ]
+  const nowMs = Date.now()
+  const [cyclesSnap, indicators] = await Promise.all([
+    db()
+      .collection('vaultCycles')
+      .orderBy('committedAtMs', 'desc')
+      .limit(30)
+      .get()
+      .catch(() => null),
+    loadObservedCycleRiskIndicators(nowMs),
+  ])
+  const hints = (cyclesSnap?.docs || []).map((d) => {
+    const x = d.data()
+    return {
+      cycleDay: String(x.cycleDay || d.id),
+      status: String(x.status || ''),
+      atMs: Number(x.settledAtMs) || Number(x.committedAtMs) || 0,
+      committedAtMs: Number(x.committedAtMs) || 0,
+      settledAtMs: Number(x.settledAtMs) || 0,
+      filledUsdc: Number(x.filledUsdc),
+      demandUsdc: Number(x.demandUsdc),
+    }
+  })
   return {
     ok: true as const,
-    ...buildCycleRiskWire({ cycleHints: hints }),
+    ...buildCycleRiskWire({ nowMs, cycleHints: hints, indicators }),
   }
 }
 

@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   displayRiskOutcomes,
   formatRiskPct,
-  type CycleRiskDriver,
   type CycleRiskModel,
   type DeliveryRiskSplit,
 } from '@/lib/vault/cycleRisk'
+import type { ObservedIndicator } from '@/lib/vault/cycleRiskIndicators'
 import { useCycleRisk } from '@/hooks/useCycleRisk'
 import styles from './DeliveryRiskSheet.module.css'
 
@@ -22,25 +22,6 @@ function RiskBar({ risk }: { risk: DeliveryRiskSplit }) {
           style={{ flexGrow: p.pct, background: p.color }}
         />
       ))}
-    </div>
-  )
-}
-
-function DriverRow({ driver }: { driver: CycleRiskDriver }) {
-  return (
-    <div className={styles.driverRow}>
-      <div className={styles.driverText}>
-        <div className={styles.driverName}>{driver.name}</div>
-        <div className={styles.driverDesc}>{driver.description}</div>
-      </div>
-      <span
-        className={[
-          styles.chip,
-          driver.ok ? styles.chipOk : styles.chipWarn,
-        ].join(' ')}
-      >
-        {driver.status}
-      </span>
     </div>
   )
 }
@@ -82,37 +63,70 @@ function formatBufferAmount(amount: number): string {
   return `$${n.toLocaleString('en-US').replace(/,/g, ' ')}`
 }
 
+function formatIndicator(ind: ObservedIndicator): string {
+  if (ind.value == null || ind.status === 'unavailable') return 'Unavailable'
+  const n = ind.value
+  const body =
+    ind.unit === 'percent'
+      ? `${n}%`
+      : ind.unit === 'USDC'
+        ? `${n.toLocaleString('en-US')} USDC`
+        : ind.unit === 'bps'
+          ? `${n} bps`
+          : String(n)
+  return ind.status === 'stale' ? `${body} · stale` : body
+}
+
+const EARN_INDICATORS: Array<{ key: keyof CycleRiskModel['indicators']; label: string }> = [
+  { key: 'vaultUtilisationPct', label: 'Vault utilisation' },
+  { key: 'remainingDemandUsdc', label: 'Remaining demand' },
+  { key: 'fillUtilisationPct', label: 'Fill utilisation' },
+  { key: 'cyclesWithDeployedCapital', label: 'Cycles with deployed capital' },
+  { key: 'eurobondSpreadBps', label: 'Eurobond spread' },
+  { key: 'usdcPegDeviationBps', label: 'USDC peg deviation' },
+]
+
 function DeliveryRiskBody({ model }: { model: CycleRiskModel }) {
   const outcomes = useMemo(() => displayRiskOutcomes(model.risk), [model.risk])
+  const assessed = Boolean(model.assessment.empirical && model.risk)
 
   return (
     <div className={styles.card} aria-label="Delivery risk">
       <div className={styles.head}>
         <h2 className={styles.title}>Delivery risk</h2>
-        <span className={styles.level}>{model.levelLabel}</span>
+        <span className={styles.level}>
+          {assessed ? model.levelLabel : 'Unassessed'}
+        </span>
       </div>
 
-      <p className={styles.chance}>Chance that today&apos;s USDC comes back:</p>
-      <RiskBar risk={model.risk} />
-
-      <ul className={styles.outcomes}>
-        {outcomes.map((o) => (
-          <li key={o.key} className={styles.outcomeRow}>
-            <span className={styles.outcomeLeft}>
-              <span
-                className={styles.outcomeDot}
-                style={{ background: o.color }}
-                aria-hidden
-              />
-              <span className={styles.outcomeCopy}>
-                <span className={styles.outcomeLabel}>{o.label}</span>
-                <span className={styles.outcomeWindow}>{o.window}</span>
-              </span>
-            </span>
-            <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
-          </li>
-        ))}
-      </ul>
+      {assessed && model.risk ? (
+        <>
+          <p className={styles.chance}>Chance that today&apos;s USDC comes back:</p>
+          <RiskBar risk={model.risk} />
+          <ul className={styles.outcomes}>
+            {outcomes.map((o) => (
+              <li key={o.key} className={styles.outcomeRow}>
+                <span className={styles.outcomeLeft}>
+                  <span
+                    className={styles.outcomeDot}
+                    style={{ background: o.color }}
+                    aria-hidden
+                  />
+                  <span className={styles.outcomeCopy}>
+                    <span className={styles.outcomeLabel}>{o.label}</span>
+                    <span className={styles.outcomeWindow}>{o.window}</span>
+                  </span>
+                </span>
+                <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className={styles.chance}>
+          Insufficient data. No calibrated delivery-risk model is published.
+        </p>
+      )}
 
       <div className={styles.bufferBox} role="note">
         <span className={styles.bufferIcon}>
@@ -127,15 +141,24 @@ function DeliveryRiskBody({ model }: { model: CycleRiskModel }) {
         </p>
       </div>
 
-      <h3 className={styles.driversTitle}>What drives it</h3>
+      <h3 className={styles.driversTitle}>Observed indicators</h3>
       <div className={styles.drivers}>
-        {model.drivers.map((d) => (
-          <DriverRow key={d.key} driver={d} />
-        ))}
+        {EARN_INDICATORS.map((row) => {
+          const ind = model.indicators[row.key]
+          return (
+            <div key={row.key} className={styles.driverRow}>
+              <div className={styles.driverText}>
+                <div className={styles.driverName}>{row.label}</div>
+                <div className={styles.driverDesc}>{ind.definition}</div>
+              </div>
+              <span className={styles.chip}>{formatIndicator(ind)}</span>
+            </div>
+          )
+        })}
       </div>
 
       <p className={styles.foot}>
-        Higher risk raises the daily return. Your agent sees the full detail.
+        These observations are not a risk score. Your agent sees the full indicator set.
       </p>
     </div>
   )
@@ -180,7 +203,8 @@ export function DeliveryRiskPage({
   )
 }
 
-export function DeliveryRiskMiniBar({ risk }: { risk: DeliveryRiskSplit }) {
+export function DeliveryRiskMiniBar({ risk }: { risk: DeliveryRiskSplit | null }) {
+  if (!risk) return null
   const parts = displayRiskOutcomes(risk).filter((p) => p.pct > 0)
   return (
     <span className={styles.miniBar} aria-hidden>

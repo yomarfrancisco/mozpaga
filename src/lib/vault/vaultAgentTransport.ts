@@ -85,7 +85,8 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
   },
   {
     name: 'get_cycle_risk',
-    description: 'Delivery / cycle risk summary.',
+    description:
+      'Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -248,7 +249,12 @@ export const VAULT_REST_OPERATIONS: VaultRestOperation[] = [
   { method: 'GET', path: '/terms', tool: 'get_terms', summary: 'Terms' },
   { method: 'GET', path: '/risk', tool: 'get_risk_disclosure', summary: 'Risk disclosure' },
   { method: 'GET', path: '/cycles', tool: 'get_cycle_history', summary: 'Cycle history' },
-  { method: 'GET', path: '/cycle-risk', tool: 'get_cycle_risk', summary: 'Cycle risk' },
+  {
+    method: 'GET',
+    path: '/cycle-risk',
+    tool: 'get_cycle_risk',
+    summary: 'Cycle risk',
+  },
   { method: 'GET', path: '/opportunity', tool: 'get_opportunity', summary: 'Opportunity feed' },
   { method: 'GET', path: '/catalog', tool: 'get_data_catalog', summary: 'Data catalog' },
   { method: 'GET', path: '/float', tool: 'get_float_series', summary: 'Float series' },
@@ -330,7 +336,10 @@ function openApiOperation(op: VaultRestOperation) {
       : undefined
   return {
     summary: op.summary,
-    description: `${op.summary}. Scope: ${vaultOpenApiScope(op.tool)}.`,
+    description:
+      op.tool === 'get_cycle_risk'
+        ? 'Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands. Scope: vault.allocate.'
+        : `${op.summary}. Scope: ${vaultOpenApiScope(op.tool)}.`,
     operationId: `${op.method.toLowerCase()}_${op.tool}`,
     security: bearer,
     'x-paga-scope': vaultOpenApiScope(op.tool),

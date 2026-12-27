@@ -17,3 +17,5 @@ Idle → offered/committed → in use → settle → withdrawable (idle). Mid-cy
 ## Live reads
 
 `get_capacity`, `get_position`, `get_terms`, `get_cycle_history`, `get_opportunity`, `get_cycle_risk`.
+
+`get_cycle_risk.risk` is `null` and `get_cycle_risk.level` is `unassessed` until a calibrated model is published. Read `indicators` for observed operational data. Do not treat accounting cycle intervals as capital-return performance.

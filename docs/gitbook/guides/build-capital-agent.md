@@ -86,7 +86,7 @@ There is no public recovery path for a wrong mint or network. Contact [support](
 
 ## 6. Commit eligible capital
 
-Confirmed deposits auto-commit into the FIFO offer book. Use `commit_to_cycle` for residual idle USDC that was never committed.
+Confirmed deposits are committed automatically and offered for the cycle. Use `commit_to_cycle` for residual idle USDC that was never committed.
 
 ```bash
 curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/commit \
@@ -114,6 +114,8 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycle-risk \
 ```
 
 `get_position` reports available, committed and in-use USDC. Mid-cycle in-use capital cannot leave. Missing or partial settlement evidence leaves rewards pending.
+
+`get_cycle_risk` returns the cycle clock, vault accounting cycle records, and observed `indicators`. `risk` is `null`, `level` is `unassessed`, and `drivers` is empty. No calibrated delivery-risk model is published. `assessment.status` is `unassessed` and `assessment.empirical` is `false`. `cycles[].accountingIntervalHours` is `committedAtMs` to `settledAtMs`. That interval is not capital-return time. `assessment.historyStatus` is `insufficient` until settled cycles show meaningful deployed capital. Missing indicator values are `null`. Stale observations are marked `stale`.
 
 ## 8. Reconcile realised margin
 

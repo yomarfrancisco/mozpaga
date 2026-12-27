@@ -8,6 +8,7 @@ import {
   type CycleRiskModel,
   type RawCycleHint,
 } from '@/lib/vault/cycleRisk'
+import type { CycleRiskIndicators } from '@/lib/vault/cycleRiskIndicators'
 
 export function mapCapitalMetricsToCycleHints(raw: unknown): RawCycleHint[] {
   const obj = (raw || {}) as {
@@ -27,6 +28,7 @@ export type UseCycleRiskOptions = {
   hoursLate?: number | null
   /** When provided, internal metrics fetch is skipped. */
   cycleHints?: RawCycleHint[]
+  indicators?: CycleRiskIndicators
   /** When false, never fetch metrics inside the hook. Default true. */
   fetchEnabled?: boolean
 }
@@ -37,6 +39,7 @@ export type UseCycleRiskOptions = {
  */
 export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRiskModel {
   const [internalHints, setInternalHints] = useState<RawCycleHint[]>([])
+  const [internalIndicators, setInternalIndicators] = useState<CycleRiskIndicators | undefined>()
   const delayed = Boolean(opts?.delayed)
   const hoursLate = opts?.hoursLate ?? null
   const externalHints = opts?.cycleHints
@@ -54,6 +57,8 @@ export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRi
         const res = await fn({})
         if (cancelled) return
         setInternalHints(mapCapitalMetricsToCycleHints(res.data))
+        const indicators = (res.data as { indicators?: CycleRiskIndicators } | undefined)?.indicators
+        if (indicators) setInternalIndicators(indicators)
       } catch {
         // Placeholders cover missing metrics.
       }
@@ -64,6 +69,7 @@ export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRi
   }, [fetchEnabled])
 
   const hints = externalHints ?? internalHints
+  const indicators = opts?.indicators ?? internalIndicators
 
   return useMemo(
     () =>
@@ -72,7 +78,8 @@ export function useCycleRisk(nowMs: number, opts?: UseCycleRiskOptions): CycleRi
         cycleHints: hints,
         delayed,
         hoursLate,
+        indicators,
       }),
-    [nowMs, hints, delayed, hoursLate]
+    [nowMs, hints, delayed, hoursLate, indicators]
   )
 }
