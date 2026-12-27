@@ -23,10 +23,27 @@ export function spreadMznFromReserveTx(tx: ReserveInstantLike): number {
   return Math.round(zar * (sell - cost) * 100) / 100
 }
 
+/** Signed MZN spread. A sell below cost is a realised loss, not zero. */
+export function signedSpreadMznFromReserveTx(tx: ReserveInstantLike): number {
+  const zar = Math.max(0, Number(tx.amountZar) || 0)
+  const sell = Number(tx.sellRateMZNperZAR) || 0
+  const cost =
+    Number(tx.costRateMZNperZAR) || Number(tx.buyRateMZNperZAR) || 0
+  if (!(zar > 0) || !(sell > 0) || !(cost > 0)) return 0
+  return Math.round(zar * (sell - cost) * 100) / 100
+}
+
 export function marginUsdcFromSpreadMzn(spreadMzn: number, usdMzn: number): number {
   const mzn = Math.max(0, Number(spreadMzn) || 0)
   const fx = Number(usdMzn) || 0
   if (!(mzn > 0) || !(fx > 0)) return 0
+  return Math.round((mzn / fx) * 1e6) / 1e6
+}
+
+export function signedMarginUsdcFromSpreadMzn(spreadMzn: number, usdMzn: number): number {
+  const mzn = Number(spreadMzn)
+  const fx = Number(usdMzn) || 0
+  if (!Number.isFinite(mzn) || !(fx > 0) || mzn === 0) return 0
   return Math.round((mzn / fx) * 1e6) / 1e6
 }
 

@@ -102,7 +102,7 @@ export async function bookCorridorMarginForCycle(params: {
   vaultLegCount: number
   vaultFundedZar: number
   evidenceComplete: boolean
-  missingReason: 'untagged_legs' | 'incomplete_rates' | 'query_truncated' | null
+  missingReason: 'untagged_legs' | 'incomplete_rates' | 'query_truncated' | 'attribution_mismatch' | null
   usdMzn: number
   fromMs: number
   toMs: number

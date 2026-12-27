@@ -274,6 +274,90 @@ describe('settlementFunding', () => {
     assert.equal(decision.reason, 'evidence_missing')
   })
 
+  it('keeps rewards pending when attributed vault ZAR exceeds matching settlement evidence', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [zarLeg({ amountZar: 1000, floatSource: 'vault', vaultCycleDay: '2026-12-20' })],
+    })
+    assert.equal(evidence.vaultFundedZar, 1000)
+    assert.equal(evidence.marginVaultUsdc, 6.25)
+    const decision = decideCycleRewards({
+      evidence,
+      filledUsdc: 200,
+      usdZar,
+      vaultZarAttributedZar: 2000,
+    })
+    assert.equal(decision.rewardsPending, true)
+    assert.equal(decision.reason, 'evidence_missing')
+    assert.equal(decision.marginVaultUsdc, 0)
+  })
+
+  it('nets a profitable vault leg against a vault loss before paying rewards', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [
+        zarLeg({ amountZar: 1000, floatSource: 'vault', vaultCycleDay: '2026-12-20' }),
+        zarLeg({
+          amountZar: 1000,
+          floatSource: 'vault',
+          vaultCycleDay: '2026-12-20',
+          sell: 3.6,
+          cost: 4.0,
+        }),
+      ],
+    })
+    assert.equal(evidence.evidenceComplete, true)
+    assert.equal(evidence.marginVaultUsdc, 0)
+    const decision = decideCycleRewards({
+      evidence,
+      filledUsdc: 200,
+      usdZar,
+      vaultZarAttributedZar: 2000,
+    })
+    assert.equal(decision.rewardsPending, false)
+    assert.equal(decision.marginVaultUsdc, 0)
+    assert.equal(decision.reason, 'realised_loss')
+    assert.equal(
+      providerRewardFromMargin({
+        marginUsdc: decision.marginVaultUsdc,
+        usedUsdc: 200,
+        totalUsedUsdc: 200,
+      }),
+      0
+    )
+  })
+
+  it('nets mixed desk/vault funding on the vault share of each leg', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [
+        zarLeg({ amountZar: 1000, floatSource: 'vault', vaultCycleDay: '2026-12-20' }),
+        zarLeg({
+          amountZar: 1000,
+          floatSource: 'mixed',
+          vaultFundedZar: 500,
+          vaultCycleDay: '2026-12-20',
+          sell: 3.6,
+          cost: 4.0,
+        }),
+      ],
+    })
+    // Profit +6.25 vault. Mixed loss −6.25 total, vault half −3.125.
+    assert.equal(evidence.marginVaultUsdc, 3.125)
+    assert.equal(evidence.marginDeskUsdc, -3.125)
+    const decision = decideCycleRewards({
+      evidence,
+      filledUsdc: 200,
+      usdZar,
+      vaultZarAttributedZar: 1500,
+    })
+    assert.equal(decision.reason, 'realised')
+    assert.equal(decision.marginVaultUsdc, 3.125)
+  })
+
   it('pays zero on a confirmed realised loss', () => {
     const evidence = attributeCycleMarginFromLegs({
       cycleDay: '2026-12-20',

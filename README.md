@@ -48,7 +48,7 @@ The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/r
 
 The live settlement engine lives in `functions/src/engine/`. Firebase adapters stay outside that folder.
 
-The live corridor holds 12,902,400 EFT account-rail paths: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Every one of those paths is live: `livePathAt` can address it, score it, and allocate to it today. The engine scores at least 22,400 of those paths on each cycle and can concurrently split one obligation across the full universe when required. That split is factored. The repo does not materialise 12,902,400 path objects. Historical use of every path is a separate record.
+The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Those combinations are addressable today: `livePathAt` can open any index, score it, and include it in a factored split. Each cycle the engine scores at least 22,400 of those combinations. Production execution still places money on the desk’s current legal settlement pairs. The repo does not materialise 12,902,400 path objects. Historical use of every combination is a separate record.
 
 | Paper section | Code | Test |
 |---|---|---|
@@ -79,6 +79,8 @@ pnpm replay:cycle
 
 `pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. That comparison is simulation. `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
 
+These commands inspect and evaluate this repository. [LICENSE](LICENSE) makes the software available for inspection only. Viewing or running the published checks does not grant a right to use, copy, modify, or operate the software beyond that inspection.
+
 ## Architecture
 
 ```mermaid
@@ -104,7 +106,7 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## Licence
 
-Proprietary. Copyright Econometrica (Pty) Ltd. All rights reserved. See [LICENSE](LICENSE).
+Proprietary. Copyright Econometrica (Pty) Ltd. All rights reserved. The software is available for inspection only. See [LICENSE](LICENSE).
 
 ## Security
 
