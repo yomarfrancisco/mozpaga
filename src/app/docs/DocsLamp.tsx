@@ -1,5 +1,5 @@
 export function DocsLamp({
-  size = 22,
+  size = 30,
   className,
 }: {
   size?: number
@@ -14,7 +14,6 @@ export function DocsLamp({
       fill="currentColor"
       aria-hidden
     >
-      <path d="M12 27H36L44 44H4Z" />
       <rect x="21" y="25" width="6" height="13" />
       <rect x="12" y="36" width="24" height="6.5" rx="3.25" />
       <g transform="rotate(-12 24 27)">

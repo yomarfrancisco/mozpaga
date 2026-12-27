@@ -3,14 +3,21 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { DocsCodeBlock } from './DocsCodeBlock'
+import { ArrowIcon, BracesIcon, ChevronIcon, EngineChart } from './DocsIcons'
 import styles from './docs.module.css'
 
 const PAIR = `curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \\
   -H 'content-type: application/json' \\
   -d '{"code":"ABCD-EFGH","name":"Cursor"}'`
 
-const RATES = `export PAGA_API_KEY='paga_…'
-curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \\
+const RATES = `curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \\
+  -H 'content-type: application/json' \\
+  -H "authorization: Bearer $PAGA_API_KEY" \\
+  -d '{}'`
+
+const PHONE_RATES = `# Read live corridor rates
+curl -sS -X POST \\
+  https://www.mozpaga.xyz/api/desk/get_rates \\
   -H 'content-type: application/json' \\
   -H "authorization: Bearer $PAGA_API_KEY" \\
   -d '{}'`
@@ -18,8 +25,35 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \\
 const MCP = `POST https://www.mozpaga.xyz/api/paga/mcp
 Authorization: Bearer $PAGA_API_KEY`
 
+const DESKTOP_REST = `# 1. Pair once, with the code from the app
+${PAIR}
+
+# 2. Read live corridor rates
+${RATES}`
+
 export function DocsHome() {
   const [tab, setTab] = useState<'rest' | 'mcp'>('rest')
+  const example = tab === 'rest' ? DESKTOP_REST : MCP
+  const phoneExample = tab === 'rest' ? PHONE_RATES : MCP
+
+  const tabs = (
+    <div className={styles.exampleTabs}>
+      <button
+        type="button"
+        className={tab === 'rest' ? styles.tabActive : undefined}
+        onClick={() => setTab('rest')}
+      >
+        REST
+      </button>
+      <button
+        type="button"
+        className={tab === 'mcp' ? styles.tabActive : undefined}
+        onClick={() => setTab('mcp')}
+      >
+        MCP
+      </button>
+    </div>
+  )
 
   return (
     <div className={styles.home}>
@@ -29,19 +63,25 @@ export function DocsHome() {
             <span /> Live on Mozambique–South Africa
           </p>
           <h1>Build agents and applications for cross-border settlement.</h1>
-          <p className={styles.lede}>
+          <p className={`${styles.lede} ${styles.ledeDesktop}`}>
             PAGA learns hidden bank liquidity from settlement outcomes, routes payments
             across competing banks, and sources additional capital through Solana when
             demand exceeds available float.
           </p>
-          <p className={styles.lede}>
+          <p className={`${styles.lede} ${styles.ledeDesktop}`}>
+            One pairing gives your agent or backend live corridor rates and payment
+            state, over MCP and REST. With the owner&apos;s mandate, it can allocate
+            USDC into the vault. Agents cannot move customer payouts.
+          </p>
+          <p className={`${styles.lede} ${styles.ledePhone}`}>
             One pairing gives your agent or backend live corridor rates and payment
             state, over MCP and REST. With the owner&apos;s mandate, it can allocate
             USDC into the vault. Agents cannot move customer payouts.
           </p>
           <div className={styles.heroActions}>
             <Link href="/docs/quickstart/cursor" className={styles.primaryBtn}>
-              Connect an agent →
+              Connect an agent
+              <ArrowIcon />
             </Link>
             <Link href="/docs/quickstart/rest" className={styles.secondaryBtn}>
               REST quickstart
@@ -49,29 +89,13 @@ export function DocsHome() {
           </div>
         </div>
         <div className={styles.heroExample}>
-          <div className={styles.exampleTabs}>
-            <button
-              type="button"
-              className={tab === 'rest' ? styles.tabActive : undefined}
-              onClick={() => setTab('rest')}
-            >
-              REST
-            </button>
-            <button
-              type="button"
-              className={tab === 'mcp' ? styles.tabActive : undefined}
-              onClick={() => setTab('mcp')}
-            >
-              MCP
-            </button>
-          </div>
-          {tab === 'rest' ? (
-            <DocsCodeBlock language="bash" code={`# 1. Pair once, with the code from the app\n${PAIR}\n\n# 2. Read live corridor rates\n${RATES}`} />
-          ) : (
-            <DocsCodeBlock language="http" code={MCP} />
-          )}
+          <DocsCodeBlock language="bash" code={example} tabs={tabs} />
         </div>
       </section>
+
+      <div className={styles.heroExamplePhone}>
+        <DocsCodeBlock language="bash" code={phoneExample} tabs={tabs} />
+      </div>
 
       <section className={styles.entryGrid} aria-label="Start here">
         <Link href="/docs/quickstart/cursor" className={`${styles.entryCard} ${styles.entryLilac}`}>
@@ -84,22 +108,23 @@ export function DocsHome() {
           <span>Cursor, Claude Code, OpenClaw or any MCP client.</span>
         </Link>
         <Link href="/docs/quickstart/rest" className={`${styles.entryCard} ${styles.entryMint}`}>
-          <span className={styles.entryGlyph}>{'{}'}</span>
+          <span className={styles.entryGlyph}>
+            <BracesIcon />
+          </span>
           <strong>Integrate the REST API</strong>
           <span>Live rates, payment state and proof of payment.</span>
         </Link>
         <Link href="/docs/vault-and-capital" className={`${styles.entryCard} ${styles.entryPhoto}`}>
-          <img src="/assets/tsdeck/images/card-vault-usdc.jpg" alt="" />
           <span className={styles.entryIcons}>
-            <img src="/assets/tsdeck/logos/token-usdc.png" alt="" />
             <img src="/assets/tsdeck/logos/phantom.png" alt="" />
+            <img src="/assets/tsdeck/logos/token-usdc.png" alt="" />
           </span>
           <strong>Supply settlement capital</strong>
           <span>Allocate USDC on Solana under an owner&apos;s mandate.</span>
         </Link>
         <Link href="/docs#how-settlement-works" className={`${styles.entryCard} ${styles.entryChart}`}>
-          <span className={styles.bars} aria-hidden>
-            <i /><i /><i /><i /><i />
+          <span className={styles.chartWrap}>
+            <EngineChart />
           </span>
           <strong>Understand the engine</strong>
           <span>Bayesian routing, capital allocation and bank evidence.</span>
@@ -112,36 +137,61 @@ export function DocsHome() {
             <p className={styles.kicker}>One payment, end to end</p>
             <h2>From pay-in reference to proof of payment.</h2>
           </div>
-          <Link href="/docs/payments-and-guarantees">Payments and guarantees →</Link>
+          <Link href="/docs/payments-and-guarantees">
+            Payments and guarantees
+            <ArrowIcon />
+          </Link>
         </div>
         <ol className={styles.steps}>
           <li>
             <b>1</b>
-            <strong>Pay-in reference</strong>
-            <span>The customer receives a reference and bank details.</span>
-            <code>get_rates</code>
+            <div className={styles.stepBody}>
+              <strong>Pay-in reference</strong>
+              <span>The customer receives a reference and bank details.</span>
+              <code>get_rates</code>
+            </div>
+          </li>
+          <li className={styles.stepJoin} aria-hidden>
+            <ChevronIcon />
           </li>
           <li>
             <b>2</b>
-            <strong>Meticais received</strong>
-            <span>They pay the operator account with that reference.</span>
+            <div className={styles.stepBody}>
+              <strong>Meticais received</strong>
+              <span>They pay the operator account with that reference.</span>
+            </div>
+          </li>
+          <li className={styles.stepJoin} aria-hidden>
+            <ChevronIcon />
           </li>
           <li>
             <b>3</b>
-            <strong>Converted</strong>
-            <span>At the live sell quote. Fees are included in the rate.</span>
+            <div className={styles.stepBody}>
+              <strong>Converted</strong>
+              <span>At the live sell quote. Fees are included in the rate.</span>
+            </div>
+          </li>
+          <li className={styles.stepJoin} aria-hidden>
+            <ChevronIcon />
           </li>
           <li>
             <b>4</b>
-            <strong>Paid out in parts</strong>
-            <span>Split across bank windows and delivered.</span>
-            <code>get_payments</code>
+            <div className={styles.stepBody}>
+              <strong>Paid out in parts</strong>
+              <span>Split across bank windows and delivered.</span>
+              <code>get_payments</code>
+            </div>
+          </li>
+          <li className={styles.stepJoin} aria-hidden>
+            <ChevronIcon />
           </li>
           <li>
             <b>5</b>
-            <strong>Proof of payment</strong>
-            <span>A link anyone can verify.</span>
-            <code>/v/{'{id}'}</code>
+            <div className={styles.stepBody}>
+              <strong>Proof of payment</strong>
+              <span>A link anyone can verify.</span>
+              <code>/v/{'{id}'}</code>
+            </div>
           </li>
         </ol>
         <p className={styles.note}>
@@ -156,25 +206,38 @@ export function DocsHome() {
             <p className={styles.kicker}>How settlement works</p>
             <h2>Every settlement teaches the router.</h2>
           </div>
+          <Link href="/docs#how-settlement-works">
+            How settlement works
+            <ArrowIcon />
+          </Link>
         </div>
         <div className={styles.systemCards}>
-          <article>
+          <article className={styles.systemLilac}>
             <b>1</b>
-            <strong>Bayesian router</strong>
-            <span>Infers hidden bank capacity</span>
+            <div>
+              <strong>Bayesian router</strong>
+              <span>Learns each route&apos;s capacity from every settlement.</span>
+            </div>
           </article>
-          <article>
+          <article className={styles.systemMint}>
             <b>2</b>
-            <strong>SAC controller</strong>
-            <span>Allocates capital across cycles</span>
+            <div>
+              <strong>SAC controller</strong>
+              <span>Rebalances float across cycles to protect tomorrow&apos;s throughput.</span>
+            </div>
           </article>
-          <article>
+          <article className={styles.systemDark}>
             <b>3</b>
-            <strong>Bank-liaison agents</strong>
-            <span>Instruct banks without APIs</span>
+            <div>
+              <strong>LLM bank liaisons</strong>
+              <span>Send EFT instructions without bank APIs. Bank evidence settles.</span>
+            </div>
           </article>
-          <a href="/assets/docs/paga-architecture.png">See the full diagram →</a>
         </div>
+        <a className={styles.diagramLink} href="/assets/docs/paga-architecture.png">
+          See the full diagram
+          <ArrowIcon />
+        </a>
         <figure className={styles.diagram}>
           <img
             src="/assets/docs/paga-architecture.png"
@@ -189,7 +252,10 @@ export function DocsHome() {
             <p className={styles.kicker}>MCP or REST?</p>
             <h2>One pairing. Two ways in.</h2>
           </div>
-          <Link href="/docs/pairing-and-scopes">Pairing and scopes →</Link>
+          <Link href="/docs/pairing-and-scopes">
+            Pairing and scopes
+            <ArrowIcon />
+          </Link>
         </div>
         <div className={styles.ways}>
           <article>
@@ -200,11 +266,15 @@ export function DocsHome() {
           <article>
             <strong>REST</strong>
             <p>For your own backend, scripts and ChatGPT Actions.</p>
-            <code>/api/desk</code>
-            <code>/api/vault/rest/v1</code>
+            <div className={styles.wayCodes}>
+              <code>/api/desk</code>
+              <code>/api/vault/rest/v1</code>
+            </div>
           </article>
         </div>
-        <p className={styles.note}>The same api_key works for both.</p>
+        <p className={styles.note}>
+          The same <code className={styles.inlineMono}>api_key</code> works for both.
+        </p>
       </section>
 
       <section className={styles.section}>

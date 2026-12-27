@@ -36,6 +36,12 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap"
+      />
       <script className={styles.themeBoot} dangerouslySetInnerHTML={{ __html: themeBoot }} />
       <DocsChrome groups={groups} searchIndex={searchIndex}>
         {children}

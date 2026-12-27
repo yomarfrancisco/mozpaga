@@ -1,33 +1,38 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { CopyIcon } from './DocsIcons'
 import styles from './docs.module.css'
 
 type Token = { text: string; kind: string }
 
-function tokenize(code: string): Token[] {
+function tokenizePlain(code: string): Token[] {
   const tokens: Token[] = []
   const pattern =
-    /(#[^\n]*)|('(?:\\'|[^'])*'|"(?:\\"|[^"])*")|(\$[A-Za-z_][A-Za-z0-9_]*)|(--?[A-Za-z][\w-]*)|\b(curl|export|POST|GET|PUT|PATCH|DELETE)\b|(https?:\/\/[^\s\\]+)/g
+    /(#[^\n]*)|('(?:\\'|[^'])*'|"(?:\\"|[^"])*")|(-H|-d)\b/g
   let last = 0
   let match: RegExpExecArray | null
   while ((match = pattern.exec(code))) {
     if (match.index > last) tokens.push({ text: code.slice(last, match.index), kind: 'plain' })
-    const kind = match[1]
-      ? 'comment'
-      : match[2]
-        ? 'string'
-        : match[3]
-          ? 'variable'
-          : match[4]
-            ? 'flag'
-            : match[5]
-              ? 'command'
-              : 'url'
+    const kind = match[1] ? 'comment' : match[2] ? 'string' : 'flag'
     tokens.push({ text: match[0], kind })
     last = match.index + match[0].length
   }
   if (last < code.length) tokens.push({ text: code.slice(last), kind: 'plain' })
+  return tokens
+}
+
+function tokenize(code: string): Token[] {
+  const tokens: Token[] = []
+  const variable = /\$[A-Za-z_][A-Za-z0-9_]*/g
+  let last = 0
+  let match: RegExpExecArray | null
+  while ((match = variable.exec(code))) {
+    if (match.index > last) tokens.push(...tokenizePlain(code.slice(last, match.index)))
+    tokens.push({ text: match[0], kind: 'variable' })
+    last = match.index + match[0].length
+  }
+  if (last < code.length) tokens.push(...tokenizePlain(code.slice(last)))
   return tokens
 }
 
@@ -42,9 +47,11 @@ function renderCode(code: string): ReactNode {
 export function DocsCodeBlock({
   language,
   code,
+  tabs,
 }: {
   language: string
   code: string
+  tabs?: ReactNode
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -75,8 +82,9 @@ export function DocsCodeBlock({
   return (
     <div className={styles.codeBlock}>
       <div className={styles.codeHead}>
-        <span>{language || 'code'}</span>
+        {tabs || <span>{language || 'code'}</span>}
         <button type="button" onClick={copy} className={styles.copyBtn}>
+          <CopyIcon />
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
