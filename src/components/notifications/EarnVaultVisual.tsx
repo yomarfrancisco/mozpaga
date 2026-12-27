@@ -428,16 +428,16 @@ export function EarnVaultVisual(_props?: {
         </div>
       ) : null}
       <div className={styles.message}>
-        <div className={styles.speakerPill}>
+        <div className={styles.speakerPill} data-desk-hero-speaker>
           <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
           <span className={styles.speakerName}>Vault Manager</span>
         </div>
 
         <div className={styles.tileWrap}>
-          <div className={styles.tile} ref={tileRef}>
+          <div className={styles.tile} ref={tileRef} data-desk-hero>
             <SkylineVaultVideo intersectRoot={tileRef} />
             <div className={styles.tint} aria-hidden />
-            <div className={styles.tileContent}>
+            <div className={styles.tileContent} data-desk-hero-copy>
               <div className={styles.copyBlock}>
                 {showTilePlaceholders ? (
                   <>

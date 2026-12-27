@@ -63,25 +63,19 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     openNotifications()
   }
 
-  /** Home switch: lamp opens the desk, ghost opens the vault, in one tap. */
-  const openHomeSide = (side: 'send' | 'fund') => {
+  /** Home switch: lamp and ghost only change Send vs Vault. They never open a desk. */
+  const chooseHomeSide = (side: 'send' | 'fund') => {
     if (onDollarClick) {
       onDollarClick()
       return
     }
-    if (!isAuthed) {
-      // Desktop: choosing a desk while signed out opens that desk after home settles.
-      // Phone stays auth-only; the desk still opens from a later tap.
-      if (isDesktopLayout) {
-        if (homeSide !== side) setHomeSide(side)
-        requireAuth(() => openRoutingDesk())
-        return
-      }
+    if (!isAuthed && !isDesktopLayout) {
+      // Phone signed out: touching home still opens sign-in.
       requireAuth(() => {})
       return
     }
-    if (homeSide !== side) setHomeSide(side)
-    openRoutingDesk()
+    if (homeSide === side) return
+    setHomeSide(side)
   }
 
   const handleCenterButtonClick = () => {
@@ -107,6 +101,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         'is-highlighted': isHighlighted,
         'is-money-moving': sendFocused && deskMarkMotion === 'money',
       })}
+      role="radiogroup"
+      aria-label="Send or Vault"
     >
       <span
         className={clsx('home-side-switch-thumb', {
@@ -143,9 +139,11 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--send"
-        aria-label="Open routing desk. Lamp."
+        role="radio"
+        aria-checked={sendFocused}
+        aria-label="Send"
         onClick={() => {
-          openHomeSide('send')
+          chooseHomeSide('send')
         }}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
@@ -169,9 +167,11 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--fund"
-        aria-label="Open vault. Ghost."
+        role="radio"
+        aria-checked={!sendFocused}
+        aria-label="Vault"
         onClick={() => {
-          openHomeSide('fund')
+          chooseHomeSide('fund')
         }}
         onPointerUp={(e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {

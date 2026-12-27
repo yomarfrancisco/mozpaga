@@ -360,13 +360,14 @@ export function FundIntroMessage({
       data-routing-action="fund_intro"
       data-desk-speaker="sam"
     >
-      <div className={styles.speakerPill}>
+      <div className={styles.speakerPill} data-desk-hero-speaker>
         <SpeakerAvatar agent="sam" size={32} shape="circle" priority />
         <span className={styles.speakerName}>{agent.name}</span>
       </div>
 
       <div className={styles.tileWrap}>
         <div
+          data-desk-hero
           className={[styles.tile, revealed ? styles.tileVisible : styles.tileHidden].join(' ')}
           role="button"
           tabIndex={0}
@@ -388,7 +389,7 @@ export function FundIntroMessage({
             onPosterReady={() => setPosterReady(true)}
           />
           <div className={styles.tint} aria-hidden />
-          <div className={styles.tileContent}>
+          <div className={styles.tileContent} data-desk-hero-copy>
             <div className={styles.copyBlock}>
               <h2 className={styles.headline}>
                 Send your meticais to {account.bankFull}.
@@ -420,7 +421,7 @@ export function FundIntroMessage({
       </div>
 
       {/* Bubble slot under the tile — historical messages paint it final immediately. */}
-      <div className={styles.refSlot} ref={refSlotRef} data-fund-ref-slot>
+      <div className={styles.refSlot} ref={refSlotRef} data-fund-ref-slot data-desk-hero-follow>
         {bubblePhase === 'typing' ? (
           <div className={styles.refTyping}>
             <DeskTypingDots paused={skeletonPaused} />

@@ -349,6 +349,8 @@ export function useAiActionCycle(
         if (cardStackRef.current && cardStackRef.current.flipToCard) {
           await cardStackRef.current.flipToCard('savings', 'back')
           await sleep(FLIP_MS + 50)
+          await cardStackRef.current.flipToCard('mzn', 'back')
+          await sleep(FLIP_MS + 50)
         }
 
         // 6) After flip back completes + delay, update cash (triggers slot animation)

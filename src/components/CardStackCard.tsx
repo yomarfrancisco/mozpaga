@@ -654,6 +654,7 @@ export default function CardStackCard({
       key={index}
       className={finalClassName}
       data-card-type={card.type}
+      data-home-top-card={isTop ? '' : undefined}
       onClick={onClick}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
