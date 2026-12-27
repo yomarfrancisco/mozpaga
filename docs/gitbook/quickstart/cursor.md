@@ -31,6 +31,8 @@ Save `api_key` from the response. Scopes include `corridor.read`. `vault.allocat
 ## 4. First calls
 
 ```bash
+export PAGA_API_KEY='paga_…'
+
 # Rates (REST twin of get_rates)
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -H 'content-type: application/json' \

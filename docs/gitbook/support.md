@@ -8,4 +8,4 @@
 | App | [www.mozpaga.xyz](https://www.mozpaga.xyz) |
 | GitHub | [yomarfrancisco/mozpaga](https://github.com/yomarfrancisco/mozpaga) |
 
-**TODO:** published response-time SLA.
+There is no published response-time SLA. Email the addresses above.

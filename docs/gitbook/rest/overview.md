@@ -31,16 +31,16 @@ Idempotency-Key: <unique string>
 
 ## Errors
 
-Non-2xx with JSON body where implemented. **401/403** → missing scope or revoked key. Exact error catalogue: **TODO** consolidate codes in OpenAPI.
+Non-2xx with JSON body where implemented. **401/403** → missing scope or revoked key. There is no consolidated error catalogue. Read the status and JSON body from the route you called.
 
 ## Pagination
 
-Vault list tools take `limit` where noted. Desk `get_payments` returns a curated operator snapshot — not a generic cursor API. **TODO:** cursor pagination docs if added.
+Vault list tools take `limit` where noted. Desk `get_payments` returns a curated operator snapshot. There is no cursor pagination API.
 
 ## Rate limits
 
-**TODO** — not published as numeric limits in repo OpenAPI.
+There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 
-Vault paths are under `/rest/v1`. Breaking-change policy: **TODO** formalise; changelog in this book for now.
+Vault paths are under `/rest/v1`. There is no formal breaking-change policy. Watch the [changelog](../changelog.md).

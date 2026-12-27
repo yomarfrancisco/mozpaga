@@ -9,7 +9,7 @@
 | 4xx validation | Bad SIWS, amounts, idempotency replay conflicts |
 | 5xx | Retry with backoff; use Idempotency-Key on writes |
 
-**TODO:** publish a single error-code table in OpenAPI.
+There is no single published error-code table. Read the HTTP status and JSON body from the route you called.
 
 ## Idempotency
 
@@ -17,12 +17,12 @@ Vault POSTs: `Idempotency-Key` header (and/or body field where tools accept `ide
 
 ## Rate limits
 
-**TODO** — not published.
+There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Sandbox / test mode
 
-**No public agent sandbox with fake money** is documented in the repo. PayFast has a separate merchant sandbox URL unrelated to corridor MCP. Do not assume you can simulate pay-in/payout end-to-end via a test key today.
+There is no public sandbox. Use read-only tools against the live corridor.
 
 ## Status page
 
-**TODO** — no public status URL in README. Use `hello@mozpaga.xyz` for incidents.
+There is no public status page. Email `hello@mozpaga.xyz` for incidents.
