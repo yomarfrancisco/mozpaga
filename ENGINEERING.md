@@ -1,26 +1,30 @@
-# Colosseum
+# Engineering history
 
-Sprint dates: 26 November 2026 to 29 December 2026.
+This file is the permanent record of PAGA implementation milestones, source commits, and reproducible experiments. It is updated as the product develops.
 
-First commit of the sprint: [`5602ef60`](https://github.com/yomarfrancisco/mozpaga/commit/5602ef60644027d712a2852208e5480aee115ebe) — 26 November 2026, Add Vault Earn home card and desk mode.
+## Recorded window: 26 November 2026 to 29 December 2026
+
+The dates below identify work landed in this window. They are implementation dates, not a product release calendar.
+
+First commit of the window: [`5602ef60`](https://github.com/yomarfrancisco/mozpaga/commit/5602ef60644027d712a2852208e5480aee115ebe) — 26 November 2026, Add Vault Earn home card and desk mode.
 
 First onchain commit: [`3cc1ebfd`](https://github.com/yomarfrancisco/mozpaga/commit/3cc1ebfdefb021f5880f4630a5a4b2defc9ab4ec) — 26 November 2026, Add Phantom Solana Pay USDC supply for Earn vault.
 
-Last commit recorded here: [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) — 27 December 2026, Pay vault rewards on net cycle margin and keep partial vault evidence pending. The sprint window runs through 29 December 2026.
+Last commit recorded here: [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) — 27 December 2026, Pay vault rewards on net cycle margin and keep partial vault evidence pending. The recorded window runs through 29 December 2026.
 
-## Before the sprint
+## Before 26 November 2026
 
 The Bayesian router and the bank network were already live.
 
 - Route beliefs and desk routing: [`functions/src/routing/`](functions/src/routing/), [`functions/src/belief/`](functions/src/belief/)
 - Bank evidence and residual EFT: [`functions/src/inbound/`](functions/src/inbound/), [`functions/src/treasury/`](functions/src/treasury/)
-- Last commit before the sprint: [`c6603022`](https://github.com/yomarfrancisco/mozpaga/commit/c6603022c3b06b7c90853034e82211341c575162) — 25 November 2026
+- Last commit before this window: [`c6603022`](https://github.com/yomarfrancisco/mozpaga/commit/c6603022c3b06b7c90853034e82211341c575162) — 25 November 2026
 
 No vault onchain files existed before 26 November 2026.
 
-Settlement proofs already existed before the sprint as bank POP PDFs. Soft Actor-Critic, the 22,400-path scored slice, the desktop routing window, payout-journey automation, and vault Goal proofs were built or first published during the sprint.
+Settlement proofs already existed before this window as bank POP PDFs. Soft Actor-Critic, the 22,400-path scored slice, the desktop routing window, payout-journey automation, and vault Goal proofs were built or first published during the window.
 
-## Built during the sprint
+## Milestones from 26 November 2026
 
 Onchain and vault capital work landed in this window.
 
@@ -39,8 +43,8 @@ Onchain and vault capital work landed in this window.
 | 26 Dec | [`e06a2ba9`](https://github.com/yomarfrancisco/mozpaga/commit/e06a2ba97976dc01260f093a6db0b6ff1184cefc) | Trained SAC budgets on the live desk — [`functions/src/engine/control/`](functions/src/engine/control/) |
 | 27 Dec | [`7897bc3c`](https://github.com/yomarfrancisco/mozpaga/commit/7897bc3c67a62747e5ee3df1bba126f39d32ba46) | Rewards from realised vault-leg margin — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
 | 27 Dec | [`74ead64d`](https://github.com/yomarfrancisco/mozpaga/commit/74ead64dd4fd4cf0809fd6121997da2e2a7f0004) | Local capital-cycle replay — [`functions/src/vault/replayCapitalCycle.ts`](functions/src/vault/replayCapitalCycle.ts) |
-| 27 Dec | [`db318973`](https://github.com/yomarfrancisco/mozpaga/commit/db3189738e325d2547e33b8f900be8e01d676730) | README Solana section, Colosseum notes, vault OpenAPI for all 19 REST operations — [`src/lib/vault/vaultAgentTransport.ts`](src/lib/vault/vaultAgentTransport.ts) |
-| 27 Dec | [`6b5568a5`](https://github.com/yomarfrancisco/mozpaga/commit/6b5568a5f8dc265c3b4e1052034defe1a47d977a) | Cycle-scoped realised vault margin, live 12,902,400 corridor paths, live 12% on-cost quote — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts), [`functions/src/engine/allocation/pathUniverse.ts`](functions/src/engine/allocation/pathUniverse.ts) |
+| 27 Dec | [`db318973`](https://github.com/yomarfrancisco/mozpaga/commit/db3189738e325d2547e33b8f900be8e01d676730) | README Solana section, engineering history, vault OpenAPI for all 19 REST operations — [`src/lib/vault/vaultAgentTransport.ts`](src/lib/vault/vaultAgentTransport.ts) |
+| 27 Dec | [`6b5568a5`](https://github.com/yomarfrancisco/mozpaga/commit/6b5568a5f8dc265c3b4e1052034defe1a47d977a) | Cycle-scoped realised vault margin, addressable 12,902,400 corridor combinations, live 12% on-cost quote — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts), [`functions/src/engine/allocation/pathUniverse.ts`](functions/src/engine/allocation/pathUniverse.ts) |
 | 27 Dec | [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) | Net vault-cycle margin, pending rewards on partial vault evidence — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
 
 Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts). Agent permissions and mandates: [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts).

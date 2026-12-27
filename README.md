@@ -4,41 +4,15 @@
 
 Settlement infrastructure for licensed FX operators on corridors where bank liquidity is hidden.
 
-## Solana and programmable settlement capital
-
-PAGA connects programmable USDC capital on Solana to existing cross-border trade settlement.
-
-Banks supply the underlying liquidity. PAGA's proprietary float supports concurrent settlement commitments. Approved capital providers can supply additional USDC when settlement demand exceeds available desk capacity.
-
-The integration includes:
-
-- Phantom wallet authentication and Solana Pay deposits.
-- Unique transaction references and automatic USDC reconciliation.
-- Agent-accessible capital allocation through MCP and REST.
-- Owner-defined wallet permissions and allocation mandates.
-- Settlement-cycle commitments against residual capital demand.
-- Provider-level capital accounting and redemption workflows.
-
-USDC transfers occur on Solana. Bank settlement, evidence reconciliation and capital accounting occur offchain. Sprint notes are in [`COLOSSEUM.md`](COLOSSEUM.md).
-
-The Bayesian routing engine determines how payments can be delivered. The capital facility expands how many payments PAGA can accept concurrently.
-
-### Where to inspect the implementation
-
-| Part | File |
-|---|---|
-| Deposits | [`functions/src/vault/solanaUsdcSupply.ts`](functions/src/vault/solanaUsdcSupply.ts) |
-| Wallet sign-in | [`functions/src/vault/siws.ts`](functions/src/vault/siws.ts) |
-| Agent permissions | [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts) |
-| Capital ledger | [`functions/src/vault/capitalLedger.ts`](functions/src/vault/capitalLedger.ts) |
-| Settlement demand | [`functions/src/vault/capitalDeskBridge.ts`](functions/src/vault/capitalDeskBridge.ts) |
-| Cycle management | [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts) |
-| Margin attribution | [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
-| Withdrawals | [`functions/src/vault/usdcWithdrawal.ts`](functions/src/vault/usdcWithdrawal.ts) |
-
 ## The problem
 
 Banks ration dollars and local currency through queues, limits, and internal policy, so a payment can fail even when demand and accounts exist. PAGA has to infer that hidden capacity, split the obligation across legal routes, and keep enough float in place for settlement to continue.
+
+## How settlement works
+
+The Bayesian router discovers executable bank capacity and decides how a payment can be delivered. The Soft Actor-Critic controller allocates capital: where float should sit, and how much to hold back, so settlement can continue. Solana supplies programmable residual settlement capacity. Approved providers can supply USDC when demand exceeds available desk capacity.
+
+See the [engineering history](ENGINEERING.md) for implementation milestones, source commits and reproducible experiments.
 
 ## The paper
 
@@ -58,6 +32,38 @@ The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambiq
 | Execution and the US$5,000 gate | `functions/src/engine/execution/` | `bankLiaison.test.ts` |
 | Simulator, replay, Appendix A | `functions/src/engine/simulator/` | `corridorSim.test.ts`, `replay.test.ts`, `appendixA.test.ts` |
 | Live desk entry | `functions/src/engine/liveEngine.ts` | `liveEngine.test.ts` |
+
+## Solana and programmable settlement capital
+
+PAGA connects programmable USDC capital on Solana to existing cross-border trade settlement.
+
+Banks supply the underlying liquidity. PAGA's proprietary float supports concurrent settlement commitments. Approved capital providers can supply additional USDC when settlement demand exceeds available desk capacity.
+
+The integration includes:
+
+- Phantom wallet authentication and Solana Pay deposits.
+- Unique transaction references and automatic USDC reconciliation.
+- Agent-accessible capital allocation through MCP and REST.
+- Owner-defined wallet permissions and allocation mandates.
+- Settlement-cycle commitments against residual capital demand.
+- Provider-level capital accounting and redemption workflows.
+
+USDC transfers occur on Solana. Bank settlement, evidence reconciliation and capital accounting occur offchain.
+
+The Bayesian routing engine determines how payments can be delivered. The capital facility expands how many payments PAGA can accept concurrently.
+
+### Where to inspect the implementation
+
+| Part | File |
+|---|---|
+| Deposits | [`functions/src/vault/solanaUsdcSupply.ts`](functions/src/vault/solanaUsdcSupply.ts) |
+| Wallet sign-in | [`functions/src/vault/siws.ts`](functions/src/vault/siws.ts) |
+| Agent permissions | [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts) |
+| Capital ledger | [`functions/src/vault/capitalLedger.ts`](functions/src/vault/capitalLedger.ts) |
+| Settlement demand | [`functions/src/vault/capitalDeskBridge.ts`](functions/src/vault/capitalDeskBridge.ts) |
+| Cycle management | [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts) |
+| Margin attribution | [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
+| Withdrawals | [`functions/src/vault/usdcWithdrawal.ts`](functions/src/vault/usdcWithdrawal.ts) |
 
 ## Results
 
