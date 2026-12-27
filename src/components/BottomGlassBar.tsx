@@ -13,6 +13,7 @@ import { prefetchAuthImages } from '@/lib/prefetchAuthImages'
 import { useNotificationsStore } from '@/state/notifications'
 import { useDeskChromeStore } from '@/store/deskChrome'
 import { useDeskMarkHomeMotion } from '@/hooks/useDeskMarkHomeMotion'
+import { openHomeDesk } from '@/lib/desk/openHomeDesk'
 import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import {
   BINANCE_HEADER_TRIAL_ACTIVE,
@@ -63,19 +64,34 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
     openNotifications()
   }
 
-  /** Home switch: lamp and ghost only change Send vs Vault. They never open a desk. */
+  /**
+   * Home switch: first tap chooses a side. A tap on the side already selected
+   * opens that desk. Read the live store so a second tap still counts while
+   * the thumb is sliding.
+   */
   const chooseHomeSide = (side: 'send' | 'fund') => {
     if (onDollarClick) {
       onDollarClick()
       return
     }
+    if (useNotificationsStore.getState().isNotificationsOpen) return
     if (!isAuthed && !isDesktopLayout) {
       // Phone signed out: touching home still opens sign-in.
       requireAuth(() => {})
       return
     }
-    if (homeSide === side) return
-    setHomeSide(side)
+    const current = useDeskChromeStore.getState().homeSide
+    if (current !== side) {
+      setHomeSide(side)
+      return
+    }
+    const openDesk = () => openHomeDesk(side)
+    if (!isAuthed) {
+      // Desktop signed out: selected logo opens sign-in, then that desk.
+      requireAuth(openDesk)
+      return
+    }
+    openDesk()
   }
 
   const handleCenterButtonClick = () => {
@@ -101,7 +117,7 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
         'is-highlighted': isHighlighted,
         'is-money-moving': sendFocused && deskMarkMotion === 'money',
       })}
-      role="radiogroup"
+      role="group"
       aria-label="Send or Vault"
     >
       <span
@@ -139,9 +155,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--send"
-        role="radio"
-        aria-checked={sendFocused}
-        aria-label="Send"
+        aria-pressed={sendFocused}
+        aria-label={sendFocused ? 'Open routing desk' : 'Move to Send'}
         onClick={() => {
           chooseHomeSide('send')
         }}
@@ -167,9 +182,8 @@ export default function BottomGlassBar({ currentPath = '/', onDollarClick }: Bot
       <button
         type="button"
         className="home-side-switch-btn home-side-switch-btn--fund"
-        role="radio"
-        aria-checked={!sendFocused}
-        aria-label="Vault"
+        aria-pressed={!sendFocused}
+        aria-label={!sendFocused ? 'Open vault' : 'Move to Vault'}
         onClick={() => {
           chooseHomeSide('fund')
         }}

@@ -259,6 +259,7 @@
   border-radius: 46px;
   background: #f4f2fb;
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .home-side-switch-thumb {
@@ -306,6 +307,7 @@
   color: #8a8a92;
   z-index: 1;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .home-side-switch-btn--send {

@@ -15,6 +15,10 @@ export const useNotificationsStore = create<NotificationsState>((set) => ({
   isNotificationsOpen: false,
   openedFromCard: false,
   openNotifications: (opts) =>
-    set({ isNotificationsOpen: true, openedFromCard: Boolean(opts?.fromCard) }),
+    set((state) =>
+      state.isNotificationsOpen
+        ? state
+        : { isNotificationsOpen: true, openedFromCard: Boolean(opts?.fromCard) }
+    ),
   closeNotifications: () => set({ isNotificationsOpen: false }),
 }))
