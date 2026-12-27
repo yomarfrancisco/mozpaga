@@ -6,7 +6,7 @@ PAGA learns hidden bank liquidity from settlement outcomes, routes payments acro
 
 One pairing gives your agent or backend live corridor rates and payment state, over MCP and REST. With the owner's mandate, it can allocate USDC into the vault. Agents cannot move customer payouts.
 
-[Connect an agent](quickstart/cursor.md) · [REST quickstart](quickstart/rest.md)
+[Try the sandbox](quickstart/sandbox.md) · [Connect an agent](quickstart/cursor.md) · [REST quickstart](quickstart/rest.md)
 
 ```bash
 # 1. Pair once, with the code from the app
@@ -26,6 +26,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
 
 | | |
 |---|---|
+| **[Try the sandbox](quickstart/sandbox.md)** | Inspect a synthetic invoice, settlement and proof. No sign-up. |
 | **[Connect an AI agent](quickstart/cursor.md)** | Cursor, Claude Code, OpenClaw or any MCP client. |
 | **[Integrate the REST API](quickstart/rest.md)** | Live rates, payment state and proof of payment. |
 | **[Supply settlement capital](vault-and-capital.md)** | Allocate USDC on Solana under an owner's mandate. |

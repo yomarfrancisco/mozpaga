@@ -1,0 +1,341 @@
+import {
+  deskExamples,
+  payoutRulesExample,
+  PUBLIC_PROOF_EXAMPLE,
+  vaultExamples,
+} from '../docs/agentApiFixtures'
+
+export const SANDBOX_CODE = 'SANDBOX'
+export const SANDBOX_API_KEY = 'sandbox_demo'
+export const SANDBOX_PAYMENT_REFERENCE = 'SANDBOX-REF'
+export const SANDBOX_DONE_REFERENCE = 'SANDBOX-DONE'
+export const SANDBOX_PROOF_ID = 'SANDBOX-PROOF-1'
+export const SANDBOX_DONE_PROOF_ID = 'SANDBOX-PROOF-DONE'
+
+const sandboxAccount = {
+  id: 'SANDBOX',
+  bankShort: 'BANK',
+  bankFull: 'Example Bank',
+  recipient: 'SANDBOX RECIPIENT',
+  accountNumber: 'SANDBOX_ACCOUNT',
+}
+
+const paidSlot = {
+  id: 'sandbox-journey-imm',
+  kind: 'immediate',
+  status: 'paid',
+  amountZar: 10000,
+  paidZar: 10000,
+  atMs: 1797426000000,
+  atLabel: 'Wed 16 Dec 15:00 SAST',
+  paidAtMs: 1797426600000,
+  paidAtLabel: 'Wed 16 Dec 15:10 SAST',
+}
+
+const movedSlot = {
+  id: 'sandbox-journey-s1',
+  kind: 'slot',
+  status: 'moved',
+  amountZar: 7000,
+  paidZar: 0,
+  atMs: 1797505200000,
+  atLabel: 'Thu 17 Dec 13:00 SAST',
+  paidAtMs: null,
+  paidAtLabel: null,
+}
+
+const plannedSlot = {
+  id: 'sandbox-journey-s2',
+  kind: 'slot',
+  status: 'planned',
+  amountZar: 5000,
+  paidZar: 0,
+  atMs: 1797512400000,
+  atLabel: 'Thu 17 Dec 15:00 SAST',
+  paidAtMs: null,
+  paidAtLabel: null,
+}
+
+export const sandboxPartialJourney = {
+  journeyId: 'SANDBOX-JOURNEY-1',
+  paymentReference: SANDBOX_PAYMENT_REFERENCE,
+  acceptedAtMs: 1797422400000,
+  acceptedAtLabel: 'Wed 16 Dec 14:00 SAST',
+  mznAccepted: 93500,
+  sellRate: 4.25,
+  totalZar: 22000,
+  immediateZar: 10000,
+  paidZar: 10000,
+  remainingZar: 12000,
+  complete: false,
+  nextLandingAtMs: 1797505200000,
+  nextLandingLabel: 'Thu 17 Dec 13:00 SAST',
+  payoutBankTag: 'ABSA',
+  routingDecision: {
+    pathCountBand: 'sandbox',
+    chosenBank: 'ABSA',
+    note: 'Synthetic routing decision for the sandbox invoice. This is not a live path score.',
+  },
+  slots: [paidSlot, movedSlot, plannedSlot],
+}
+
+export const sandboxDoneJourney = {
+  journeyId: 'SANDBOX-JOURNEY-DONE',
+  paymentReference: SANDBOX_DONE_REFERENCE,
+  acceptedAtMs: 1797422400000,
+  acceptedAtLabel: 'Wed 16 Dec 14:00 SAST',
+  mznAccepted: 42500,
+  sellRate: 4.25,
+  totalZar: 10000,
+  immediateZar: 10000,
+  paidZar: 10000,
+  remainingZar: 0,
+  complete: true,
+  nextLandingAtMs: null,
+  nextLandingLabel: null,
+  payoutBankTag: 'ABSA',
+  routingDecision: {
+    pathCountBand: 'sandbox',
+    chosenBank: 'ABSA',
+    note: 'Synthetic routing decision for the completed sandbox invoice.',
+  },
+  slots: [
+    {
+      ...paidSlot,
+      id: 'sandbox-done-imm',
+    },
+  ],
+}
+
+const partialProof = {
+  ...PUBLIC_PROOF_EXAMPLE,
+  id: SANDBOX_PROOF_ID,
+  documentNo: 'POP-SANDBOX',
+  paymentReference: SANDBOX_PAYMENT_REFERENCE,
+  payinId: 'SANDBOX-PAYIN',
+}
+
+const doneProof = {
+  ...PUBLIC_PROOF_EXAMPLE,
+  id: SANDBOX_DONE_PROOF_ID,
+  documentNo: 'POP-SANDBOX-DONE',
+  paymentReference: SANDBOX_DONE_REFERENCE,
+  payinId: 'SANDBOX-PAYIN-DONE',
+  partNo: 1,
+  partTotal: 1,
+}
+
+export const sandboxProofs: Record<string, typeof partialProof> = {
+  [SANDBOX_PROOF_ID]: partialProof,
+  [SANDBOX_DONE_PROOF_ID]: doneProof,
+}
+
+export const sandboxDesk = {
+  pair: {
+    ok: true,
+    api_key: SANDBOX_API_KEY,
+    agent_name: 'Sandbox',
+    scopes: ['corridor.read', 'vault.allocate'],
+    desk_mandate: deskExamples.pair.desk_mandate,
+    vault_mandate: {
+      maxAllocationUsdc: 5000,
+      maxCommitmentHours: 48,
+      corridors: ['MZN_ZAR'],
+      redeemToWallet: null,
+      minReturnPct: 2.5,
+    },
+    mcp_server: 'https://www.mozpaga.xyz/api/sandbox/mcp',
+    desk_rest: 'https://www.mozpaga.xyz/api/sandbox/desk',
+    vault_rest: 'https://www.mozpaga.xyz/api/sandbox/vault/rest/v1',
+    note: 'Sandbox key. Synthetic data only. No live pay-in, payout, or vault transfer.',
+  },
+  get_rates: {
+    ...deskExamples.get_rates,
+    payInAccounts: [sandboxAccount],
+    note: 'Sandbox sell quote. Synthetic values. Not the live corridor rate.',
+  },
+  get_payments: {
+    ...deskExamples.get_payments,
+    paymentReference: SANDBOX_PAYMENT_REFERENCE,
+    fundAccountNumber: 'SANDBOX_ACCOUNT',
+    fundBankShort: 'BANK',
+    payInAccounts: [sandboxAccount],
+    payoutRules: payoutRulesExample,
+    journeys: [sandboxPartialJourney, sandboxDoneJourney],
+    thisPayment: sandboxPartialJourney,
+    lastPayIn: {
+      routingAction: 'mzn_received',
+      amountValue: 93500,
+      amountCurrency: 'MZN',
+      createdAtMs: 1797422400000,
+      title: 'Pay-in received',
+      body: null,
+    },
+    note: 'Sandbox journeys. Match paymentReference. lastPayIn has no paymentReference. SANDBOX-REF is partial: first part paid, remainder moved then planned.',
+  },
+  get_linked_banks: {
+    ok: true,
+    banks: [
+      {
+        linkedBankId: 'SANDBOX_BANK',
+        bankName: 'Example Bank',
+        accountLast4: '1234',
+        status: 'verified',
+      },
+    ],
+  },
+  get_mandate: {
+    ok: true,
+    mandate: deskExamples.pair.desk_mandate,
+    desk_mandate: deskExamples.pair.desk_mandate,
+    vault_mandate: {
+      maxAllocationUsdc: 5000,
+      maxCommitmentHours: 48,
+      corridors: ['MZN_ZAR'],
+      redeemToWallet: null,
+      minReturnPct: 2.5,
+    },
+    scopes: ['corridor.read', 'vault.allocate'],
+    status: 'active',
+    name: 'Sandbox',
+    authMode: 'sandbox',
+    note: 'Sandbox pairing. Payouts disabled. No live capital.',
+  },
+}
+
+export function sandboxProofLookup(paymentReference: string, partNo: number | null) {
+  if (paymentReference === SANDBOX_DONE_REFERENCE) {
+    const part = {
+      partNo: 1,
+      partTotal: 1,
+      slotStatus: 'paid',
+      amountZar: 10000,
+      paidZar: 10000,
+      proofStatus: 'published',
+      proof: doneProof,
+    }
+    if (partNo != null && partNo !== 1) {
+      return {
+        ok: true,
+        paymentReference,
+        partNo,
+        status: 'not_found',
+        journeyCount: 1,
+        parts: [],
+        journeys: [],
+        note: 'Sandbox proof lookup.',
+      }
+    }
+    return {
+      ok: true,
+      paymentReference,
+      partNo,
+      status: 'published',
+      journeyCount: 1,
+      parts: [part],
+      journeys: [
+        {
+          journeyId: sandboxDoneJourney.journeyId,
+          acceptedAtMs: sandboxDoneJourney.acceptedAtMs,
+          acceptedAtLabel: sandboxDoneJourney.acceptedAtLabel,
+          complete: true,
+          status: 'published',
+          parts: [part],
+        },
+      ],
+      note: 'Sandbox proof lookup. Same public fields as the public proof GET.',
+    }
+  }
+  if (paymentReference !== SANDBOX_PAYMENT_REFERENCE) {
+    return {
+      ok: true,
+      paymentReference,
+      partNo,
+      status: 'not_found',
+      journeyCount: 0,
+      parts: [],
+      journeys: [],
+      note: 'Sandbox proof lookup.',
+    }
+  }
+  const parts = [
+    {
+      partNo: 1,
+      partTotal: 3,
+      slotStatus: 'paid',
+      amountZar: 10000,
+      paidZar: 10000,
+      proofStatus: 'published',
+      proof: partialProof,
+    },
+    {
+      partNo: 2,
+      partTotal: 3,
+      slotStatus: 'moved',
+      amountZar: 7000,
+      paidZar: 0,
+      proofStatus: 'not_paid',
+      proof: null,
+    },
+    {
+      partNo: 3,
+      partTotal: 3,
+      slotStatus: 'planned',
+      amountZar: 5000,
+      paidZar: 0,
+      proofStatus: 'not_paid',
+      proof: null,
+    },
+  ].filter((part) => partNo == null || part.partNo === partNo)
+  if (partNo != null && !parts.length) {
+    return {
+      ok: true,
+      paymentReference,
+      partNo,
+      status: 'not_found',
+      journeyCount: 1,
+      parts: [],
+      journeys: [],
+      note: 'Sandbox proof lookup.',
+    }
+  }
+  const status = partNo === 1 ? 'published' : 'partial'
+  return {
+    ok: true,
+    paymentReference,
+    partNo,
+    status,
+    journeyCount: 1,
+    parts,
+    journeys: [
+      {
+        journeyId: sandboxPartialJourney.journeyId,
+        acceptedAtMs: sandboxPartialJourney.acceptedAtMs,
+        acceptedAtLabel: sandboxPartialJourney.acceptedAtLabel,
+        complete: false,
+        status: 'partial',
+        parts,
+      },
+    ],
+    note: 'Sandbox proof lookup. Part 1 is published. Later parts are moved or planned.',
+  }
+}
+
+export const sandboxVault: Record<string, unknown> = {
+  mandate: {
+    ok: true,
+    sandbox: true,
+    mandate: sandboxDesk.get_mandate.vault_mandate,
+    note: 'Sandbox vault mandate. No live USDC.',
+  },
+  'cycle-risk': {
+    ...vaultExamples.get_cycle_risk,
+    ok: true,
+    sandbox: true,
+  },
+  capacity: { ok: true, sandbox: true, availableUsdc: 5000, note: 'Sandbox capacity.' },
+  position: vaultExamples.get_position,
+  terms: vaultExamples.get_terms,
+  cycles: vaultExamples.get_cycle_history,
+  opportunity: vaultExamples.get_opportunity,
+}

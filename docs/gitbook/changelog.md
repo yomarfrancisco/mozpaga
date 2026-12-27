@@ -4,6 +4,8 @@
 
 - Generated REST tables escape nullable types so `string | null` stays in one column.
 - `get_proof` `partNo` is documented as a positive integer, matching the handler.
+- Public sandbox at `/api/sandbox` with synthetic journeys, proofs and vault reads.
+- Production rate-limit decision recorded: no application numeric production limit. Sandbox cap is 60 requests per minute per sandbox key.
 
 ## 2026-12-27
 
