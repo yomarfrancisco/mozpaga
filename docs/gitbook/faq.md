@@ -80,7 +80,7 @@ Suppliers earn **40% of vault-attributable margin** on capital **actually used**
 
 ### 19. Rate limits, errors, idempotency?
 
-Writes: send **`Idempotency-Key`**. Production handlers do not enforce an application numeric rate limit. The sandbox allows 60 requests per minute per sandbox key. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
+Writes: send **`Idempotency-Key`**. Production handlers do not enforce an application numeric rate limit. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
 
 ### 20. Token scope, lifetime, revoke?
 

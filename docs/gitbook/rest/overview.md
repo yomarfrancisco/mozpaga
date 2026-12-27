@@ -7,6 +7,7 @@
 | Desk | `https://www.mozpaga.xyz/api/desk` |
 | Vault | `https://www.mozpaga.xyz/api/vault/rest/v1` |
 | Pair (unified) | `https://www.mozpaga.xyz/api/paga/pair` |
+| Sandbox | `https://www.mozpaga.xyz/api/sandbox` |
 | Revoke | `https://www.mozpaga.xyz/api/paga/revoke` |
 | Rotate | `https://www.mozpaga.xyz/api/paga/rotate` |
 
@@ -43,7 +44,7 @@ Vault list tools take `limit` where noted. Desk `get_payments` returns a curated
 
 ## Rate limits
 
-Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. The sandbox allows 60 requests per minute per sandbox key. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 

@@ -2,11 +2,21 @@ import assert from 'node:assert/strict'
 import { describe, it, beforeEach } from 'node:test'
 import {
   handleSandboxDeskTool,
+  handleSandboxMcp,
   handleSandboxPair,
   handleSandboxPublicProof,
+  handleSandboxScenario,
   handleSandboxVault,
 } from './handler'
-import { SANDBOX_API_KEY, SANDBOX_PAYMENT_REFERENCE, SANDBOX_PROOF_ID } from './fixtures'
+import {
+  SANDBOX_API_KEY,
+  SANDBOX_DONE_PROOF_ID,
+  SANDBOX_DONE_REFERENCE,
+  SANDBOX_PAYMENT_REFERENCE,
+  SANDBOX_PROOF_ID,
+  sandboxProofLookup,
+} from './fixtures'
+import { sandboxRoutingScenario } from './scenario'
 import { resetSandboxRateLimitForTests, SANDBOX_RATE_LIMIT_PER_MINUTE } from './rateLimit'
 
 describe('sandbox handler', () => {
@@ -22,7 +32,7 @@ describe('sandbox handler', () => {
     assert.equal(rejected.status, 400)
   })
 
-  it('returns a partial sandbox journey and a published first-part proof', () => {
+  it('keeps journey slots, proof lookup and the public proof on the same part counts', () => {
     const payments = handleSandboxDeskTool({
       tool: 'get_payments',
       body: {},
@@ -30,13 +40,17 @@ describe('sandbox handler', () => {
       ip: 'test-ip',
     })
     assert.equal(payments.status, 200)
-    const journeys = payments.json.journeys as Array<{ paymentReference: string; slots: Array<{ status: string }> }>
+    const journeys = payments.json.journeys as Array<{
+      paymentReference: string
+      slots: Array<{ status: string; amountZar: number }>
+    }>
     const partial = journeys.find((journey) => journey.paymentReference === SANDBOX_PAYMENT_REFERENCE)
     assert.ok(partial)
     assert.deepEqual(
       partial?.slots.map((slot) => slot.status),
       ['paid', 'moved', 'planned'],
     )
+    assert.equal('routingDecision' in (partial || {}), false)
 
     const proof = handleSandboxDeskTool({
       tool: 'get_proof',
@@ -46,12 +60,62 @@ describe('sandbox handler', () => {
     })
     assert.equal(proof.status, 200)
     assert.equal(proof.json.status, 'partial')
+    const parts = proof.json.parts as Array<{
+      partNo: number
+      partTotal: number
+      amountZar: number
+      proofStatus: string
+      proof: { id: string; partNo: number; partTotal: number; payoutAmountZar: number } | null
+    }>
+    assert.equal(parts.length, partial?.slots.length)
+    assert.deepEqual(
+      parts.map((part) => part.partTotal),
+      [3, 3, 3],
+    )
+    assert.deepEqual(
+      parts.map((part) => part.amountZar),
+      partial?.slots.map((slot) => slot.amountZar),
+    )
+    assert.equal(parts[0]?.proofStatus, 'published')
+    assert.equal(parts[1]?.proofStatus, 'delayed')
+    assert.equal(parts[2]?.proofStatus, 'not_paid')
+    assert.equal(parts[0]?.proof?.partTotal, 3)
+    assert.equal(parts[0]?.proof?.payoutAmountZar, 10000)
+
     const publicProof = handleSandboxPublicProof(SANDBOX_PROOF_ID, 'test-ip')
     assert.equal(publicProof.status, 200)
     assert.equal(publicProof.json.id, SANDBOX_PROOF_ID)
+    assert.equal(publicProof.json.partNo, 1)
+    assert.equal(publicProof.json.partTotal, 3)
+    assert.equal(publicProof.json.paymentReference, SANDBOX_PAYMENT_REFERENCE)
+    assert.equal(publicProof.json.payoutAmountZar, parts[0]?.amountZar)
+    assert.equal('userId' in publicProof.json, false)
+
+    const doneProof = handleSandboxPublicProof(SANDBOX_DONE_PROOF_ID, 'test-ip')
+    assert.equal(doneProof.json.partTotal, 1)
+    assert.equal(doneProof.json.paymentReference, SANDBOX_DONE_REFERENCE)
   })
 
-  it('returns unassessed sandbox cycle-risk and enforces the sandbox key', () => {
+  it('matches production proof statuses for moved and planned part queries', () => {
+    const moved = handleSandboxDeskTool({
+      tool: 'get_proof',
+      body: { paymentReference: SANDBOX_PAYMENT_REFERENCE, partNo: 2 },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const planned = handleSandboxDeskTool({
+      tool: 'get_proof',
+      body: { paymentReference: SANDBOX_PAYMENT_REFERENCE, partNo: 3 },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(moved.json.status, 'delayed')
+    assert.equal(planned.json.status, 'not_paid')
+    assert.equal(sandboxProofLookup(SANDBOX_PAYMENT_REFERENCE, null).status, 'partial')
+    assert.equal(sandboxProofLookup(SANDBOX_DONE_REFERENCE, null).status, 'published')
+  })
+
+  it('returns unassessed sandbox cycle-risk and production-shaped capacity', () => {
     const denied = handleSandboxVault({
       method: 'GET',
       segments: ['cycle-risk'],
@@ -70,16 +134,95 @@ describe('sandbox handler', () => {
     assert.equal(risk.status, 200)
     assert.equal(risk.json.risk, null)
     assert.equal(risk.json.level, 'unassessed')
+    assert.equal((risk.json.assessment as { empirical: boolean }).empirical, false)
     assert.ok(risk.json.indicators)
+
+    const capacity = handleSandboxVault({
+      method: 'GET',
+      segments: ['capacity'],
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const current = capacity.json.current as { remainingDemandUsdc: number; demandUsdc: number }
+    const indicators = risk.json.indicators as { remainingDemandUsdc: { value: number } }
+    assert.equal(capacity.status, 200)
+    assert.equal(current.remainingDemandUsdc, 500)
+    assert.equal(indicators.remainingDemandUsdc.value, current.remainingDemandUsdc)
   })
 
-  it('returns 429 after the sandbox per-key cap', () => {
+  it('returns the recorded routing replay without live execution fields', () => {
+    const scenario = handleSandboxScenario('test-ip')
+    assert.equal(scenario.status, 200)
+    assert.equal(scenario.json.kind, 'simulated_replay')
+    assert.equal(scenario.json.liveExecution, false)
+    assert.equal(scenario.json.paymentReference, SANDBOX_PAYMENT_REFERENCE)
+    assert.deepEqual(scenario.json, sandboxRoutingScenario)
+  })
+
+  it('lists sandbox MCP tools by scope and keeps REST and MCP payment payloads aligned', () => {
+    const unpaired = handleSandboxMcp({
+      body: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      authorization: null,
+      ip: 'test-ip',
+    })
+    const unpairedTools = ((unpaired.json.result as { tools: Array<{ name: string }> }).tools || []).map(
+      (tool) => tool.name,
+    )
+    assert.ok(unpairedTools.includes('get_payments'))
+    assert.equal(unpairedTools.includes('get_capacity'), false)
+
+    const paired = handleSandboxMcp({
+      body: { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const pairedTools = ((paired.json.result as { tools: Array<{ name: string }> }).tools || []).map(
+      (tool) => tool.name,
+    )
+    assert.ok(pairedTools.includes('get_capacity'))
+    assert.ok(pairedTools.includes('get_cycle_risk'))
+
+    const rest = handleSandboxDeskTool({
+      tool: 'get_payments',
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const mcp = handleSandboxMcp({
+      body: {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'get_payments', arguments: {} },
+      },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const structured = (mcp.json.result as { structuredContent: unknown }).structuredContent
+    assert.deepEqual(structured, rest.json)
+
+    const mcpCapacity = handleSandboxMcp({
+      body: {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'get_capacity', arguments: {} },
+      },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal((mcpCapacity.json.result as { isError: boolean }).isError, false)
+    assert.ok((mcpCapacity.json.result as { structuredContent: { current: unknown } }).structuredContent.current)
+  })
+
+  it('returns 429 after the sandbox per-IP cap and does not share that cap across clients', () => {
     for (let i = 0; i < SANDBOX_RATE_LIMIT_PER_MINUTE; i += 1) {
       const ok = handleSandboxDeskTool({
         tool: 'get_rates',
         body: {},
         authorization: `Bearer ${SANDBOX_API_KEY}`,
-        ip: 'test-ip',
+        ip: 'client-a',
       })
       assert.equal(ok.status, 200)
     }
@@ -87,8 +230,15 @@ describe('sandbox handler', () => {
       tool: 'get_rates',
       body: {},
       authorization: `Bearer ${SANDBOX_API_KEY}`,
-      ip: 'test-ip',
+      ip: 'client-a',
     })
     assert.equal(limited.status, 429)
+    const otherClient = handleSandboxDeskTool({
+      tool: 'get_rates',
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'client-b',
+    })
+    assert.equal(otherClient.status, 200)
   })
 })

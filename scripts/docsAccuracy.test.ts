@@ -448,4 +448,19 @@ describe('docs accuracy against implementation', () => {
     }
     assert.equal('userId' in (deskExamples.get_proof.parts[0]?.proof || {}), false)
   })
+
+  it('keeps the sandbox quickstart aligned with sandbox proof and routing behaviour', () => {
+    const sandbox = fs.readFileSync(
+      path.join(process.cwd(), 'docs/gitbook/quickstart/sandbox.md'),
+      'utf8',
+    )
+    assert.ok(sandbox.includes('partTotal: 3'))
+    assert.ok(sandbox.includes('status: delayed'))
+    assert.ok(sandbox.includes('status: not_paid'))
+    assert.ok(sandbox.includes('/api/sandbox/scenario'))
+    assert.ok(sandbox.includes('/api/sandbox/mcp'))
+    assert.ok(sandbox.includes('assessment.empirical'))
+    assert.equal(sandbox.includes('routingDecision'), false)
+    assert.equal(sandbox.includes('per sandbox key'), false)
+  })
 })

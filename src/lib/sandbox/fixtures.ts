@@ -1,7 +1,6 @@
 import {
   deskExamples,
   payoutRulesExample,
-  PUBLIC_PROOF_EXAMPLE,
   vaultExamples,
 } from '../docs/agentApiFixtures'
 
@@ -11,6 +10,9 @@ export const SANDBOX_PAYMENT_REFERENCE = 'SANDBOX-REF'
 export const SANDBOX_DONE_REFERENCE = 'SANDBOX-DONE'
 export const SANDBOX_PROOF_ID = 'SANDBOX-PROOF-1'
 export const SANDBOX_DONE_PROOF_ID = 'SANDBOX-PROOF-DONE'
+
+const PROOF_NOTE =
+  'Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier. If more than one journey shares this paymentReference, read journeys[] rather than parts[].'
 
 const sandboxAccount = {
   id: 'SANDBOX',
@@ -71,11 +73,6 @@ export const sandboxPartialJourney = {
   nextLandingAtMs: 1797505200000,
   nextLandingLabel: 'Thu 17 Dec 13:00 SAST',
   payoutBankTag: 'ABSA',
-  routingDecision: {
-    pathCountBand: 'sandbox',
-    chosenBank: 'ABSA',
-    note: 'Synthetic routing decision for the sandbox invoice. This is not a live path score.',
-  },
   slots: [paidSlot, movedSlot, plannedSlot],
 }
 
@@ -94,11 +91,6 @@ export const sandboxDoneJourney = {
   nextLandingAtMs: null,
   nextLandingLabel: null,
   payoutBankTag: 'ABSA',
-  routingDecision: {
-    pathCountBand: 'sandbox',
-    chosenBank: 'ABSA',
-    note: 'Synthetic routing decision for the completed sandbox invoice.',
-  },
   slots: [
     {
       ...paidSlot,
@@ -107,27 +99,113 @@ export const sandboxDoneJourney = {
   ],
 }
 
-const partialProof = {
-  ...PUBLIC_PROOF_EXAMPLE,
+function publicProof(params: {
+  id: string
+  documentNo: string
+  paymentReference: string
+  payinId: string
+  partNo: number
+  partTotal: number
+  amountZar: number
+}) {
+  return {
+    id: params.id,
+    documentNo: params.documentNo,
+    statusLabel: 'Paid',
+    payoutAmountLabel:
+      params.amountZar === 10000 ? 'R 10 000.00' : params.amountZar === 7000 ? 'R 7 000.00' : 'R 5 000.00',
+    payoutAmountZar: params.amountZar,
+    beneficiaryName: 'EXAMPLE HOLDER',
+    payoutBankName: 'Example Bank',
+    payoutAccountLast4: '1234',
+    paidAtLabel: 'Wed 16 Dec · 15:10',
+    paymentReference: params.paymentReference,
+    payinId: params.payinId,
+    partNo: params.partNo,
+    partTotal: params.partTotal,
+    issuedAtMs: 1797426600000,
+  }
+}
+
+const partialProof = publicProof({
   id: SANDBOX_PROOF_ID,
   documentNo: 'POP-SANDBOX',
   paymentReference: SANDBOX_PAYMENT_REFERENCE,
   payinId: 'SANDBOX-PAYIN',
-}
+  partNo: 1,
+  partTotal: 3,
+  amountZar: 10000,
+})
 
-const doneProof = {
-  ...PUBLIC_PROOF_EXAMPLE,
+const doneProof = publicProof({
   id: SANDBOX_DONE_PROOF_ID,
   documentNo: 'POP-SANDBOX-DONE',
   paymentReference: SANDBOX_DONE_REFERENCE,
   payinId: 'SANDBOX-PAYIN-DONE',
   partNo: 1,
   partTotal: 1,
-}
+  amountZar: 10000,
+})
 
 export const sandboxProofs: Record<string, typeof partialProof> = {
   [SANDBOX_PROOF_ID]: partialProof,
   [SANDBOX_DONE_PROOF_ID]: doneProof,
+}
+
+type ProofPartStatus = 'published' | 'unpublished' | 'not_paid' | 'delayed'
+type ProofLookupStatus = ProofPartStatus | 'partial' | 'not_found'
+
+function slotFullyPaid(slot: { status: string; amountZar: number; paidZar: number } | undefined): boolean {
+  if (!slot) return false
+  if (slot.status === 'paid') return true
+  return slot.amountZar > 0 && slot.paidZar >= slot.amountZar
+}
+
+function overallStatus(parts: Array<{ proofStatus: ProofPartStatus }>): ProofLookupStatus {
+  if (!parts.length) return 'not_found'
+  const published = parts.filter((part) => part.proofStatus === 'published').length
+  const unpublished = parts.filter((part) => part.proofStatus === 'unpublished').length
+  const delayed = parts.filter((part) => part.proofStatus === 'delayed').length
+  const notPaid = parts.filter((part) => part.proofStatus === 'not_paid').length
+  if (published === parts.length) return 'published'
+  if (published > 0) return 'partial'
+  if (unpublished > 0 && delayed === 0 && notPaid === 0) return 'unpublished'
+  if (unpublished > 0) return 'partial'
+  if (delayed > 0 && notPaid === 0) return 'delayed'
+  if (delayed > 0) return 'partial'
+  return 'not_paid'
+}
+
+type SandboxJourney = typeof sandboxPartialJourney | typeof sandboxDoneJourney
+
+function partsForJourney(
+  journey: SandboxJourney,
+  proofs: Array<typeof partialProof>,
+  requestedPart: number | null,
+) {
+  const slots = journey.slots
+  const parts = []
+  for (let index = 0; index < slots.length; index += 1) {
+    const partNo = index + 1
+    if (requestedPart != null && partNo !== requestedPart) continue
+    const slot = slots[index]
+    const proofRow = proofs.find((proof) => proof.partNo === partNo) || null
+    const paid = slotFullyPaid(slot) || Boolean(proofRow)
+    let proofStatus: ProofPartStatus = 'not_paid'
+    if (proofRow) proofStatus = 'published'
+    else if (paid) proofStatus = 'unpublished'
+    else if (slot.status === 'due' || slot.status === 'moved') proofStatus = 'delayed'
+    parts.push({
+      partNo,
+      partTotal: slots.length,
+      slotStatus: slot.status,
+      amountZar: slot.amountZar,
+      paidZar: slot.paidZar,
+      proofStatus,
+      proof: proofRow,
+    })
+  }
+  return parts
 }
 
 export const sandboxDesk = {
@@ -147,7 +225,7 @@ export const sandboxDesk = {
     mcp_server: 'https://www.mozpaga.xyz/api/sandbox/mcp',
     desk_rest: 'https://www.mozpaga.xyz/api/sandbox/desk',
     vault_rest: 'https://www.mozpaga.xyz/api/sandbox/vault/rest/v1',
-    note: 'Sandbox key. Synthetic data only. No live pay-in, payout, or vault transfer.',
+    note: 'Sandbox key. Synthetic data only. No live pay-in, payout, or vault transfer. Sandbox pairing includes vault.allocate so capital reads work without a wallet signature.',
   },
   get_rates: {
     ...deskExamples.get_rates,
@@ -171,7 +249,7 @@ export const sandboxDesk = {
       title: 'Pay-in received',
       body: null,
     },
-    note: 'Sandbox journeys. Match paymentReference. lastPayIn has no paymentReference. SANDBOX-REF is partial: first part paid, remainder moved then planned.',
+    note: 'Sandbox journeys. Match paymentReference. lastPayIn has no paymentReference. SANDBOX-REF is the current snapshot: first part paid, remainder moved then planned. Follow the recorded routing replay at GET /api/sandbox/scenario.',
   },
   get_linked_banks: {
     ok: true,
@@ -204,49 +282,15 @@ export const sandboxDesk = {
 }
 
 export function sandboxProofLookup(paymentReference: string, partNo: number | null) {
-  if (paymentReference === SANDBOX_DONE_REFERENCE) {
-    const part = {
-      partNo: 1,
-      partTotal: 1,
-      slotStatus: 'paid',
-      amountZar: 10000,
-      paidZar: 10000,
-      proofStatus: 'published',
-      proof: doneProof,
-    }
-    if (partNo != null && partNo !== 1) {
-      return {
-        ok: true,
-        paymentReference,
-        partNo,
-        status: 'not_found',
-        journeyCount: 1,
-        parts: [],
-        journeys: [],
-        note: 'Sandbox proof lookup.',
-      }
-    }
-    return {
-      ok: true,
-      paymentReference,
-      partNo,
-      status: 'published',
-      journeyCount: 1,
-      parts: [part],
-      journeys: [
-        {
-          journeyId: sandboxDoneJourney.journeyId,
-          acceptedAtMs: sandboxDoneJourney.acceptedAtMs,
-          acceptedAtLabel: sandboxDoneJourney.acceptedAtLabel,
-          complete: true,
-          status: 'published',
-          parts: [part],
-        },
-      ],
-      note: 'Sandbox proof lookup. Same public fields as the public proof GET.',
-    }
-  }
-  if (paymentReference !== SANDBOX_PAYMENT_REFERENCE) {
+  const journey =
+    paymentReference === SANDBOX_DONE_REFERENCE
+      ? sandboxDoneJourney
+      : paymentReference === SANDBOX_PAYMENT_REFERENCE
+        ? sandboxPartialJourney
+        : null
+  const proofs = Object.values(sandboxProofs).filter((proof) => proof.paymentReference === paymentReference)
+
+  if (!journey && !proofs.length) {
     return {
       ok: true,
       paymentReference,
@@ -255,51 +299,26 @@ export function sandboxProofLookup(paymentReference: string, partNo: number | nu
       journeyCount: 0,
       parts: [],
       journeys: [],
-      note: 'Sandbox proof lookup.',
+      note: PROOF_NOTE,
     }
   }
-  const parts = [
-    {
-      partNo: 1,
-      partTotal: 3,
-      slotStatus: 'paid',
-      amountZar: 10000,
-      paidZar: 10000,
-      proofStatus: 'published',
-      proof: partialProof,
-    },
-    {
-      partNo: 2,
-      partTotal: 3,
-      slotStatus: 'moved',
-      amountZar: 7000,
-      paidZar: 0,
-      proofStatus: 'not_paid',
-      proof: null,
-    },
-    {
-      partNo: 3,
-      partTotal: 3,
-      slotStatus: 'planned',
-      amountZar: 5000,
-      paidZar: 0,
-      proofStatus: 'not_paid',
-      proof: null,
-    },
-  ].filter((part) => partNo == null || part.partNo === partNo)
+
+  const activeJourney = journey || sandboxPartialJourney
+  const parts = partsForJourney(activeJourney, proofs, partNo)
   if (partNo != null && !parts.length) {
     return {
       ok: true,
       paymentReference,
       partNo,
       status: 'not_found',
-      journeyCount: 1,
+      journeyCount: journey ? 1 : 0,
       parts: [],
       journeys: [],
-      note: 'Sandbox proof lookup.',
+      note: PROOF_NOTE,
     }
   }
-  const status = partNo === 1 ? 'published' : 'partial'
+
+  const status = overallStatus(parts)
   return {
     ok: true,
     paymentReference,
@@ -309,15 +328,15 @@ export function sandboxProofLookup(paymentReference: string, partNo: number | nu
     parts,
     journeys: [
       {
-        journeyId: sandboxPartialJourney.journeyId,
-        acceptedAtMs: sandboxPartialJourney.acceptedAtMs,
-        acceptedAtLabel: sandboxPartialJourney.acceptedAtLabel,
-        complete: false,
-        status: 'partial',
+        journeyId: activeJourney.journeyId,
+        acceptedAtMs: activeJourney.acceptedAtMs,
+        acceptedAtLabel: activeJourney.acceptedAtLabel,
+        complete: activeJourney.complete,
+        status,
         parts,
       },
     ],
-    note: 'Sandbox proof lookup. Part 1 is published. Later parts are moved or planned.',
+    note: PROOF_NOTE,
   }
 }
 
@@ -332,10 +351,47 @@ export const sandboxVault: Record<string, unknown> = {
     ...vaultExamples.get_cycle_risk,
     ok: true,
     sandbox: true,
+    cycles: [
+      {
+        ...vaultExamples.get_cycle_risk.cycles[0],
+        filledUsdc: 1500,
+        demandUsdc: 2000,
+        capitalDeployed: true,
+      },
+    ],
+    indicators: {
+      ...vaultExamples.get_cycle_risk.indicators,
+      remainingDemandUsdc: {
+        ...vaultExamples.get_cycle_risk.indicators.remainingDemandUsdc,
+        value: 500,
+      },
+      vaultUtilisationPct: {
+        ...vaultExamples.get_cycle_risk.indicators.vaultUtilisationPct,
+        value: 80,
+        status: 'observed',
+        kind: 'observed',
+      },
+    },
   },
-  capacity: { ok: true, sandbox: true, availableUsdc: 5000, note: 'Sandbox capacity.' },
-  position: vaultExamples.get_position,
-  terms: vaultExamples.get_terms,
-  cycles: vaultExamples.get_cycle_history,
-  opportunity: vaultExamples.get_opportunity,
+  capacity: {
+    ...vaultExamples.get_capacity,
+    sandbox: true,
+    note: 'Sandbox capacity. Residual USDC demand is synthetic. Bank liquidity and proprietary float are not vault balances.',
+  },
+  position: {
+    ...vaultExamples.get_position,
+    sandbox: true,
+  },
+  terms: {
+    ...vaultExamples.get_terms,
+    sandbox: true,
+  },
+  cycles: {
+    ...vaultExamples.get_cycle_history,
+    sandbox: true,
+  },
+  opportunity: {
+    ...vaultExamples.get_opportunity,
+    sandbox: true,
+  },
 }

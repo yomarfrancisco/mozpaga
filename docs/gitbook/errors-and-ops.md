@@ -24,7 +24,7 @@
 | 404 | `Not found` | Unknown ChatGPT Actions path |
 | 404 | `Withdrawal not found` | Vault withdrawal id is unknown |
 | 405 | `Method not allowed` | Wrong HTTP method |
-| 429 | `Sandbox rate limit exceeded` | Sandbox key exceeded 60 requests in one minute |
+| 429 | `Sandbox rate limit exceeded` | Client IP exceeded 60 sandbox requests in one minute on that server instance |
 | 502 | `Desk tool proxy unavailable` | Public desk proxy could not reach the handler |
 | 503 | `Desk routing AI is disabled` | Desk routing is switched off |
 
@@ -38,7 +38,7 @@ Vault POSTs: `Idempotency-Key` header (and/or body field where tools accept `ide
 
 Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Current production protections are Bearer authentication, 15-minute pairing codes, scope checks, owner-session plus fresh SMS for rotate, vault write idempotency, and the Vercel and Firebase hosting layers. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
-The sandbox enforces 60 requests per minute per sandbox key and returns HTTP 429 with `Retry-After: 60` when that cap is exceeded.
+The sandbox enforces 60 requests per minute per client IP on each server instance and returns HTTP 429 with `Retry-After: 60` when that cap is exceeded. The shared demonstration key does not pool developers onto one allowance. The counter is held in memory, so it is a demo protection rather than a global quota.
 
 ## Versioning
 

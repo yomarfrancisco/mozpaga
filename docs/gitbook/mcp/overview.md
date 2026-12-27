@@ -4,6 +4,8 @@
 
 `POST https://www.mozpaga.xyz/api/paga/mcp`
 
+Sandbox MCP: `POST https://www.mozpaga.xyz/api/sandbox/mcp`. Pair with code `SANDBOX`. See [Try the sandbox](../quickstart/sandbox.md).
+
 JSON-RPC MCP (`initialize`, `tools/list`, `tools/call`). Auth: none for `pair`; **Bearer `api_key`** thereafter.
 
 REST returns the handler JSON directly. MCP wraps that JSON. Keep the two shapes distinct.

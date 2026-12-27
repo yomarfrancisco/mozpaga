@@ -5,6 +5,8 @@ The sandbox is a public, synthetic copy of the desk and vault APIs. It needs no 
 Pairing code: `SANDBOX`  
 Sandbox key: `sandbox_demo`
 
+`get_payments` returns the current sandbox snapshot. `GET /api/sandbox/scenario` returns a recorded routing replay of the same payment reference.
+
 ## Two-minute path
 
 ### 1. Pair
@@ -15,7 +17,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/pair \
   -d '{"code":"SANDBOX","name":"Cursor"}'
 ```
 
-The response includes `api_key: sandbox_demo`.
+The response includes `api_key: sandbox_demo`. Sandbox pairing includes `vault.allocate` so capital reads work without a wallet signature.
 
 ### 2. Inspect the funded invoice
 
@@ -30,15 +32,15 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_payments \
 
 Read `journeys[]`. `SANDBOX-REF` is the open invoice. `SANDBOX-DONE` is complete.
 
-### 3. Follow partial settlement and reallocation
+### 3. Follow partial settlement
 
 On `SANDBOX-REF`:
 
-- part 1 is `paid`
-- part 2 is `moved` to the next release window
-- part 3 is `planned`
+- part 1 is `paid` for R10 000
+- part 2 is `moved` for R7 000
+- part 3 is `planned` for R5 000
 
-`journeys[].routingDecision` is the synthetic routing record for that invoice.
+Those amounts and statuses are the current snapshot. They match `get_proof` and the public proof.
 
 ### 4. Retrieve the proof
 
@@ -49,7 +51,92 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_proof \
   -d '{"paymentReference":"SANDBOX-REF"}'
 ```
 
-Part 1 is `published`. The public proof is `GET https://www.mozpaga.xyz/api/sandbox/public/payout-proof?id=SANDBOX-PROOF-1`.
+The lookup `status` is `partial`. Part 1 is `published` with `partTotal: 3`. Part 2 is `delayed` because the slot is `moved`. Part 3 is `not_paid`.
+
+```bash
+curl -sS "https://www.mozpaga.xyz/api/sandbox/public/payout-proof?id=SANDBOX-PROOF-1"
+```
+
+The public proof is part 1 of 3.
+
+A `partNo: 2` query returns `status: delayed`. A `partNo: 3` query returns `status: not_paid`.
+
+## Adaptive routing replay
+
+```bash
+curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
+```
+
+This is a deterministic synthetic replay. The live belief filter and allocator ran on made-up routes `ROUTE_NORTH` and `ROUTE_SOUTH`. It is not live settlement, not a live path score, and not a production bank instruction.
+
+Follow `SANDBOX-REF` through the stages:
+
+1. The funded payment is accepted.
+2. The allocator splits R22 000 across the two synthetic routes: R14 000 and R8 000.
+3. The first R10 000 lands. R12 000 remains outstanding.
+4. `ROUTE_NORTH` then declines later attempts for liquidity. That evidence updates the capacity belief.
+5. The allocator places the outstanding R12 000 again: R5 000 on `ROUTE_NORTH` and R7 000 on `ROUTE_SOUTH`.
+6. The recorded replay completes the remaining parts and names a proof for each paid part.
+
+`get_payments` still shows the current snapshot at the partial stage. The replay is the recorded history of how the allocation changed.
+
+Bank liquidity is the hidden capacity those routes can deliver. Proprietary float is PAGA working capital for concurrent settlement. Residual USDC is optional vault capital when demand exceeds desk capacity.
+
+## Settlement agent over MCP
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{}}'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_payments","arguments":{}}}'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_proof","arguments":{"paymentReference":"SANDBOX-REF"}}}'
+```
+
+Without a key, `tools/list` shows `pair` and the corridor tools. After the sandbox key, vault tools appear. Read the journey from `result.structuredContent.journeys`. `SANDBOX-REF` is incomplete: R10 000 paid, R12 000 remaining. Then read the published first-part proof from `get_proof`. REST and MCP return the same handler JSON; MCP wraps it.
+
+## Capital agent
+
+These reads are synthetic. They do not require a wallet signature or live capital.
+
+```bash
+curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/capacity \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+
+curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/opportunity \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+
+curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/cycle-risk \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+
+curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/position \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+
+curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/terms \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+```
+
+`get_capacity` and `get_opportunity` show synthetic cycle demand, fill and remaining residual USDC demand. `get_cycle_risk.risk` is `null` and `level` is `unassessed`. `assessment.empirical` is `false`. No calibrated delivery-risk model is published. Read `indicators` for observed operational data. An empirical assessment would set `assessment.empirical` to `true` and publish a calibrated `risk`; that is not available here.
+
+`get_position` separates idle, offered and in-use USDC. Idle capital earns nothing. Providers participate only in realised net settlement margin attributable to deployed provider capital, at 40% of that slice. `cycleReturnPct` is an opportunity quote, not realised margin.
+
+The same reads work over MCP after the sandbox key: `get_capacity`, `get_cycle_risk`, `get_position`, `get_terms`.
 
 ## Bases
 
@@ -59,9 +146,17 @@ Part 1 is `published`. The public proof is `GET https://www.mozpaga.xyz/api/sand
 | Desk REST | `POST /api/sandbox/desk/{tool}` |
 | Vault REST | `/api/sandbox/vault/rest/v1` |
 | MCP | `POST /api/sandbox/mcp` |
+| Routing replay | `GET /api/sandbox/scenario` |
+| Public proof | `GET /api/sandbox/public/payout-proof?id=` |
 
-Sandbox vault reads include `GET /cycle-risk`. `risk` is `null` and `level` is `unassessed`. Sandbox writes return `sandbox: true` and do not move USDC.
+Sandbox writes return `sandbox: true` and do not move USDC.
+
+## From sandbox to production
+
+1. Use the sandbox to learn the payloads.
+2. Pair from the app for live corridor reads. See [Connect with Cursor](cursor.md) or [REST with curl](rest.md).
+3. Production vault writes still need an approved wallet, an active mandate and owner signatures.
 
 ## Limits
 
-The sandbox allows 60 requests per minute per sandbox key. Production handlers still do not enforce a numeric application rate limit. See [Errors, limits and versioning](../errors-and-ops.md).
+The sandbox allows 60 requests per minute per client IP on each server instance. The shared demonstration key does not pool developers onto one allowance. The counter is held in memory, so it is a demo protection rather than a global quota. Production handlers still do not enforce a numeric application rate limit. See [Errors, limits and versioning](../errors-and-ops.md).

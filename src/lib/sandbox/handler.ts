@@ -1,4 +1,11 @@
-import { CORS_HEADERS, CORRIDOR_TOOLS, VAULT_ALLOCATE_TOOLS } from '../paga/unifiedMcpCatalog'
+import {
+  CORS_HEADERS,
+  SCOPE_CORRIDOR_READ,
+  SCOPE_VAULT_ALLOCATE,
+  VAULT_ALLOCATE_TOOLS,
+  toolsForScopes,
+  type PagaScope,
+} from '../paga/unifiedMcpCatalog'
 import {
   SANDBOX_API_KEY,
   SANDBOX_CODE,
@@ -7,6 +14,7 @@ import {
   sandboxProofs,
   sandboxVault,
 } from './fixtures'
+import { sandboxRoutingScenario } from './scenario'
 import { takeSandboxToken } from './rateLimit'
 
 export type SandboxResult = {
@@ -21,8 +29,14 @@ function bearerToken(authorization: string | null, body: Record<string, unknown>
   return (match?.[1] || String(body.api_key || '')).trim()
 }
 
-function clientKey(authorization: string | null, body: Record<string, unknown>, ip: string): string {
-  return bearerToken(authorization, body) || ip || 'anonymous'
+function clientKey(ip: string): string {
+  return ip || 'anonymous'
+}
+
+function sandboxScopes(authorization: string | null, body: Record<string, unknown> = {}): PagaScope[] | null {
+  const key = bearerToken(authorization, body)
+  if (key === SANDBOX_API_KEY) return [SCOPE_CORRIDOR_READ, SCOPE_VAULT_ALLOCATE]
+  return null
 }
 
 function rateLimited(): SandboxResult {
@@ -64,7 +78,7 @@ export function handleSandboxDeskTool(params: {
   authorization: string | null
   ip: string
 }): SandboxResult {
-  if (!takeSandboxToken(clientKey(params.authorization, params.body, params.ip))) return rateLimited()
+  if (!takeSandboxToken(clientKey(params.ip))) return rateLimited()
   if (params.tool === 'pair') return handleSandboxPair(params.body, params.ip)
   const authError = requireSandboxKey(params.authorization, params.body)
   if (authError) return authError
@@ -98,16 +112,16 @@ export function handleSandboxVault(params: {
   authorization: string | null
   ip: string
 }): SandboxResult {
-  if (!takeSandboxToken(clientKey(params.authorization, params.body, params.ip))) return rateLimited()
+  if (!takeSandboxToken(clientKey(params.ip))) return rateLimited()
   const [head, next] = params.segments
   if (params.method === 'POST' && head === 'pair') return handleSandboxPair(params.body, params.ip)
   const authError = requireSandboxKey(params.authorization, params.body)
   if (authError) return authError
 
-  if (params.method === 'GET' && head === 'cycle-risk') {
+  if ((params.method === 'GET' || params.method === 'POST') && head === 'cycle-risk') {
     return { status: 200, json: sandboxVault['cycle-risk'] as Record<string, unknown> }
   }
-  if (params.method === 'GET' && head && sandboxVault[head]) {
+  if ((params.method === 'GET' || params.method === 'POST') && head && sandboxVault[head]) {
     return { status: 200, json: sandboxVault[head] as Record<string, unknown> }
   }
   if (params.method === 'POST' && head === 'wallet' && next === 'register') {
@@ -142,6 +156,11 @@ export function handleSandboxPublicProof(id: string, ip: string): SandboxResult 
   return { status: 200, json: { ...proof, ok: true } }
 }
 
+export function handleSandboxScenario(ip: string): SandboxResult {
+  if (!takeSandboxToken(clientKey(ip))) return rateLimited()
+  return { status: 200, json: sandboxRoutingScenario as unknown as Record<string, unknown> }
+}
+
 export function handleSandboxMcp(params: {
   body: Record<string, unknown>
   authorization: string | null
@@ -168,7 +187,7 @@ export function handleSandboxMcp(params: {
     return { status: 200, json: { jsonrpc: '2.0', id, result: {} } }
   }
   if (method === 'tools/list') {
-    const tools = [...CORRIDOR_TOOLS, ...VAULT_ALLOCATE_TOOLS].map((tool) => ({
+    const tools = toolsForScopes(sandboxScopes(params.authorization, params.body)).map((tool) => ({
       name: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema,
@@ -191,6 +210,37 @@ export function handleSandboxMcp(params: {
             isError: paired.status >= 400,
             structuredContent: paired.json,
             _meta: { httpStatus: paired.status, scopes: paired.status < 400 ? ['corridor.read', 'vault.allocate'] : [] },
+          },
+        },
+      }
+    }
+    const scopes = sandboxScopes(params.authorization, args)
+    const allowed = new Set(toolsForScopes(scopes).map((tool) => tool.name))
+    if (!allowed.has(name) && name !== 'pair') {
+      return {
+        status: 200,
+        json: {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  error: `Tool not available for this pairing scopes: ${name}`,
+                  scopes: scopes || [],
+                  hint: VAULT_ALLOCATE_TOOLS.some((tool) => tool.name === name)
+                    ? 'Requires vault.allocate (approved wallet + active capital mandate).'
+                    : 'Re-pair or re-fetch tools/list.',
+                }),
+              },
+            ],
+            isError: true,
+            structuredContent: {
+              error: `Tool not available for this pairing scopes: ${name}`,
+              scopes: scopes || [],
+            },
+            _meta: { httpStatus: 403, scopes: scopes || [] },
           },
         },
       }
@@ -236,7 +286,7 @@ export function handleSandboxMcp(params: {
           structuredContent: result.json,
           _meta: {
             httpStatus: result.status,
-            scopes: ['corridor.read', 'vault.allocate'],
+            scopes: scopes || [],
           },
         },
       },
