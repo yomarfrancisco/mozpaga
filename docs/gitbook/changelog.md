@@ -5,11 +5,12 @@
 - Generated REST tables escape nullable types so `string | null` stays in one column.
 - `get_proof` `partNo` is documented as a positive integer, matching the handler.
 - Public sandbox at `/api/sandbox` with synthetic journeys, proofs and vault reads.
-- Production rate-limit decision recorded: no application numeric production limit. Sandbox cap is 60 requests per minute per sandbox key.
+- Production rate-limit decision recorded: no application numeric production limit.
 - Sandbox proofs now use the same part counts and `get_proof` statuses as production. `SANDBOX-PROOF-1` is part 1 of 3.
 - Sandbox `GET /api/sandbox/scenario` records a deterministic synthetic routing replay of `SANDBOX-REF`.
 - Sandbox MCP `tools/list` follows pairing scopes. Settlement-agent and capital-agent sandbox journeys are on [Try the sandbox](quickstart/sandbox.md).
 - Sandbox rate limit is 60 requests per minute per client IP on each server instance.
+- Sandbox routing replay now publishes the allocation that would have been made without the new evidence. The outstanding R12 000 stays on `ROUTE_NORTH` without that evidence, and splits R5 000 / R7 000 after the liquidity declines.
 
 ## 2026-12-27
 

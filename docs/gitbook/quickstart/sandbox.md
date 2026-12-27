@@ -67,16 +67,22 @@ A `partNo: 2` query returns `status: delayed`. A `partNo: 3` query returns `stat
 curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
 ```
 
-This is a deterministic synthetic replay. The live belief filter and allocator ran on made-up routes `ROUTE_NORTH` and `ROUTE_SOUTH`. It is not live settlement, not a live path score, and not a production bank instruction.
+<!-- routing-replay -->
+
+This is a deterministic synthetic replay. The live belief filter and allocator ran on synthetic bank routes `ROUTE_NORTH` and `ROUTE_SOUTH`. It is not live settlement, not a live path score, and not a production bank instruction.
 
 Follow `SANDBOX-REF` through the stages:
 
 1. The funded payment is accepted.
-2. The allocator splits R22 000 across the two synthetic routes: R14 000 and R8 000.
+2. The allocator splits R22 000 across the two synthetic bank routes: R14 000 on `ROUTE_NORTH` and R8 000 on `ROUTE_SOUTH`.
 3. The first R10 000 lands. R12 000 remains outstanding.
-4. `ROUTE_NORTH` then declines later attempts for liquidity. That evidence updates the capacity belief.
-5. The allocator places the outstanding R12 000 again: R5 000 on `ROUTE_NORTH` and R7 000 on `ROUTE_SOUTH`.
+4. Later attempts on `ROUTE_NORTH` decline for liquidity. Delivery of the first part records that the route completed a payment. A liquidity decline says the route could not take that later amount in the same cycle. The R7 000 decline is the observation that changes the capacity belief. The later R5 000 decline does not move the next allocation further.
+5. The outstanding R12 000 is allocated again. It is not the unused remainder of the first split. Without the new evidence, the allocator would place all R12 000 on `ROUTE_NORTH`. After the evidence, it redistributes the outstanding R12 000 across eligible routes: R5 000 on `ROUTE_NORTH` and R7 000 on `ROUTE_SOUTH`.
 6. The recorded replay completes the remaining parts and names a proof for each paid part.
+
+The next allocation uses the updated belief after capacity is predicted forward one cycle. A decline lowers the amount a route can still carry. It does not remove the route. `ROUTE_SOUTH` does not take the full remainder, so the updated split still uses a smaller amount on `ROUTE_NORTH`.
+
+Read `allocationWithoutNewEvidence` beside `allocation` on the reallocation stage. That comparison is the effect of the new settlement evidence.
 
 `get_payments` still shows the current snapshot at the partial stage. The replay is the recorded history of how the allocation changed.
 
@@ -109,7 +115,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/mcp \
   -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_proof","arguments":{"paymentReference":"SANDBOX-REF"}}}'
 ```
 
-Without a key, `tools/list` shows `pair` and the corridor tools. After the sandbox key, vault tools appear. Read the journey from `result.structuredContent.journeys`. `SANDBOX-REF` is incomplete: R10 000 paid, R12 000 remaining. Then read the published first-part proof from `get_proof`. REST and MCP return the same handler JSON; MCP wraps it.
+Without a key, `tools/list` shows `pair` and the corridor tools. Once authenticated with the sandbox key, vault tools appear. Read the journey from `result.structuredContent.journeys`. `SANDBOX-REF` is incomplete: R10 000 paid, R12 000 remaining. Then read the published first-part proof from `get_proof`. REST and MCP return the same handler JSON; MCP wraps it.
 
 ## Capital agent
 
@@ -136,9 +142,9 @@ curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/terms \
 
 `get_position` separates idle, offered and in-use USDC. Idle capital earns nothing. Providers participate only in realised net settlement margin attributable to deployed provider capital, at 40% of that slice. `cycleReturnPct` is an opportunity quote, not realised margin.
 
-The same reads work over MCP after the sandbox key: `get_capacity`, `get_cycle_risk`, `get_position`, `get_terms`.
+The same reads work over MCP once authenticated with the sandbox key: `get_capacity`, `get_cycle_risk`, `get_position`, `get_terms`.
 
-## Bases
+## API base URLs
 
 | | URL |
 |---|---|

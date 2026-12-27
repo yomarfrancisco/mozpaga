@@ -1,6 +1,6 @@
 /**
  * Deterministic synthetic routing replay for the public sandbox.
- * Uses the live belief filter and allocator on made-up routes.
+ * Uses the live belief filter and allocator on synthetic bank routes.
  * Publishes only public-safe stage outcomes. Does not write balances or settle live payments.
  */
 
@@ -53,6 +53,7 @@ export function buildSandboxRoutingScenario() {
     { kind: 'declined', pathId: 'ROUTE_NORTH', amount: 7000, cause: 'liquidity', executionCycle: 0, arrivedCycle: 1 },
     { kind: 'declined', pathId: 'ROUTE_NORTH', amount: 5000, cause: 'liquidity', executionCycle: 0, arrivedCycle: 1 },
   ]
+  const allocationWithoutNewEvidence = allocate(12000, [], 1)
   const reallocation = allocate(12000, evidence, 1)
 
   return {
@@ -62,7 +63,7 @@ export function buildSandboxRoutingScenario() {
     paymentReference: 'SANDBOX-REF',
     liveExecution: false,
     note:
-      'Deterministic synthetic replay. The live belief filter and allocator ran on made-up routes. This is not live settlement, not a live path score, and not a production bank instruction.',
+      'Deterministic synthetic replay. The live belief filter and allocator ran on synthetic bank routes. This is not live settlement, not a live path score, and not a production bank instruction.',
     stages: [
       {
         id: 'accepted',
@@ -77,7 +78,7 @@ export function buildSandboxRoutingScenario() {
         paymentReference: 'SANDBOX-REF',
         allocation: initialAllocation,
         simulatedDecision: true,
-        recordedOutcome: 'The allocator split the obligation across the two synthetic routes.',
+        recordedOutcome: 'The allocator split the obligation across the two synthetic bank routes.',
       },
       {
         id: 'partial_settlement',
@@ -97,16 +98,18 @@ export function buildSandboxRoutingScenario() {
           { route: 'ROUTE_NORTH', outcome: 'declined', cause: 'liquidity', amountZar: 5000 },
         ],
         recordedOutcome:
-          'ROUTE_NORTH delivered the first part, then later attempts on that route declined for liquidity. That evidence updates the capacity belief used by the next allocation.',
+          'ROUTE_NORTH delivered the first part, then later attempts on that route declined for liquidity. Delivery records that the route completed a payment. A liquidity decline says the route could not take that later amount in the same cycle. The R7 000 decline is the observation that changes the capacity belief. The later R5 000 decline does not move the next allocation further.',
       },
       {
         id: 'reallocation',
         title: 'Outstanding amount reallocated',
         paymentReference: 'SANDBOX-REF',
         previousAllocation: initialAllocation,
+        allocationWithoutNewEvidence,
         allocation: reallocation,
         simulatedDecision: true,
-        recordedOutcome: 'The allocator placed the outstanding R12 000 again after the new evidence.',
+        recordedOutcome:
+          'The outstanding R12 000 is allocated again. It is not the unused remainder of the first split. Without the new evidence, the allocator would place all R12 000 on ROUTE_NORTH. After the liquidity evidence, it redistributes the outstanding R12 000 across eligible routes: R5 000 on ROUTE_NORTH and R7 000 on ROUTE_SOUTH. The next allocation uses the updated belief after capacity is predicted forward one cycle. A decline lowers the amount a route can still carry. It does not remove the route.',
       },
       {
         id: 'completed',

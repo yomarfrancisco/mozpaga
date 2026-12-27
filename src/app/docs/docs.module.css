@@ -862,6 +862,125 @@
   color: var(--docs-ink);
 }
 
+.replay {
+  margin: 22px 0 0;
+  padding: 18px 18px 8px;
+  border: 1px solid var(--docs-border);
+  border-radius: 18px;
+  background: var(--docs-bg);
+}
+
+.replayCaption {
+  margin: 0;
+  color: var(--docs-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.article .replayStages,
+.article .replayBars,
+.article .replayEvidence,
+.article .replayProofs {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article .replayStages > li,
+.article .replayBars li,
+.article .replayEvidence li,
+.article .replayProofs li {
+  margin: 0;
+  color: var(--docs-ink);
+  overflow-wrap: normal;
+}
+
+.article .replayStages > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--docs-border);
+}
+
+.replayStep {
+  margin: 0;
+  color: var(--docs-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.replayNote {
+  margin: 6px 0 0;
+  color: var(--docs-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.article .replayBars,
+.article .replayEvidence,
+.article .replayProofs {
+  margin-top: 10px;
+}
+
+.replayBars li + li,
+.replayEvidence li + li,
+.replayProofs li + li {
+  margin-top: 8px;
+}
+
+.replayBarMeta,
+.replayEvidence li,
+.replayProofs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--docs-ink);
+  font-size: 13px;
+}
+
+.replayBarMeta strong,
+.replayProofs strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.replayTrack {
+  margin-top: 5px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--docs-soft);
+  overflow: hidden;
+}
+
+.replayFillNorth,
+.replayFillSouth {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.replayFillNorth {
+  background: var(--docs-ink);
+}
+
+.replayFillSouth {
+  background: var(--docs-lamp);
+}
+
+.replayCompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.replayCompareLabel {
+  margin: 0;
+  color: var(--docs-faint);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .callout :global(p) {
   margin: 0;
   font-size: 15px;
@@ -1464,6 +1583,10 @@
 
   .articleLayout {
     display: block;
+  }
+
+  .replayCompare {
+    grid-template-columns: 1fr;
   }
 
   .main:has(.articleLayout) .footer {
