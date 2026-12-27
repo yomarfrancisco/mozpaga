@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
-import { buildDeskOpenApi } from '../desk/deskOpenApi'
+import { buildDeskOpenApi } from '../src/lib/desk/deskOpenApi'
 import {
   CORRIDOR_TOOLS,
   VAULT_ALLOCATE_TOOLS,
   toolsForScopes,
-} from '../paga/unifiedMcpCatalog'
+} from '../src/lib/paga/unifiedMcpCatalog'
 import {
   buildOpenApiDocument,
   VAULT_REST_OPERATIONS,
-} from '../vault/vaultAgentTransport'
+} from '../src/lib/vault/vaultAgentTransport'
 import {
   deskExamples,
   journeyPartialExample,
@@ -19,20 +19,20 @@ import {
   payoutRulesExample,
   PUBLIC_PROOF_EXAMPLE,
   vaultExamples,
-} from './agentApiFixtures'
-import { renderMcpToolsReference } from './renderMcpReference'
+} from '../src/lib/docs/agentApiFixtures'
+import { renderMcpToolsReference } from '../src/lib/docs/renderMcpReference'
 import {
   formatPayoutWhenLabel,
   payoutRulesPayload,
   serializeJourney,
   serializeJourneySlot,
-} from '../../../functions/src/desk/corridorPayoutRead'
+} from '../functions/src/desk/corridorPayoutRead'
 import {
   convertMznToZar,
   convertZarToMzn,
-} from '../../../functions/src/desk/operatorDeskState'
-import { sastToUtcMs } from '../../../functions/src/routing/routingTime'
-import type { PayoutJourney } from '../../../functions/src/treasury/payoutJourney'
+} from '../functions/src/desk/operatorDeskState'
+import { sastToUtcMs } from '../functions/src/routing/routingTime'
+import type { PayoutJourney } from '../functions/src/treasury/payoutJourney'
 
 const ROOT = path.join(process.cwd(), 'docs', 'gitbook')
 
