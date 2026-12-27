@@ -16,6 +16,8 @@ The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/r
 
 The live settlement engine lives in `functions/src/engine/`. Firebase adapters stay outside that folder.
 
+The corridor capacity is 12,902,400 EFT account-rail paths: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. The engine scores at least 22,400 of those paths and can concurrently split one obligation across the full universe when required. That split is factored. The repo does not materialise 12,902,400 path objects.
+
 | Paper section | Code | Test |
 |---|---|---|
 | §2.1–§2.2 capacity belief | `functions/src/engine/belief/` | `capacityBelief.test.ts`, `declineCause.test.ts` |

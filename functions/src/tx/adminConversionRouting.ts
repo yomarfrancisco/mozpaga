@@ -1463,7 +1463,7 @@ function writeIssuedCycle(
     cardCountUsed: new Set(engineAssignments.map((row) => row.cardId)).size,
     selectionReason:
       engine && engine.assignments.length > 0
-        ? `Bayesian router · delivery ${(engine.deliveryProbability * 100).toFixed(1)}% · ${engine.scoredPaths} paths`
+        ? `Bayesian router · delivery ${(engine.deliveryProbability * 100).toFixed(1)}% · ${engine.pathUniverse} account-rail paths`
         : planned.selectionReason,
     cardAssignments: stampAssignmentDecisions(engineAssignments, now.toMillis()),
   }
@@ -1569,7 +1569,13 @@ function writeIssuedCycle(
           modelVersion: engine.modelVersion,
           pathUniverse: engine.pathUniverse,
           banks: engine.banks,
+          mzAccounts: engine.mzAccounts,
+          zaAccounts: engine.zaAccounts,
+          scoredFloor: engine.scoredFloor,
           scoredPaths: engine.scoredPaths,
+          universePathsUsed: engine.universePathsUsed,
+          universePlaced: engine.universePlaced,
+          universeSplitFactored: engine.universeSplitFactored,
           regime: engine.regime,
           deliveryProbability: engine.deliveryProbability,
           optimalityGap: engine.optimalityGap,

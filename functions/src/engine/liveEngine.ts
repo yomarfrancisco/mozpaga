@@ -1,6 +1,6 @@
 /**
- * Live settlement engine: capacity belief, path universe, SAC budgets, paper allocator.
- * Amounts stay on legal desk pairs. The engine does not mark settlement.
+ * Live settlement engine: capacity belief, account-rail path universe, SAC budgets, paper allocator.
+ * Amounts stay on legal settlement pairs. The engine does not mark settlement.
  */
 
 import type { RouteEvidence } from './belief/types'
@@ -16,14 +16,23 @@ import {
 import { buyerByDeskCardId, railByMachineId } from '../settlement/register'
 import { allocateObligation, type PathAmount, type RouterPath } from './allocation/correlatedRouter'
 import { emptyBooks } from './control/ledgers'
-import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE, enumeratePotentialPaths, scorePotentialPaths } from './allocation/pathUniverse'
+import {
+  CORRIDOR_BANKS,
+  MZ_SETTLEMENT_ACCOUNTS,
+  PATH_UNIVERSE_SIZE,
+  SCORED_PATH_FLOOR,
+  ZA_SETTLEMENT_ACCOUNTS,
+  enumeratePotentialPaths,
+  scorePotentialPaths,
+  splitObligationAcrossUniverse,
+} from './allocation/pathUniverse'
 import { AMOUNT_SCALE, controllerAction, type SacWeights } from './control/sac'
 import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
 import { CONTROLLER_SWITCH } from './control/shadowLog'
 import { fitIfrTails, surrogateJt } from './allocation/surrogate'
 import type { ObservableCycle } from './simulator/corridorSim'
 
-export const LIVE_ENGINE_VERSION = 'settlement-engine-7'
+export const LIVE_ENGINE_VERSION = 'settlement-engine-8'
 export const LIVE_ACTIVE_PATHS = 8
 
 export type DeskPair = { cardId: number; machineId: number; amount?: number }
@@ -33,7 +42,13 @@ export type LiveEngineDecision = {
   enabled: boolean
   pathUniverse: number
   banks: number
+  mzAccounts: number
+  zaAccounts: number
+  scoredFloor: number
   scoredPaths: number
+  universePathsUsed: number
+  universePlaced: number
+  universeSplitFactored: boolean
   regime: [number, number, number]
   deliveryProbability: number
   optimalityGap: number
@@ -55,6 +70,16 @@ function pathIdForPair(cardId: number, machineId: number): string {
 function issuerSlug(cardId: number): string {
   const bank = buyerByDeskCardId(cardId)?.issuingBank || 'unknown'
   return bank.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+function mzBankIdForDeskCard(cardId: number): string | null {
+  const bank = buyerByDeskCardId(cardId)?.issuingBank || ''
+  if (bank.includes('FNB')) return 'fnb_mz'
+  if (bank.includes('Standard')) return 'standard_mz'
+  if (bank.includes('BIM') || bank.includes('Millennium')) return 'bim'
+  if (bank === 'BCI') return 'bci'
+  if (bank.includes('Moza')) return 'moza'
+  return null
 }
 
 function conservativePathCap(
@@ -173,7 +198,13 @@ export function runLiveDeskEngine(input: {
     enabled: liveEngineEnabled(),
     pathUniverse: PATH_UNIVERSE_SIZE,
     banks: CORRIDOR_BANKS.length,
+    mzAccounts: MZ_SETTLEMENT_ACCOUNTS,
+    zaAccounts: ZA_SETTLEMENT_ACCOUNTS,
+    scoredFloor: SCORED_PATH_FLOOR,
     scoredPaths: universe.length,
+    universePathsUsed: 0,
+    universePlaced: 0,
+    universeSplitFactored: false,
     regime: [1, 0, 0],
     deliveryProbability: 0,
     optimalityGap: 0,
@@ -191,10 +222,22 @@ export function runLiveDeskEngine(input: {
 
   const pathIds = [...new Set(input.legalPairs.map((pair) => pathIdForPair(pair.cardId, pair.machineId)))]
   const { belief, paths } = liveBelief(input.evidence, pathIds, input.nowIso)
+  const probeZar = Math.max(500, Math.min(input.obligation, 5_000))
+  const deliveryByMzBank = new Map<string, number>()
+  for (const pair of input.legalPairs) {
+    const bankId = mzBankIdForDeskCard(pair.cardId)
+    if (!bankId) continue
+    const id = pathIdForPair(pair.cardId, pair.machineId)
+    const delivery = regimeAwareDelivery(belief, paths, { [id]: probeZar })
+    deliveryByMzBank.set(bankId, Math.max(deliveryByMzBank.get(bankId) || 0, delivery))
+  }
+  const bankDeliveries = [...deliveryByMzBank.values()]
+  const corridorPrior = bankDeliveries.length
+    ? bankDeliveries.reduce((sum, value) => sum + value, 0) / bankDeliveries.length
+    : 0
   const scored = scorePotentialPaths(universe, (path) => {
-    const id = pathIdForPair(path.cardId, path.machineId)
-    if (!pathIds.includes(id)) return 0
-    return regimeAwareDelivery(belief, paths, { [id]: path.amountZar })
+    const delivery = deliveryByMzBank.get(path.mzBankId) ?? corridorPrior
+    return path.rail === 'eft' ? delivery : delivery * 0.9
   })
 
   const liveScale = Math.max(1, Math.max(input.availableCapital, input.obligation) / AMOUNT_SCALE)
@@ -293,13 +336,20 @@ export function runLiveDeskEngine(input: {
     })
     .filter((row): row is { cardId: number; machineId: number; amount: number } => Boolean(row))
   const deployedAmount = assignments.reduce((sum, row) => sum + row.amount, 0)
+  const universeSplit = splitObligationAcrossUniverse({ obligation: deployable || input.obligation })
 
   return {
     modelVersion: LIVE_ENGINE_VERSION,
     enabled: true,
     pathUniverse: PATH_UNIVERSE_SIZE,
     banks: CORRIDOR_BANKS.length,
+    mzAccounts: MZ_SETTLEMENT_ACCOUNTS,
+    zaAccounts: ZA_SETTLEMENT_ACCOUNTS,
+    scoredFloor: SCORED_PATH_FLOOR,
     scoredPaths: scored.length,
+    universePathsUsed: universeSplit.pathsUsed,
+    universePlaced: universeSplit.placed,
+    universeSplitFactored: universeSplit.factored,
     regime: belief.regime,
     deliveryProbability: allocated.deliveryProbability,
     optimalityGap: allocated.optimalityGap,

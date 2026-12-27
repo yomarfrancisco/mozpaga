@@ -13,10 +13,21 @@ import {
   observationsFromEvidence,
   type PathSpec,
 } from '../engine/belief/capacityBelief'
-import { CORRIDOR_BANKS, PATH_UNIVERSE_SIZE } from '../engine/allocation/pathUniverse'
+import {
+  CORRIDOR_BANKS,
+  MZ_SETTLEMENT_ACCOUNTS,
+  PATH_UNIVERSE_SIZE,
+  SCORED_PATH_FLOOR,
+  ZA_SETTLEMENT_ACCOUNTS,
+  observedMaskedAccounts,
+  receiveMaskedRail,
+  resetMaskedRailRegister,
+  type MaskedRailObservation,
+} from '../engine/allocation/pathUniverse'
 import { LIVE_ENGINE_VERSION } from '../engine/liveEngine'
 
 export const CAPACITY_BELIEFS_COLLECTION = 'capacityBeliefs'
+export const MASKED_RAILS_COLLECTION = 'maskedRails'
 
 function pathIdFor(row: RouteEvidence): string | null {
   if (row.cardId && row.posTerminalId) return `card${row.cardId}__pos${row.posTerminalId}`
@@ -25,6 +36,11 @@ function pathIdFor(row: RouteEvidence): string | null {
 }
 
 export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<void> {
+  try {
+    await loadMaskedRails()
+  } catch (error) {
+    console.warn('[belief] masked rail load skipped', error)
+  }
   const usable = (await attachStatedDeclineReasons(evidence)).filter(
     (row) => row.attemptEligibility === 'eligible_submitted'
   )
@@ -60,9 +76,54 @@ export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<
       regime: belief.regime,
       pathUniverse: PATH_UNIVERSE_SIZE,
       banks: CORRIDOR_BANKS.length,
+      mzAccounts: MZ_SETTLEMENT_ACCOUNTS,
+      zaAccounts: ZA_SETTLEMENT_ACCOUNTS,
+      scoredFloor: SCORED_PATH_FLOOR,
+      concurrentSplit: true,
+      observedMaskedAccounts: observedMaskedAccounts().length,
       paths: belief.paths,
       updatedAt: asOfIso,
     },
     { merge: true }
   )
+}
+
+export async function loadMaskedRails(): Promise<number> {
+  resetMaskedRailRegister()
+  const snap = await admin.firestore().collection(MASKED_RAILS_COLLECTION).limit(5_000).get()
+  for (const doc of snap.docs) {
+    const row = doc.data() as MaskedRailObservation & { rails?: MaskedRailObservation['rail'][] }
+    const rails = row.rails?.length ? row.rails : row.rail ? [row.rail] : []
+    for (const rail of rails) {
+      try {
+        receiveMaskedRail({ ...row, rail })
+      } catch (error) {
+        console.warn('[belief] masked rail row skipped', error)
+      }
+    }
+  }
+  return observedMaskedAccounts().length
+}
+
+/** Persist one ongoing masked rail observation. Last four or issuer ref only. */
+export async function persistMaskedRail(observation: MaskedRailObservation) {
+  const account = receiveMaskedRail(observation)
+  await admin.firestore().collection(MASKED_RAILS_COLLECTION).doc(account.id).set(
+    {
+      country: account.country,
+      bankId: account.bankId,
+      holderId: account.holderId,
+      unitId: account.unitId,
+      subAccount: account.subAccount,
+      settlementType: account.settlementType,
+      last4: account.last4,
+      rail: observation.rail,
+      rails: account.rails,
+      trust: account.trust,
+      observedAt: observation.observedAt,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  )
+  return account
 }
