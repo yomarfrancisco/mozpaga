@@ -1,6 +1,8 @@
-import Link from 'next/link'
-import { loadDocsNav } from '@/lib/docs/gitbookNav'
-import { DocsNav } from './DocsNav'
+import {
+  loadDocsNavGroups,
+  loadDocsSearchIndex,
+} from '@/lib/docs/gitbookNav'
+import { DocsChrome } from './DocsChrome'
 import styles from './docs.module.css'
 
 export const metadata = {
@@ -9,27 +11,35 @@ export const metadata = {
     default: 'PAGA developer docs',
     template: '%s · PAGA docs',
   },
-  description: 'Connect agents and APIs to the PAGA Mozambique → South Africa corridor.',
+  description:
+    'Build agents and applications for cross-border settlement on Mozambique–South Africa.',
   alternates: {
     canonical: 'https://docs.mozpaga.xyz/',
   },
 }
 
+const themeBoot = `
+(function(){
+  try {
+    var stored = localStorage.getItem('paga.docs.theme');
+    var theme = stored === 'light' || stored === 'dark'
+      ? stored
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.docsTheme = theme;
+  } catch (e) {}
+})();
+`
+
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
-  const nav = loadDocsNav().map(({ title, href }) => ({ title, href }))
+  const groups = loadDocsNavGroups()
+  const searchIndex = loadDocsSearchIndex()
 
   return (
-    <div className={styles.shell}>
-      <div className={styles.frame}>
-        <aside className={styles.sidebar}>
-          <Link href="/docs" className={styles.brand}>
-            PAGA docs
-          </Link>
-          <p className={styles.brandSub}>Developer reference</p>
-          <DocsNav items={nav} />
-        </aside>
-        <main className={styles.main}>{children}</main>
-      </div>
-    </div>
+    <>
+      <script className={styles.themeBoot} dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      <DocsChrome groups={groups} searchIndex={searchIndex}>
+        {children}
+      </DocsChrome>
+    </>
   )
 }

@@ -1,13 +1,12 @@
 import { notFound } from 'next/navigation'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import {
   loadDocsNav,
   readDocsMarkdown,
   resolveDocsPage,
   rewriteMarkdownLinks,
 } from '@/lib/docs/gitbookNav'
-import styles from '../docs.module.css'
+import { DocsArticle } from '../DocsArticle'
+import { DocsHome } from '../DocsHome'
 
 type PageProps = {
   params: { slug?: string[] }
@@ -35,12 +34,9 @@ export default function DocsPage({ params }: PageProps) {
   const page = resolveDocsPage(params.slug)
   if (!page) notFound()
 
+  if (!page.href) return <DocsHome />
+
   const raw = readDocsMarkdown(page.filePath)
   const markdown = rewriteMarkdownLinks(raw, page.href)
-
-  return (
-    <article className={styles.article}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
-    </article>
-  )
+  return <DocsArticle page={page} markdown={markdown} />
 }

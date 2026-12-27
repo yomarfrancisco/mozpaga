@@ -1,39 +1,38 @@
 # Summary
 
-* [Overview](README.md)
-* [FAQ](faq.md)
-
-## Quickstart
+## Getting started
+* [Introduction](README.md)
 * [Connect with Cursor](quickstart/cursor.md)
 * [REST with curl](quickstart/rest.md)
+* [Pairing and scopes](pairing-and-scopes.md)
+* [FAQ](faq.md)
 
-## Concepts
+## Settlement network
 * [Pay-in and reference](concepts/pay-in.md)
 * [Parts, windows and routes](concepts/parts-windows-routes.md)
 * [Rates and fees](concepts/rates-and-fees.md)
-* [Mandate](concepts/mandate.md)
-* [Vault and cycle](concepts/vault-and-cycle.md)
-* [PAG rewards](concepts/pag-rewards.md)
 * [Proof of payment](concepts/proof-of-payment.md)
+* [Payments and guarantees](payments-and-guarantees.md)
 
-## Pairing
-* [Pairing and scopes](pairing-and-scopes.md)
-
-## MCP
+## AI agents
 * [MCP overview](mcp/overview.md)
 * [MCP tools](mcp/tools.md)
+* [Mandate](concepts/mandate.md)
 
-## REST
+## Programmable capital
+* [Vault and capital](vault-and-capital.md)
+* [Vault and cycle](concepts/vault-and-cycle.md)
+* [PAG rewards](concepts/pag-rewards.md)
+
+## API reference
 * [REST overview](rest/overview.md)
 * [Desk endpoints](rest/desk.md)
 * [Vault endpoints](rest/vault.md)
-
-## Domains
-* [Vault and capital](vault-and-capital.md)
-* [Payments and guarantees](payments-and-guarantees.md)
-* [Security and compliance](security-and-compliance.md)
-
-## Ops
 * [Errors, limits and versioning](errors-and-ops.md)
+
+## Resources
+* [Security and compliance](security-and-compliance.md)
 * [Changelog](changelog.md)
 * [Support](support.md)
+* [Research paper](https://zenodo.org/records/24773733)
+* [GitHub](https://github.com/yomarfrancisco/mozpaga)
