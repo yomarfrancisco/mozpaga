@@ -79,9 +79,12 @@ export function DocsHome() {
             USDC into the vault. Agents cannot move customer payouts.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/docs/quickstart/cursor" className={styles.primaryBtn}>
-              Connect an agent
+            <Link href="/docs/quickstart/sandbox" className={styles.primaryBtn}>
+              Try the sandbox
               <ArrowIcon />
+            </Link>
+            <Link href="/docs/quickstart/cursor" className={styles.secondaryBtn}>
+              Connect an agent
             </Link>
             <Link href="/docs/quickstart/rest" className={styles.secondaryBtn}>
               REST quickstart
@@ -98,6 +101,13 @@ export function DocsHome() {
       </div>
 
       <section className={styles.entryGrid} aria-label="Start here">
+        <Link href="/docs/quickstart/sandbox" className={`${styles.entryCard} ${styles.entryMint}`}>
+          <span className={styles.entryGlyph}>
+            <BracesIcon />
+          </span>
+          <strong>Try the sandbox</strong>
+          <span>Inspect a synthetic invoice, settlement and proof. No sign-up.</span>
+        </Link>
         <Link href="/docs/quickstart/cursor" className={`${styles.entryCard} ${styles.entryLilac}`}>
           <span className={styles.entryIcons}>
             <img src="/assets/tsdeck/logos/logo-cursor.png" alt="" />

@@ -24,6 +24,7 @@
 | 404 | `Not found` | Unknown ChatGPT Actions path |
 | 404 | `Withdrawal not found` | Vault withdrawal id is unknown |
 | 405 | `Method not allowed` | Wrong HTTP method |
+| 429 | `Sandbox rate limit exceeded` | Sandbox key exceeded 60 requests in one minute |
 | 502 | `Desk tool proxy unavailable` | Public desk proxy could not reach the handler |
 | 503 | `Desk routing AI is disabled` | Desk routing is switched off |
 
@@ -35,7 +36,9 @@ Vault POSTs: `Idempotency-Key` header (and/or body field where tools accept `ide
 
 ## Rate limits
 
-The desk, vault and MCP handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Current production protections are Bearer authentication, 15-minute pairing codes, scope checks, owner-session plus fresh SMS for rotate, vault write idempotency, and the Vercel and Firebase hosting layers. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+
+The sandbox enforces 60 requests per minute per sandbox key and returns HTTP 429 with `Retry-After: 60` when that cap is exceeded.
 
 ## Versioning
 
@@ -43,7 +46,7 @@ Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Addit
 
 ## Sandbox / test mode
 
-There is no public sandbox. Use read-only tools against the live corridor.
+The public sandbox is at [Try the sandbox](quickstart/sandbox.md). Pair with code `SANDBOX`. All sandbox data is synthetic. Live corridor tools still use a production pairing.
 
 ## Status page
 

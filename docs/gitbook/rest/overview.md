@@ -43,7 +43,7 @@ Vault list tools take `limit` where noted. Desk `get_payments` returns a curated
 
 ## Rate limits
 
-The desk, vault and MCP handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. The sandbox allows 60 requests per minute per sandbox key. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 

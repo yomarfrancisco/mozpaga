@@ -16,7 +16,7 @@ Sign up → Copy prompt in the app → `pair` with the code → save `api_key`. 
 
 ### 4. Is there a sandbox or test mode with fake money?
 
-There is no public sandbox. Use read-only tools against the live corridor. See [Errors and ops](errors-and-ops.md).
+Yes. Use the public sandbox: pair with code `SANDBOX`, then call `/api/sandbox`. All sandbox data is synthetic. See [Try the sandbox](quickstart/sandbox.md).
 
 ### 5. What can a paired agent do on day one?
 
@@ -80,7 +80,7 @@ Suppliers earn **40% of vault-attributable margin** on capital **actually used**
 
 ### 19. Rate limits, errors, idempotency?
 
-Writes: send **`Idempotency-Key`**. The handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
+Writes: send **`Idempotency-Key`**. Production handlers do not enforce an application numeric rate limit. The sandbox allows 60 requests per minute per sandbox key. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
 
 ### 20. Token scope, lifetime, revoke?
 
