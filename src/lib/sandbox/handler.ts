@@ -139,7 +139,7 @@ export function handleSandboxPublicProof(id: string, ip: string): SandboxResult 
   if (!takeSandboxToken(`proof:${ip || 'anonymous'}`)) return rateLimited()
   const proof = sandboxProofs[id]
   if (!proof) return { status: 404, json: { ok: false, error: 'not found' } }
-  return { status: 200, json: { ok: true, ...proof } }
+  return { status: 200, json: { ...proof, ok: true } }
 }
 
 export function handleSandboxMcp(params: {
