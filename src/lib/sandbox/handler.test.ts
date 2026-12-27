@@ -158,6 +158,10 @@ describe('sandbox handler', () => {
     assert.equal(scenario.json.liveExecution, false)
     assert.equal(scenario.json.paymentReference, SANDBOX_PAYMENT_REFERENCE)
     assert.deepEqual(scenario.json, sandboxRoutingScenario)
+    const reallocation = (scenario.json.stages as unknown as Array<Record<string, unknown>>).find(
+      (stage) => stage.id === 'reallocation',
+    )
+    assert.deepEqual(reallocation?.allocationWithoutNewEvidence, [{ route: 'ROUTE_NORTH', amountZar: 12000 }])
   })
 
   it('lists sandbox MCP tools by scope and keeps REST and MCP payment payloads aligned', () => {

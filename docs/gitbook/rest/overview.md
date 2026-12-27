@@ -1,6 +1,6 @@
 # REST overview
 
-## Bases
+## API base URLs
 
 | API | Base |
 |---|---|
