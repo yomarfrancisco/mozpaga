@@ -20,7 +20,7 @@ There is no public sandbox. Use read-only tools against the live corridor. See [
 
 ### 5. What can a paired agent do on day one?
 
-**Day one:** `corridor.read` — `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
+**Day one:** `corridor.read` — `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
 
 ### 6. Can an agent ever move a customer's payout?
 
@@ -68,7 +68,7 @@ There is no static bank list in these docs. Read Moz pay-in banks from `get_rate
 
 ### 16. Proof of payment programmatically?
 
-Public page `https://www.mozpaga.xyz/v/{proofId}`. Data: `GET /api/public/payout-proof?id=`. The identifier comes from the customer journey (paid notification or app proof link). `get_payments` does not return it. [Proof](concepts/proof-of-payment.md).
+Paired agents call `get_proof` with the journey `paymentReference` and optional `partNo`. Public page `https://www.mozpaga.xyz/v/{proofId}`. Data: `GET /api/public/payout-proof?id=`. `get_payments` does not return a proof identifier. [Proof](concepts/proof-of-payment.md).
 
 ### 17. Vault returns — how calculated, when, in what?
 

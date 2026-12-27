@@ -12,6 +12,7 @@ End users complete KYC in the PAGA app. Agents do **not** perform KYC over MCP.
 
 - Masked bank metadata (`get_linked_banks`)
 - Payment refs and operational corridor fields (`get_payments`)
+- Published payout-proof public fields for this pairing (`get_proof`)
 - Vault positions and mandates for the paired owner
 
 Treat all responses as **personal / financial data**. Store keys in a secret manager; never embed in client-side public repos.

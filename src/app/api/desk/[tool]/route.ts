@@ -8,6 +8,7 @@ const ALLOWED = new Set([
   'pair',
   'get_rates',
   'get_payments',
+  'get_proof',
   'get_linked_banks',
   'get_mandate',
   'split_payout',

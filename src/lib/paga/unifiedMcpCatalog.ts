@@ -47,6 +47,21 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },
   {
+    name: 'get_proof',
+    description:
+      'Read-only lookup of already published payout proofs for this pairing, by paymentReference and optional partNo. Same public fields as GET /api/public/payout-proof. Does not publish proofs or list other accounts.',
+    scope: SCOPE_CORRIDOR_READ,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        api_key: { type: 'string' },
+        paymentReference: { type: 'string' },
+        partNo: { type: 'number' },
+      },
+      required: ['paymentReference'],
+    },
+  },
+  {
     name: 'get_linked_banks',
     description: 'Verified payout banks (masked). Read-only.',
     scope: SCOPE_CORRIDOR_READ,

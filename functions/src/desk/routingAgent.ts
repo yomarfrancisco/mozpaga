@@ -1,6 +1,6 @@
 /**
  * Phase E — desk routing AI: pairing, mandate, HTTP tools.
- * Tools: get_rates, get_payments, get_linked_banks, get_mandate, split_payout.
+ * Tools: get_rates, get_payments, get_proof, get_linked_banks, get_mandate, split_payout.
  * hold_rands / convert_reward rejected while DESK_AI_HOLD_CONVERT_ENABLED is off.
  * Never pay in. Destinations = caller's verified linkedBanks only.
  */
@@ -21,6 +21,7 @@ import {
   loadJourneysForUser,
   payoutRulesPayload,
 } from './corridorPayoutRead'
+import { assembleProofLookup, loadOwnedPublishedProofs } from './payoutProofRead'
 import {
   linkedBankKey,
   resolveSplitLegs,
@@ -571,8 +572,56 @@ export async function executeDeskRoutingTool(params: {
           howToAnswerLanding:
             'Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.',
           note:
-            'Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet.',
+            'Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition.',
         },
+      }
+    }
+
+    if (tool === 'get_proof') {
+      if (!mandate.canReadPayments) {
+        return { status: 403, json: { error: 'Mandate does not allow reading payments' } }
+      }
+      const paymentReference = String(body.paymentReference || body.payment_reference || '').trim()
+      if (!paymentReference) {
+        return { status: 400, json: { error: 'paymentReference required' } }
+      }
+      const rawPart = body.partNo ?? body.part_no
+      const partNo =
+        rawPart == null || rawPart === ''
+          ? null
+          : Number(rawPart)
+      if (partNo != null && (!Number.isInteger(partNo) || partNo < 1)) {
+        return { status: 400, json: { error: 'partNo must be a positive integer' } }
+      }
+      try {
+        const [journeys, proofs] = await Promise.all([
+          loadJourneysForUser(db(), uid),
+          loadOwnedPublishedProofs({ db: db(), uid, paymentReference }),
+        ])
+        const journey =
+          journeys.find((row) => String(row.paymentReference || '') === paymentReference) || null
+        return {
+          status: 200,
+          json: assembleProofLookup({
+            paymentReference,
+            partNo,
+            journey,
+            proofs,
+          }),
+        }
+      } catch (err) {
+        functions.logger.error('get_proof', err)
+        return {
+          status: 200,
+          json: {
+            ok: true,
+            paymentReference,
+            partNo,
+            status: 'unavailable',
+            parts: [],
+            note: 'Proof lookup is unavailable. Re-read get_payments.journeys and retry get_proof.',
+          },
+        }
       }
     }
 
@@ -681,6 +730,7 @@ export async function executeDeskRoutingTool(params: {
           'get_mandate',
           'get_rates',
           'get_payments',
+          'get_proof',
           'get_linked_banks',
           'split_payout',
           'hold_rands',

@@ -36,12 +36,12 @@ curl -sS "https://www.mozpaga.xyz/api/public/payout-proof?id=PROOF_ID"
 
 Synthetic values. Live proofs return the published public fields only. Full account numbers and user ids are not included.
 
-## How an agent obtains the identifier
+## How an agent obtains a published proof
 
-The identifier is issued on the supported customer journey: the paid notification and the proof link in the PAGA app. Once that identifier is known, the agent can open `/v/{proofId}` or call the public GET above.
+After pairing, call `get_proof` / `POST /api/desk/get_proof` with the journey `paymentReference` and optional `partNo`. The lookup is limited to this pairing. It returns already published proofs with the same public fields as the GET above.
 
-`get_payments` does not return a proof identifier. Agents cannot list proofs. Publishing is `POST /api/payout-proof/publish` with a signed-in user session, not an agent `api_key` tool.
+`get_payments` does not return a proof identifier. Agents cannot list another account’s proofs. Publishing is `POST /api/payout-proof/publish` with a signed-in user session, not an agent `api_key` tool.
 
-Until a published identifier is available, monitor settlement from `get_payments.journeys`. See [Build a settlement monitoring agent](../guides/monitor-settlement.md).
+If a part is paid and no public proof record exists yet, `get_proof` reports `unpublished`. Monitor settlement from `get_payments.journeys` until then. See [Build a settlement monitoring agent](../guides/monitor-settlement.md).
 
 Vault-related public proofs also exist under `/api/public/proofs` (facility proofs).

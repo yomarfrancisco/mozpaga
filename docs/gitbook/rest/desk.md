@@ -12,6 +12,7 @@ REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC re
 | POST | `/pair` | none | Pair with a pairing code and receive an api_key |
 | POST | `/get_rates` | corridor.read | Live sell rate, payout rules, pay-in accounts and conversion helpers |
 | POST | `/get_payments` | corridor.read | Operator reference, balances, payout journeys and recent activity |
+| POST | `/get_proof` | corridor.read | Read already published payout proofs for this pairing |
 | POST | `/get_linked_banks` | corridor.read | Verified payout bank accounts, masked |
 | POST | `/get_mandate` | corridor.read | Scopes and desk or vault mandates for this pairing |
 | POST | `/split_payout` | unavailable | Split a ZAR payout across verified linked banks |
@@ -465,7 +466,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     }
   ],
   "howToAnswerLanding": "Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.",
-  "note": "Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet."
+  "note": "Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition."
 }
 ```
 
@@ -613,6 +614,133 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `paymentReference` | string | null |
 | `payoutBankTag` | string | null |
 | `createdAtMs` | number | null |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Mandate does not allow this tool |
+
+##### 400
+
+```json
+{
+  "error": "Validation failed"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "error": "Mandate does not allow reading rates"
+}
+```
+
+## POST /get_proof
+
+Read already published payout proofs for this pairing
+
+- **Method and URL:** `POST https://www.mozpaga.xyz/api/desk/get_proof`
+- **Scope:** `corridor.read`
+- **Authentication:** Bearer `api_key`
+
+Owner-isolated lookup by paymentReference and optional partNo. Returns the same public fields as GET /api/public/payout-proof. Does not publish proofs, list other accounts, or return full account numbers. get_payments still does not include a proof identifier.
+
+#### Request
+
+| Field | Type | Required |
+|---|---|---|
+| `api_key` | string | optional |
+| `paymentReference` | string | required |
+| `partNo` | number | optional |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_proof \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{}'
+```
+
+#### Example request body
+
+```json
+{}
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "paymentReference": "EXAMPLE-REF",
+  "partNo": null,
+  "status": "partial",
+  "parts": [
+    {
+      "partNo": 1,
+      "partTotal": 2,
+      "slotStatus": "paid",
+      "amountZar": 10000,
+      "paidZar": 10000,
+      "proofStatus": "published",
+      "proof": {
+        "id": "PROOF_ID",
+        "documentNo": "POP-EXAMPLE",
+        "statusLabel": "Paid",
+        "payoutAmountLabel": "R 10 000.00",
+        "payoutAmountZar": 10000,
+        "beneficiaryName": "EXAMPLE HOLDER",
+        "payoutBankName": "Example Bank",
+        "payoutAccountLast4": "1234",
+        "paidAtLabel": "Wed 16 Dec · 15:10",
+        "paymentReference": "EXAMPLE-REF",
+        "payinId": "PAYIN_ID",
+        "partNo": 1,
+        "partTotal": 2,
+        "issuedAtMs": 1797426600000
+      }
+    },
+    {
+      "partNo": 2,
+      "partTotal": 2,
+      "slotStatus": "planned",
+      "amountZar": 12000,
+      "paidZar": 0,
+      "proofStatus": "not_paid",
+      "proof": null
+    }
+  ],
+  "note": "Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `paymentReference` | string | optional |
+| `partNo` | number | null | optional |
+| `status` | string | optional |
+| `parts` | array | optional |
+| `note` | string | optional |
 
 #### Errors
 
