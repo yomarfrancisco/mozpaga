@@ -1,12 +1,20 @@
-# PAGA
+<p align="center">
+  <img src="docs/readme/paga-header.webp" alt="PAGA. AI agents that deliver dollars where banks and stablecoins can't." width="100%" />
+</p>
 
-[![Test](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml/badge.svg)](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml)
+<p align="center">
+  <a href="https://www.mozpaga.xyz">Live product</a> · <a href="https://docs.mozpaga.xyz">Developer documentation</a> · <a href="https://zenodo.org/records/24773733">Research paper</a> · <a href="ENGINEERING.md">Engineering history</a>
+</p>
 
-**Settlement for payments that a dollar quote cannot complete.**
+<p align="center">
+  <a href="https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml"><img src="https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml/badge.svg" alt="Test" height="18" /></a>
+</p>
 
-PAGA is settlement infrastructure for closed-currency markets. It learns hidden bank liquidity from settlement outcomes, routes payments across competing banks, and sources additional capital through Solana when demand exceeds available float.
+PAGA is settlement infrastructure for closed-currency markets. It learns hidden bank liquidity from settlement outcomes, routes payments across competing banks, and sources additional capital through Solana when demand exceeds available float. The live corridor is Mozambique–South Africa.
 
-The live corridor is Mozambique–South Africa. The live product is [www.mozpaga.xyz](https://www.mozpaga.xyz). Developer docs are at [docs.mozpaga.xyz](https://docs.mozpaga.xyz). The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/records/24773733).
+<p align="center">
+  <img src="docs/readme/paga-product.webp" alt="The PAGA app: home, routing desk and vault." width="100%" />
+</p>
 
 ## The problem
 
@@ -46,16 +54,9 @@ These figures are reported commercial operations on the Mozambique–South Afric
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  evidence[Bank evidence] --> belief[Capacity belief]
-  belief --> allocation[Path allocation]
-  belief --> control[SAC control]
-  control --> allocation
-  allocation --> execution[Bank liaison]
-  execution --> evidence
-  vault[Vault USDC] -.-> control
-```
+<p align="center">
+  <img src="docs/readme/paga-architecture.png" alt="Operators and funded obligations enter. The Bayesian router and multi-path allocation send instructions through bank-liaison agents to 15 banks. The beneficiary is paid, and authenticated bank evidence returns to the router. The SAC controller allocates proprietary float, with the Solana USDC vault as residual capital." width="100%" />
+</p>
 
 ## The engine
 
