@@ -9,7 +9,7 @@
 | Mint | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
 | Treasury | From `deposit_instructions` / terms (`2pVRNVuUekuTgpY7nCj7aUD1mZ7LApBNspxVCiuTYHyh` in code) |
 
-Send only that mint. Wrong asset/network: **TODO** public recovery SOP — contact support; do not assume automatic refund.
+Send only that mint. There is no public recovery path for a wrong asset or network. Contact [support](support.md).
 
 ## Register wallet
 

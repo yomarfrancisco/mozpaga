@@ -10,5 +10,3 @@
 
 - Unified MCP `/api/paga/mcp` + `/api/paga/pair` with `corridor.read` / `vault.allocate`.
 - Vault facility return rule: 40% of vault-attributable margin on used capital (see facility definition).
-
-Add entries here when agent-facing behaviour changes.

@@ -30,4 +30,4 @@ Treat all responses as **personal / financial data**. Store keys in a secret man
 
 ## Audit trail
 
-Facility and desk activity are recorded in PAGA systems (activity feed, vault ledger). **TODO:** public audit-log export API for developers.
+Facility and desk activity are recorded in PAGA systems (activity feed, vault ledger). There is no public audit-log export API. Read `get_payments` and the vault history tools for the paired account.

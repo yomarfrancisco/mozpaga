@@ -12,16 +12,16 @@ Plans expose expected land times and late/on-time chips in the app. Agents shoul
 
 - Conversion / same-day vault notes: **15:00 SAST**
 - Delivery reference: **09:00 SAST**
-- Bank holidays / window closures: desk reroutes per operating calendar (**TODO:** publish calendar API for agents)
+- Bank holidays / window closures: desk reroutes per operating calendar. There is no public calendar API. Read `get_payments` for the live plan.
 
 ## Reroutes, failures, refunds
 
-Desk may reroute parts when a window fails. **TODO:** public matrix (failure class → refund timing → who carries FX risk) for developer consumption. Until published, treat support + in-app status as source of truth.
+Desk may reroute parts when a window fails. There is no public failure-and-refund matrix. Read in-app status and `get_payments`, or contact [support](support.md).
 
 ## Limits
 
 - Per-user desk float ceiling referenced in terms: **R100k/day** (desk float layer)
-- Per-payment / per-day customer limits: **TODO** publish static table; some limits are operational and change
+- There is no static per-payment or per-day customer limit table. Read live `get_rates` and `get_payments`.
 - Vault: live `get_capacity` / `get_terms`
 
 ## Banks

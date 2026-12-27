@@ -39,4 +39,4 @@ There is no separate public `paga_revoke` HTTP documented beyond those callables
 
 ## Rotate
 
-Revoke, then create a new pairing code and `pair` again. **TODO:** dedicated rotate endpoint without full re-pair UX.
+There is no dedicated rotate endpoint. Revoke, then create a new pairing code and `pair` again.

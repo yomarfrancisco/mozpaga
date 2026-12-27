@@ -27,7 +27,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
 # ChatGPT Actions style (api_key in body) also works:
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_payments \
   -H 'content-type: application/json' \
-  -d "{"api_key":"$PAGA_API_KEY"}"
+  -d "{\"api_key\":\"$PAGA_API_KEY\"}"
 ```
 
 OpenAPI: `https://www.mozpaga.xyz/api/desk/openapi`
@@ -37,6 +37,8 @@ OpenAPI: `https://www.mozpaga.xyz/api/desk/openapi`
 Base: `https://www.mozpaga.xyz/api/vault/rest/v1`
 
 ```bash
+export PAGA_API_KEY='paga_…'
+
 curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/mandate \
   -H "authorization: Bearer $PAGA_API_KEY"
 

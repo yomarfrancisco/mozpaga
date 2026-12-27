@@ -17,6 +17,8 @@ All agent tools are **POST** unless noted.
 ### Example
 
 ```bash
+export PAGA_API_KEY='paga_…'
+
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_mandate \
   -H "authorization: Bearer $PAGA_API_KEY" \
   -H 'content-type: application/json' \

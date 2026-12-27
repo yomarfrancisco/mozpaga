@@ -16,7 +16,7 @@ Sign up → Copy prompt in the app → `pair` with the code → save `api_key`. 
 
 ### 4. Is there a sandbox or test mode with fake money?
 
-**TODO — not exposed as a public agent sandbox in code.** There is no documented “fake pay-in / fake payout” simulator for third-party developers. Do not invent test rails. See [Errors and ops](errors-and-ops.md).
+There is no public sandbox. Use read-only tools against the live corridor. See [Errors and ops](errors-and-ops.md).
 
 ### 5. What can a paired agent do on day one?
 
@@ -32,7 +32,7 @@ Sign up → Copy prompt in the app → `pair` with the code → save `api_key`. 
 
 ### 8. Which chain and USDC contract? Wrong asset?
 
-**Solana** mainnet. Mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (native USDC). Send only that mint to the treasury from `deposit_instructions`. **TODO:** exact recovery path for wrong mint/network is not fully documented in public APIs — treat as lost unless support recovers it.
+**Solana** mainnet. Mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (native USDC). Send only that mint to the treasury from `deposit_instructions`. There is no public recovery API for a wrong mint or network. Contact [support](support.md).
 
 ### 9. How is the exchange rate determined? Quote validity?
 
@@ -52,7 +52,7 @@ The desk plans **legs** across bank windows / channels. Agents **read** plan and
 
 ### 13. Bank window closes or a part fails?
 
-Desk **reroutes** within operating rules. Customer-facing commitment and refund timing: see [Payments and guarantees](payments-and-guarantees.md). **TODO:** public SLA table for “window closed → refund in X” is not fully spelled out in agent OpenAPI — mark product follow-up.
+Desk **reroutes** within operating rules. There is no public refund-timing table. Read `get_payments` and the in-app status, or contact [support](support.md). See [Payments and guarantees](payments-and-guarantees.md).
 
 ### 14. Limits and cut-offs?
 
@@ -64,7 +64,7 @@ Desk **reroutes** within operating rules. Customer-facing commitment and refund 
 
 ### 15. Supported banks?
 
-Moz pay-in and SA payout banks are returned live (`get_rates`, `get_linked_banks`). If a beneficiary bank is not linkable in-app, the owner must use a supported SA account. **TODO:** static exhaustive bank list for docs — prefer live tools.
+There is no static bank list in these docs. Read Moz pay-in banks from `get_rates` and SA payout banks from `get_linked_banks`. If a beneficiary bank is not linkable in-app, the owner must use a supported SA account.
 
 ### 16. Proof of payment programmatically?
 
@@ -80,7 +80,7 @@ Suppliers earn **40% of vault-attributable margin** on capital **actually used**
 
 ### 19. Rate limits, errors, idempotency?
 
-Writes: send **`Idempotency-Key`**. Exact public rate-limit numbers: **TODO** (not published in OpenAPI). Errors: HTTP + JSON from each route; treat 401 as revoked/invalid key.
+Writes: send **`Idempotency-Key`**. There are no published numeric rate limits. Retry with backoff on 5xx. Errors: HTTP + JSON from each route; treat 401 as revoked/invalid key.
 
 ### 20. Token scope, lifetime, revoke?
 
@@ -92,12 +92,12 @@ Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wall
 
 ### 22. Regulatory boundaries?
 
-PAGA operates as **FSP 52815** (signup). Corridor is MZ↔ZA. **TODO:** published matrix of who may onboard from which countries as an API consumer — not fully encoded in OpenAPI.
+PAGA operates as **FSP 52815** (signup). Corridor is MZ↔ZA. There is no published onboarding matrix for API consumers. Sign up in the app at [mozpaga.xyz](https://www.mozpaga.xyz).
 
 ### 23. Breaking changes?
 
-**TODO:** no formal agent API versioning policy published beyond path prefixes (`/api/vault/rest/v1`). Announce via changelog; prefer additive fields.
+There is no formal agent API versioning policy beyond path prefixes (`/api/vault/rest/v1`). Watch the [changelog](changelog.md) and prefer additive fields.
 
 ### 24. Help and response time?
 
-`hello@mozpaga.xyz` (connectors), `info@mozpaga.xyz` (product/privacy). **TODO:** committed response-time SLA not in repo.
+`hello@mozpaga.xyz` (connectors), `info@mozpaga.xyz` (product/privacy). There is no published response-time SLA. Email those addresses for help.
