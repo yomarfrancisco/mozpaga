@@ -1,50 +1,74 @@
-# PAGA developer docs
+# Build agents and applications for cross-border settlement.
 
-PAGA settles **meticais in → rand out** on the Mozambique → South Africa corridor. Liquidity is partially hidden; the desk splits each payment across bank windows and delivers with proof, typically within the operating day (see [Payments and guarantees](payments-and-guarantees.md)).
+Live on Mozambique–South Africa.
 
-## What you can build
+PAGA learns hidden bank liquidity from settlement outcomes, routes payments across competing banks, and sources additional capital through Solana when demand exceeds available float.
 
-With one pairing you can build agents and backends that **read live corridor rates and payment state**, and — after the owner unlocks capital — **allocate USDC into the vault under a mandate**. You cannot move customer payouts. Same credentials work for **MCP and REST**.
+One pairing gives your agent or backend live corridor rates and payment state, over MCP and REST. With the owner's mandate, it can allocate USDC into the vault. Agents cannot move customer payouts.
 
-## Two roles
+[Connect an agent](quickstart/cursor.md) · [REST quickstart](quickstart/rest.md)
 
-| Role | What they do |
+```bash
+# 1. Pair once, with the code from the app
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \
+  -H 'content-type: application/json' \
+  -d '{"code":"ABCD-EFGH","name":"Cursor"}'
+
+# 2. Read live corridor rates
+export PAGA_API_KEY='paga_…'
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -d '{}'
+```
+
+## Start here
+
+| | |
 |---|---|
-| **People sending payments** | Pay MZN with a reference; PAGA converts and pays ZAR to a linked SA bank, with proof. |
-| **People providing USDC capital** | Supply USDC to the vault so the desk can fund float; earn a share of vault-attributable margin when capital is used; withdraw to their registered wallet. |
+| **[Connect an AI agent](quickstart/cursor.md)** | Cursor, Claude Code, OpenClaw or any MCP client. |
+| **[Integrate the REST API](quickstart/rest.md)** | Live rates, payment state and proof of payment. |
+| **[Supply settlement capital](vault-and-capital.md)** | Allocate USDC on Solana under an owner's mandate. |
+| **[Understand the engine](#how-settlement-works)** | Bayesian routing, capital allocation and bank evidence. |
 
 ## One payment, end to end
 
-1. Customer receives a **pay-in reference** and bank details (`get_rates` / app).
-2. They send **MZN** to the Moz operator account with that reference.
-3. Desk **converts** at the live sell quote (fees included in the rate).
-4. ZAR is **split across parts / bank windows** and paid out.
-5. Customer gets a **proof of payment** verify link (`/v/{id}`).
+From pay-in reference to proof of payment.
 
-Live timing depends on cut-offs (15:00 SAST pay-in cut-off; 09:00 SAST delivery window) and bank calendars — always read `get_rates` / `get_payments` rather than hard-coding.
+1. **Pay-in reference.** The customer receives a reference and bank details (`get_rates`).
+2. **Meticais received.** They pay the operator account with that reference.
+3. **Converted.** At the live sell quote. Fees are included in the rate.
+4. **Paid out in parts.** Split across bank windows and delivered (`get_payments`).
+5. **Proof of payment.** A link anyone can verify (`/v/{id}`).
 
-## Credentials without a sales call
+Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the case at hand. Do not hard-code times. See [Payments and guarantees](payments-and-guarantees.md).
 
-1. Sign up at [mozpaga.xyz](https://www.mozpaga.xyz).
-2. Open Routing or Phantom → header spark → **Connect Cursor** → **Copy prompt**.
-3. Paste into Cursor (or call `/api/paga/pair` with the code).
-4. Save the returned `api_key`.
+## How settlement works
 
-Pairing codes expire in **15 minutes**. See [Quickstart](quickstart/cursor.md).
+Every settlement teaches the router.
+
+![How PAGA settles a payment: licensed FX operators submit funded payment obligations. The Bayesian router infers hidden bank capacity and allocates each payment across scored paths. Bank-liaison agents instruct 15 banks without APIs, and the beneficiary is paid. Authenticated bank evidence returns to the router. The SAC controller allocates proprietary float, with the Solana USDC vault as residual capital when demand exceeds float.](paga-architecture.png)
 
 ## MCP or REST?
 
-| | Use when |
-|---|---|
-| **MCP** | Agent hosts (Cursor, OpenClaw, Claude Code) that speak MCP. |
-| **REST** | Your own backend, scripts, ChatGPT Actions. |
+One pairing. Two ways in.
 
-**Same `api_key` works for both.** Desk tools also accept `api_key` in the JSON body for Actions-style clients.
+| | Use it for | Base |
+|---|---|---|
+| **MCP** | Agent hosts that speak MCP: Cursor, OpenClaw, Claude Code. | `https://www.mozpaga.xyz/api/paga/mcp` |
+| **REST** | Your own backend, scripts and ChatGPT Actions. | `https://www.mozpaga.xyz/api/desk` and `https://www.mozpaga.xyz/api/vault/rest/v1` |
 
-## Paper
+The same `api_key` works for both. See [Pairing and scopes](pairing-and-scopes.md).
 
-Technical background: [Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) (Zenodo). Product licence line on signup: **FSP 52815**.
+## Get a key without a sales call
 
-## Hosted docs
+1. Sign up at [mozpaga.xyz](https://www.mozpaga.xyz).
+2. Open Routing or Phantom, then the header spark, **Connect Cursor**, **Copy prompt**.
+3. Paste it into Cursor, or call `/api/paga/pair` with the code.
+4. Save the returned `api_key`.
 
-Canonical URL: **https://docs.mozpaga.xyz** (GitBook sync from this folder).
+Pairing codes expire in 15 minutes.
+
+## Research
+
+[Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) sets out the mathematics. The implementation is on [GitHub](https://github.com/yomarfrancisco/mozpaga).

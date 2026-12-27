@@ -51,4 +51,4 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/deposit-instructions 
 
 OpenAPI: `https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json`
 
-Vault allocate routes require `vault.allocate` scope.
+> Vault allocate routes require the `vault.allocate` scope. See [Pairing and scopes](../pairing-and-scopes.md).
