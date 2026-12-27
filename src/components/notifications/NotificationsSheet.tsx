@@ -19,13 +19,29 @@ import { resetDeskRevealForLiveRestore } from '@/lib/desk/useProgressiveReveal'
 import { isDeskRevealHeld } from '@/lib/desk/deskRevealGate'
 import { useAuthStore } from '@/store/auth'
 import { useDeskChromeStore } from '@/store/deskChrome'
+import {
+  abortDeskCardGrow,
+  clearDeskCardOrigin,
+  startDeskCardClose,
+  startDeskCardOpen,
+} from '@/lib/desk/deskCardGrow'
 import listStyles from '../Inbox/FinancialInboxListSheet.module.css'
+import '@/styles/desk-card-grow.css'
 
 /** One Planned→live restore per page load; mid-session Next 24h must survive desk close/open. */
 let plannedExitOnPageLoadDone = false
 
 export default function NotificationsSheet() {
-  const { isNotificationsOpen, closeNotifications } = useNotificationsStore()
+  const { isNotificationsOpen, closeNotifications, openedFromCard } = useNotificationsStore()
+  const requestClose = useCallback(() => {
+    if (useNotificationsStore.getState().openedFromCard) {
+      startDeskCardClose()
+    } else {
+      abortDeskCardGrow()
+      clearDeskCardOrigin()
+    }
+    closeNotifications()
+  }, [closeNotifications])
   const isAuthed = useAuthStore((s) => s.isAuthed)
   const applyPlanSummary = useDeskPlanStore((s) => s.applySummary)
   const setLive = useDeskPlanStore((s) => s.setLive)
@@ -61,8 +77,15 @@ export default function NotificationsSheet() {
     if (opening && !isDeskRevealHeld()) {
       resetDeskRevealForLiveRestore()
     }
+    if (opening && openedFromCard) startDeskCardOpen()
+    if (!isNotificationsOpen && wasOpenRef.current) {
+      window.setTimeout(() => {
+        abortDeskCardGrow()
+        clearDeskCardOrigin()
+      }, 440)
+    }
     wasOpenRef.current = isNotificationsOpen
-  }, [isNotificationsOpen])
+  }, [isNotificationsOpen, openedFromCard])
 
   // Keep the feed warm while the sheet is closed, so opening the desk is immediate.
   useEffect(() => {
@@ -88,7 +111,7 @@ export default function NotificationsSheet() {
 
     window.history.pushState({ pagaDesk: true }, '')
     const onPop = () => {
-      useNotificationsStore.getState().closeNotifications()
+      requestClose()
     }
     window.addEventListener('popstate', onPop)
 
@@ -108,7 +131,7 @@ export default function NotificationsSheet() {
       const y = event.changedTouches[0]?.clientY ?? startY
       const feed = feedEl()
       if (y - startY > 96 && (!feed || feed.scrollTop <= 0)) {
-        useNotificationsStore.getState().closeNotifications()
+        requestClose()
       }
       startY = null
     }
@@ -136,7 +159,7 @@ export default function NotificationsSheet() {
       sheet?.removeEventListener('touchcancel', onEnd)
       if (window.history.state?.pagaDesk) window.history.back()
     }
-  }, [isNotificationsOpen])
+  }, [isNotificationsOpen, requestClose])
 
   // Phone pop-up: focus the sheet on open, then return it to the icon that opened it.
   useEffect(() => {
@@ -180,11 +203,14 @@ export default function NotificationsSheet() {
       let backTries = 0
       const restore = () => {
         const side = useDeskChromeStore.getState().homeSide
-        const icon = document.querySelector<HTMLElement>(
-          side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
-        )
-        if (icon) {
-          icon.focus({ preventScroll: true })
+        const fromCard = useNotificationsStore.getState().openedFromCard
+        const target = fromCard
+          ? document.querySelector<HTMLElement>(`[data-home-stack="${side}"]`)
+          : document.querySelector<HTMLElement>(
+              side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
+            )
+        if (target) {
+          target.focus({ preventScroll: true })
           return
         }
         if (backTries > 8) return
@@ -244,10 +270,13 @@ export default function NotificationsSheet() {
       home?.removeAttribute('inert')
       bar?.removeAttribute('inert')
       const side = useDeskChromeStore.getState().homeSide
-      const icon = document.querySelector<HTMLElement>(
-        side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
-      )
-      icon?.focus()
+      const fromCard = useNotificationsStore.getState().openedFromCard
+      const target = fromCard
+        ? document.querySelector<HTMLElement>(`[data-home-stack="${side}"]`)
+        : document.querySelector<HTMLElement>(
+            side === 'fund' ? '.home-side-switch-btn--fund' : '.home-side-switch-btn--send'
+          )
+      target?.focus()
     }
   }, [isNotificationsOpen])
 
@@ -311,7 +340,7 @@ export default function NotificationsSheet() {
   return (
     <ActionSheet
       open={isNotificationsOpen}
-      onClose={closeNotifications}
+      onClose={requestClose}
       title=""
       size="tall"
       ariaLabelledBy="desk-sheet-title"

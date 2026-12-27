@@ -239,7 +239,7 @@ interface CardStackProps {
   onTopCardChange?: (cardType: CardType) => void
   flipControllerRef?: React.MutableRefObject<{ pause: () => void; resume: () => void } | null>
   aiCycleControllerRef?: React.MutableRefObject<{ pause: () => void; resume: () => void } | null>
-  onCardClick?: () => void // Optional auth guard wrapper for card clicks
+  onCardClick?: () => void // Tap opens the matching desk; never shuffles.
   onCreditSurprise?: (amountZAR: number) => void // Callback for credit surprise animation
   onApyPillClick?: (cardType: CardType, amount: number) => void
   fxRates?: FxRates | null // Exchange rates from server
@@ -247,6 +247,8 @@ interface CardStackProps {
   modeOverride?: DeskChromeMode
   /** When false, ignore tap / vertical cycle (inactive side of the carousel). */
   interactive?: boolean
+  /** Home side this stack belongs to, for desk-open origin and focus restore. */
+  homeSide?: 'send' | 'fund'
 }
 
 export type CardStackHandle = {
@@ -268,7 +270,7 @@ function sleep(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms))
 }
 
-const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack({ onTopCardChange, flipControllerRef: externalFlipControllerRef, aiCycleControllerRef, onCardClick, onCreditSurprise, onApyPillClick, fxRates, modeOverride, interactive = true }, ref) {
+const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack({ onTopCardChange, flipControllerRef: externalFlipControllerRef, aiCycleControllerRef, onCardClick, onCreditSurprise, onApyPillClick, fxRates, modeOverride, interactive = true, homeSide }, ref) {
   const isAdmin = useIsAdminUser()
   const storeMode = useDeskChromeStore((s) => s.mode)
   const deskMode = modeOverride ?? storeMode
@@ -628,6 +630,15 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     [getCardIndex, cardsData]
   )
 
+  const settleToUsualFront = useCallback(async () => {
+    const usual: CardType = deskModeRef.current === 'earn' ? 'earn' : 'mzn'
+    try {
+      await flipToCard(usual, 'back')
+    } catch {
+      /* leave the stack where the story ended */
+    }
+  }, [flipToCard])
+
   const cycle = () => {
     if (isAnimating) return
     // Desk cycles MZN/ZAR; Phantom cycles Rewards/Vault.
@@ -726,9 +737,10 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
         if (externalFlipControllerRef?.current) {
           externalFlipControllerRef.current.resume()
         }
+        void settleToUsualFront()
       }, 1200)
     }, FLIP_DURATION_MS + 50) // Wait for any ongoing animation + buffer
-  }, [order, specialMode, isAnimating, externalFlipControllerRef, onCreditSurprise])
+  }, [order, specialMode, isAnimating, externalFlipControllerRef, onCreditSurprise, settleToUsualFront])
 
   const playConversionStory = useCallback(
     async (story: ConversionStory) => {
@@ -815,9 +827,10 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
         externalFlipControllerRef?.current?.resume()
         aiCycleControllerRef?.current?.resume()
         storyPlayingRef.current = false
+        void settleToUsualFront()
       }
     },
-    [flipToCard, externalFlipControllerRef, aiCycleControllerRef]
+    [flipToCard, externalFlipControllerRef, aiCycleControllerRef, settleToUsualFront]
   )
 
   const playCapitalShockReveal = useCallback(
@@ -933,21 +946,14 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     playConversionStory,
   }))
 
-  const handleCardClick = (index: number) => {
+  const handleStackOpen = () => {
     if (!interactiveRef.current) return
-    // Only respond if this card is the top card (order[0])
-    if (order[0] === index && !isAnimating) {
-      // If parent provides onCardClick (auth guard), call it first
-      if (onCardClick) {
-        onCardClick()
-      }
-      // Internal cycling logic (always runs if card is top card)
-      cycle()
-    }
+    // A tap opens the desk even while a real-event shuffle is playing.
+    onCardClick?.()
   }
 
   // Vertical swipe-to-cycle removed: home owns vertical as elastic give only.
-  // Tap the top card (handleCardClick) still cycles the stack.
+  // A tap opens the desk. Real events still shuffle, then settle to the usual front card.
 
   const getCardClasses = (index: number, depth: number) => {
     const isTop = depth === 0
@@ -1074,6 +1080,23 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     <div
       ref={stackRef}
       className={CARD_FLIP_CLASSES.stack}
+      data-home-stack={homeSide}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={
+        interactive
+          ? homeSide === 'fund'
+            ? 'Open vault'
+            : 'Open routing desk'
+          : undefined
+      }
+      onClick={handleStackOpen}
+      onKeyDown={(event) => {
+        if (!interactive) return
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        handleStackOpen()
+      }}
       style={{
         position: 'relative',
         overflow: 'visible', // Changed from 'hidden' to prevent card border-radius clipping
@@ -1117,7 +1140,7 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
             total={VISIBLE_COUNT}
             isTop={isTop}
             className={getCardClasses(cardIdx, depth)}
-            onClick={() => handleCardClick(cardIdx)}
+            onClick={() => {}}
             onApyPillClick={onApyPillClick}
             fxRates={fxRates}
             style={{

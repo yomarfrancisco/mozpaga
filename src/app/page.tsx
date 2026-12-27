@@ -33,6 +33,7 @@ import InternalTransferSheet from '@/components/InternalTransferSheet'
 import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { useNotificationStore } from '@/store/notifications'
 import { useNotificationsStore } from '@/state/notifications'
+import { captureDeskCardOrigin } from '@/lib/desk/deskCardGrow'
 import { useVaultStore } from '@/store/vault'
 import { liveNoteRatePct } from '@/lib/vault/deliveryNote'
 import { useDeskChromeStore } from '@/store/deskChrome'
@@ -702,10 +703,24 @@ function HomeContent() {
                   onTopCardChange={(cardType: CardType) => {
                     setTopCardType(cardType)
                   }}
-                  onCardClick={() => {
-                    guardAuthed(() => {
-                      // Card click allowed after auth
-                    })
+                  onCardClick={(side) => {
+                    const openDesk = () => {
+                      if (useDeskChromeStore.getState().homeSide !== side) {
+                        useDeskChromeStore.getState().setHomeSide(side)
+                      }
+                      captureDeskCardOrigin(side)
+                      useNotificationsStore.getState().openNotifications({ fromCard: true })
+                    }
+                    if (homeShowcase) {
+                      // Phone: touching home opens sign-in. Desktop: sign in, then that card's desk.
+                      if (window.matchMedia('(min-width: 1200px)').matches) {
+                        requireAuth(openDesk)
+                      } else {
+                        openAuthEntrySignup()
+                      }
+                      return
+                    }
+                    guardAuthed(openDesk)
                   }}
                   flipControllerRef={flipControllerRef}
                   aiCycleControllerRef={aiCycleControllerRef}

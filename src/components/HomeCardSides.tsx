@@ -58,7 +58,7 @@ type HomeCardSidesProps = {
   onTopCardChange?: (cardType: CardType) => void
   flipControllerRef?: React.MutableRefObject<{ pause: () => void; resume: () => void } | null>
   aiCycleControllerRef?: React.MutableRefObject<{ pause: () => void; resume: () => void } | null>
-  onCardClick?: () => void
+  onCardClick?: (side: HomeSide) => void
   onCreditSurprise?: (amountZAR: number) => void
   onApyPillClick?: (cardType: CardType, amount: number) => void
   fxRates?: FxRates | null
@@ -140,6 +140,8 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
   const wheelIdleTimerRef = useRef<number | null>(null)
   const skipSideAnimRef = useRef(true)
   const settleOwnsProgressRef = useRef(false)
+  /** A swipe must never open a desk. Cleared on the next pointer down. */
+  const suppressCardOpenRef = useRef(false)
 
   const clearYSettleTimer = useCallback(() => {
     if (ySettleTimerRef.current != null) {
@@ -419,6 +421,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     startXRef.current = e.clientX
     startYRef.current = e.clientY
     axisRef.current = 'undecided'
+    suppressCardOpenRef.current = false
     velocityRef.current = 0
     showcaseOpenedRef.current = false
     lastSampleRef.current = { x: e.clientX, t: e.timeStamp }
@@ -437,6 +440,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
       // Lock to one axis once the direction is clear — diagonal can't scroll the stack.
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         axisRef.current = 'x'
+        suppressCardOpenRef.current = true
         capturePointer(e.pointerId)
         if (showcaseRef.current && !isWideDesktopRef.current) {
           e.preventDefault()
@@ -446,6 +450,7 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
         setDragging(true)
       } else if (Math.abs(dy) > Math.abs(dx) * 1.15) {
         axisRef.current = 'y'
+        suppressCardOpenRef.current = true
         capturePointer(e.pointerId)
         if (showcaseRef.current && !isWideDesktopRef.current) {
           e.preventDefault()
@@ -640,8 +645,12 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
     }
   }, [openShowcaseSignup])
 
+  const openFromStack = (side: HomeSide) => {
+    if (suppressCardOpenRef.current || dragging) return
+    onCardClick?.(side)
+  }
+
   const shared = {
-    onCardClick,
     onCreditSurprise,
     onApyPillClick,
     fxRates,
@@ -681,26 +690,14 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           <div
             className="home-card-sides-pane"
             aria-hidden={!isWideDesktop && homeSide !== 'send'}
-            role={isWideDesktop && homeSide !== 'send' ? 'button' : undefined}
-            tabIndex={isWideDesktop && homeSide !== 'send' ? 0 : undefined}
-            aria-label={isWideDesktop && homeSide !== 'send' ? 'Show send cards' : undefined}
             style={!isWideDesktop && paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
-            onClick={(event) => {
-              if (!isWideDesktop || homeSide === 'send') return
-              event.stopPropagation()
-              goSide('send')
-            }}
-            onKeyDown={(event) => {
-              if (!isWideDesktop || homeSide === 'send') return
-              if (event.key !== 'Enter' && event.key !== ' ') return
-              event.preventDefault()
-              goSide('send')
-            }}
           >
             <CardStack
               ref={ref}
               modeOverride="desk"
-              interactive={!showcase && homeSide === 'send' && !dragging}
+              homeSide="send"
+              interactive={(!showcase || isWideDesktop) && (isWideDesktop || homeSide === 'send') && !dragging}
+              onCardClick={() => openFromStack('send')}
               onTopCardChange={(cardType) => {
                 sendTopRef.current = cardType
                 if (homeSideRef.current === 'send') onTopCardChangeRef.current?.(cardType)
@@ -713,25 +710,13 @@ const HomeCardSides = forwardRef<CardStackHandle, HomeCardSidesProps>(function H
           <div
             className="home-card-sides-pane"
             aria-hidden={!isWideDesktop && homeSide !== 'fund'}
-            role={isWideDesktop && homeSide !== 'fund' ? 'button' : undefined}
-            tabIndex={isWideDesktop && homeSide !== 'fund' ? 0 : undefined}
-            aria-label={isWideDesktop && homeSide !== 'fund' ? 'Show vault cards' : undefined}
             style={!isWideDesktop && paneW > 0 ? { flexBasis: paneW, width: paneW, maxWidth: paneW } : undefined}
-            onClick={(event) => {
-              if (!isWideDesktop || homeSide === 'fund') return
-              event.stopPropagation()
-              goSide('fund')
-            }}
-            onKeyDown={(event) => {
-              if (!isWideDesktop || homeSide === 'fund') return
-              if (event.key !== 'Enter' && event.key !== ' ') return
-              event.preventDefault()
-              goSide('fund')
-            }}
           >
             <CardStack
               modeOverride="earn"
-              interactive={!showcase && homeSide === 'fund' && !dragging}
+              homeSide="fund"
+              interactive={(!showcase || isWideDesktop) && (isWideDesktop || homeSide === 'fund') && !dragging}
+              onCardClick={() => openFromStack('fund')}
               onTopCardChange={(cardType) => {
                 fundTopRef.current = cardType
                 if (homeSideRef.current === 'fund') onTopCardChangeRef.current?.(cardType)
