@@ -8,6 +8,7 @@
 * [FAQ](faq.md)
 
 ## Settlement network
+* [How settlement works](concepts/how-settlement-works.md)
 * [Pay-in and reference](concepts/pay-in.md)
 * [Parts, windows and routes](concepts/parts-windows-routes.md)
 * [Rates and fees](concepts/rates-and-fees.md)
@@ -21,6 +22,7 @@
 
 ## Programmable capital
 * [Vault and capital](vault-and-capital.md)
+* [Build a settlement capital agent](guides/build-capital-agent.md)
 * [Vault and cycle](concepts/vault-and-cycle.md)
 * [PAG rewards](concepts/pag-rewards.md)
 
@@ -34,5 +36,6 @@
 * [Security and compliance](security-and-compliance.md)
 * [Changelog](changelog.md)
 * [Support](support.md)
+* [Replay a settlement cycle](guides/replay-settlement-cycle.md)
 * [Research paper](https://zenodo.org/records/24773733)
 * [GitHub](https://github.com/yomarfrancisco/mozpaga)

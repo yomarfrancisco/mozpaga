@@ -6,7 +6,7 @@ Product goal: settle customer corridor payments with proof on the operating sche
 
 ## On time
 
-Plans expose expected land times and late/on-time chips in the app. Agents should quote **`get_payments` / plan state**, not invent SLAs.
+Plans expose expected land times and late/on-time chips in the app. Agents should quote **`get_payments`** and the live plan.
 
 ## Cut-offs and holidays
 

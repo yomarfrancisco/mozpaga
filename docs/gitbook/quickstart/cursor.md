@@ -48,5 +48,5 @@ Cursor, OpenClaw, Claude Code (same prompt/MCP). Claude also has a **public OAut
 
 ## Next
 
-- Unlock capital: [Vault and capital](../vault-and-capital.md)
+- Unlock capital: [Build a settlement capital agent](../guides/build-capital-agent.md)
 - Full tool list: [MCP tools](../mcp/tools.md)

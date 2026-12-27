@@ -6,7 +6,7 @@ A **pay-in** is the customer sending **MZN** to PAGA’s Mozambique operator acc
 
 Each payment carries an **operator reference** (ref). The customer must include it on the bank transfer so the desk can match funds.
 
-Live pay-in accounts and helper amounts come from **`get_rates`** / the app — do not hard-code account numbers from old docs.
+Live pay-in accounts and helper amounts come from **`get_rates`** and the app.
 
 ## What agents see
 

@@ -6,7 +6,7 @@ Off-chain **reward unit** accrued when vault USDC **funds deliveries** (capital 
 
 ## How USDC rewards are calculated (facility)
 
-Per cycle (code / facility definition):
+Per cycle:
 
 ```text
 marginVaultUsdc  = net realised margin on vault-funded settlement legs
@@ -22,4 +22,4 @@ Idle capital earns **nothing**. Desk-float margin under the daily ceiling is **n
 
 ## Claim
 
-`claim_rewards` is **feature-gated / not enabled** for agents in current code. Do not instruct agents to claim until the gate is lifted.
+Reward claim is not available to agents. Accrued PAG remains on `get_position`.

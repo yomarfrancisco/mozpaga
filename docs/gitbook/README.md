@@ -29,7 +29,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
 | **[Connect an AI agent](quickstart/cursor.md)** | Cursor, Claude Code, OpenClaw or any MCP client. |
 | **[Integrate the REST API](quickstart/rest.md)** | Live rates, payment state and proof of payment. |
 | **[Supply settlement capital](vault-and-capital.md)** | Allocate USDC on Solana under an owner's mandate. |
-| **[Understand the engine](#how-settlement-works)** | Bayesian routing, capital allocation and bank evidence. |
+| **[Understand the engine](concepts/how-settlement-works.md)** | Bayesian routing, capital allocation and bank evidence. |
 
 ## One payment, end to end
 
@@ -41,7 +41,7 @@ From pay-in reference to proof of payment.
 4. **Paid out in parts.** Split across bank windows and delivered (`get_payments`).
 5. **Proof of payment.** A link anyone can verify (`/v/{id}`).
 
-Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the case at hand. Do not hard-code times. See [Payments and guarantees](payments-and-guarantees.md).
+Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the case at hand. See [Payments and guarantees](payments-and-guarantees.md).
 
 ## How settlement works
 

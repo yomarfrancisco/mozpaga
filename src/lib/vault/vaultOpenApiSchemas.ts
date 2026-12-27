@@ -1,0 +1,433 @@
+/** Request, response and error schemas for the vault REST OpenAPI document. */
+
+type Schema = Record<string, unknown>
+
+const errorSchema: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    ok: { type: 'boolean' },
+    error: { type: 'string' },
+  },
+}
+
+const needsSiwsSchema: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    ok: { type: 'boolean', enum: [false] },
+    needsSiws: { type: 'boolean', enum: [true] },
+    challenge: { type: 'object', additionalProperties: true },
+    openInApp: { type: 'string' },
+    propose: { type: 'object', additionalProperties: true },
+    note: { type: 'string' },
+  },
+}
+
+const withdrawalSchema: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    id: { type: 'string' },
+    amountUsdc: { type: 'number' },
+    status: { type: 'string', enum: ['processing', 'scheduled', 'paid'] },
+    expectedByMs: { type: 'number' },
+    expectedByLabel: { type: 'string' },
+    toWallet: { type: 'string' },
+    createdAtMs: { type: 'number' },
+    paidAtMs: { type: ['number', 'null'] },
+    txHash: { type: ['string', 'null'] },
+  },
+}
+
+const opportunitySchema: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    atMs: { type: 'number' },
+    cycleDay: { type: 'string' },
+    corridor: { type: 'string' },
+    cycleReturnPct: { type: 'number' },
+    lockHours: { type: 'number' },
+    cutoff: { type: 'string' },
+    returnAt: { type: 'string' },
+    demandUsdc: { type: 'number' },
+    openOfferUsdc: { type: 'number' },
+    filledUsdc: { type: 'number' },
+    utilizationPct: { type: 'number' },
+    status: { type: 'string' },
+    expectedMarginUsdc: { type: ['number', 'null'] },
+    realizedMarginUsdc: { type: ['number', 'null'] },
+    shortfallZar: { type: ['number', 'null'] },
+    usdZar: { type: ['number', 'null'] },
+  },
+}
+
+function jsonResponse(description: string, schema: Schema) {
+  return {
+    description,
+    content: { 'application/json': { schema } },
+  }
+}
+
+const errorResponses = {
+  '400': jsonResponse('Validation failed', errorSchema),
+  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema),
+  '403': jsonResponse('Scope missing or mandate inactive', errorSchema),
+  '404': jsonResponse('Not found', errorSchema),
+}
+
+const success: Record<string, Schema> = {
+  pair: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      api_key: { type: 'string' },
+      agent_name: { type: 'string' },
+      scopes: { type: 'array', items: { type: 'string' } },
+      desk_mandate: { type: 'object', additionalProperties: true },
+      vault_mandate: { type: ['object', 'null'], additionalProperties: true },
+      mcp_server: { type: 'string' },
+      rest_base: { type: 'string' },
+      openapi: { type: 'string' },
+      note: { type: 'string' },
+    },
+  },
+  get_mandate: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      job: { type: 'string' },
+      mandate: { type: 'object', additionalProperties: true },
+      status: { type: 'string' },
+      name: { type: ['string', 'null'] },
+      agentWallet: { type: ['string', 'null'] },
+      treasury: { type: 'string' },
+      mint: { type: 'string' },
+      fundFirst: { type: 'string' },
+      authMode: { type: 'string' },
+      firstJobTools: { type: 'array', items: { type: 'string' } },
+    },
+  },
+  get_capacity: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      current: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          cycleDay: { type: 'string' },
+          status: { type: 'string' },
+          cycleReturnPct: { type: 'number' },
+          lockHours: { type: 'number' },
+          cutoff: { type: 'string' },
+          returnAt: { type: 'string' },
+          demandUsdc: { type: 'number' },
+          filledUsdc: { type: 'number' },
+          openOfferUsdc: { type: 'number' },
+          utilizationPct: { type: 'number' },
+          remainingDemandUsdc: { type: 'number' },
+          openCapacityUsdc: { type: 'number' },
+        },
+      },
+      next: { type: 'object', additionalProperties: true },
+      mandate: { type: 'object', additionalProperties: true },
+    },
+  },
+  get_position: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      position: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          availableUsdc: { type: 'number' },
+          committedUsdc: { type: 'number' },
+          inUseUsdc: { type: 'number' },
+          pendingWithdrawalUsdc: { type: 'number' },
+          pagPoints: { type: 'number' },
+          pendingWithdrawal: { ...withdrawalSchema, type: ['object', 'null'] },
+          idleUsdc: { type: 'number' },
+          offeredUsdc: { type: 'number' },
+          usedUsdc: { type: 'number' },
+          suppliedUsdc: { type: 'number' },
+          redeemToWallet: { type: ['string', 'null'] },
+        },
+      },
+    },
+  },
+  get_terms: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      corridor: { type: 'string' },
+      deposit: { type: 'object', additionalProperties: true },
+      caps: { type: 'object', additionalProperties: true },
+      cycle: { type: 'object', additionalProperties: true },
+      rewards: { type: 'object', additionalProperties: true },
+      withdrawal: { type: 'object', additionalProperties: true },
+      auth: { type: 'object', additionalProperties: true },
+    },
+  },
+  get_risk_disclosure: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      disclosures: { type: 'array', items: { type: 'string' } },
+    },
+  },
+  get_cycle_history: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      cycles: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: true,
+          properties: {
+            cycleDay: { type: 'string' },
+            status: { type: 'string' },
+            cycleReturnPct: { type: 'number' },
+            demandUsdc: { type: 'number' },
+            filledUsdc: { type: 'number' },
+            utilizationPct: { type: 'number' },
+            expectedMarginUsdc: { type: ['number', 'null'] },
+            realizedMarginUsdc: { type: ['number', 'null'] },
+            lockHours: { type: 'number' },
+            atMs: { type: 'number' },
+          },
+        },
+      },
+    },
+  },
+  get_cycle_risk: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      cycles: { type: 'array', items: { type: 'object', additionalProperties: true } },
+      live: { type: 'object', additionalProperties: true },
+      risk: { type: 'number' },
+      level: { type: 'string' },
+      drivers: { type: 'array', items: { type: 'object', additionalProperties: true } },
+      buffer: { type: 'object', additionalProperties: true },
+    },
+  },
+  get_opportunity: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      opportunity: opportunitySchema,
+      opportunities: { type: 'array', items: opportunitySchema },
+      history: { type: 'array', items: opportunitySchema },
+      mandate: { type: 'object', additionalProperties: true },
+      note: { type: 'string' },
+    },
+  },
+  get_data_catalog: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      spec: { type: 'string' },
+      riskConfigVersion: { type: ['string', 'number'] },
+      rows: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    },
+  },
+  get_float_series: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      latest: { type: ['object', 'null'], additionalProperties: true },
+      series: { type: 'array', items: { type: 'object', additionalProperties: true } },
+      note: { type: 'string' },
+    },
+  },
+  get_market_risk: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      latest: { type: ['object', 'null'], additionalProperties: true },
+      eurobond: { type: ['object', 'null'], additionalProperties: true },
+      usdcPeg: { type: ['object', 'null'], additionalProperties: true },
+      riskConfig: { type: 'object', additionalProperties: true },
+      note: { type: 'string' },
+    },
+  },
+  register_agent_wallet: {
+    oneOf: [
+      needsSiwsSchema,
+      {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          ok: { type: 'boolean' },
+          agentWallet: { type: 'string' },
+          scopes: { type: 'array', items: { type: 'string' } },
+          agent: { type: 'object', additionalProperties: true },
+        },
+      },
+    ],
+  },
+  deposit_instructions: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      supplyId: { type: 'string' },
+      reference: { type: 'string' },
+      treasury: { type: 'string' },
+      mint: { type: 'string' },
+      amountUsdc: { type: ['number', 'null'] },
+      solanaPayUrl: { type: 'string' },
+      note: { type: 'string' },
+    },
+  },
+  commit_to_cycle: {
+    oneOf: [
+      needsSiwsSchema,
+      {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          ok: { type: 'boolean' },
+          action: { type: 'string' },
+          offerId: { type: 'string' },
+          amountUsdc: { type: 'number' },
+          mandate: { type: 'object', additionalProperties: true },
+        },
+      },
+    ],
+  },
+  cancel_offer: {
+    oneOf: [
+      needsSiwsSchema,
+      {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          ok: { type: 'boolean' },
+          action: { type: 'string' },
+          cancelledUsdc: { type: 'number' },
+          offerIds: { type: 'array', items: { type: 'string' } },
+          mandate: { type: 'object', additionalProperties: true },
+        },
+      },
+    ],
+  },
+  get_withdrawal_status: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      pending: { ...withdrawalSchema, type: ['object', 'null'] },
+      recent: { type: 'array', items: withdrawalSchema },
+      note: { type: 'string' },
+    },
+  },
+  request_withdrawal: {
+    oneOf: [
+      needsSiwsSchema,
+      {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          ok: { type: 'boolean' },
+          action: { type: 'string' },
+          withdrawalId: { type: 'string' },
+          amountUsdc: { type: 'number' },
+          status: { type: 'string' },
+          expectedByMs: { type: 'number' },
+          toWallet: { type: 'string' },
+          expectedByLabel: { type: 'string' },
+          mandate: { type: 'object', additionalProperties: true },
+        },
+      },
+    ],
+  },
+  get_withdrawal: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      withdrawal: withdrawalSchema,
+    },
+  },
+}
+
+const examples: Record<string, unknown> = {
+  pair: {
+    ok: true,
+    api_key: 'paga_…',
+    agent_name: 'Cursor',
+    scopes: ['corridor.read'],
+    mcp_server: 'https://www.mozpaga.xyz/api/paga/mcp',
+    note: 'Store api_key. One key for corridor + vault (when scoped).',
+  },
+  get_position: {
+    ok: true,
+    position: {
+      availableUsdc: 0,
+      committedUsdc: 0,
+      inUseUsdc: 0,
+      pendingWithdrawalUsdc: 0,
+      pagPoints: 0,
+    },
+  },
+  deposit_instructions: {
+    ok: true,
+    treasury: 'TREASURY_FROM_RESPONSE',
+    mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    amountUsdc: 100,
+    solanaPayUrl: 'solana:…',
+  },
+}
+
+export function vaultOpenApiResponses(tool: string): Record<string, unknown> {
+  const schema = success[tool] || {
+    type: 'object',
+    additionalProperties: true,
+    properties: { ok: { type: 'boolean' } },
+  }
+  const example = examples[tool]
+  const ok = jsonResponse('Success', schema)
+  if (example) {
+    ;(ok.content['application/json'] as Record<string, unknown>).example = example
+  }
+  const responses: Record<string, unknown> = { '200': ok }
+  if (tool !== 'pair') {
+    responses['401'] = errorResponses['401']
+    responses['403'] = errorResponses['403']
+  }
+  if (
+    tool === 'register_agent_wallet' ||
+    tool === 'commit_to_cycle' ||
+    tool === 'cancel_offer' ||
+    tool === 'request_withdrawal' ||
+    tool === 'deposit_instructions' ||
+    tool === 'get_withdrawal'
+  ) {
+    responses['400'] = errorResponses['400']
+  }
+  if (tool === 'get_withdrawal') responses['404'] = errorResponses['404']
+  return responses
+}
+
+export function vaultOpenApiScope(tool: string): 'none' | 'corridor.read' | 'vault.allocate' {
+  if (tool === 'pair') return 'none'
+  if (tool === 'register_agent_wallet') return 'corridor.read'
+  return 'vault.allocate'
+}

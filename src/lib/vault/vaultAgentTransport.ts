@@ -4,6 +4,8 @@
  * Cloud Function handlers (vault_mcpEarnAgent).
  */
 
+import { vaultOpenApiResponses, vaultOpenApiScope } from './vaultOpenApiSchemas'
+
 export const VAULT_MCP_BACKEND =
   process.env.VAULT_MCP_URL ||
   'https://us-central1-gobankless-dev.cloudfunctions.net/vault_mcpEarnAgent'
@@ -119,6 +121,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
         message: { type: 'string' },
         signature: { type: 'string' },
       },
+      required: ['address'],
     },
   },
   {
@@ -327,10 +330,13 @@ function openApiOperation(op: VaultRestOperation) {
       : undefined
   return {
     summary: op.summary,
+    description: `${op.summary}. Scope: ${vaultOpenApiScope(op.tool)}.`,
     operationId: `${op.method.toLowerCase()}_${op.tool}`,
     security: bearer,
+    'x-paga-scope': vaultOpenApiScope(op.tool),
     ...(parameters.length ? { parameters } : {}),
     ...(requestBody ? { requestBody } : {}),
+    responses: vaultOpenApiResponses(op.tool),
   }
 }
 

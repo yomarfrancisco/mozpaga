@@ -29,6 +29,8 @@ Idempotency-Key: <unique string>
 - Desk: `https://www.mozpaga.xyz/api/desk/openapi`
 - Vault: `https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json`
 
+The [desk](desk.md) and [vault](vault.md) references are generated from those documents.
+
 ## Errors
 
 Non-2xx with JSON body where implemented. **401/403** → missing scope or revoked key. There is no consolidated error catalogue. Read the status and JSON body from the route you called.

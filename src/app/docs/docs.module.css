@@ -796,6 +796,12 @@
   font-weight: 600;
 }
 
+.article :global(h4) {
+  margin: 22px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .article :global(p),
 .article :global(li) {
   margin: 14px 0 0;
@@ -808,6 +814,14 @@
 .article :global(ul),
 .article :global(ol) {
   padding-left: 1.2rem;
+}
+
+.article :global(img) {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 20px 0 0;
+  border-radius: 16px;
 }
 
 .article :global(table) {

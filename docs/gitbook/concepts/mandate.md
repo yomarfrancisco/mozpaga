@@ -23,7 +23,7 @@ A **mandate** is the owner’s permission object attached to the pairing.
 | `corridors` | e.g. `MZN_ZAR` |
 | `minReturnPct` | Mandate floor field (live economics still follow facility rules) |
 
-Defaults in server seed code include `maxAllocationUsdc: 5000` and `maxCommitmentHours: 48` — **owner-approved live values win**.
+Owner-approved live values win. Read `get_mandate`.
 
 ## Unlock path
 

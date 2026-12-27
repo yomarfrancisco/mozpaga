@@ -93,4 +93,37 @@ describe('published developer docs', () => {
     }
     assert.ok(bodies >= 6, `expected several JSON curl bodies, found ${bodies}`)
   })
+
+  it('keep REST reference pages generated from the current OpenAPI documents', async () => {
+    const { renderDeskApiReference, renderVaultApiReference } = await import('./renderApiReference')
+    assert.equal(
+      fs.readFileSync(path.join(ROOT, 'rest', 'desk.md'), 'utf8'),
+      renderDeskApiReference(),
+    )
+    assert.equal(
+      fs.readFileSync(path.join(ROOT, 'rest', 'vault.md'), 'utf8'),
+      renderVaultApiReference(),
+    )
+  })
+
+  it('contain no leftover internal engineering notes', () => {
+    const banned = [
+      /No TTL in code/,
+      /feature-gated/,
+      /in current code/,
+      /Didit webhook/,
+      /GitBook scaffold/,
+      /server seed code/,
+      /Do not hard-code/,
+      /PAGA operates as \*\*FSP 52815\*\*/,
+      /Signup states \*\*Licensed Financial Services Provider/,
+    ]
+    for (const file of publishedMarkdownFiles()) {
+      const text = fs.readFileSync(file, 'utf8')
+      const rel = path.relative(ROOT, file)
+      for (const pattern of banned) {
+        assert.equal(pattern.test(text), false, `${rel} still matches ${pattern}`)
+      }
+    }
+  })
 })

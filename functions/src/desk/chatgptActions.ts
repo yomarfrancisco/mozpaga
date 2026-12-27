@@ -35,6 +35,25 @@ function apiKeyProp() {
   }
 }
 
+function jsonResponse(description: string, schema: Record<string, unknown>) {
+  return {
+    description,
+    content: { 'application/json': { schema } },
+  }
+}
+
+const errorSchema = {
+  type: 'object' as const,
+  additionalProperties: true,
+  properties: { error: { type: 'string' } },
+}
+
+const deskErrors = {
+  '400': jsonResponse('Validation failed', errorSchema),
+  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema),
+  '403': jsonResponse('Mandate does not allow this tool', errorSchema),
+}
+
 export function buildDeskChatgptOpenApi() {
   const apiKey = apiKeyProp()
   return {
@@ -80,14 +99,17 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Paired',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
+            '200': jsonResponse('Paired', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                api_key: { type: 'string' },
+                scopes: { type: 'array', items: { type: 'string' } },
+                mcp_server: { type: 'string' },
               },
-            },
+            }),
+            '400': deskErrors['400'],
           },
         },
       },
@@ -109,14 +131,18 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Rates',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
+            '200': jsonResponse('Rates', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                sellRateMZNperZAR: { type: 'number' },
+                sellRateDisplay: { type: 'string' },
+                payoutRules: { type: 'object', additionalProperties: true },
+                payInAccounts: { type: 'array', items: { type: 'object', additionalProperties: true } },
               },
-            },
+            }),
+            ...deskErrors,
           },
         },
       },
@@ -138,14 +164,18 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Payments',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
+            '200': jsonResponse('Payments', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                paymentReference: { type: ['string', 'null'] },
+                journeys: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                yourWallet: { type: 'object', additionalProperties: true },
+                payoutRules: { type: 'object', additionalProperties: true },
               },
-            },
+            }),
+            ...deskErrors,
           },
         },
       },
@@ -167,14 +197,15 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Banks',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
+            '200': jsonResponse('Banks', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                banks: { type: 'array', items: { type: 'object', additionalProperties: true } },
               },
-            },
+            }),
+            ...deskErrors,
           },
         },
       },
@@ -196,14 +227,17 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Mandate',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
+            '200': jsonResponse('Mandate', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                scopes: { type: 'array', items: { type: 'string' } },
+                desk_mandate: { type: 'object', additionalProperties: true },
+                vault_mandate: { type: ['object', 'null'], additionalProperties: true },
               },
-            },
+            }),
+            ...deskErrors,
           },
         },
       },
@@ -211,7 +245,9 @@ export function buildDeskChatgptOpenApi() {
         post: {
           operationId: 'split_payout',
           summary: 'Split a ZAR payout across verified linked banks',
-          description: 'Consequential. Only verified linkedBankId values from get_linked_banks.',
+          description:
+            'Unavailable to agent keys. Agent mandates keep canSplitPayouts off. Calls return 403.',
+          deprecated: true,
           'x-openai-isConsequential': true,
           requestBody: {
             required: true,
@@ -240,14 +276,8 @@ export function buildDeskChatgptOpenApi() {
             },
           },
           responses: {
-            '200': {
-              description: 'Split queued',
-              content: {
-                'application/json': {
-                  schema: { type: 'object', additionalProperties: true },
-                },
-              },
-            },
+            '403': jsonResponse('Mandate does not allow split payouts', errorSchema),
+            '401': deskErrors['401'],
           },
         },
       },

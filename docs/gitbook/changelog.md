@@ -1,8 +1,15 @@
 # Changelog
 
+## 2026-12-27
+
+- Developer documentation rewritten for agents and API consumers.
+- Settlement, capital-agent and local replay guides added.
+- Desk and vault OpenAPI documents now include request, response and error shapes.
+- REST reference generated from those OpenAPI documents.
+
 ## 2026-12-09
 
-- Developer GitBook scaffold (`docs/gitbook`) published for docs.mozpaga.xyz sync.
+- Developer documentation published at docs.mozpaga.xyz.
 - Corridor sell margin set to **12% above base cost** (sell = mid × 1.176).
 - Agent connect sheets Cursor-only; header spark/avatar journey.
 

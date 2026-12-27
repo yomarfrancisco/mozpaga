@@ -28,7 +28,7 @@ There is no public sandbox. Use read-only tools against the live corridor. See [
 
 ### 7. How do I register an agent wallet and set a mandate?
 
-`register_agent_wallet` with SIWS (Phantom). Owner sets limits in the app (**Set limits** / Approve) or via vault mandate update callables. Fields: `maxAllocationUsdc`, `maxCommitmentHours`, `redeemToWallet`, corridors, `minReturnPct`. [Mandate](concepts/mandate.md), [Vault and capital](vault-and-capital.md).
+`register_agent_wallet` with SIWS (Phantom). If the response is `needsSiws`, the owner signs in the PAGA app. Owner sets limits in the app (**Set limits** / Approve). Fields: `maxAllocationUsdc`, `maxCommitmentHours`, `redeemToWallet`, corridors, `minReturnPct`. [Mandate](concepts/mandate.md), [Vault and capital](vault-and-capital.md), [Build a settlement capital agent](guides/build-capital-agent.md).
 
 ### 8. Which chain and USDC contract? Wrong asset?
 
@@ -36,7 +36,7 @@ There is no public sandbox. Use read-only tools against the live corridor. See [
 
 ### 9. How is the exchange rate determined? Quote validity?
 
-Sell quote = ExchangeRate-API **mid × 1.05 × 1.12** (= mid × **1.176**). Base cost is mid × 1.05. Live value: `get_rates` or `GET /api/fx/latest` (MZN field is already sell). **No separate sell-quote TTL in the agent API** — re-fetch for every decision. FX HTTP cache is ~120s server-side. [Rates and fees](concepts/rates-and-fees.md).
+Sell quote = ExchangeRate-API **mid × 1.05 × 1.12** (= mid × **1.176**). Base cost is mid × 1.05. Live value: `get_rates` or `GET /api/fx/latest` (MZN field is already sell). The agent API does not return a sell-quote expiry. Re-fetch for every decision. FX HTTP cache is ~120s server-side. [Rates and fees](concepts/rates-and-fees.md).
 
 ### 10. Where do fees appear?
 
@@ -44,7 +44,7 @@ Sell quote = ExchangeRate-API **mid × 1.05 × 1.12** (= mid × **1.176**). Base
 
 ### 11. Payment lifecycle and notifications?
 
-Track via **`get_payments`** (polling). Statuses and residual queue come from that payload. **No agent outbound webhooks** in the current API. App-side KYC webhook (`/api/webhooks/didit`) is internal. [Payments](payments-and-guarantees.md).
+Track via **`get_payments`** (polling). Statuses and residual queue come from that payload. There are no agent outbound webhooks. KYC stays in the PAGA app. [Payments](payments-and-guarantees.md).
 
 ### 12. How is a payment split into parts?
 
@@ -60,7 +60,7 @@ Desk **reroutes** within operating rules. There is no public refund-timing table
 - Delivery / return window: **09:00 SAST**.
 - Desk float ceiling referenced in terms: **R100,000 / user / day** (desk float).
 - Vault caps: read live `get_terms` / `get_capacity` (`maxUsdcPerWallet`, `maxUsdcPerCycle`).
-- Mandate: owner-set `maxAllocationUsdc`, `maxCommitmentHours` (server default mandate seed includes 5000 USDC / 48h — live values win).
+- Mandate: owner-set `maxAllocationUsdc`, `maxCommitmentHours`. Live values win. Read `get_mandate`.
 
 ### 15. Supported banks?
 
@@ -72,7 +72,7 @@ Public page `https://www.mozpaga.xyz/v/{proofId}`. Data: `GET /api/public/payout
 
 ### 17. Vault returns — how calculated, when, in what?
 
-Suppliers earn **40% of vault-attributable margin** on capital **actually used**, not a fixed APY. Accrual unit **PAG** until claim (claim currently **feature-gated**). Variable; read `get_terms` / facility docs. [PAG rewards](concepts/pag-rewards.md).
+Suppliers earn **40% of vault-attributable margin** on capital **actually used**, not a fixed APY. Accrual unit **PAG**. Reward claim is not available to agents. Variable; read `get_terms` / facility docs. [PAG rewards](concepts/pag-rewards.md).
 
 ### 18. Withdrawals?
 
@@ -84,7 +84,7 @@ Writes: send **`Idempotency-Key`**. There are no published numeric rate limits. 
 
 ### 20. Token scope, lifetime, revoke?
 
-Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wallet + active mandate. **No API key TTL in code** — lives until revoke. Disconnect in app / `desk_revokeAgent` + `vault_revokeAgent` revokes. Disconnect returns header to spark immediately.
+Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wallet + active mandate. API keys do not expire. They remain valid until revoked. Disconnect in the app. Disconnect returns the header to the spark immediately.
 
 ### 21. Personal / banking data?
 
@@ -92,7 +92,7 @@ Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wall
 
 ### 22. Regulatory boundaries?
 
-PAGA operates as **FSP 52815** (signup). Corridor is MZ↔ZA. There is no published onboarding matrix for API consumers. Sign up in the app at [mozpaga.xyz](https://www.mozpaga.xyz).
+NASASA Network Agency holds FSP 52815. Econometrica (Pty) Ltd, operating as PAGA, is a juristic representative. Corridor is MZ↔ZA. There is no published onboarding matrix for API consumers. Sign up in the app at [mozpaga.xyz](https://www.mozpaga.xyz).
 
 ### 23. Breaking changes?
 
