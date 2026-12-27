@@ -146,7 +146,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_proof \
   -d '{"paymentReference":"EXAMPLE-REF"}'
 ```
 
-Pass `partNo` to read one payout part. Omit it to read every part of that payment. If `journeyCount` is greater than 1, `parts` is empty and each matching journey is in `journeys[]`.
+Pass a positive integer `partNo` to read one payout part. Omit it to read every part of that payment. If `journeyCount` is greater than 1, `parts` is empty and each matching journey is in `journeys[]`.
 
 | `status` | Meaning |
 |---|---|

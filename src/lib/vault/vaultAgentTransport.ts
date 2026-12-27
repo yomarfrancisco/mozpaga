@@ -139,7 +139,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
+        amountUsdc: { type: 'number', exclusiveMinimum: 0 },
         idempotencyKey: { type: 'string' },
       },
     },

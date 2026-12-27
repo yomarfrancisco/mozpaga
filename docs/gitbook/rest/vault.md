@@ -108,7 +108,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `agent_name` | string | optional |
 | `scopes` | array | optional |
 | `desk_mandate` | object | optional |
-| `vault_mandate` | object | null | optional |
+| `vault_mandate` | object \| null | optional |
 | `mcp_server` | string | optional |
 | `desk_rest` | string | optional |
 | `vault_rest` | string | optional |
@@ -184,8 +184,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `job` | string | optional |
 | `mandate` | object | optional |
 | `status` | string | optional |
-| `name` | string | null | optional |
-| `agentWallet` | string | null | optional |
+| `name` | string \| null | optional |
+| `agentWallet` | string \| null | optional |
 | `treasury` | string | optional |
 | `mint` | string | optional |
 | `fundFirst` | string | optional |
@@ -385,12 +385,12 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `inUseUsdc` | number |
 | `pendingWithdrawalUsdc` | number |
 | `pagPoints` | number |
-| `pendingWithdrawal` | object | null |
+| `pendingWithdrawal` | object \| null |
 | `idleUsdc` | number |
 | `offeredUsdc` | number |
 | `usedUsdc` | number |
 | `suppliedUsdc` | number |
-| `redeemToWallet` | string | null |
+| `redeemToWallet` | string \| null |
 
 #### Errors
 
@@ -678,8 +678,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `demandUsdc` | number |
 | `filledUsdc` | number |
 | `utilizationPct` | number |
-| `expectedMarginUsdc` | number | null |
-| `realizedMarginUsdc` | number | null |
+| `expectedMarginUsdc` | number \| null |
+| `realizedMarginUsdc` | number \| null |
 | `lockHours` | number |
 | `atMs` | number |
 
@@ -822,7 +822,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `ok` | boolean | optional |
 | `cycles` | array | optional |
 | `live` | object | optional |
-| `risk` | object | null | optional |
+| `risk` | object \| null | optional |
 | `level` | string | optional |
 | `drivers` | array | optional |
 | `buffer` | object | optional |
@@ -834,11 +834,11 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type |
 |---|---|
 | `date` | string |
-| `hours` | number | null |
-| `onTime` | boolean | null |
-| `filledUsdc` | number | null |
-| `demandUsdc` | number | null |
-| `accountingIntervalHours` | number | null |
+| `hours` | number \| null |
+| `onTime` | boolean \| null |
+| `filledUsdc` | number \| null |
+| `demandUsdc` | number \| null |
+| `accountingIntervalHours` | number \| null |
 | `durationDefinition` | string |
 | `capitalDeployed` | boolean |
 
@@ -880,7 +880,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 |---|---|
 | `status` | string |
 | `empirical` | boolean |
-| `model` | string | null |
+| `model` | string \| null |
 | `asOfMs` | number |
 | `sources` | object |
 | `historyStatus` | string |
@@ -1016,10 +1016,10 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `filledUsdc` | number |
 | `utilizationPct` | number |
 | `status` | string |
-| `expectedMarginUsdc` | number | null |
-| `realizedMarginUsdc` | number | null |
-| `shortfallZar` | number | null |
-| `usdZar` | number | null |
+| `expectedMarginUsdc` | number \| null |
+| `realizedMarginUsdc` | number \| null |
+| `shortfallZar` | number \| null |
+| `usdZar` | number \| null |
 
 ##### `opportunities`
 
@@ -1037,10 +1037,10 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `filledUsdc` | number |
 | `utilizationPct` | number |
 | `status` | string |
-| `expectedMarginUsdc` | number | null |
-| `realizedMarginUsdc` | number | null |
-| `shortfallZar` | number | null |
-| `usdZar` | number | null |
+| `expectedMarginUsdc` | number \| null |
+| `realizedMarginUsdc` | number \| null |
+| `shortfallZar` | number \| null |
+| `usdZar` | number \| null |
 
 ##### `history`
 
@@ -1058,10 +1058,10 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `filledUsdc` | number |
 | `utilizationPct` | number |
 | `status` | string |
-| `expectedMarginUsdc` | number | null |
-| `realizedMarginUsdc` | number | null |
-| `shortfallZar` | number | null |
-| `usdZar` | number | null |
+| `expectedMarginUsdc` | number \| null |
+| `realizedMarginUsdc` | number \| null |
+| `shortfallZar` | number \| null |
+| `usdZar` | number \| null |
 
 #### Errors
 
@@ -1140,7 +1140,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 |---|---|---|
 | `ok` | boolean | optional |
 | `spec` | string | optional |
-| `riskConfigVersion` | string | number | optional |
+| `riskConfigVersion` | string \| number | optional |
 | `rows` | array | optional |
 
 #### Errors
@@ -1217,7 +1217,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type | Required |
 |---|---|---|
 | `ok` | boolean | optional |
-| `latest` | object | null | optional |
+| `latest` | object \| null | optional |
 | `series` | array | optional |
 | `note` | string | optional |
 
@@ -1289,9 +1289,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type | Required |
 |---|---|---|
 | `ok` | boolean | optional |
-| `latest` | object | null | optional |
-| `eurobond` | object | null | optional |
-| `usdcPeg` | object | null | optional |
+| `latest` | object \| null | optional |
+| `eurobond` | object \| null | optional |
+| `usdcPeg` | object \| null | optional |
 | `riskConfig` | object | optional |
 | `note` | string | optional |
 
@@ -1501,7 +1501,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `reference` | string | optional |
 | `treasury` | string | optional |
 | `mint` | string | optional |
-| `amountUsdc` | number | null | optional |
+| `amountUsdc` | number \| null | optional |
 | `solanaPayUrl` | string | optional |
 | `note` | string | optional |
 
@@ -1870,7 +1870,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type | Required |
 |---|---|---|
 | `ok` | boolean | optional |
-| `pending` | object | null | optional |
+| `pending` | object \| null | optional |
 | `recent` | array | optional |
 | `note` | string | optional |
 
@@ -1885,8 +1885,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `expectedByLabel` | string |
 | `toWallet` | string |
 | `createdAtMs` | number |
-| `paidAtMs` | number | null |
-| `txHash` | string | null |
+| `paidAtMs` | number \| null |
+| `txHash` | string \| null |
 
 ##### `recent`
 
@@ -1899,8 +1899,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `expectedByLabel` | string |
 | `toWallet` | string |
 | `createdAtMs` | number |
-| `paidAtMs` | number | null |
-| `txHash` | string | null |
+| `paidAtMs` | number \| null |
+| `txHash` | string \| null |
 
 #### Errors
 
@@ -2137,8 +2137,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `expectedByLabel` | string |
 | `toWallet` | string |
 | `createdAtMs` | number |
-| `paidAtMs` | number | null |
-| `txHash` | string | null |
+| `paidAtMs` | number \| null |
+| `txHash` | string \| null |
 
 #### Errors
 

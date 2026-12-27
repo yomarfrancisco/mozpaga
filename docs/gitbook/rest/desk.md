@@ -93,7 +93,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `agent_name` | string | optional |
 | `scopes` | array | optional |
 | `desk_mandate` | object | optional |
-| `vault_mandate` | object | null | optional |
+| `vault_mandate` | object \| null | optional |
 | `mcp_server` | string | optional |
 | `desk_rest` | string | optional |
 | `vault_rest` | string | optional |
@@ -477,21 +477,21 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type | Required |
 |---|---|---|
 | `ok` | boolean | optional |
-| `paymentReference` | string | null | optional |
-| `fundAccountNumber` | string | null | optional |
-| `fundBankShort` | string | null | optional |
+| `paymentReference` | string \| null | optional |
+| `fundAccountNumber` | string \| null | optional |
+| `fundBankShort` | string \| null | optional |
 | `payInAccounts` | array | optional |
 | `yourWallet` | object | optional |
 | `payoutRules` | object | optional |
 | `payoutBudget` | object | optional |
 | `journeys` | array | optional |
-| `thisPayment` | object | null | optional |
+| `thisPayment` | object \| null | optional |
 | `mznBalance` | number | optional |
 | `zarBalance` | number | optional |
 | `liquidZar` | number | optional |
-| `firstPayoutStatus` | string | null | optional |
-| `lastPayIn` | object | null | optional |
-| `lastPayout` | object | null | optional |
+| `firstPayoutStatus` | string \| null | optional |
+| `lastPayIn` | object \| null | optional |
+| `lastPayout` | object \| null | optional |
 | `payments` | array | optional |
 | `howToAnswerLanding` | string | optional |
 | `note` | string | optional |
@@ -534,8 +534,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `cycleKey` | string |
 | `cycleStartAtMs` | number |
 | `cycleEndAtMs` | number |
-| `cycleStartLabel` | string | null |
-| `cycleEndLabel` | string | null |
+| `cycleStartLabel` | string \| null |
+| `cycleEndLabel` | string \| null |
 | `budgetZar` | number |
 | `committedZar` | number |
 | `remainingZar` | number |
@@ -546,9 +546,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type |
 |---|---|
 | `journeyId` | string |
-| `paymentReference` | string | null |
+| `paymentReference` | string \| null |
 | `acceptedAtMs` | number |
-| `acceptedAtLabel` | string | null |
+| `acceptedAtLabel` | string \| null |
 | `mznAccepted` | number |
 | `sellRate` | number |
 | `totalZar` | number |
@@ -556,9 +556,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `paidZar` | number |
 | `remainingZar` | number |
 | `complete` | boolean |
-| `nextLandingAtMs` | number | null |
-| `nextLandingLabel` | string | null |
-| `payoutBankTag` | string | null |
+| `nextLandingAtMs` | number \| null |
+| `nextLandingLabel` | string \| null |
+| `payoutBankTag` | string \| null |
 | `slots` | array |
 
 ##### `thisPayment`
@@ -566,9 +566,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type |
 |---|---|
 | `journeyId` | string |
-| `paymentReference` | string | null |
+| `paymentReference` | string \| null |
 | `acceptedAtMs` | number |
-| `acceptedAtLabel` | string | null |
+| `acceptedAtLabel` | string \| null |
 | `mznAccepted` | number |
 | `sellRate` | number |
 | `totalZar` | number |
@@ -576,48 +576,48 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `paidZar` | number |
 | `remainingZar` | number |
 | `complete` | boolean |
-| `nextLandingAtMs` | number | null |
-| `nextLandingLabel` | string | null |
-| `payoutBankTag` | string | null |
+| `nextLandingAtMs` | number \| null |
+| `nextLandingLabel` | string \| null |
+| `payoutBankTag` | string \| null |
 | `slots` | array |
 
 ##### `lastPayIn`
 
 | Field | Type |
 |---|---|
-| `routingAction` | string | null |
-| `amountValue` | number | null |
-| `amountCurrency` | string | null |
-| `createdAtMs` | number | null |
-| `title` | string | null |
-| `body` | string | null |
+| `routingAction` | string \| null |
+| `amountValue` | number \| null |
+| `amountCurrency` | string \| null |
+| `createdAtMs` | number \| null |
+| `title` | string \| null |
+| `body` | string \| null |
 
 ##### `lastPayout`
 
 | Field | Type |
 |---|---|
-| `routingAction` | string | null |
-| `amountValue` | number | null |
-| `amountCurrency` | string | null |
-| `createdAtMs` | number | null |
-| `title` | string | null |
-| `body` | string | null |
-| `payoutBankTag` | string | null |
+| `routingAction` | string \| null |
+| `amountValue` | number \| null |
+| `amountCurrency` | string \| null |
+| `createdAtMs` | number \| null |
+| `title` | string \| null |
+| `body` | string \| null |
+| `payoutBankTag` | string \| null |
 
 ##### `payments`
 
 | Field | Type |
 |---|---|
 | `id` | string |
-| `kind` | string | null |
-| `routingAction` | string | null |
-| `title` | string | null |
-| `body` | string | null |
-| `amountValue` | number | null |
-| `amountCurrency` | string | null |
-| `paymentReference` | string | null |
-| `payoutBankTag` | string | null |
-| `createdAtMs` | number | null |
+| `kind` | string \| null |
+| `routingAction` | string \| null |
+| `title` | string \| null |
+| `body` | string \| null |
+| `amountValue` | number \| null |
+| `amountCurrency` | string \| null |
+| `paymentReference` | string \| null |
+| `payoutBankTag` | string \| null |
+| `createdAtMs` | number \| null |
 
 #### Errors
 
@@ -667,7 +667,7 @@ Owner-isolated lookup by paymentReference and optional partNo. Returns the same 
 |---|---|---|
 | `api_key` | string | optional |
 | `paymentReference` | string | required |
-| `partNo` | number | optional |
+| `partNo` | integer | optional |
 
 #### Example request
 
@@ -788,9 +788,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 |---|---|---|
 | `ok` | boolean | optional |
 | `paymentReference` | string | optional |
-| `partNo` | number | null | optional |
+| `partNo` | integer \| null | optional |
 | `status` | string | optional |
-| `journeyCount` | number | optional |
+| `journeyCount` | integer | optional |
 | `parts` | array | optional |
 | `journeys` | array | optional |
 | `note` | string | optional |
@@ -890,9 +890,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type |
 |---|---|
 | `linkedBankId` | string |
-| `country` | string | null |
-| `bankName` | string | null |
-| `accountHolderName` | string | null |
+| `country` | string \| null |
+| `bankName` | string \| null |
+| `accountHolderName` | string \| null |
 | `accountMasked` | string |
 | `isDefault` | boolean |
 
@@ -1002,10 +1002,10 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `ok` | boolean | optional |
 | `mandate` | object | optional |
 | `desk_mandate` | object | optional |
-| `vault_mandate` | object | null | optional |
+| `vault_mandate` | object \| null | optional |
 | `scopes` | array | optional |
 | `status` | string | optional |
-| `name` | string | null | optional |
+| `name` | string \| null | optional |
 | `authMode` | string | optional |
 | `holdConvertEnabled` | boolean | optional |
 | `mcp_server` | string | optional |

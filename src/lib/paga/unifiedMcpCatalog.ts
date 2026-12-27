@@ -55,8 +55,8 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
       type: 'object',
       properties: {
         api_key: { type: 'string' },
-        paymentReference: { type: 'string' },
-        partNo: { type: 'number' },
+        paymentReference: { type: 'string', minLength: 1 },
+        partNo: { type: 'integer', minimum: 1 },
       },
       required: ['paymentReference'],
     },
@@ -165,7 +165,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
+        amountUsdc: { type: 'number', exclusiveMinimum: 0 },
         idempotencyKey: { type: 'string' },
       },
     },

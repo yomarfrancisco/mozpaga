@@ -23,6 +23,56 @@ import {
 import { renderDeskApiReference, renderVaultApiReference } from '../src/lib/docs/renderApiReference'
 import { renderMcpToolsReference } from '../src/lib/docs/renderMcpReference'
 import { validateJsonSchema } from '../src/lib/docs/validateJsonSchema'
+
+function splitMarkdownTableRow(row: string): string[] {
+  const trimmed = row.trim()
+  if (!trimmed.startsWith('|')) return []
+  const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '')
+  const cells: string[] = []
+  let current = ''
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i]
+    if (ch === '\\' && inner[i + 1] === '|') {
+      current += '|'
+      i += 1
+      continue
+    }
+    if (ch === '|') {
+      cells.push(current.trim())
+      current = ''
+      continue
+    }
+    current += ch
+  }
+  cells.push(current.trim())
+  return cells
+}
+
+function assertMarkdownTableColumns(markdown: string, label: string) {
+  const lines = markdown.replace(/```[\s\S]*?```/g, '').split('\n')
+  let headerCount: number | null = null
+  let tables = 0
+  for (const line of lines) {
+    if (!line.trim().startsWith('|')) {
+      headerCount = null
+      continue
+    }
+    const cells = splitMarkdownTableRow(line)
+    if (cells.every((cell) => /^:?-{3,}:?$/.test(cell))) continue
+    if (headerCount == null) {
+      headerCount = cells.length
+      tables += 1
+      assert.ok(headerCount >= 2, `${label} table header has too few columns: ${line}`)
+      continue
+    }
+    assert.equal(
+      cells.length,
+      headerCount,
+      `${label} table row has ${cells.length} columns, expected ${headerCount}: ${line}`,
+    )
+  }
+  assert.ok(tables > 0, `${label} has no Markdown tables`)
+}
 import {
   formatPayoutWhenLabel,
   payoutRulesPayload,
@@ -181,6 +231,42 @@ describe('docs accuracy against implementation', () => {
     assert.equal(proofSection.includes("-d '{}'"), false)
     assert.match(proofSection, /"paymentReference": "EXAMPLE-REF"/)
     assert.equal(renderVaultApiReference().includes('"address":"AGENT_SOLANA_ADDRESS"'), true)
+    const proofRequest = (
+      desk.paths['/get_proof'] as {
+        post: {
+          requestBody: {
+            content: { 'application/json': { schema: { properties: { partNo: unknown } } } }
+          }
+        }
+      }
+    ).post.requestBody.content['application/json'].schema.properties.partNo
+    assert.deepEqual(proofRequest, {
+      type: 'integer',
+      minimum: 1,
+      description: 'Optional 1-based payout part. Omit to return every part of this payment.',
+    })
+    const mcpProof = CORRIDOR_TOOLS.find((tool) => tool.name === 'get_proof')
+    assert.deepEqual(mcpProof?.inputSchema.properties && (mcpProof.inputSchema.properties as { partNo: unknown }).partNo, {
+      type: 'integer',
+      minimum: 1,
+    })
+  })
+
+  it('keeps generated REST Markdown tables at a consistent column count', () => {
+    const pages = [
+      ['desk', renderDeskApiReference()],
+      ['vault', renderVaultApiReference()],
+      ['published desk', fs.readFileSync(path.join(ROOT, 'rest', 'desk.md'), 'utf8')],
+      ['published vault', fs.readFileSync(path.join(ROOT, 'rest', 'vault.md'), 'utf8')],
+    ] as const
+    for (const [label, markdown] of pages) {
+      assertMarkdownTableColumns(markdown, label)
+      assert.equal(
+        /(?<!\\)\| null \|/.test(markdown),
+        false,
+        `${label} still has an unescaped nullable type pipe`,
+      )
+    }
   })
 
   it('gives every vault REST operation a complete JSON example', () => {

@@ -9,13 +9,41 @@ function asSchema(value: unknown): Schema | null {
   return value && typeof value === 'object' ? (value as Schema) : null
 }
 
+function escapeMarkdownTableCell(value: string): string {
+  return value.replace(/\|/g, '\\|')
+}
+
 function schemaType(schema: Schema | null): string {
   if (!schema) return 'object'
-  if (Array.isArray(schema.type)) return schema.type.join(' | ')
+  if (Array.isArray(schema.type)) return escapeMarkdownTableCell(schema.type.join(' | '))
   if (typeof schema.type === 'string') return schema.type
   if (schema.oneOf) return 'object'
   if (schema.items) return 'array'
   return 'object'
+}
+
+function splitMarkdownTableRow(row: string): string[] {
+  const trimmed = row.trim()
+  if (!trimmed.startsWith('|')) return []
+  const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '')
+  const cells: string[] = []
+  let current = ''
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i]
+    if (ch === '\\' && inner[i + 1] === '|') {
+      current += '|'
+      i += 1
+      continue
+    }
+    if (ch === '|') {
+      cells.push(current.trim())
+      current = ''
+      continue
+    }
+    current += ch
+  }
+  cells.push(current.trim())
+  return cells
 }
 
 function flattenSchema(schema: Schema | null): Schema | null {
@@ -201,7 +229,7 @@ function renderOperation(params: {
     if (rows.length) {
       lines.push('| Field | Type |', '|---|---|')
       for (const row of rows) {
-        const cells = row.split('|').map((cell) => cell.trim()).filter(Boolean)
+        const cells = splitMarkdownTableRow(row)
         lines.push(`| ${cells[0]} | ${cells[1]} |`)
       }
     } else {

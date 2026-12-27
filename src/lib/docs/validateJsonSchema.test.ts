@@ -7,8 +7,8 @@ describe('validateJsonSchema', () => {
     type: 'object',
     properties: {
       api_key: { type: 'string' },
-      paymentReference: { type: 'string' },
-      partNo: { type: 'number' },
+      paymentReference: { type: 'string', minLength: 1 },
+      partNo: { type: 'integer', minimum: 1 },
     },
     required: ['paymentReference'],
   }
@@ -29,5 +29,20 @@ describe('validateJsonSchema', () => {
     assert.deepEqual(validateJsonSchema({ paymentReference: 12 }, proofSchema), [
       '$.paymentReference expected string',
     ])
+  })
+
+  it('rejects a non-integer or non-positive partNo', () => {
+    assert.deepEqual(validateJsonSchema({ paymentReference: 'EXAMPLE-REF', partNo: 1.5 }, proofSchema), [
+      '$.partNo expected integer',
+    ])
+    assert.deepEqual(validateJsonSchema({ paymentReference: 'EXAMPLE-REF', partNo: 0 }, proofSchema), [
+      '$.partNo is below minimum 1',
+    ])
+  })
+
+  it('rejects a non-positive amount when exclusiveMinimum is 0', () => {
+    const schema = { type: 'number', exclusiveMinimum: 0 }
+    assert.deepEqual(validateJsonSchema(0, schema), ['$ is not above exclusiveMinimum 0'])
+    assert.deepEqual(validateJsonSchema(0.01, schema), [])
   })
 })
