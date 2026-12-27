@@ -179,6 +179,44 @@ export function buildDeskChatgptOpenApi() {
           },
         },
       },
+      '/get_proof': {
+        post: {
+          operationId: 'get_proof',
+          summary: 'Read already published payout proofs for this pairing',
+          'x-openai-isConsequential': false,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['api_key', 'paymentReference'],
+                  properties: {
+                    api_key: apiKey,
+                    paymentReference: { type: 'string' },
+                    partNo: { type: 'number' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': jsonResponse('Proof lookup', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                paymentReference: { type: 'string' },
+                partNo: { type: ['number', 'null'] },
+                status: { type: 'string' },
+                parts: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                note: { type: 'string' },
+              },
+            }),
+            ...deskErrors,
+          },
+        },
+      },
       '/get_linked_banks': {
         post: {
           operationId: 'get_linked_banks',
@@ -324,6 +362,20 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: 'get_proof',
+    description:
+      'Read already published payout proofs for this pairing by paymentReference and optional partNo. Same public fields as the public proof GET. Does not publish proofs.',
+    inputSchema: {
+      type: 'object',
+      required: ['api_key', 'paymentReference'],
+      properties: {
+        api_key: apiKeyProp(),
+        paymentReference: { type: 'string' },
+        partNo: { type: 'number' },
+      },
+    },
+  },
+  {
     name: 'get_linked_banks',
     description: 'Verified payout bank accounts on file (read-only)',
     inputSchema: {
@@ -382,6 +434,21 @@ const PUBLIC_MCP_TOOLS = [
       'Returns this signed-in operator’s payment reference, wallet balances, payout rules, this cycle’s budget, payment journeys (when each part lands), last pay-in/payout, and recent activity. Quote journeys for landing times — never a 15:00 cut-off. Does not move money.',
     annotations: { title: 'Get payments status', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_proof',
+    title: 'Get payout proof',
+    description:
+      'Returns already published payout proofs for this signed-in operator, by paymentReference and optional partNo. Same public fields as the public proof GET. Does not publish proofs or move money.',
+    annotations: { title: 'Get payout proof', readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      required: ['paymentReference'],
+      properties: {
+        paymentReference: { type: 'string' },
+        partNo: { type: 'number' },
+      },
+    },
   },
   {
     name: 'get_linked_banks',
@@ -507,6 +574,7 @@ const REST_TOOLS = new Set([
   'pair',
   'get_rates',
   'get_payments',
+  'get_proof',
   'get_linked_banks',
   'get_mandate',
   'split_payout',
@@ -648,6 +716,7 @@ export const desk_chatgptActions = functions
         '/pair',
         '/get_rates',
         '/get_payments',
+        '/get_proof',
         '/get_linked_banks',
         '/get_mandate',
         '/split_payout',

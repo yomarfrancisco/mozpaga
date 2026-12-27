@@ -125,6 +125,21 @@ Read `get_position` for accrued PAG, `get_cycle_history` for realised cycle marg
 
 Unsuccessful settlement, realised loss, or undeployed USDC pays zero. Confirmed zero margin also pays zero.
 
+{% hint style="info" %}
+Illustrative worked example. These figures are not live vault performance and are not a quote.
+{% endhint %}
+
+| Item | Amount |
+|---|---|
+| Capital supplied | US$10,000 |
+| Capital deployed | US$6,000 |
+| Idle capital | US$4,000 |
+| Net realised vault-attributable margin | US$300 |
+| Provider allocation (40%) | US$120 |
+| PAGA retained (60%) | US$180 |
+
+Idle capital earns nothing. Only the deployed US$6,000 participates in the US$300 margin. The provider share is 40% of that margin. Live balances, utilisation and realised margin come from `get_position`, `get_capacity` and `get_cycle_history`.
+
 ## 9. Request withdrawal
 
 ```bash

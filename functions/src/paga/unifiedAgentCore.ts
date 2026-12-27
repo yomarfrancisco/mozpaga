@@ -199,7 +199,7 @@ export function buildUnifiedPrompt(code: string, focus: PromptFocus, scopes: Pag
       '',
       '=== Focus (routing) ===',
       'Primary job: live MZN/ZAR sell rate, pay-in refs, payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST), payment journeys.',
-      'Always available after pair: get_rates, get_payments, get_linked_banks, get_mandate.',
+      'Always available after pair: get_rates, get_payments, get_proof, get_linked_banks, get_mandate.',
       'Read-only on payouts — never pay in, never execute or approve payouts. split_payout is disabled.',
       'Re-call get_rates / get_payments for every question. English by default; Portuguese only if I write Portuguese.',
       'When money lands: quote get_payments.journeys for that payment — not a 15:00 cut-off.',
@@ -244,7 +244,7 @@ export function buildUpgradePrompt(focus: PromptFocus, scopes: PagaScope[]): str
   return [
     'You are already paired to my PAGA account (one MCP). Do not create a new pairing.',
     `MCP: ${UNIFIED_MCP_URL} — use the existing Bearer api_key.`,
-    'Focus: routing desk — get_rates, get_payments, get_linked_banks. Re-fetch tools every question.',
+    'Focus: routing desk — get_rates, get_payments, get_proof, get_linked_banks. Re-fetch tools every question.',
     'Payouts: R10 000 immediately; the rest in parts at 09:00, 11:00, 13:00, 15:00, 17:00 SAST. Landing times are on each payment’s journey.',
     'Payouts stay disabled.',
   ].join('\n')

@@ -8,9 +8,9 @@ This page is generated from the unified MCP catalog. Tool results use a JSON-RPC
 
 | Stage | `tools/list` shows |
 |---|---|
-| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
+| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
 Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 
@@ -331,7 +331,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"paymentReference\": \"EXAMPLE-REF\",\n  \"fundAccountNumber\": \"ACCOUNT_FROM_GET_RATES\",\n  \"fundBankShort\": \"BANK\",\n  \"payInAccounts\": [\n    {\n      \"id\": \"EXAMPLE\",\n      \"bankShort\": \"BANK\",\n      \"bankFull\": \"Example Bank\",\n      \"recipient\": \"EXAMPLE RECIPIENT\",\n      \"accountNumber\": \"ACCOUNT_FROM_GET_RATES\"\n    }\n  ],\n  \"yourWallet\": {\n    \"mznBalance\": 0,\n    \"zarBalance\": 12000,\n    \"liquidZar\": 0,\n    \"meaning\": \"THIS operator's balances in PAGA.\"\n  },\n  \"payoutRules\": {\n    \"immediateCapZar\": 10000,\n    \"immediateRule\": \"Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.\",\n    \"releaseTimesSast\": [\n      \"09:00\",\n      \"11:00\",\n      \"13:00\",\n      \"15:00\",\n      \"17:00\"\n    ],\n    \"dailyBudgetZar\": 10000000,\n    \"cycle\": \"09:00–09:00 SAST\",\n    \"budgetRule\": \"R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.\",\n    \"landingRule\": \"When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.\"\n  },\n  \"payoutBudget\": {\n    \"cycleKey\": \"2026-12-16\",\n    \"cycleStartAtMs\": 1797404400000,\n    \"cycleEndAtMs\": 1797490800000,\n    \"cycleStartLabel\": \"Wed 16 Dec 09:00 SAST\",\n    \"cycleEndLabel\": \"Thu 17 Dec 09:00 SAST\",\n    \"budgetZar\": 10000000,\n    \"committedZar\": 22000,\n    \"remainingZar\": 9978000,\n    \"meaning\": \"R10m per 09:00–09:00 SAST cycle, committed at acceptance, first come first served. Overflow rolls to the next cycle.\"\n  },\n  \"journeys\": [\n    {\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"acceptedAtMs\": 1797422400000,\n      \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"mznAccepted\": 93500,\n      \"sellRate\": 4.25,\n      \"totalZar\": 22000,\n      \"immediateZar\": 10000,\n      \"paidZar\": 10000,\n      \"remainingZar\": 12000,\n      \"complete\": false,\n      \"nextLandingAtMs\": 1797498000000,\n      \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n      \"payoutBankTag\": \"ABSA\",\n      \"slots\": [\n        {\n          \"id\": \"example-journey-imm\",\n          \"kind\": \"immediate\",\n          \"status\": \"paid\",\n          \"amountZar\": 10000,\n          \"paidZar\": 10000,\n          \"atMs\": 1797426000000,\n          \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n          \"paidAtMs\": 1797426600000,\n          \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n        },\n        {\n          \"id\": \"example-journey-s1\",\n          \"kind\": \"slot\",\n          \"status\": \"planned\",\n          \"amountZar\": 12000,\n          \"paidZar\": 0,\n          \"atMs\": 1797498000000,\n          \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n          \"paidAtMs\": null,\n          \"paidAtLabel\": null\n        }\n      ]\n    }\n  ],\n  \"thisPayment\": {\n    \"paymentReference\": \"EXAMPLE-REF\",\n    \"acceptedAtMs\": 1797422400000,\n    \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n    \"mznAccepted\": 93500,\n    \"sellRate\": 4.25,\n    \"totalZar\": 22000,\n    \"immediateZar\": 10000,\n    \"paidZar\": 10000,\n    \"remainingZar\": 12000,\n    \"complete\": false,\n    \"nextLandingAtMs\": 1797498000000,\n    \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n    \"payoutBankTag\": \"ABSA\",\n    \"slots\": [\n      {\n        \"id\": \"example-journey-imm\",\n        \"kind\": \"immediate\",\n        \"status\": \"paid\",\n        \"amountZar\": 10000,\n        \"paidZar\": 10000,\n        \"atMs\": 1797426000000,\n        \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n        \"paidAtMs\": 1797426600000,\n        \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n      },\n      {\n        \"id\": \"example-journey-s1\",\n        \"kind\": \"slot\",\n        \"status\": \"planned\",\n        \"amountZar\": 12000,\n        \"paidZar\": 0,\n        \"atMs\": 1797498000000,\n        \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n        \"paidAtMs\": null,\n        \"paidAtLabel\": null\n      }\n    ]\n  },\n  \"mznBalance\": 0,\n  \"zarBalance\": 12000,\n  \"liquidZar\": 0,\n  \"firstPayoutStatus\": null,\n  \"lastPayIn\": {\n    \"routingAction\": \"mzn_received\",\n    \"amountValue\": 93500,\n    \"amountCurrency\": \"MZN\",\n    \"createdAtMs\": 1797422400000,\n    \"title\": \"Pay-in received\",\n    \"body\": null\n  },\n  \"lastPayout\": {\n    \"routingAction\": \"payout_confirmed\",\n    \"amountValue\": 10000,\n    \"amountCurrency\": \"ZAR\",\n    \"payoutBankTag\": \"ABSA\",\n    \"createdAtMs\": 1797426600000,\n    \"title\": \"Payout confirmed\",\n    \"body\": null\n  },\n  \"payments\": [\n    {\n      \"id\": \"example-activity\",\n      \"kind\": \"payout\",\n      \"routingAction\": \"payout_confirmed\",\n      \"title\": \"Payout confirmed\",\n      \"body\": null,\n      \"amountValue\": 10000,\n      \"amountCurrency\": \"ZAR\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"payoutBankTag\": \"ABSA\",\n      \"createdAtMs\": 1797426600000\n    }\n  ],\n  \"howToAnswerLanding\": \"Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.\",\n  \"note\": \"Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet.\"\n}"
+        "text": "{\n  \"ok\": true,\n  \"paymentReference\": \"EXAMPLE-REF\",\n  \"fundAccountNumber\": \"ACCOUNT_FROM_GET_RATES\",\n  \"fundBankShort\": \"BANK\",\n  \"payInAccounts\": [\n    {\n      \"id\": \"EXAMPLE\",\n      \"bankShort\": \"BANK\",\n      \"bankFull\": \"Example Bank\",\n      \"recipient\": \"EXAMPLE RECIPIENT\",\n      \"accountNumber\": \"ACCOUNT_FROM_GET_RATES\"\n    }\n  ],\n  \"yourWallet\": {\n    \"mznBalance\": 0,\n    \"zarBalance\": 12000,\n    \"liquidZar\": 0,\n    \"meaning\": \"THIS operator's balances in PAGA.\"\n  },\n  \"payoutRules\": {\n    \"immediateCapZar\": 10000,\n    \"immediateRule\": \"Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.\",\n    \"releaseTimesSast\": [\n      \"09:00\",\n      \"11:00\",\n      \"13:00\",\n      \"15:00\",\n      \"17:00\"\n    ],\n    \"dailyBudgetZar\": 10000000,\n    \"cycle\": \"09:00–09:00 SAST\",\n    \"budgetRule\": \"R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.\",\n    \"landingRule\": \"When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.\"\n  },\n  \"payoutBudget\": {\n    \"cycleKey\": \"2026-12-16\",\n    \"cycleStartAtMs\": 1797404400000,\n    \"cycleEndAtMs\": 1797490800000,\n    \"cycleStartLabel\": \"Wed 16 Dec 09:00 SAST\",\n    \"cycleEndLabel\": \"Thu 17 Dec 09:00 SAST\",\n    \"budgetZar\": 10000000,\n    \"committedZar\": 22000,\n    \"remainingZar\": 9978000,\n    \"meaning\": \"R10m per 09:00–09:00 SAST cycle, committed at acceptance, first come first served. Overflow rolls to the next cycle.\"\n  },\n  \"journeys\": [\n    {\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"acceptedAtMs\": 1797422400000,\n      \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"mznAccepted\": 93500,\n      \"sellRate\": 4.25,\n      \"totalZar\": 22000,\n      \"immediateZar\": 10000,\n      \"paidZar\": 10000,\n      \"remainingZar\": 12000,\n      \"complete\": false,\n      \"nextLandingAtMs\": 1797498000000,\n      \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n      \"payoutBankTag\": \"ABSA\",\n      \"slots\": [\n        {\n          \"id\": \"example-journey-imm\",\n          \"kind\": \"immediate\",\n          \"status\": \"paid\",\n          \"amountZar\": 10000,\n          \"paidZar\": 10000,\n          \"atMs\": 1797426000000,\n          \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n          \"paidAtMs\": 1797426600000,\n          \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n        },\n        {\n          \"id\": \"example-journey-s1\",\n          \"kind\": \"slot\",\n          \"status\": \"planned\",\n          \"amountZar\": 12000,\n          \"paidZar\": 0,\n          \"atMs\": 1797498000000,\n          \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n          \"paidAtMs\": null,\n          \"paidAtLabel\": null\n        }\n      ]\n    }\n  ],\n  \"thisPayment\": {\n    \"paymentReference\": \"EXAMPLE-REF\",\n    \"acceptedAtMs\": 1797422400000,\n    \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n    \"mznAccepted\": 93500,\n    \"sellRate\": 4.25,\n    \"totalZar\": 22000,\n    \"immediateZar\": 10000,\n    \"paidZar\": 10000,\n    \"remainingZar\": 12000,\n    \"complete\": false,\n    \"nextLandingAtMs\": 1797498000000,\n    \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n    \"payoutBankTag\": \"ABSA\",\n    \"slots\": [\n      {\n        \"id\": \"example-journey-imm\",\n        \"kind\": \"immediate\",\n        \"status\": \"paid\",\n        \"amountZar\": 10000,\n        \"paidZar\": 10000,\n        \"atMs\": 1797426000000,\n        \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n        \"paidAtMs\": 1797426600000,\n        \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n      },\n      {\n        \"id\": \"example-journey-s1\",\n        \"kind\": \"slot\",\n        \"status\": \"planned\",\n        \"amountZar\": 12000,\n        \"paidZar\": 0,\n        \"atMs\": 1797498000000,\n        \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n        \"paidAtMs\": null,\n        \"paidAtLabel\": null\n      }\n    ]\n  },\n  \"mznBalance\": 0,\n  \"zarBalance\": 12000,\n  \"liquidZar\": 0,\n  \"firstPayoutStatus\": null,\n  \"lastPayIn\": {\n    \"routingAction\": \"mzn_received\",\n    \"amountValue\": 93500,\n    \"amountCurrency\": \"MZN\",\n    \"createdAtMs\": 1797422400000,\n    \"title\": \"Pay-in received\",\n    \"body\": null\n  },\n  \"lastPayout\": {\n    \"routingAction\": \"payout_confirmed\",\n    \"amountValue\": 10000,\n    \"amountCurrency\": \"ZAR\",\n    \"payoutBankTag\": \"ABSA\",\n    \"createdAtMs\": 1797426600000,\n    \"title\": \"Payout confirmed\",\n    \"body\": null\n  },\n  \"payments\": [\n    {\n      \"id\": \"example-activity\",\n      \"kind\": \"payout\",\n      \"routingAction\": \"payout_confirmed\",\n      \"title\": \"Payout confirmed\",\n      \"body\": null,\n      \"amountValue\": 10000,\n      \"amountCurrency\": \"ZAR\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"payoutBankTag\": \"ABSA\",\n      \"createdAtMs\": 1797426600000\n    }\n  ],\n  \"howToAnswerLanding\": \"Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.\",\n  \"note\": \"Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition.\"\n}"
       }
     ],
     "isError": false,
@@ -497,7 +497,114 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         }
       ],
       "howToAnswerLanding": "Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.",
-      "note": "Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet."
+      "note": "Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_proof
+
+Read-only lookup of already published payout proofs for this pairing, by paymentReference and optional partNo. Same public fields as GET /api/public/payout-proof. Does not publish proofs or list other accounts.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_proof`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    },
+    "paymentReference": {
+      "type": "string"
+    },
+    "partNo": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "paymentReference"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_proof","arguments":{"paymentReference":"EXAMPLE-REF"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"paymentReference\": \"EXAMPLE-REF\",\n  \"partNo\": null,\n  \"status\": \"partial\",\n  \"parts\": [\n    {\n      \"partNo\": 1,\n      \"partTotal\": 2,\n      \"slotStatus\": \"paid\",\n      \"amountZar\": 10000,\n      \"paidZar\": 10000,\n      \"proofStatus\": \"published\",\n      \"proof\": {\n        \"id\": \"PROOF_ID\",\n        \"documentNo\": \"POP-EXAMPLE\",\n        \"statusLabel\": \"Paid\",\n        \"payoutAmountLabel\": \"R 10 000.00\",\n        \"payoutAmountZar\": 10000,\n        \"beneficiaryName\": \"EXAMPLE HOLDER\",\n        \"payoutBankName\": \"Example Bank\",\n        \"payoutAccountLast4\": \"1234\",\n        \"paidAtLabel\": \"Wed 16 Dec · 15:10\",\n        \"paymentReference\": \"EXAMPLE-REF\",\n        \"payinId\": \"PAYIN_ID\",\n        \"partNo\": 1,\n        \"partTotal\": 2,\n        \"issuedAtMs\": 1797426600000\n      }\n    },\n    {\n      \"partNo\": 2,\n      \"partTotal\": 2,\n      \"slotStatus\": \"planned\",\n      \"amountZar\": 12000,\n      \"paidZar\": 0,\n      \"proofStatus\": \"not_paid\",\n      \"proof\": null\n    }\n  ],\n  \"note\": \"Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "paymentReference": "EXAMPLE-REF",
+      "partNo": null,
+      "status": "partial",
+      "parts": [
+        {
+          "partNo": 1,
+          "partTotal": 2,
+          "slotStatus": "paid",
+          "amountZar": 10000,
+          "paidZar": 10000,
+          "proofStatus": "published",
+          "proof": {
+            "id": "PROOF_ID",
+            "documentNo": "POP-EXAMPLE",
+            "statusLabel": "Paid",
+            "payoutAmountLabel": "R 10 000.00",
+            "payoutAmountZar": 10000,
+            "beneficiaryName": "EXAMPLE HOLDER",
+            "payoutBankName": "Example Bank",
+            "payoutAccountLast4": "1234",
+            "paidAtLabel": "Wed 16 Dec · 15:10",
+            "paymentReference": "EXAMPLE-REF",
+            "payinId": "PAYIN_ID",
+            "partNo": 1,
+            "partTotal": 2,
+            "issuedAtMs": 1797426600000
+          }
+        },
+        {
+          "partNo": 2,
+          "partTotal": 2,
+          "slotStatus": "planned",
+          "amountZar": 12000,
+          "paidZar": 0,
+          "proofStatus": "not_paid",
+          "proof": null
+        }
+      ],
+      "note": "Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier."
     },
     "_meta": {
       "httpStatus": 200,

@@ -11,6 +11,9 @@
 - Settlement monitoring tutorial added.
 - `get_cycle_risk` now returns `assessment`, so agents can distinguish a default risk split from an empirical one.
 - `get_cycle_risk` no longer publishes placeholder probabilities or a `low` risk level. `risk` is `null`, `level` is `unassessed`, and observed `indicators` are included. Cycle rows are accounting records, not capital-return performance.
+- Pay-in recognition now matches the monitored `paymentReference` to a journey. `lastPayIn` is recent account activity only.
+- Capital-agent tutorial includes a labelled illustrative provider-allocation example.
+- `get_proof` reads already published payout proofs for the paired account by `paymentReference` and optional `partNo`.
 
 ## 2026-12-09
 

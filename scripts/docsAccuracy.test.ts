@@ -145,7 +145,7 @@ describe('docs accuracy against implementation', () => {
       assert.ok(markdown.includes(`## ${name}`), `MCP docs missing ${name}`)
       assert.ok(MCP_TOOL_TO_EXAMPLE[name], `fixture missing ${name}`)
     }
-    assert.equal(catalog.length, 19)
+    assert.equal(catalog.length, 20)
     for (const restOnly of ['get_data_catalog', 'get_float_series', 'get_market_risk']) {
       assert.equal(catalog.includes(restOnly), false)
       assert.equal(markdown.includes(`## ${restOnly}`), false)
@@ -159,6 +159,7 @@ describe('docs accuracy against implementation', () => {
       toolsForScopes(['corridor.read']).some((tool) => tool.name === 'get_position'),
       false,
     )
+    assert.ok(toolsForScopes(['corridor.read']).some((tool) => tool.name === 'get_proof'))
   })
 
   it('keeps vault REST examples aligned with handler field names', () => {
@@ -224,5 +225,14 @@ describe('docs accuracy against implementation', () => {
     )
     assert.equal(payments.includes('proofId'), false)
     assert.equal(journeyRead.includes('proofId'), false)
+    const proofRead = fs.readFileSync(
+      path.join(process.cwd(), 'functions/src/desk/payoutProofRead.ts'),
+      'utf8',
+    )
+    for (const key of keysOf(PUBLIC_PROOF_EXAMPLE)) {
+      if (key === 'ok') continue
+      assert.ok(proofRead.includes(key), `public proof field ${key} missing from get_proof`)
+    }
+    assert.equal('userId' in (deskExamples.get_proof.parts[0]?.proof || {}), false)
   })
 })

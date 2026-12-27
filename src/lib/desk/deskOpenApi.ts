@@ -143,7 +143,7 @@ export function buildDeskOpenApi() {
       title: 'PAGA desk API',
       version: '1.0.0',
       description:
-        'Pair, then read live rates, payment state and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts.',
+        'Pair, then read live rates, payment state, published proofs and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts.',
     },
     servers: [{ url: DESK_REST, description: 'Public desk REST' }],
     components: {
@@ -324,6 +324,52 @@ export function buildDeskOpenApi() {
                 },
               },
               deskExamples.get_payments,
+            ),
+            ...errors,
+          },
+        },
+      },
+      '/get_proof': {
+        post: {
+          operationId: 'get_proof',
+          summary: 'Read already published payout proofs for this pairing',
+          description:
+            'Owner-isolated lookup by paymentReference and optional partNo. Returns the same public fields as GET /api/public/payout-proof. Does not publish proofs, list other accounts, or return full account numbers. get_payments still does not include a proof identifier.',
+          'x-openai-isConsequential': false,
+          'x-paga-scope': 'corridor.read',
+          security: [{ bearerAuth: [] }],
+          requestBody: authedBody(
+            {
+              paymentReference: {
+                type: 'string',
+                description: 'Journey paymentReference from get_payments',
+              },
+              partNo: {
+                type: 'number',
+                description: 'Optional 1-based payout part. Omit to return every part of this payment.',
+              },
+            },
+            ['paymentReference'],
+          ),
+          responses: {
+            '200': jsonResponse(
+              'Proof lookup',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  paymentReference: { type: 'string' },
+                  partNo: { type: ['number', 'null'] },
+                  status: {
+                    type: 'string',
+                    enum: ['published', 'unpublished', 'not_paid', 'delayed', 'not_found', 'partial', 'unavailable'],
+                  },
+                  parts: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                  note: { type: 'string' },
+                },
+              },
+              deskExamples.get_proof,
             ),
             ...errors,
           },

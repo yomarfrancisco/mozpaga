@@ -27,12 +27,12 @@ Use the strongest transaction-specific field that is present. Stop at the first 
 | 1 | Journey for this `paymentReference` | `get_payments.journeys[]` | Accepted amount, paid amount, remaining amount, slot times and slot status for that payment |
 | 2 | Slot `status` and `paidZar` | `journeys[].slots[]` | Whether a planned part is `planned`, `due`, `paid`, `moved` or `failed`, including a partial `paidZar` |
 | 3 | `lastPayout` | `get_payments.lastPayout` | The latest payout activity event. Match `amountValue`, `payoutBankTag` and time against the journey before treating it as this payment |
-| 4 | `lastPayIn` | `get_payments.lastPayIn` | The latest recognised MZN credit. It does not prove a ZAR payout |
-| 5 | Published proof | `/v/{id}` or `GET /api/public/payout-proof?id=` | A paid document, only when the identifier is already known from the customer journey |
+| 4 | `lastPayIn` | `get_payments.lastPayIn` | Recent MZN credit activity on the account. It has no `paymentReference` and does not confirm a particular payment |
+| 5 | Published proof | `get_proof`, `/v/{id}` or `GET /api/public/payout-proof?id=` | A paid document for a part of this payment, after that proof has been published |
 
 `yourWallet.zarBalance`, `zarBalance` and `liquidZar` are operator balances. They can change for reasons other than the payment you are watching. A balance change alone is not confirmation.
 
-`get_payments` does not return a proof identifier. Publishing is an authenticated app path, not an agent tool.
+Confirm pay-in by matching the monitored `paymentReference` to a journey. `get_payments` does not return a proof identifier. After a part is paid, call `get_proof` with that `paymentReference`. Publishing remains an authenticated app path, not an agent tool.
 
 ## 1. Read the live quote and pay-in instructions
 
@@ -77,9 +77,9 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_payments \
   -d '{}'
 ```
 
-Pay-in is recognised when `lastPayIn` is present, or when a journey exists for the reference. If `lastPayIn` is empty and `mznBalance` is 0, the pay-in is not in the system yet.
+Confirm pay-in by matching the monitored `paymentReference` to a journey in `get_payments.journeys`. `lastPayIn` is recent account activity only. It has no `paymentReference`. If no journey matches that reference, report recognition as unconfirmed.
 
-Match `paymentReference` on the journey. The top-level `paymentReference` is the latest reference seen on activity; confirm it against `journeys[].paymentReference`.
+The top-level `paymentReference` is the latest reference seen on activity. Confirm it against `journeys[].paymentReference`. A customer PDF or screenshot is not recognition.
 
 ## 3. Read the journey for this payment
 
@@ -137,7 +137,30 @@ Then you may cite `lastPayout` if its amount and bank tag agree with the last pa
 
 ## 7. Proof of payment
 
-When a proof has already been published, anyone can open:
+After a part is paid, look up already published proofs for this pairing:
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_proof \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -d '{"paymentReference":"EXAMPLE-REF"}'
+```
+
+Pass `partNo` to read one payout part. Omit it to read every part of that payment.
+
+| `status` | Meaning |
+|---|---|
+| `published` | Every requested part has a published proof |
+| `partial` | Some parts are published, and others are unpaid or unpublished |
+| `unpublished` | The requested part is paid, and no public proof record exists yet |
+| `not_paid` | The requested part is not paid |
+| `delayed` | The requested part is `due` or `moved` and is not paid |
+| `not_found` | This pairing has no journey or published proof for that `paymentReference` |
+| `unavailable` | The lookup failed. Re-read the journey and retry |
+
+A published part returns the same public fields as `GET /api/public/payout-proof?id=`. Full account numbers and user ids are not included. `get_proof` does not publish a proof and does not list another account’s proofs.
+
+When a proof identifier is already known, anyone can also open:
 
 ```text
 https://www.mozpaga.xyz/v/PROOF_ID
@@ -147,9 +170,7 @@ https://www.mozpaga.xyz/v/PROOF_ID
 curl -sS "https://www.mozpaga.xyz/api/public/payout-proof?id=PROOF_ID"
 ```
 
-The identifier is available from the supported customer journey: the paid notification or the proof link in the PAGA app. The monitoring agent cannot list proofs, cannot publish a proof, and cannot derive the identifier from `get_payments`.
-
-If the identifier is not available, stop at the journey evidence in step 6. See [Proof of payment](../concepts/proof-of-payment.md).
+`get_payments` still does not return a proof identifier. See [Proof of payment](../concepts/proof-of-payment.md).
 
 ## 8. Polling loop
 
@@ -158,21 +179,21 @@ pair → save api_key
 loop:
   get_rates          # live quote and payout rules
   get_payments       # journeys for this paymentReference
-  if pay-in not recognised: wait and poll
+  if no journey matches this paymentReference: report recognition as unconfirmed
   if journey incomplete: report paidZar, remainingZar, nextLandingLabel, slot statuses
+  if a slot is paid: get_proof for this paymentReference and part
   if journey complete: report settlement from the journey
-  if a published proof id is already known: fetch the public proof
 ```
 
 Poll on the order of the release times, and again after a reported delay. Re-fetch; do not cache a plan across windows.
 
-MCP clients call `tools/call` with `get_rates` and `get_payments`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
+MCP clients call `tools/call` with `get_rates`, `get_payments` and `get_proof`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
 
 ## What this agent does not do
 
 - It does not pay in, split, or approve customer payouts.
 - It does not treat `zarBalance` as payment confirmation.
-- It does not publish proofs or look up a proof without an identifier from the customer journey.
+- It does not publish proofs, list another account’s proofs, or treat an unpublished paid part as a public proof.
 - It does not allocate vault USDC. That is [Build a settlement capital agent](build-capital-agent.md).
 
 ## Next
