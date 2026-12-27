@@ -34,11 +34,13 @@ The live sell quote is:
 API mid × 1.05 × 1.12 = mid × 1.176
 ```
 
-The `1.12` factor is a **12% margin on the BCI cost rate** (`mid × 1.05`). As a share of what the customer pays, that same margin is `0.12 / 1.12 ≈ 10.7%`. Published pages and the app describe the corridor fee as about **10%**. That 10% figure is a commercial description of the quote. It is not a separate fee line.
+The `1.12` factor is a **12% margin on the BCI cost rate** (`mid × 1.05`). As a share of what the customer pays, that same margin is `0.12 / 1.12 ≈ 10.7%`.
 
 `get_rates` and `GET /api/fx/latest` return the live **quote**. That quote is an estimate of the price offered to the customer.
 
 Realised rates are booked later from bank evidence. Realised margin is what settlement actually produced. Vault provider rewards are paid from realised margin on vault-funded legs, not from the quote.
+
+The live sell formula uses `MARGIN_ON_COST = 0.12`. Bank-specific cost markups in the table above are the policy COST rates used for restock accounting.
 
 ## Quote validity
 

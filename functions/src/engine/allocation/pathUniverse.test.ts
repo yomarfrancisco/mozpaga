@@ -8,9 +8,11 @@ import {
   ZA_SETTLEMENT_ACCOUNTS,
   corridorCapacity,
   enumeratePotentialPaths,
+  livePathAt,
   observedMaskedAccounts,
   pathAt,
   pathIndexOf,
+  scoreLivePath,
   receiveMaskedRail,
   resetMaskedRailRegister,
   scorePotentialPaths,
@@ -52,6 +54,37 @@ describe('path universe', () => {
     )
     assert.ok(scored.length >= SCORED_PATH_FLOOR)
     assert.ok(scored[0].delivery >= scored[scored.length - 1].delivery)
+  })
+
+  it('keeps every corridor path live, scoreable, and allocatable today', () => {
+    const scoredIds = new Set(enumeratePotentialPaths().map((path) => path.id))
+    const samples = [
+      0,
+      1,
+      22_400,
+      pathIndexOf(17, 23),
+      Math.floor(PATH_UNIVERSE_SIZE / 2),
+      PATH_UNIVERSE_SIZE - 1,
+    ]
+    const split = splitObligationAcrossUniverse({
+      obligation: PATH_UNIVERSE_SIZE,
+      perPathCap: 1,
+      mzAccountCap: ZA_SETTLEMENT_ACCOUNTS,
+      zaAccountCap: MZ_SETTLEMENT_ACCOUNTS,
+    })
+    for (const index of samples) {
+      const path = livePathAt(index)
+      assert.equal(path.live, true)
+      assert.equal(path.index, index)
+      assert.equal(path.id, pathAt(index).id)
+      const scored = scoreLivePath(index, () => 1)
+      assert.equal(scored.delivery, 1)
+      assert.equal(split.amountAt(index), 1)
+    }
+    assert.ok(scoredIds.size >= SCORED_PATH_FLOOR)
+    assert.ok(scoredIds.size < PATH_UNIVERSE_SIZE)
+    assert.equal(livePathAt(PATH_UNIVERSE_SIZE - 1).live, true)
+    assert.throws(() => livePathAt(PATH_UNIVERSE_SIZE))
   })
 
   it('addresses every path in the 12,902,400-path product by index', () => {

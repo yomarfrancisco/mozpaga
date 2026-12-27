@@ -40,24 +40,26 @@ export function cycleMarginWindowMs(cycleDay: string): { fromMs: number; toMs: n
   const d = Number(m[3])
   // Same-day vault can fund from 09:30 SAST; cycle commit is 15:00 SAST.
   const fromMs = Date.UTC(y, mo - 1, d, 7, 30, 0)
-  // End of next-day morning drain window 09:30 SAST = 07:30 UTC next calendar day
+  // Next cycle starts at 09:30 SAST. The end of this window is exclusive.
   const toMs = Date.UTC(y, mo - 1, d + 1, 7, 30, 0)
   return { fromMs, toMs }
 }
+
+const QUERY_LIMIT = 500
 
 async function loadSettledPath(
   settlementPath: string,
   fromMs: number,
   toMs: number
-): Promise<TaggedSettlementLeg[]> {
+): Promise<{ legs: TaggedSettlementLeg[]; truncated: boolean }> {
   let snap: FirebaseFirestore.QuerySnapshot
   try {
     snap = await db()
       .collection('transactions')
       .where('settlementPath', '==', settlementPath)
       .where('settledAt', '>=', admin.firestore.Timestamp.fromMillis(fromMs))
-      .where('settledAt', '<=', admin.firestore.Timestamp.fromMillis(toMs))
-      .limit(500)
+      .where('settledAt', '<', admin.firestore.Timestamp.fromMillis(toMs))
+      .limit(QUERY_LIMIT)
       .get()
   } catch (err) {
     functions.logger.warn('[capitalMargin] settledAt query failed; trying createdAt', err)
@@ -65,11 +67,14 @@ async function loadSettledPath(
       .collection('transactions')
       .where('settlementPath', '==', settlementPath)
       .where('createdAt', '>=', admin.firestore.Timestamp.fromMillis(fromMs))
-      .where('createdAt', '<=', admin.firestore.Timestamp.fromMillis(toMs))
-      .limit(500)
+      .where('createdAt', '<', admin.firestore.Timestamp.fromMillis(toMs))
+      .limit(QUERY_LIMIT)
       .get()
   }
-  return snap.docs.map((d) => d.data() as TaggedSettlementLeg)
+  return {
+    legs: snap.docs.map((d) => d.data() as TaggedSettlementLeg),
+    truncated: snap.size >= QUERY_LIMIT,
+  }
 }
 
 export async function loadReserveInstantTxs(fromMs: number, toMs: number) {
@@ -77,7 +82,10 @@ export async function loadReserveInstantTxs(fromMs: number, toMs: number) {
     loadSettledPath('reserve_instant', fromMs, toMs),
     loadSettledPath('reserve_early_clear', fromMs, toMs),
   ])
-  return [...instant, ...early]
+  return {
+    legs: [...instant.legs, ...early.legs],
+    truncated: instant.truncated || early.truncated,
+  }
 }
 
 export async function bookCorridorMarginForCycle(params: {
@@ -94,20 +102,23 @@ export async function bookCorridorMarginForCycle(params: {
   vaultLegCount: number
   vaultFundedZar: number
   evidenceComplete: boolean
+  missingReason: 'untagged_legs' | 'incomplete_rates' | 'query_truncated' | null
   usdMzn: number
   fromMs: number
   toMs: number
   source: 'corridor_spread' | 'pending'
+  realisedLoss: boolean
 }> {
   const nowMs = params.nowMs ?? Date.now()
   const window = cycleMarginWindowMs(params.cycleDay)
   const toMs = Math.min(window.toMs, nowMs)
-  const txs = await loadReserveInstantTxs(window.fromMs, toMs)
+  const loaded = await loadReserveInstantTxs(window.fromMs, toMs)
   const usdMzn = await readUsdMzn()
   const attributed = attributeCycleMarginFromLegs({
-    legs: txs,
+    legs: loaded.legs,
     usdMzn,
     cycleDay: params.cycleDay,
+    queryTruncated: loaded.truncated,
   })
 
   await db()
@@ -128,6 +139,8 @@ export async function bookCorridorMarginForCycle(params: {
         corridorMarginFromMs: window.fromMs,
         corridorMarginToMs: toMs,
         evidenceComplete: attributed.evidenceComplete,
+        evidenceMissingReason: attributed.missingReason,
+        realisedLoss: attributed.realisedLoss,
         marginSource: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
         marginBookedAtMs: nowMs,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -146,10 +159,12 @@ export async function bookCorridorMarginForCycle(params: {
     vaultLegCount: attributed.vaultLegCount,
     vaultFundedZar: attributed.vaultFundedZar,
     evidenceComplete: attributed.evidenceComplete,
+    missingReason: attributed.missingReason,
     usdMzn,
     fromMs: window.fromMs,
     toMs,
     source: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
+    realisedLoss: attributed.realisedLoss,
   }
 }
 

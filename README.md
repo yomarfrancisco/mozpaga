@@ -48,7 +48,7 @@ The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/r
 
 The live settlement engine lives in `functions/src/engine/`. Firebase adapters stay outside that folder.
 
-The corridor capacity is 12,902,400 EFT account-rail paths: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. The engine scores at least 22,400 of those paths and can concurrently split one obligation across the full universe when required. That split is factored. The repo does not materialise 12,902,400 path objects.
+The live corridor holds 12,902,400 EFT account-rail paths: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Every one of those paths is live: `livePathAt` can address it, score it, and allocate to it today. The engine scores at least 22,400 of those paths on each cycle and can concurrently split one obligation across the full universe when required. That split is factored. The repo does not materialise 12,902,400 path objects. Historical use of every path is a separate record.
 
 | Paper section | Code | Test |
 |---|---|---|
@@ -77,7 +77,7 @@ pnpm compare
 pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. `pnpm replay:cycle` replays one made-up capital cycle locally.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. That comparison is simulation. `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
 
 ## Architecture
 

@@ -359,7 +359,7 @@ export function buildOpenApiDocument() {
       title: 'PAGA vault agent API',
       version: '1.0.0',
       description:
-        'REST facade over the same vault handlers as MCP. Same Bearer api_key after pair; same SIWS rules. Preferred MCP: ' +
+        'REST facade over the same vault handlers as MCP. Same Bearer api_key after pair; same SIWS rules. Pair grants corridor reads. Capital allocation, vault reads, deposits, commitments and withdrawals require vault.allocate after an approved wallet and active mandate. Payouts are not granted to agents. Preferred MCP: ' +
         VAULT_MCP_PUBLIC,
     },
     servers: [{ url: VAULT_REST_PUBLIC }],

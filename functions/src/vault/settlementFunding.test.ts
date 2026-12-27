@@ -143,6 +143,7 @@ describe('settlementFunding', () => {
         marginDeskUsdc: 0,
         vaultFundedZar: 0,
         spreadMzn: 0,
+        realisedLoss: false,
       },
       filledUsdc: 250,
       usdZar,
@@ -202,5 +203,96 @@ describe('settlementFunding', () => {
       }),
       0
     )
+  })
+
+  it('does not add another cycle\'s vault margin to this cycle', () => {
+    const own = zarLeg({
+      amountZar: 1000,
+      floatSource: 'vault',
+      vaultCycleDay: '2026-12-20',
+    })
+    const other = zarLeg({
+      amountZar: 1000,
+      floatSource: 'vault',
+      vaultCycleDay: '2026-12-21',
+    })
+    const one = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [own],
+    })
+    const mixed = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [own, other],
+    })
+    assert.equal(one.marginVaultUsdc, 6.25)
+    assert.equal(mixed.marginVaultUsdc, 6.25)
+    assert.equal(mixed.vaultLegCount, 1)
+    assert.equal(mixed.evidenceComplete, true)
+  })
+
+  it('treats a missing cost rate as incomplete evidence, not zero margin', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [
+        {
+          amountZar: 1000,
+          sellRateMZNperZAR: 4.4,
+          floatSource: 'vault',
+          vaultFundedZar: 1000,
+          deskFundedZar: 0,
+          vaultCycleDay: '2026-12-20',
+        },
+      ],
+    })
+    assert.equal(evidence.evidenceComplete, false)
+    assert.equal(evidence.missingReason, 'incomplete_rates')
+    const decision = decideCycleRewards({
+      evidence,
+      filledUsdc: 50,
+      usdZar,
+    })
+    assert.equal(decision.rewardsPending, true)
+    assert.equal(decision.reason, 'evidence_missing')
+  })
+
+  it('keeps rewards pending when vault capital was attributed but no vault legs were found', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [],
+    })
+    const decision = decideCycleRewards({
+      evidence,
+      filledUsdc: 500,
+      usdZar,
+      vaultZarAttributedZar: 10_000,
+    })
+    assert.equal(decision.rewardsPending, true)
+    assert.equal(decision.reason, 'evidence_missing')
+  })
+
+  it('pays zero on a confirmed realised loss', () => {
+    const evidence = attributeCycleMarginFromLegs({
+      cycleDay: '2026-12-20',
+      usdMzn,
+      legs: [
+        zarLeg({
+          amountZar: 1000,
+          floatSource: 'vault',
+          vaultCycleDay: '2026-12-20',
+          sell: 3.9,
+          cost: 4.0,
+        }),
+      ],
+    })
+    assert.equal(evidence.evidenceComplete, true)
+    assert.equal(evidence.realisedLoss, true)
+    const decision = decideCycleRewards({ evidence, filledUsdc: 50, usdZar })
+    assert.equal(decision.rewardsPending, false)
+    assert.equal(decision.reason, 'realised_loss')
+    assert.equal(decision.marginVaultUsdc, 0)
   })
 })

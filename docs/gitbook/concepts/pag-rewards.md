@@ -9,11 +9,12 @@ Off-chain **reward unit** accrued when vault USDC **funds deliveries** (capital 
 Per cycle (code / facility definition):
 
 ```text
-quoteClaimUsdc   = totalVaultUsedUsdc × (cycleReturnPct / 100)
-marginVaultUsdc  = min(marginTotalUsdc, quoteClaimUsdc)
+marginVaultUsdc  = realised margin on vault-funded settlement legs
 providerPoolUsdc = marginVaultUsdc × 0.40
 reward_i         = providerPoolUsdc × (used_i / totalVaultUsedUsdc)
 ```
+
+`cycleReturnPct` is an opportunity quote only. It is not used as realised settle margin. Missing settlement evidence leaves rewards pending. Confirmed zero margin, realised loss, or undeployed USDC pays zero.
 
 Idle capital earns **nothing**. Desk-float margin under the daily ceiling is **not** shared with suppliers.
 
