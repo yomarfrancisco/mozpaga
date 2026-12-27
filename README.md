@@ -2,27 +2,68 @@
 
 [![Test](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml/badge.svg)](https://github.com/yomarfrancisco/mozpaga/actions/workflows/test.yml)
 
-Settlement infrastructure for licensed FX operators on corridors where bank liquidity is hidden.
+**Settlement for payments that a dollar quote cannot complete.**
+
+PAGA is settlement infrastructure for closed-currency markets. It learns hidden bank liquidity from settlement outcomes, routes payments across competing banks, and sources additional capital through Solana when demand exceeds available float.
+
+The live corridor is Mozambique–South Africa. The live product is [www.mozpaga.xyz](https://www.mozpaga.xyz). Developer docs are at [docs.mozpaga.xyz](https://docs.mozpaga.xyz). The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/records/24773733).
 
 ## The problem
 
-Banks ration dollars and local currency through queues, limits, and internal policy, so a payment can fail even when demand and accounts exist. PAGA has to infer that hidden capacity, split the obligation across legal routes, and keep enough float in place for settlement to continue.
+In Mozambique, an importer can have sufficient funds, a confirmed FX quote and an approved invoice, yet wait months for a supplier to be paid.
+
+A quote tells you the price of dollars. It tells you nothing about whether a bank can actually deliver them.
+
+Bank liquidity is hidden, fragmented, time-varying and correlated. Stablecoins can move dollars across borders, but converting them into compliant local bank settlement remains difficult.
+
+PAGA learns which banks can deliver, how much and when.
 
 ## How settlement works
 
-The Bayesian router discovers executable bank capacity and decides how a payment can be delivered. The Soft Actor-Critic controller allocates capital: where float should sit, and how much to hold back, so settlement can continue. Solana supplies programmable residual settlement capacity. Approved providers can supply USDC when demand exceeds available desk capacity.
+Licensed FX operators submit funded, invoice-backed payment obligations. Three cooperating AI systems manage settlement.
 
-See the [engineering history](ENGINEERING.md) for implementation milestones, source commits and reproducible experiments.
+**Bayesian routing.** The router infers hidden bank capacity from successful, partial and failed settlement attempts. It splits payments across routes and reallocates outstanding amounts as new evidence arrives.
 
-## The paper
+**Reinforcement learning.** A Soft Actor-Critic controller determines where to deploy capital, how much liquidity to reserve and when to replenish it.
 
-The mathematics is in [*Settlement Under Hidden Liquidity*](https://zenodo.org/records/24773733).
+**Bank-liaison agents.** LLM agents prepare payment instructions through existing banking workflows, without requiring bank APIs. Amounts and beneficiaries stay ledger-fixed. Settlement is confirmed against authenticated bank evidence.
+
+Every settlement generates new information that improves subsequent routing decisions.
+
+## Production performance
+
+*August–November 2026*
+
+| Metric | Result |
+|---|---:|
+| Cross-border payments delivered | US$1.5m |
+| Revenue | US$153k |
+| Proprietary working float | ~US$10k |
+| Operators | 5 |
+| Customer payments settled within 18 hours | 100% |
+
+These figures are reported commercial operations on the Mozambique–South Africa corridor. Simulation benchmarks are presented separately below.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  evidence[Bank evidence] --> belief[Capacity belief]
+  belief --> allocation[Path allocation]
+  belief --> control[SAC control]
+  control --> allocation
+  allocation --> execution[Bank liaison]
+  execution --> evidence
+  vault[Vault USDC] -.-> control
+```
 
 ## The engine
 
 The live settlement engine lives in `functions/src/engine/`. Firebase adapters stay outside that folder.
 
-The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Those combinations are addressable today: `livePathAt` can open any index, score it, and include it in a factored split. Each cycle the engine scores at least 22,400 of those combinations. Production execution still places money on the desk’s current legal settlement pairs. The repo does not materialise 12,902,400 path objects. Historical use of every combination is a separate record.
+Across 15 banks, the engine addresses 12,902,400 potential EFT account-rail combinations, comprising 3,360 Mozambican and 3,840 South African settlement accounts.
+
+Each cycle, it scores at least 22,400 candidate paths. A factored representation allows allocation across the wider network without materialising every combination. Production execution is restricted to eligible settlement pairs.
 
 | Paper section | Code | Test |
 |---|---|---|
@@ -50,6 +91,8 @@ The integration includes:
 
 USDC transfers occur on Solana. Bank settlement, evidence reconciliation and capital accounting occur offchain.
 
+Approved providers and their agents can commit USDC under owner-defined mandates. Providers receive 40% of net realised settlement margin attributable to deployed vault capital. Idle capital earns nothing. Returns depend on actual settlement outcomes.
+
 The Bayesian routing engine determines how payments can be delivered. The capital facility expands how many payments PAGA can accept concurrently.
 
 ### Where to inspect the implementation
@@ -65,15 +108,23 @@ The Bayesian routing engine determines how payments can be delivered. The capita
 | Margin attribution | [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
 | Withdrawals | [`functions/src/vault/usdcWithdrawal.ts`](functions/src/vault/usdcWithdrawal.ts) |
 
-## Results
+## Research and evaluation
 
-Held-out simulator comparison: [paper record](https://zenodo.org/records/24773733). Reproduce the current table with `pnpm compare`.
+Held-out simulator comparison: [paper record](https://zenodo.org/records/24773733).
 
-On those held-out seeds, frozen Soft Actor-Critic (`sac-live-3`) settled 0.449 on-time value per unit of capital. Policy B settled 0.386. That comparison is simulation. The live desk uses the same frozen weights. Production does not train on live money.
+| Policy | On-time settlement value per unit of capital |
+|---|---:|
+| Policy B | 0.386 |
+| Trained Soft Actor-Critic | 0.449 |
+| **Relative improvement** | **16.3%** |
 
-The live product is [www.mozpaga.xyz](https://www.mozpaga.xyz). Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
+Policy B is a two-cycle look-ahead controller that sets reserves, replenishment and route budgets from the current capacity belief. In held-out simulations, the trained SAC controller improved on-time settlement value per unit of capital by 16.3% over Policy B. The production engine uses the same frozen policy weights. Production does not train on live money.
 
-## Run the tests and the comparison
+Reproduce the comparison with `pnpm compare`.
+
+Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
+
+## Reproduce the results
 
 ```bash
 pnpm install
@@ -87,22 +138,13 @@ pnpm replay:cycle
 
 These commands inspect and evaluate this repository. [LICENSE](LICENSE) makes the software available for inspection only. Viewing or running the published checks does not grant a right to use, copy, modify, or operate the software beyond that inspection.
 
-## Architecture
+## Engineering history
 
-```mermaid
-flowchart LR
-  evidence[Bank evidence] --> belief[Capacity belief]
-  belief --> allocation[Path allocation]
-  belief --> control[SAC control]
-  control --> allocation
-  allocation --> execution[Bank liaison]
-  execution --> evidence
-  vault[Vault USDC] -.-> control
-```
+See the [engineering history](ENGINEERING.md) for implementation milestones, source commits and reproducible experiments.
 
 ## The app
 
-This repository is the Next.js app and Firebase Functions backend for PAGA. The live corridor today is Mozambique ↔ South Africa. Developer docs are at [docs.mozpaga.xyz](https://docs.mozpaga.xyz).
+This repository is the Next.js app and Firebase Functions backend for PAGA.
 
 ```bash
 pnpm dev

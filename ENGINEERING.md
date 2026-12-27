@@ -50,6 +50,10 @@ Onchain and vault capital work landed in this window.
 
 Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts). Agent permissions and mandates: [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts).
 
+## Path universe
+
+The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Those combinations are addressable: `livePathAt` can open any index, score it, and include it in a factored split. Each cycle the engine scores at least 22,400 of those combinations. Production execution still places money on the desk’s current legal settlement pairs. The repo does not materialise 12,902,400 path objects. Historical use of every combination is a separate record.
+
 ## How to run
 
 ```bash
