@@ -946,8 +946,11 @@ const CardStack = forwardRef<CardStackHandle, CardStackProps>(function CardStack
     playConversionStory,
   }))
 
-  const handleStackOpen = () => {
+  const handleStackOpen = (event?: { stopPropagation: () => void }) => {
     if (!interactiveRef.current) return
+    // Keep the tap on the stack so signed-out home does not also fire the
+    // showcase handler, which would drop the pending desk open.
+    event?.stopPropagation()
     // A tap opens the desk even while a real-event shuffle is playing.
     onCardClick?.()
   }

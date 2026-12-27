@@ -33,7 +33,7 @@ import InternalTransferSheet from '@/components/InternalTransferSheet'
 import { useFxRates } from '@/lib/exchangeRates/useFxRates'
 import { useNotificationStore } from '@/store/notifications'
 import { useNotificationsStore } from '@/state/notifications'
-import { captureDeskCardOrigin } from '@/lib/desk/deskCardGrow'
+import { openHomeDesk } from '@/lib/desk/openHomeDesk'
 import { useVaultStore } from '@/store/vault'
 import { liveNoteRatePct } from '@/lib/vault/deliveryNote'
 import { useDeskChromeStore } from '@/store/deskChrome'
@@ -705,11 +705,7 @@ function HomeContent() {
                   }}
                   onCardClick={(side) => {
                     const openDesk = () => {
-                      if (useDeskChromeStore.getState().homeSide !== side) {
-                        useDeskChromeStore.getState().setHomeSide(side)
-                      }
-                      captureDeskCardOrigin(side)
-                      useNotificationsStore.getState().openNotifications({ fromCard: true })
+                      openHomeDesk(side)
                     }
                     if (homeShowcase) {
                       // Phone: touching home opens sign-in. Desktop: sign in, then that card's desk.
