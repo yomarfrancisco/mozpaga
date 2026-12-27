@@ -21,6 +21,7 @@ import {
   mapCapitalMetricsToCycleHints,
   useCycleRisk,
 } from '@/hooks/useCycleRisk'
+import type { CycleRiskIndicators, ObservedIndicator } from '@/lib/vault/cycleRiskIndicators'
 import { useVaultStore } from '@/store/vault'
 import { prefersReducedMotion } from '@/lib/deskSnap'
 import { deskScrollClearPx } from '@/lib/desk/deskScrollClear'
@@ -631,10 +632,36 @@ function ArrowIcon() {
   )
 }
 
+function formatObservedIndicator(ind: ObservedIndicator): string {
+  if (ind.value == null || ind.status === 'unavailable') return 'Unavailable'
+  const n = ind.value
+  const body =
+    ind.unit === 'percent'
+      ? `${n}%`
+      : ind.unit === 'USDC'
+        ? `${n.toLocaleString('en-US')} USDC`
+        : ind.unit === 'bps'
+          ? `${n} bps`
+          : String(n)
+  return ind.status === 'stale' ? `${body} · stale` : body
+}
+
+const EARN_INDICATOR_ROWS: Array<{
+  key: keyof CycleRiskIndicators
+  label: string
+}> = [
+  { key: 'vaultUtilisationPct', label: 'Vault utilisation' },
+  { key: 'remainingDemandUsdc', label: 'Remaining demand' },
+  { key: 'fillUtilisationPct', label: 'Fill utilisation' },
+  { key: 'cyclesWithDeployedCapital', label: 'Deployed-capital cycles' },
+  { key: 'eurobondSpreadBps', label: 'Eurobond spread' },
+  { key: 'usdcPegDeviationBps', label: 'USDC peg deviation' },
+]
+
 function RiskDetailPlaceholder({ pulse }: { pulse: boolean }) {
   return (
     <div className={styles.riskDetail} aria-hidden>
-      <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
+      <p className={styles.riskDetailKicker}>Observed indicators</p>
       <ul className={styles.outcomeList}>
         {[0, 1, 2].map((i) => (
           <li key={i} className={styles.outcomeRow}>
@@ -698,7 +725,9 @@ function DeliveryRiskBlock({
         <div className={styles.riskSummaryCopy}>
           <span className={styles.riskKicker}>Delivery risk</span>
           {numbersReady ? (
-            <span className={styles.riskLevel}>{cycle.levelLabel}</span>
+            <span className={styles.riskLevel}>
+              {cycle.assessment.empirical ? cycle.levelLabel : 'Unassessed'}
+            </span>
           ) : (
             <span className={skelClass(styles.skelBarRisk, skelPulse)} aria-hidden />
           )}
@@ -713,17 +742,19 @@ function DeliveryRiskBlock({
           <ArrowIcon />
         </button>
       </div>
-      <div className={styles.riskBar} aria-hidden>
-        {displayRiskOutcomes(cycle.risk)
-          .filter((p) => p.pct > 0)
-          .map((p) => (
-            <span
-              key={p.key}
-              className={styles.riskSeg}
-              style={{ flexGrow: p.pct, background: p.color }}
-            />
-          ))}
-      </div>
+      {cycle.risk ? (
+        <div className={styles.riskBar} aria-hidden>
+          {displayRiskOutcomes(cycle.risk)
+            .filter((p) => p.pct > 0)
+            .map((p) => (
+              <span
+                key={p.key}
+                className={styles.riskSeg}
+                style={{ flexGrow: p.pct, background: p.color }}
+              />
+            ))}
+        </div>
+      ) : null}
       {numbersReady ? (
         <p className={styles.riskOnTime}>{onTimeLine}</p>
       ) : (
@@ -737,23 +768,32 @@ function DeliveryRiskBlock({
           <div className={styles.riskOpened}>
             {metricsReady ? (
               <>
-                <div className={styles.riskDetail}>
-                  <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
-                  <ul className={styles.outcomeList}>
-                    {outcomes.map((o) => (
-                      <li key={o.key} className={styles.outcomeRow}>
-                        <span
-                          className={styles.outcomeDot}
-                          style={{ background: o.color }}
-                          aria-hidden
-                        />
-                        <span className={styles.outcomeName}>{o.label}</span>
-                        <span className={styles.outcomeHint}>{o.window}</span>
-                        <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {cycle.risk ? (
+                  <div className={styles.riskDetail}>
+                    <p className={styles.riskDetailKicker}>When today&apos;s USDC comes back</p>
+                    <ul className={styles.outcomeList}>
+                      {outcomes.map((o) => (
+                        <li key={o.key} className={styles.outcomeRow}>
+                          <span
+                            className={styles.outcomeDot}
+                            style={{ background: o.color }}
+                            aria-hidden
+                          />
+                          <span className={styles.outcomeName}>{o.label}</span>
+                          <span className={styles.outcomeHint}>{o.window}</span>
+                          <span className={styles.outcomePct}>{formatRiskPct(o.pct)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className={styles.riskDetail}>
+                    <p className={styles.riskDetailKicker}>Assessment</p>
+                    <p className={styles.statSub}>
+                      Insufficient data. No calibrated delivery-risk model is published.
+                    </p>
+                  </div>
+                )}
 
                 <div className={styles.bufferNote} role="note">
                   <svg
@@ -776,22 +816,18 @@ function DeliveryRiskBlock({
                 </div>
 
                 <div className={styles.riskDetail}>
-                  <p className={styles.riskDetailKicker}>What drives it</p>
+                  <p className={styles.riskDetailKicker}>Observed indicators</p>
                   <div className={styles.driverList}>
-                    {cycle.drivers.map((d) => (
-                      <div key={d.key} className={styles.driverRow}>
-                        <span className={styles.driverName}>{d.name}</span>
-                        <span className={styles.driverHint}>{d.hint || d.description}</span>
-                        <span
-                          className={[
-                            styles.driverChip,
-                            d.ok ? styles.driverChipOk : styles.driverChipWarn,
-                          ].join(' ')}
-                        >
-                          {d.status}
-                        </span>
-                      </div>
-                    ))}
+                    {EARN_INDICATOR_ROWS.map((row) => {
+                      const ind = cycle.indicators[row.key]
+                      return (
+                        <div key={row.key} className={styles.driverRow}>
+                          <span className={styles.driverName}>{row.label}</span>
+                          <span className={styles.driverHint}>{ind.definition}</span>
+                          <span className={styles.driverChip}>{formatObservedIndicator(ind)}</span>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               </>
@@ -881,6 +917,7 @@ export function EarnVaultRatePanel({
   const [deskCycles, setDeskCycles] = useState<MetricsCycle[]>([])
   const [liveUseSamples, setLiveUseSamples] = useState<FloatSample[]>([])
   const [cycleHints, setCycleHints] = useState<RawCycleHint[]>([])
+  const [indicators, setIndicators] = useState<CycleRiskIndicators | undefined>()
   const [metricsReady, setMetricsReady] = useState(false)
   const metricsFetchRef = useRef(false)
 
@@ -899,6 +936,9 @@ export function EarnVaultRatePanel({
         setDeskCycles(mapped.deskCycles)
         setLiveUseSamples(mapped.liveUseSamples)
         setCycleHints(mapCapitalMetricsToCycleHints(res.data))
+        const nextIndicators = (res.data as { indicators?: CycleRiskIndicators } | undefined)
+          ?.indicators
+        if (nextIndicators) setIndicators(nextIndicators)
         setMetricsReady(true)
       } catch {
         metricsFetchRef.current = false
@@ -934,10 +974,13 @@ export function EarnVaultRatePanel({
     delayed: model.delayed,
     hoursLate: model.hoursLate,
     cycleHints,
+    indicators,
     fetchEnabled: false,
   })
   const lastCycleLabel =
-    cycle.lastCycleHours != null ? formatCycleDuration(cycle.lastCycleHours) : '—'
+    cycle.assessment.historyStatus === 'insufficient' || cycle.lastCycleHours == null
+      ? 'Insufficient history'
+      : formatCycleDuration(cycle.lastCycleHours)
 
   const liveDailyPct = model.dailyReturnPct
   const liveUsdcShare = model.usdcSharePct
@@ -946,8 +989,13 @@ export function EarnVaultRatePanel({
   const dailyReturnPct = showCached ? cached.dailyReturnPct : liveDailyPct
   const usdcSharePct = showCached ? cached.usdcSharePct : liveUsdcShare
   const bankSharePct = showCached ? cached.bankSharePct : liveBankShare
-  const riskLevelLabel = showCached ? cached.riskLevelLabel : cycle.levelLabel
-  const onTimeLine = showCached ? cached.onTimeLabel : `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal || 30} days`
+  const liveRiskLevelLabel = cycle.assessment.empirical ? cycle.levelLabel : 'Unassessed'
+  const riskLevelLabel = showCached ? cached.riskLevelLabel : liveRiskLevelLabel
+  const onTimeLine = showCached
+    ? cached.onTimeLabel
+    : cycle.assessment.historyStatus === 'insufficient'
+      ? 'Insufficient data'
+      : `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal} days`
   const pillDelayed = showCached ? cached.delayed : model.delayed
 
   useEffect(() => {
@@ -956,8 +1004,11 @@ export function EarnVaultRatePanel({
       dailyReturnPct: liveDailyPct,
       usdcSharePct: liveUsdcShare,
       bankSharePct: liveBankShare,
-      riskLevelLabel: cycle.levelLabel,
-      onTimeLabel: `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal || 30} days`,
+      riskLevelLabel: liveRiskLevelLabel,
+      onTimeLabel:
+        cycle.assessment.historyStatus === 'insufficient'
+          ? 'Insufficient data'
+          : `On time ${cycle.onTimeCount} of ${cycle.onTimeTotal} days`,
       delayed: model.delayed,
     })
   }, [
@@ -968,7 +1019,7 @@ export function EarnVaultRatePanel({
     liveDailyPct,
     liveUsdcShare,
     liveBankShare,
-    cycle.levelLabel,
+    liveRiskLevelLabel,
     cycle.onTimeCount,
     cycle.onTimeTotal,
     model.delayed,
@@ -1061,7 +1112,9 @@ export function EarnVaultRatePanel({
           {tab === '30d' ? (
             <div className={styles.tabPane}>
               <div className={styles.statBlock}>
-                <p className={styles.statLabel}>Last 30 days</p>
+                <p className={styles.statLabel}>
+                  {model.historyIllustrative ? 'Illustrative 30 days' : 'Last 30 days'}
+                </p>
                 <div className={styles.statValueRow}>
                   {numbersReady ? (
                     <p className={styles.statValue}>
@@ -1080,6 +1133,11 @@ export function EarnVaultRatePanel({
                   <LegendSkeleton pulse={skelPulse} />
                 ) : null}
               </div>
+              {numbersReady && model.historyIllustrative ? (
+                <p className={styles.statSub}>
+                  Illustrative series. This is not historical vault performance.
+                </p>
+              ) : null}
               <ChartReveal ready={numbersReady}>
                 <Days30Chart model={model} />
               </ChartReveal>
@@ -1101,6 +1159,11 @@ export function EarnVaultRatePanel({
                   <span className={skelClass(styles.skelBarSub, skelPulse)} aria-hidden />
                 )}
               </div>
+              {numbersReady && cycle.cycles.length === 0 ? (
+                <p className={styles.statSub}>
+                  Insufficient capital-return history. Cycle bars are not shown.
+                </p>
+              ) : null}
               <ChartReveal ready={numbersReady}>
                 <CycleChart cycle={cycle} />
               </ChartReveal>

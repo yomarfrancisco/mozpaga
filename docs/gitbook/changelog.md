@@ -9,6 +9,8 @@
 - REST operations now include complete synthetic JSON examples.
 - MCP tools reference generated from the unified catalog, with JSON-RPC envelopes.
 - Settlement monitoring tutorial added.
+- `get_cycle_risk` now returns `assessment`, so agents can distinguish a default risk split from an empirical one.
+- `get_cycle_risk` no longer publishes placeholder probabilities or a `low` risk level. `risk` is `null`, `level` is `unassessed`, and observed `indicators` are included. Cycle rows are accounting records, not capital-return performance.
 
 ## 2026-12-09
 

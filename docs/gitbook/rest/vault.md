@@ -364,7 +364,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "earnedUsdToday": 12.5,
     "linkedSolanaWallet": "AGENT_SOLANA_ADDRESS",
     "redeemToWallet": "AGENT_SOLANA_ADDRESS",
-    "note": "Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here."
+    "note": "availableUsdc is idle. committedUsdc is offered and not yet used. inUseUsdc is funding deliveries. Prefer inUseUsdc and offeredUsdc over legacy aliases."
   }
 }
 ```
@@ -452,7 +452,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "autoCommit": true,
     "depositsPaused": false,
     "pauseReason": null,
-    "note": "Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered)."
+    "note": "Send SPL USDC to treasury, or pay solanaPayUrl from deposit_instructions. Confirmed deposits are committed automatically and offered for the cycle."
   },
   "caps": {
     "maxUsdcPerWallet": 50000,
@@ -479,8 +479,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
   },
   "rewards": {
     "unit": "PAG",
-    "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.",
-    "claimToUsdc": "Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.",
+    "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle and is stored as pagAccrued until claim.",
+    "claimToUsdc": "Claim converts PAG to USDC under the live rule and uses the same withdrawal pipeline to the deposit wallet, within 24 hours. Reward claim is not available to agents.",
     "withdrawTogether": true
   },
   "withdrawal": {
@@ -570,7 +570,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.",
     "In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.",
     "PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.",
-    "Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.",
+    "Reward claim is not available to agents. Accrued PAG remains on get_position.",
     "Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).",
     "Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.",
     "Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.",
@@ -718,6 +718,8 @@ Cycle risk
 - **Scope:** `vault.allocate`
 - **Authentication:** Bearer `api_key`
 
+Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands. Scope: vault.allocate.
+
 #### Example request
 
 ```bash
@@ -737,8 +739,13 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
   "cycles": [
     {
       "date": "2026-12-15",
-      "hours": 18,
-      "onTime": true
+      "filledUsdc": 0,
+      "demandUsdc": 2000,
+      "accountingIntervalHours": 24.58,
+      "durationDefinition": "committedAtMs_to_settledAtMs",
+      "capitalDeployed": false,
+      "hours": 24.58,
+      "onTime": null
     }
   ],
   "live": {
@@ -746,28 +753,64 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "elapsedHours": 5,
     "dueAt": 1797490800000
   },
-  "risk": {
-    "early": 0.31,
-    "onTime": 0.65,
-    "late": 0.03,
-    "severe": 0.009,
-    "notReturned": 0.001
-  },
-  "level": "low",
-  "drivers": [
-    {
-      "key": "cycle_history",
-      "status": "Steady",
-      "ok": true
-    },
-    {
-      "key": "route_failures",
-      "status": "Low",
-      "ok": true
-    }
-  ],
+  "risk": null,
+  "level": "unassessed",
+  "drivers": [],
   "buffer": {
     "amount": 250000
+  },
+  "assessment": {
+    "status": "unassessed",
+    "empirical": false,
+    "model": null,
+    "asOfMs": 1797422400000,
+    "sources": {
+      "live": "clock",
+      "cycles": "accounting",
+      "risk": "unavailable",
+      "drivers": "unavailable",
+      "buffer": "config"
+    },
+    "historyStatus": "insufficient",
+    "note": "risk, level and drivers are unassessed. No calibrated delivery-risk model is published. cycles are vault accounting records: accountingIntervalHours is committedAtMs to settledAtMs, not capital-return time. Read indicators for observed operational data."
+  },
+  "indicators": {
+    "vaultUtilisationPct": {
+      "id": "vaultUtilisationPct",
+      "value": null,
+      "unit": "percent",
+      "observedAtMs": 1797422100000,
+      "status": "unavailable",
+      "kind": "unavailable",
+      "definition": "usedUsdc / suppliedUsdc × 100. Unavailable when supplied vault USDC is zero or missing."
+    },
+    "remainingDemandUsdc": {
+      "id": "remainingDemandUsdc",
+      "value": 2000,
+      "unit": "USDC",
+      "observedAtMs": 1797422400000,
+      "status": "observed",
+      "kind": "observed",
+      "definition": "demandUsdc − filledUsdc for the current cycle. Null when either input is missing."
+    },
+    "cyclesWithDeployedCapital": {
+      "id": "cyclesWithDeployedCapital",
+      "value": 0,
+      "unit": "count",
+      "observedAtMs": 1797422400000,
+      "status": "observed",
+      "kind": "observed",
+      "definition": "Settled cycles whose filledUsdc is at least 5000 USDC."
+    },
+    "usdcPegDeviationBps": {
+      "id": "usdcPegDeviationBps",
+      "value": -1.9,
+      "unit": "bps",
+      "observedAtMs": 1797422100000,
+      "status": "observed",
+      "kind": "observed",
+      "definition": "(USDC price − 1) × 10,000. Null when the peg price is missing."
+    }
   }
 }
 ```
@@ -779,18 +822,25 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `ok` | boolean | optional |
 | `cycles` | array | optional |
 | `live` | object | optional |
-| `risk` | object | optional |
+| `risk` | object | null | optional |
 | `level` | string | optional |
 | `drivers` | array | optional |
 | `buffer` | object | optional |
+| `assessment` | object | optional |
+| `indicators` | object | optional |
 
 ##### `cycles`
 
 | Field | Type |
 |---|---|
 | `date` | string |
-| `hours` | number |
-| `onTime` | boolean |
+| `hours` | number | null |
+| `onTime` | boolean | null |
+| `filledUsdc` | number | null |
+| `demandUsdc` | number | null |
+| `accountingIntervalHours` | number | null |
+| `durationDefinition` | string |
+| `capitalDeployed` | boolean |
 
 ##### `live`
 
@@ -823,6 +873,18 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | Field | Type |
 |---|---|
 | `amount` | number |
+
+##### `assessment`
+
+| Field | Type |
+|---|---|
+| `status` | string |
+| `empirical` | boolean |
+| `model` | string | null |
+| `asOfMs` | number |
+| `sources` | object |
+| `historyStatus` | string |
+| `note` | string |
 
 #### Errors
 
@@ -1347,7 +1409,7 @@ HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention s
     "expiresAtMs": 1797423000000
   },
   "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+  "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
 }
 ```
 
@@ -1570,7 +1632,7 @@ HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention s
     "expiresAtMs": 1797423000000
   },
   "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+  "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
 }
 ```
 
@@ -1707,7 +1769,7 @@ HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention s
     "expiresAtMs": 1797423000000
   },
   "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+  "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
 }
 ```
 
@@ -1969,7 +2031,7 @@ HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention s
     "expiresAtMs": 1797423000000
   },
   "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
-  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+  "note": "The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys."
 }
 ```
 

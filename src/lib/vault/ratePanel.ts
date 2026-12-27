@@ -82,6 +82,8 @@ export type RatePanelModel = {
   /** Fixed x-axis slots: window start · live hour · window end (local clock). */
   axisLabels: { start: string; mid: string; end: string }
   history: RatePanelHistoryDay[]
+  /** True while the 30-day chart is an illustrative series, not vault performance. */
+  historyIllustrative: boolean
   total30dPct: number | null
   bestDayPct: number | null
   lowestDayPct: number | null
@@ -440,6 +442,7 @@ export function buildRatePanelModel(params: {
     axisMarkers: [],
     axisLabels: todaySeries.axisLabels,
     history,
+    historyIllustrative: VAULT_HISTORY_UI_VEIL,
     total30dPct,
     bestDayPct,
     lowestDayPct,

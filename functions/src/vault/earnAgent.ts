@@ -1127,7 +1127,7 @@ export const vault_mcpEarnAgent = functions
             needsSiws: true,
             challenge,
             openInApp: 'Open PAGA Earn and tap Sign with Phantom.',
-            note: 'Do not invent a signature. The owner signs in the PAGA app with Phantom.',
+            note: 'The owner signs this challenge in the PAGA app with Phantom. PAGA does not hold agent private keys.',
           })
           return
         }

@@ -180,7 +180,12 @@ describe('docs accuracy against implementation', () => {
       'usedUsdc',
       'withdrawableNowUsd',
     ])
-    assert.equal(typeof vaultExamples.get_cycle_risk.risk, 'object')
+    assert.equal(vaultExamples.get_cycle_risk.risk, null)
+    assert.equal(vaultExamples.get_cycle_risk.level, 'unassessed')
+    assert.equal(vaultExamples.get_cycle_risk.assessment.empirical, false)
+    assert.equal(vaultExamples.get_cycle_risk.assessment.status, 'unassessed')
+    assert.equal(vaultExamples.get_cycle_risk.assessment.sources.risk, 'unavailable')
+    assert.ok(vaultExamples.get_cycle_risk.indicators)
     assert.equal(vaultExamples.get_terms.caps.maxUsdcPerCycle, 250000)
     assert.equal(vaultExamples.get_terms.caps.minMeaningfulUsdc, 5000)
     assert.ok(vaultExamples.pair.treasury)
@@ -193,8 +198,11 @@ describe('docs accuracy against implementation', () => {
       assert.ok(reads.includes(key), `position field ${key} missing from earnAgentReads`)
     }
     const risk = fs.readFileSync(path.join(process.cwd(), 'functions/src/vault/cycleRisk.ts'), 'utf8')
-    assert.ok(risk.includes('notReturned'))
+    assert.ok(risk.includes('unassessed'))
     assert.ok(risk.includes('elapsedHours'))
+    assert.ok(risk.includes('assessment'))
+    assert.ok(risk.includes('empirical'))
+    assert.ok(risk.includes('indicators'))
   })
 
   it('documents public proof fields from the public GET handler', () => {

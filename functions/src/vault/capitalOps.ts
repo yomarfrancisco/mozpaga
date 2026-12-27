@@ -855,11 +855,13 @@ export async function capitalMetricsSnapshot(): Promise<Record<string, unknown>>
     './vaultFloatSnapshot'
   )
   const { ensureRiskConfig } = await import('./riskConfig')
-  const [floatLatest, floatSeries, riskConfig, marketLatest] = await Promise.all([
+  const { loadObservedCycleRiskIndicators } = await import('./cycleRiskIndicatorLoad')
+  const [floatLatest, floatSeries, riskConfig, marketLatest, indicators] = await Promise.all([
     loadLatestFloatSnapshot(),
     loadRecentFloatSnapshots(96),
     ensureRiskConfig(),
     db().collection('marketRisk').doc('latest').get(),
+    loadObservedCycleRiskIndicators(),
   ])
 
   return {
@@ -890,6 +892,7 @@ export async function capitalMetricsSnapshot(): Promise<Record<string, unknown>>
       usdcPegAlert: riskConfig.usdcPegAlert,
     },
     marketRisk: marketLatest.exists ? marketLatest.data() : null,
+    indicators,
     notes: [
       'Metrics OK with zeros means nothing offered/committed yet — use desk commit or agent supply.',
       'Settle pays 40% of realised margin on vault-funded legs. Missing evidence leaves rewards pending.',

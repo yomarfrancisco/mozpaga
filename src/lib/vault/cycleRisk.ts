@@ -1,13 +1,18 @@
 /**
  * Parts 38–41 — Cycle tab + Delivery risk.
- * One shape for the app and the vault MCP. Desk cycle times where available;
- * risk probabilities + drivers are placeholders until the model lands.
+ * One shape for the app and the vault MCP. Desk cycle times where available.
+ * risk, level and drivers are unassessed until a calibrated model lands.
+ * Consumers must read `assessment`. Cycle rows are accounting records.
  */
 import {
   noteLiveOpsCycleWindow,
   DELIVERY_NOTE,
 } from '@/lib/vault/deliveryNote'
 import { VAULT_HISTORY_UI_VEIL } from '@/lib/vault/historyUiVeil'
+import {
+  buildCycleRiskIndicators,
+  type CycleRiskIndicators,
+} from '@/lib/vault/cycleRiskIndicators'
 import { sastParts } from '@/lib/routing/routingTime'
 
 export const CYCLE_TARGET_HOURS = 24
@@ -30,13 +35,15 @@ export const DELIVERY_RISK_COLORS = {
   notReturned: '#6B1A10',
 } as const
 
-export type CycleRiskLevel = 'low' | 'moderate' | 'high'
+export type CycleRiskLevel = 'low' | 'moderate' | 'high' | 'unassessed'
 
 export type CompletedCycle = {
   date: string
   hours: number
-  onTime: boolean
+  onTime: boolean | null
   atMs: number
+  filledUsdc?: number | null
+  capitalDeployed?: boolean
 }
 
 export type LiveCycle = {
@@ -79,13 +86,34 @@ export type CycleRiskBuffer = {
   amount: number
 }
 
+export type CycleRiskAssessment = {
+  status: 'unassessed' | 'empirical' | 'unavailable'
+  empirical: boolean
+  model: string | null
+  asOfMs: number
+  sources: {
+    live: 'clock'
+    cycles: 'accounting' | 'unavailable' | 'default' | 'empirical'
+    risk: 'unavailable' | 'empirical'
+    drivers: 'unavailable' | 'empirical'
+    buffer: 'config'
+  }
+  historyStatus: 'insufficient' | 'observed'
+  note: string
+}
+
+export const CYCLE_RISK_UNASSESSED_NOTE =
+  'risk, level and drivers are unassessed. No calibrated delivery-risk model is published. Cycle bars are not capital-return performance.'
+
 export type CycleRiskModel = {
   cycles: CompletedCycle[]
   live: LiveCycle
-  risk: DeliveryRiskSplit
+  risk: DeliveryRiskSplit | null
   level: CycleRiskLevel
   drivers: CycleRiskDriver[]
   buffer: CycleRiskBuffer
+  assessment: CycleRiskAssessment
+  indicators: CycleRiskIndicators
   lastCycleHours: number | null
   averageHours: number | null
   onTimeCount: number
@@ -162,6 +190,7 @@ export function levelFromRisk(risk: DeliveryRiskSplit): CycleRiskLevel {
 export function levelLabel(level: CycleRiskLevel): string {
   if (level === 'high') return 'High'
   if (level === 'moderate') return 'Moderate'
+  if (level === 'unassessed') return 'Unassessed'
   return 'Low'
 }
 
@@ -174,7 +203,8 @@ export function formatRiskPct(p: number): string {
 }
 
 /** Five-way outcome list for the Delivery risk sheet + mini bar. */
-export function displayRiskOutcomes(risk: DeliveryRiskSplit): DisplayRiskOutcome[] {
+export function displayRiskOutcomes(risk: DeliveryRiskSplit | null): DisplayRiskOutcome[] {
+  if (!risk) return []
   return [
     {
       key: 'early',
@@ -359,28 +389,36 @@ export function resolveCompletedCycles(
   nowMs: number,
   hints: RawCycleHint[]
 ): CompletedCycle[] {
-  // Veil on: hypothesized Part 38 bars only. Live hints still fetched/recorded.
+  return resolveCompletedCyclesWithSource(nowMs, hints).cycles
+}
+
+export function resolveCompletedCyclesWithSource(
+  nowMs: number,
+  hints: RawCycleHint[]
+): { cycles: CompletedCycle[]; source: 'default' | 'empirical' } {
+  // Do not publish hypothesized cycle bars as historical performance.
   if (VAULT_HISTORY_UI_VEIL) {
     void hints
-    return placeholderCompletedCycles(nowMs, 30)
+    void nowMs
+    return { cycles: [], source: 'default' }
   }
 
   const fromHints: CompletedCycle[] = []
   for (const h of hints) {
     const date = String(h.cycleDay || '').trim()
     if (!date) continue
+    if (String(h.status || '').trim() && String(h.status || '').trim() !== 'settled') continue
     const settled = Number(h.settledAtMs) || 0
     const committed = Number(h.committedAtMs) || 0
     let hours = Number(h.hours)
     if (!(hours > 0) && settled > 0 && committed > 0 && settled > committed) {
       hours = (settled - committed) / 3_600_000
     }
-    if (!(hours > 0)) hours = Number(h.lockHours) || 0
     if (!(hours > 0)) continue
     fromHints.push({
       date,
       hours: Math.round(hours * 100) / 100,
-      onTime: hours <= CYCLE_TARGET_HOURS + 0.05,
+      onTime: null,
       atMs: settled || Number(h.atMs) || 0,
     })
   }
@@ -389,9 +427,30 @@ export function resolveCompletedCycles(
   for (const c of fromHints) dedup.set(c.date, c)
   const real = Array.from(dedup.values())
   if (real.length === 0) {
-    return placeholderCompletedCycles(nowMs, 30)
+    return { cycles: [], source: 'default' }
   }
-  return padCompletedCycles(real, nowMs, 30)
+  return { cycles: real.slice(-30), source: 'empirical' }
+}
+
+function defaultAssessment(
+  nowMs: number,
+  cyclesSource: 'default' | 'empirical'
+): CycleRiskAssessment {
+  return {
+    status: 'unassessed',
+    empirical: false,
+    model: null,
+    asOfMs: nowMs,
+    sources: {
+      live: 'clock',
+      cycles: cyclesSource === 'empirical' ? 'accounting' : 'unavailable',
+      risk: 'unavailable',
+      drivers: 'unavailable',
+      buffer: 'config',
+    },
+    historyStatus: 'insufficient',
+    note: CYCLE_RISK_UNASSESSED_NOTE,
+  }
 }
 
 /** Live ops cycle — bank-float corridor day, not the post-cut-off funding window. */
@@ -435,13 +494,12 @@ function maturesFromLive(live: LiveCycle, nowMs: number): { label: string; barPc
 }
 
 function pickRiskAndDrivers(_cycles: CompletedCycle[]): {
-  risk: DeliveryRiskSplit
+  risk: DeliveryRiskSplit | null
   drivers: CycleRiskDriver[]
 } {
-  // Placeholder until the risk model lands — default to the Low Part 41 sheet.
   return {
-    risk: placeholderRiskLow(),
-    drivers: placeholderDriversLow(),
+    risk: null,
+    drivers: [],
   }
 }
 
@@ -450,12 +508,16 @@ export function buildCycleRiskModel(params: {
   cycleHints?: RawCycleHint[]
   delayed?: boolean
   hoursLate?: number | null
+  indicators?: CycleRiskIndicators
 }): CycleRiskModel {
   const nowMs = params.nowMs ?? Date.now()
-  const cycles = resolveCompletedCycles(nowMs, params.cycleHints || [])
+  const resolved = resolveCompletedCyclesWithSource(nowMs, params.cycleHints || [])
+  const cycles = resolved.cycles
   const live = buildLiveCycle(nowMs)
   const { risk, drivers } = pickRiskAndDrivers(cycles)
-  const level = levelFromRisk(risk)
+  const level: CycleRiskLevel = risk ? levelFromRisk(risk) : 'unassessed'
+  const assessment = defaultAssessment(nowMs, resolved.source)
+  const indicators = params.indicators ?? buildCycleRiskIndicators({ nowMs })
   const last = cycles[cycles.length - 1] || null
   const lastCycleHours = last ? last.hours : null
   const averageHours =
@@ -464,7 +526,7 @@ export function buildCycleRiskModel(params: {
           (cycles.reduce((s, c) => s + c.hours, 0) / cycles.length) * 10
         ) / 10
       : null
-  const onTimeCount = cycles.filter((c) => c.onTime).length
+  const onTimeCount = cycles.filter((c) => c.onTime === true).length
   const onTimeTotal = cycles.length
   const msSinceOpen = nowMs - live.startedAt
   const justClosed = msSinceOpen >= 0 && msSinceOpen < 15 * 60_000 && live.elapsedHours < 0.3
@@ -503,6 +565,8 @@ export function buildCycleRiskModel(params: {
     level,
     drivers,
     buffer: { amount: FIRST_LOSS_BUFFER_USDC },
+    assessment,
+    indicators,
     lastCycleHours,
     averageHours,
     onTimeCount,
@@ -539,5 +603,7 @@ export function cycleRiskWirePayload(model: CycleRiskModel) {
       ok: d.ok,
     })),
     buffer: model.buffer,
+    assessment: model.assessment,
+    indicators: model.indicators,
   }
 }

@@ -240,8 +240,13 @@ const success: Record<string, Schema> = {
           additionalProperties: true,
           properties: {
             date: { type: 'string' },
-            hours: { type: 'number' },
-            onTime: { type: 'boolean' },
+            hours: { type: ['number', 'null'] },
+            onTime: { type: ['boolean', 'null'] },
+            filledUsdc: { type: ['number', 'null'] },
+            demandUsdc: { type: ['number', 'null'] },
+            accountingIntervalHours: { type: ['number', 'null'] },
+            durationDefinition: { type: 'string' },
+            capitalDeployed: { type: 'boolean' },
           },
         },
       },
@@ -255,7 +260,7 @@ const success: Record<string, Schema> = {
         },
       },
       risk: {
-        type: 'object',
+        type: ['object', 'null'],
         additionalProperties: true,
         properties: {
           early: { type: 'number' },
@@ -265,7 +270,7 @@ const success: Record<string, Schema> = {
           notReturned: { type: 'number' },
         },
       },
-      level: { type: 'string', enum: ['low', 'moderate', 'high'] },
+      level: { type: 'string', enum: ['unassessed', 'low', 'moderate', 'high'] },
       drivers: {
         type: 'array',
         items: {
@@ -282,6 +287,35 @@ const success: Record<string, Schema> = {
         type: 'object',
         additionalProperties: true,
         properties: { amount: { type: 'number' } },
+      },
+      assessment: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          status: { type: 'string', enum: ['unassessed', 'empirical', 'unavailable'] },
+          empirical: { type: 'boolean' },
+          model: { type: ['string', 'null'] },
+          asOfMs: { type: 'number' },
+          sources: {
+            type: 'object',
+            additionalProperties: true,
+            properties: {
+              live: { type: 'string' },
+              cycles: { type: 'string', enum: ['accounting', 'unavailable'] },
+              risk: { type: 'string', enum: ['unavailable', 'empirical'] },
+              drivers: { type: 'string', enum: ['unavailable', 'empirical'] },
+              buffer: { type: 'string' },
+            },
+          },
+          historyStatus: { type: 'string', enum: ['insufficient', 'observed'] },
+          note: { type: 'string' },
+        },
+      },
+      indicators: {
+        type: 'object',
+        additionalProperties: true,
+        description:
+          'Observed operational indicators. Missing values are null. Stale observations are marked stale. Not a risk score.',
       },
     },
   },
