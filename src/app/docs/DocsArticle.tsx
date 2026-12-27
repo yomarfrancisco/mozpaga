@@ -10,6 +10,9 @@ import {
 } from '@/lib/docs/gitbookNav'
 import { docsWebHref } from '@/lib/docs/docsPaths'
 import { DocsCodeBlock } from './DocsCodeBlock'
+import { DocsLamp } from './DocsLamp'
+import { DocsToc } from './DocsToc'
+import { ChevronIcon } from './DocsIcons'
 import styles from './docs.module.css'
 
 function textFrom(node: unknown): string {
@@ -39,7 +42,7 @@ export function DocsArticle({
       <article className={styles.article}>
         <p className={styles.trail}>
           {page.group ? <span>{page.group}</span> : null}
-          {page.group ? <span aria-hidden>›</span> : null}
+          {page.group ? <ChevronIcon size={13} /> : null}
           <span>{page.title}</span>
         </p>
         <ReactMarkdown
@@ -77,7 +80,10 @@ export function DocsArticle({
               return <DocsCodeBlock language={language} code={code} />
             },
             blockquote: ({ children }) => (
-              <aside className={styles.callout}>{children}</aside>
+              <aside className={styles.callout}>
+                <DocsLamp size={26} className={styles.brandMark} />
+                <div>{children}</div>
+              </aside>
             ),
           }}
         >
@@ -103,26 +109,11 @@ export function DocsArticle({
           ) : null}
         </div>
       </article>
-      <aside className={styles.toc}>
-        {headings.length ? (
-          <>
-            <p>On this page</p>
-            <ul>
-              {headings.map((heading) => (
-                <li key={heading.id} className={heading.level === 3 ? styles.tocSub : undefined}>
-                  <a href={`#${heading.id}`}>{heading.text}</a>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <p className={styles.tocMeta}>
-          <a href={githubDocsUrl(page.filePath)}>Edit this page on GitHub</a>
-        </p>
-        <p className={styles.tocMeta}>
-          <a href={githubDocsRawUrl(page.filePath)}>Open as Markdown</a>
-        </p>
-      </aside>
+      <DocsToc
+        headings={headings}
+        editHref={githubDocsUrl(page.filePath)}
+        rawHref={githubDocsRawUrl(page.filePath)}
+      />
     </div>
   )
 }

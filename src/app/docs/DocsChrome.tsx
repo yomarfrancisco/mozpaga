@@ -5,6 +5,15 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DocsNavGroup, DocsSearchDoc } from '@/lib/docs/gitbookNav'
 import { docsWebHref } from '@/lib/docs/docsPaths'
+import {
+  ArrowIcon,
+  CloseIcon,
+  ExternalIcon,
+  MenuIcon,
+  MoonIcon,
+  SearchIcon,
+  SunIcon,
+} from './DocsIcons'
 import { DocsLamp } from './DocsLamp'
 import styles from './docs.module.css'
 
@@ -135,7 +144,7 @@ export function DocsChrome({
   )
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${menuOpen ? styles.shellMenu : ''}`}>
       <header className={styles.header}>
         <Link href="/docs" className={styles.brand}>
           <DocsLamp className={styles.brandMark} />
@@ -147,12 +156,14 @@ export function DocsChrome({
           className={styles.searchBtn}
           onClick={() => setSearchOpen(true)}
         >
-          Search the docs
+          <SearchIcon />
+          <span>Search the docs</span>
           <kbd>⌘K</kbd>
         </button>
         <div className={styles.headerActions}>
           <a href="https://github.com/yomarfrancisco/mozpaga" className={styles.githubLink}>
-            GitHub ↗
+            GitHub
+            <ExternalIcon />
           </a>
           <button
             type="button"
@@ -160,76 +171,76 @@ export function DocsChrome({
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {theme === 'dark' ? '☀' : '☾'}
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
           <a href="https://www.mozpaga.xyz" className={styles.openApp}>
-            Open app →
+            Open app
+            <ArrowIcon />
           </a>
-          <button
-            type="button"
-            className={styles.menuBtn}
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? '✕' : '☰'}
-          </button>
           <button
             type="button"
             className={styles.phoneSearch}
             aria-label="Search the docs"
             onClick={() => setSearchOpen(true)}
           >
-            ⌕
+            <SearchIcon size={18} />
+          </button>
+          <button
+            type="button"
+            className={styles.menuBtn}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
         </div>
       </header>
 
-      <div className={styles.frame}>
-        <aside className={styles.sidebar}>{nav}</aside>
-        <main className={styles.main}>
-          {children}
-          <footer className={styles.footer}>
-            <Link href="/docs" className={styles.brand}>
-              <DocsLamp size={18} className={styles.brandMark} />
-              <strong>PAGA</strong>
-            </Link>
-            <div>
-              <a href="https://www.mozpaga.xyz">App</a>
-              <a href="https://github.com/yomarfrancisco/mozpaga">GitHub</a>
-              <a href="https://zenodo.org/records/24773733">Research paper</a>
-              <Link href="/docs/changelog">Changelog</Link>
-              <Link href="/docs/support">Support</Link>
-            </div>
-          </footer>
-        </main>
-      </div>
-
       {menuOpen ? (
         <div className={styles.phoneMenu}>
-          <div className={styles.phoneMenuTop}>
-            <Link href="/docs" className={styles.brand}>
-              <DocsLamp className={styles.brandMark} />
-              <strong>PAGA</strong>
-              <span>Docs</span>
-            </Link>
-            <button type="button" className={styles.iconBtn} onClick={() => setMenuOpen(false)} aria-label="Close menu">
-              ✕
-            </button>
-          </div>
-          <button type="button" className={styles.phoneMenuSearch} onClick={() => { setMenuOpen(false); setSearchOpen(true) }}>
+          <button
+            type="button"
+            className={styles.phoneMenuSearch}
+            onClick={() => {
+              setMenuOpen(false)
+              setSearchOpen(true)
+            }}
+          >
+            <SearchIcon size={18} />
             Search the docs
           </button>
           <div className={styles.phoneMenuNav}>{nav}</div>
           <div className={styles.phoneMenuBottom}>
             <a href="https://www.mozpaga.xyz" className={styles.openApp}>
-              Open app →
+              Open app
+              <ArrowIcon size={17} />
             </a>
             <button type="button" className={styles.iconBtn} onClick={toggleTheme} aria-label="Toggle colour theme">
-              {theme === 'dark' ? '☀' : '☾'}
+              {theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
             </button>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className={styles.frame}>
+          <aside className={styles.sidebar}>{nav}</aside>
+          <main className={styles.main}>
+            {children}
+            <footer className={styles.footer}>
+              <Link href="/docs" className={styles.brand}>
+                <DocsLamp size={24} className={styles.brandMark} />
+                <strong>PAGA</strong>
+              </Link>
+              <div>
+                <a href="https://www.mozpaga.xyz">App</a>
+                <a href="https://github.com/yomarfrancisco/mozpaga">GitHub</a>
+                <a href="https://zenodo.org/records/24773733">Research paper</a>
+                <Link href="/docs/changelog">Changelog</Link>
+                <Link href="/docs/support">Support</Link>
+              </div>
+            </footer>
+          </main>
+        </div>
+      )}
 
       {searchOpen ? (
         <div className={styles.searchOverlay} onClick={() => setSearchOpen(false)}>
