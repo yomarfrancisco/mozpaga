@@ -112,6 +112,23 @@ export async function payInstantFromReserve(
       )
     }
 
+    const { readCycleForFunding, fundingTagFromCycle, writeVaultAttribution } = await import(
+      '../vault/settlementFundingBook'
+    )
+    const cycleRead = await readCycleForFunding(t, now.toMillis())
+    const zarWalletData =
+      params.destCurrency === 'ZAR'
+        ? ((destSnap.exists ? destSnap.data() : sourceSnap.data()) as Record<string, unknown>)
+        : undefined
+    const funding = fundingTagFromCycle({
+      destCurrency: params.destCurrency,
+      destZar: params.destCurrency === 'ZAR' ? destMajor : 0,
+      nowMs: now.toMillis(),
+      zarWalletData,
+      cycleDay: cycleRead.cycleDay,
+      cycle: cycleRead.cycle,
+    })
+
     const funded = await allocateAndDebitReserve(t, params.destCurrency, destMajor)
     if (Math.round(funded * 100) < destMinor) {
       throw new functions.https.HttpsError(
@@ -119,6 +136,7 @@ export async function payInstantFromReserve(
         'Reserve drained concurrently — retry conversion.'
       )
     }
+    writeVaultAttribution(t, funding)
 
     t.update(sourceRef, {
       fiatBalance: (availableMinor - sourceMinor) / 100,
@@ -160,6 +178,10 @@ export async function payInstantFromReserve(
       status: 'SETTLED',
       instructionStatus: 'SETTLED',
       settlementPath: 'reserve_instant',
+      floatSource: funding.floatSource,
+      deskFundedZar: funding.deskFundedZar,
+      vaultFundedZar: funding.vaultFundedZar,
+      vaultCycleDay: funding.vaultCycleDay,
       sourceCurrency: params.sourceCurrency,
       destinationCurrency: params.destCurrency,
       currency: params.sourceCurrency,
@@ -310,8 +332,22 @@ export async function drainEnRouteQueueFromReserve(
       const earningsMinor = Math.round(Number(earningsSnap.data()?.fiatBalance || 0) * 100)
       if (earningsMinor < earningsDebitMinor) return false
 
+      const { readCycleForFunding, fundingTagFromCycle, writeVaultAttribution } = await import(
+        '../vault/settlementFundingBook'
+      )
+      const cycleRead = await readCycleForFunding(t, now.toMillis())
+      const funding = fundingTagFromCycle({
+        destCurrency: currency,
+        destZar: clearsToZar ? need : 0,
+        nowMs: now.toMillis(),
+        zarWalletData: landSnap.exists ? (landSnap.data() as Record<string, unknown>) : undefined,
+        cycleDay: cycleRead.cycleDay,
+        cycle: cycleRead.cycle,
+      })
+
       const funded = await allocateAndDebitReserve(t, currency, need)
       if (Math.round(funded * 100) < destMinor) return false
+      writeVaultAttribution(t, funding)
 
       t.update(earningsRef, {
         fiatBalance: (earningsMinor - earningsDebitMinor) / 100,
@@ -336,6 +372,10 @@ export async function drainEnRouteQueueFromReserve(
         instructionStatus: 'SETTLED',
         actualDestinationAmountMinor: destMinor,
         settlementPath: 'reserve_early_clear',
+        floatSource: funding.floatSource,
+        deskFundedZar: funding.deskFundedZar,
+        vaultFundedZar: funding.vaultFundedZar,
+        vaultCycleDay: funding.vaultCycleDay,
         statusUpdatedAt: now,
         updatedAt: now,
         settledAt: now,

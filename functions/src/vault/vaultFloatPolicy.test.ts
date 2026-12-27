@@ -13,13 +13,11 @@ describe('vaultFloatPolicy', () => {
     assert.equal(providerPoolFromVaultMargin({ marginVaultUsdc: 100 }), 40)
   })
 
-  it('caps vault-attributable margin at used × return%', () => {
-    // Desk margin 1318.85, vault used 0.01 at 1% → vault slice ≈ 0.0001
+  it('shares only measured vault-leg margin', () => {
     assert.equal(
       vaultAttributableMarginUsdc({
-        marginTotalUsdc: 1318.85,
+        marginVaultUsdc: 0.0001,
         totalVaultUsedUsdc: 0.01,
-        cycleReturnPct: 1,
       }),
       0.0001
     )
@@ -28,9 +26,8 @@ describe('vaultFloatPolicy', () => {
   it('pays zero when vault used is zero', () => {
     assert.equal(
       vaultAttributableMarginUsdc({
-        marginTotalUsdc: 1318.85,
+        marginVaultUsdc: 1318.85,
         totalVaultUsedUsdc: 0,
-        cycleReturnPct: 6,
       }),
       0
     )
@@ -39,13 +36,11 @@ describe('vaultFloatPolicy', () => {
 
   it('dust sole provider cannot inherit desk margin', () => {
     const marginVault = vaultAttributableMarginUsdc({
-      marginTotalUsdc: 1318.85,
+      marginVaultUsdc: 0,
       totalVaultUsedUsdc: 0.01,
-      cycleReturnPct: 1.04,
     })
     const pool = providerPoolFromVaultMargin({ marginVaultUsdc: marginVault })
-    // 0.01 × 1.04% × 40% ≪ 659
-    assert.ok(pool < 0.01)
+    assert.equal(pool, 0)
   })
 
   it('same-day cutoff is before 15:00 SAST', () => {

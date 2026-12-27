@@ -11,6 +11,7 @@ import {
   offerIdle,
   providerRewardFromMargin,
   requestRedemption,
+  creditSettledReward,
   settleCycle,
   type CapitalOffer,
 } from './capitalLedger'
@@ -106,6 +107,25 @@ describe('capitalLedger', () => {
     assert.equal(r.buckets.idleUsdc, 65)
     assert.equal(r.buckets.suppliedUsdc, 65)
     assert.equal(r.buckets.earnedUsdToday, 5)
+  })
+
+  it('returns principal with zero reward, then credits a later reward', () => {
+    const pending = settleCycle(
+      {
+        ...emptyBuckets(),
+        suppliedUsdc: 100,
+        usedUsdc: 100,
+      },
+      0
+    )
+    assert.equal(pending.ok, true)
+    if (!pending.ok) return
+    assert.equal(pending.buckets.idleUsdc, 100)
+    assert.equal(pending.buckets.earnedUsdToday, 0)
+    const paid = creditSettledReward(pending.buckets, 4)
+    assert.equal(paid.idleUsdc, 104)
+    assert.equal(paid.suppliedUsdc, 104)
+    assert.equal(paid.earnedUsdToday, 4)
   })
 
   it('fills eligible offers FIFO and skips ineligible', () => {

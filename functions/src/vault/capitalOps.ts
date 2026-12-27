@@ -13,6 +13,7 @@ import {
   fillOffersFifo,
   offerIdle,
   positionPatchFromBuckets,
+  creditSettledReward,
   providerRewardFromMargin,
   requestRedemption,
   settleCycle,
@@ -527,17 +528,22 @@ export async function capitalCommitCycle(params: {
 }
 
 /**
- * Settle a cycle: pay provider rewards from *vault-attributable* margin only,
- * release queued redemptions, return remaining used to idle.
+ * Settle a cycle: return principal, pay provider rewards from realised
+ * vault-funded margin only. Missing evidence leaves rewards pending.
  * Desk / floatless margin stays with PAGA.
  */
 export async function capitalSettleCycle(params: {
   cycleDay: string
-  /** Realized margin after costs for the cycle (USDC) — desk + vault combined. */
-  marginUsdc: number
-  /** Cycle return % — caps vault-attributable margin at used × return% until legs tagged. */
-  cycleReturnPct?: number
+  /** Realised vault-attributable margin (USDC). Ignored when rewardsPending. */
+  marginVaultUsdc: number
+  marginDeskUsdc?: number
+  marginTotalUsdc?: number
+  rewardsPending?: boolean
+  deployedVaultUsdc?: number
   providerSharePct?: number
+  marginSource?: string
+  manual?: boolean
+  settledByUid?: string | null
   nowMs?: number
 }): Promise<{
   cycleDay: string
@@ -546,15 +552,12 @@ export async function capitalSettleCycle(params: {
   marginVaultUsdc: number
   marginDeskUsdc: number
   providerPoolUsdc: number
+  rewardsPending: boolean
   settledUids: string[]
 }> {
   const now = params.nowMs ?? Date.now()
   const cycleDay = params.cycleDay
-  const cycleSnap = await cycleRef(cycleDay).get()
-  const cycleReturnPct =
-    params.cycleReturnPct != null && Number.isFinite(params.cycleReturnPct)
-      ? Math.max(0, Number(params.cycleReturnPct))
-      : Math.max(0, Number(cycleSnap.data()?.cycleReturnPct) || 0)
+  const rewardsPending = params.rewardsPending === true
 
   const committedSnap = await offersCol()
     .where('status', '==', 'committed')
@@ -574,30 +577,42 @@ export async function capitalSettleCycle(params: {
   let totalUsedUsdc = 0
   for (const amt of byUid.values()) totalUsedUsdc = roundUsdc(totalUsedUsdc + amt)
 
-  const marginTotalUsdc = roundUsdc(Math.max(0, params.marginUsdc))
+  const deployedVaultUsdc =
+    params.deployedVaultUsdc != null && Number.isFinite(params.deployedVaultUsdc)
+      ? roundUsdc(Math.max(0, params.deployedVaultUsdc))
+      : totalUsedUsdc
+  const rewardBaseUsdc = rewardsPending ? 0 : Math.min(totalUsedUsdc, deployedVaultUsdc)
   const marginVaultUsdc = vaultAttributableMarginUsdc({
-    marginTotalUsdc,
-    totalVaultUsedUsdc: totalUsedUsdc,
-    cycleReturnPct,
+    marginVaultUsdc: rewardsPending ? 0 : params.marginVaultUsdc,
+    totalVaultUsedUsdc: rewardBaseUsdc,
   })
-  const marginDeskUsdc = roundUsdc(Math.max(0, marginTotalUsdc - marginVaultUsdc))
+  const marginDeskUsdc = roundUsdc(Math.max(0, Number(params.marginDeskUsdc) || 0))
+  const marginTotalUsdc = roundUsdc(
+    params.marginTotalUsdc != null
+      ? Math.max(0, Number(params.marginTotalUsdc) || 0)
+      : marginVaultUsdc + marginDeskUsdc
+  )
   const providerSharePct =
     params.providerSharePct != null && Number.isFinite(params.providerSharePct)
       ? Number(params.providerSharePct)
       : VAULT_PROVIDER_SHARE_PCT
-  const providerPoolUsdc = providerPoolFromVaultMargin({
-    marginVaultUsdc,
-    providerSharePct,
-  })
+  const providerPoolUsdc = rewardsPending
+    ? 0
+    : providerPoolFromVaultMargin({
+        marginVaultUsdc,
+        providerSharePct,
+      })
   const settledUids: string[] = []
 
   for (const [uid, usedFromOffers] of byUid) {
-    const reward = providerRewardFromMargin({
-      marginUsdc: marginVaultUsdc,
-      providerSharePct,
-      usedUsdc: usedFromOffers,
-      totalUsedUsdc: totalUsedUsdc || usedFromOffers,
-    })
+    const reward = rewardsPending
+      ? 0
+      : providerRewardFromMargin({
+          marginUsdc: marginVaultUsdc,
+          providerSharePct,
+          usedUsdc: usedFromOffers,
+          totalUsedUsdc: totalUsedUsdc || usedFromOffers,
+        })
 
     await db().runTransaction(async (tx) => {
       const posSnap = await tx.get(positionRef(uid))
@@ -614,6 +629,7 @@ export async function capitalSettleCycle(params: {
           settledAtMs: now,
           returnedUsdc: result.returnedToIdleUsdc,
           realizedRewardUsdc: reward,
+          rewardsPending,
           redemptionRequestedAtMs: null,
           updatedAtMs: now,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -639,6 +655,7 @@ export async function capitalSettleCycle(params: {
       rewardUsdc: reward,
       marginVaultUsdc,
       marginDeskUsdc,
+      rewardsPending,
     })
     if (reward > 0) {
       await appendEvent(uid, 'reward', reward, { cycleDay, marginVaultUsdc })
@@ -659,8 +676,15 @@ export async function capitalSettleCycle(params: {
       pagaShareUsdc: roundUsdc(marginTotalUsdc - providerPoolUsdc),
       filledUsdc: totalUsedUsdc,
       totalVaultUsedUsdc: totalUsedUsdc,
-      settledAtMs: now,
-      status: 'settled',
+      deployedVaultUsdc: rewardBaseUsdc,
+      rewardsPending,
+      rewardsStatus: rewardsPending ? 'pending' : 'paid',
+      principalReturnedAtMs: now,
+      settledAtMs: rewardsPending ? null : now,
+      status: rewardsPending ? 'principal_returned' : 'settled',
+      marginSource: params.marginSource || (rewardsPending ? 'pending' : 'corridor_spread'),
+      manual: params.manual === true,
+      settledByUid: params.settledByUid || null,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     },
     { merge: true }
@@ -673,8 +697,126 @@ export async function capitalSettleCycle(params: {
     marginVaultUsdc,
     marginDeskUsdc,
     providerPoolUsdc,
+    rewardsPending,
     settledUids,
   }
+}
+
+/** Pay rewards that stayed pending until settlement evidence arrived. Principal already returned. */
+export async function capitalPayPendingRewards(params: {
+  cycleDay: string
+  marginVaultUsdc: number
+  marginDeskUsdc?: number
+  marginTotalUsdc?: number
+  deployedVaultUsdc?: number
+  providerSharePct?: number
+  nowMs?: number
+}): Promise<{
+  cycleDay: string
+  providerPoolUsdc: number
+  paidUids: string[]
+}> {
+  const now = params.nowMs ?? Date.now()
+  const cycleDay = params.cycleDay
+  const cycleSnap = await cycleRef(cycleDay).get()
+  const cycle = cycleSnap.data() || {}
+  if (String(cycle.status) === 'settled' && cycle.rewardsPending !== true) {
+    return { cycleDay, providerPoolUsdc: Number(cycle.providerShareUsdc) || 0, paidUids: [] }
+  }
+
+  const settledSnap = await offersCol()
+    .where('status', '==', 'settled')
+    .where('cycleDay', '==', cycleDay)
+    .get()
+
+  const byUid = new Map<string, number>()
+  for (const docSnap of settledSnap.docs) {
+    const uid = String(docSnap.data()?.uid || '')
+    const amt = roundUsdc(
+      Number(docSnap.data()?.committedUsdc) || Number(docSnap.data()?.amountUsdc) || 0
+    )
+    if (!uid || !(amt > 0)) continue
+    byUid.set(uid, roundUsdc((byUid.get(uid) || 0) + amt))
+  }
+
+  let totalUsedUsdc = 0
+  for (const amt of byUid.values()) totalUsedUsdc = roundUsdc(totalUsedUsdc + amt)
+
+  const deployedVaultUsdc =
+    params.deployedVaultUsdc != null && Number.isFinite(params.deployedVaultUsdc)
+      ? roundUsdc(Math.max(0, params.deployedVaultUsdc))
+      : totalUsedUsdc
+  const rewardBaseUsdc = Math.min(totalUsedUsdc, deployedVaultUsdc)
+  const marginVaultUsdc = vaultAttributableMarginUsdc({
+    marginVaultUsdc: params.marginVaultUsdc,
+    totalVaultUsedUsdc: rewardBaseUsdc,
+  })
+  const marginDeskUsdc = roundUsdc(Math.max(0, Number(params.marginDeskUsdc) || 0))
+  const marginTotalUsdc = roundUsdc(
+    params.marginTotalUsdc != null
+      ? Math.max(0, Number(params.marginTotalUsdc) || 0)
+      : marginVaultUsdc + marginDeskUsdc
+  )
+  const providerSharePct =
+    params.providerSharePct != null && Number.isFinite(params.providerSharePct)
+      ? Number(params.providerSharePct)
+      : VAULT_PROVIDER_SHARE_PCT
+  const providerPoolUsdc = providerPoolFromVaultMargin({
+    marginVaultUsdc,
+    providerSharePct,
+  })
+  const paidUids: string[] = []
+
+  for (const [uid, usedFromOffers] of byUid) {
+    const reward = providerRewardFromMargin({
+      marginUsdc: marginVaultUsdc,
+      providerSharePct,
+      usedUsdc: usedFromOffers,
+      totalUsedUsdc: totalUsedUsdc || usedFromOffers,
+    })
+    await db().runTransaction(async (tx) => {
+      const posSnap = await tx.get(positionRef(uid))
+      const buckets = bucketsFromPosition(posSnap.data() || {})
+      const next = creditSettledReward(buckets, reward)
+      tx.set(
+        positionRef(uid),
+        {
+          ...positionPatchFromBuckets(next),
+          realizedRewardUsdc: reward,
+          rewardsPending: false,
+          updatedAtMs: now,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      )
+    })
+    if (reward > 0) {
+      await appendEvent(uid, 'reward', reward, { cycleDay, marginVaultUsdc })
+    }
+    paidUids.push(uid)
+  }
+
+  await cycleRef(cycleDay).set(
+    {
+      marginUsdc: marginTotalUsdc,
+      marginTotalUsdc,
+      marginVaultUsdc,
+      marginDeskUsdc,
+      providerSharePct,
+      providerShareUsdc: providerPoolUsdc,
+      pagaShareUsdc: roundUsdc(marginTotalUsdc - providerPoolUsdc),
+      deployedVaultUsdc: rewardBaseUsdc,
+      rewardsPending: false,
+      rewardsStatus: 'paid',
+      settledAtMs: now,
+      status: 'settled',
+      marginSource: 'corridor_spread',
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  )
+
+  return { cycleDay, providerPoolUsdc, paidUids }
 }
 
 export async function capitalMetricsSnapshot(): Promise<Record<string, unknown>> {
@@ -750,7 +892,7 @@ export async function capitalMetricsSnapshot(): Promise<Record<string, unknown>>
     marketRisk: marketLatest.exists ? marketLatest.data() : null,
     notes: [
       'Metrics OK with zeros means nothing offered/committed yet — use desk commit or agent supply.',
-      'Phase D: settle prefers corridor reserve_instant spread → USDC; else filled×return floor.',
+      'Settle pays 40% of realised margin on vault-funded legs. Missing evidence leaves rewards pending.',
       '15:00 desk commit / 09:35 settle (after morning drain). ChatGPT MCP still parked.',
       'floatSeries: 15-min vaultInUsePct for Today chart (docs/vault-model-data-spec.md).',
     ],
@@ -777,7 +919,7 @@ export const vault_settleCapitalCycle = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
     const { assertAdmin } = await import('../admin/adminAccess')
-    assertAdmin(context)
+    const settledByUid = assertAdmin(context)
     const cycleDay = String(data?.cycleDay || sastCycleDayKey())
     const marginUsdc = Number(data?.marginUsdc)
     if (!Number.isFinite(marginUsdc) || marginUsdc < 0) {
@@ -785,11 +927,13 @@ export const vault_settleCapitalCycle = functions
     }
     const result = await capitalSettleCycle({
       cycleDay,
-      marginUsdc,
-      cycleReturnPct:
-        data?.cycleReturnPct != null ? Number(data.cycleReturnPct) : undefined,
+      marginVaultUsdc: marginUsdc,
+      marginTotalUsdc: marginUsdc,
       providerSharePct:
         data?.providerSharePct != null ? Number(data.providerSharePct) : undefined,
+      marginSource: 'manual',
+      manual: true,
+      settledByUid,
     })
     return { ok: true, ...result }
   })

@@ -4,7 +4,6 @@ import {
   cycleDayToSettleAt,
   demandUsdcFromDeskPlan,
   deskShortfallZar,
-  marginFromFilledReturn,
   resolveCycleMarginUsdc,
   shortfallToDemandUsdc,
 } from './capitalDeskBridge'
@@ -28,19 +27,19 @@ describe('capitalDeskBridge', () => {
     assert.equal(d.shortfallZar, 1810)
   })
 
-  it('floors margin from filled × return %', () => {
-    assert.equal(marginFromFilledReturn(1000, 6), 60)
-  })
-
-  it('prefers recorded margin when present', () => {
-    assert.deepEqual(
-      resolveCycleMarginUsdc({ marginUsdc: 12.5, filledUsdc: 1000, cycleReturnPct: 6 }),
-      { marginUsdc: 12.5, source: 'recorded' }
-    )
-    assert.deepEqual(
-      resolveCycleMarginUsdc({ marginUsdc: null, filledUsdc: 1000, cycleReturnPct: 6 }),
-      { marginUsdc: 60, source: 'filled_return' }
-    )
+  it('uses recorded margin when present and stays pending when it is missing', () => {
+    assert.deepEqual(resolveCycleMarginUsdc({ marginUsdc: 12.5 }), {
+      marginUsdc: 12.5,
+      source: 'recorded',
+    })
+    assert.deepEqual(resolveCycleMarginUsdc({ marginUsdc: 0 }), {
+      marginUsdc: 0,
+      source: 'recorded',
+    })
+    assert.deepEqual(resolveCycleMarginUsdc({ marginUsdc: null }), {
+      marginUsdc: 0,
+      source: 'pending',
+    })
   })
 
   it('settles yesterday SAST day at return', () => {

@@ -8,7 +8,7 @@ We still have a **daily capacity** for same-day / immediate payouts we can cover
 
 Providers are rewarded **only** on the vault float they funded that was **actually used** — never on margin earned under the desk-float ceiling.
 
-That ceiling **moves over time** (start **R100 000 / day**). Margin retained under the desk path funds infrastructure that raises the ceiling, so more volume can clear without vault float.
+That ceiling **moves over time** (start **R100 000 / day**). Margin retained under the desk path funds infrastructure that raises the ceiling, so more volume can clear without vault float.
 
 ---
 
@@ -27,13 +27,13 @@ Avoid “internal / external” in product copy if possible; **desk float** vs *
 
 | Knob | v1 value | Notes |
 |---|---|---|
-| **Desk same-day ceiling** | **R100 000 / user / day** | Keep `DAILY_LIQUID_ZAR_CAP`. Vault augments **beyond each user’s** R100k. Ceiling raised later (R150k → R1M…). |
+| **Desk same-day ceiling** | **R100 000 / user / day** | Keep `DAILY_LIQUID_ZAR_CAP`. Vault augments **beyond each user’s** R100k. Ceiling raised later (R150k → R1M…). |
 | **Vault same-day cutoff** | **15:00 SAST** | Banking hours: USDC → cash must clear while banks can still move money. After cutoff, vault supply joins the **next cycle** (24–48h return), not same-day desk augmentation. |
 | **Standard vault cycle** | Open **09:00** → cutoff **15:00** → return **09:00** next cycle morning | Already delivery-note schedule; may span ~18–48h depending on when funded. |
-| **Provider share of vault-attributable margin** | **40%** (config) | Applies only to margin tagged as vault-backed — not to desk-float margin. |
-| **v1 ship** | Same-day vault beyond R100k **in first cut** | Plus settle attribution fix so desk margin cannot spill to providers. |
+| **Provider share of vault-attributable margin** | **40%** (config) | Applies only to realised margin on legs tagged as vault-backed — not to desk-float margin. |
+| **v1 ship** | Same-day vault beyond R100k **in first cut** | Plus settle attribution from tagged legs. |
 
-Hard rule: **reward ≤ economic claim on vault-used capital.** It must be impossible to pay a provider more than their share of **vault-attributable** margin (and never a share of full desk margin when vault used is dust).
+Hard rule: **reward ≤ 40% of realised margin on vault-funded legs.** It must be impossible to pay a provider a share of desk margin, or a calculated return when no margin was earned.
 
 ---
 
@@ -54,7 +54,21 @@ Same-day / immediate ZAR demand
 **Same-day vault path:** USDC in before **15:00 SAST** can be converted and used to extend same-day payout beyond the desk ceiling.  
 **Standard vault path:** after cutoff / normal cycle → capital locks into the delivery note and returns next morning(s); reward still only if that capital was **used**.
 
-If vault capital sits idle (`used = 0`) → **zero rewards**, even if desk margin was large.
+If vault capital sits idle or is committed but **not deployed** onto a settlement leg → **zero rewards**, even if desk margin was large.
+
+---
+
+## Settlement leg tags
+
+Every new `reserve_instant` and `reserve_early_clear` leg records:
+
+- `floatSource`: `desk` | `vault` | `mixed`
+- `deskFundedZar` / `vaultFundedZar`
+- `vaultCycleDay` when any vault USDC funded the leg
+
+Desk fills first up to the per-user daily ceiling. Residual ZAR may be tagged vault, up to remaining committed vault capacity on that cycle.
+
+Past legs written before tagging stay as they were. Past settled cycles are not re-settled.
 
 ---
 
@@ -62,20 +76,25 @@ If vault capital sits idle (`used = 0`) → **zero rewards**, even if desk margi
 
 Per cycle / day:
 
-1. `marginDeskUsdc` — margin on legs covered by desk float (≤ ceiling). → **PAGA 100%**.
-2. `marginVaultUsdc` — margin on legs that **drew vault float**. → split with providers.
+1. `marginDeskUsdc` — realised margin on desk-funded legs. → **PAGA 100%**.
+2. `marginVaultUsdc` — realised margin on vault-funded legs (mixed legs split by ZAR share). → split with providers.
 3. `providerPool = marginVaultUsdc × providerSharePct` (v1: **0.40**)
 4. For each provider with `usedUsdc > 0`:  
    `reward = providerPool × (usedUsdc / totalVaultUsedUsdc)`
-5. If `totalVaultUsedUsdc == 0` → `reward = 0` for everyone.
+5. If vault USDC was not deployed onto tagged legs → `reward = 0`.
+6. If realised vault margin is 0 → `reward = 0`.
+7. No `filled × cycleReturnPct` formula stands in for realised margin.
 
-Principal: return used principal to idle; **add only `reward`**.
+Principal: return used principal to idle at settle. **Add only `reward`**.
 
-### Dust example (fixed)
+If settlement evidence for the cycle is missing (book failed, or legs in the window are untagged), **principal still returns** and **rewards stay pending** until tagged evidence arrives.
 
-- Desk margin ≈ $1 319, vault used ≈ $0.01, sole provider.  
-- Correct: almost all margin is **desk** → provider reward ≈ **$0** (or only the tiny vault-backed slice if any).  
-- Wrong (today): 50% of full margin → ~$659 to dust.
+A manual admin settlement remains possible. It is recorded as `marginSource: manual` with `settledByUid`.
+
+### Dust example
+
+- Desk margin ≈ $1 319, vault used ≈ $0.01, sole provider, no vault-funded leg margin.  
+- Correct: provider reward = **$0**. Desk margin stays with PAGA.
 
 ---
 
@@ -85,7 +104,7 @@ Principal: return used principal to idle; **add only `reward`**.
 
 - `deskFloatCeilingZar` (start `100000`)
 - `vaultSameDayCutoffHourSast` (start `15`)
-- `providerSharePct` (start `0.5`)
+- `providerSharePct` (start `0.4`)
 
 `vaultCycles/{cycleDay}`:
 
@@ -94,24 +113,23 @@ Principal: return used principal to idle; **add only `reward`**.
 - `marginDeskUsdc`
 - `marginVaultUsdc`
 - `totalVaultUsedUsdc`
+- `deployedVaultUsdc`
 - `providerSharePct`
 - `providerPoolUsdc`
+- `evidenceComplete`
+- `rewardsPending` / `rewardsStatus`
+- `marginSource` (`corridor_spread` | `pending` | `manual` | `empty`)
+- `manual`, `settledByUid` when an admin settled by hand
+
+Settlement legs (`transactions`):
+
+- `floatSource`, `deskFundedZar`, `vaultFundedZar`, `vaultCycleDay`
 
 ---
 
-## Build order (after alignment)
-
-1. **Config** — `deskFloatCeilingZar = 100_000` (reuse / mirror `DAILY_LIQUID_ZAR_CAP`).
-2. **Settle fix** — rewards only from `marginVaultUsdc`; if vault used = 0 → $0. Cap vault-attributable margin so dust cannot inherit desk margin.
-3. **Attribution** — tag payouts / legs as `floatSource: desk | vault` when capital is drawn (desk first up to ceiling).
-4. **UI / MCP** — show desk ceiling, vault used, vault-attributable margin; agent gets the same object.
-5. **Ops** — raise ceiling over time without code changes.
-
----
-
-## Confirmed (2026-12-04)
+## Confirmed
 
 1. **Ceiling:** per-user R100k; vault beyond each user’s liquid cap.  
-2. **v1:** ship same-day vault beyond R100k + settle attribution.  
-3. **Provider share:** **40%** of vault-attributable only.  
-4. **Until leg tags:** `marginVaultUsdc = min(marginTotal, totalVaultUsed × returnPct/100)`.
+2. **Provider share:** **40%** of realised vault-attributable margin only.  
+3. **Attribution:** measured from legs tagged `floatSource: desk | vault | mixed`.  
+4. **No formula fallback** for realised margin.
