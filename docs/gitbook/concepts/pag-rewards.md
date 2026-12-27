@@ -9,12 +9,12 @@ Off-chain **reward unit** accrued when vault USDC **funds deliveries** (capital 
 Per cycle (code / facility definition):
 
 ```text
-marginVaultUsdc  = realised margin on vault-funded settlement legs
+marginVaultUsdc  = net realised margin on vault-funded settlement legs
 providerPoolUsdc = marginVaultUsdc × 0.40
 reward_i         = providerPoolUsdc × (used_i / totalVaultUsedUsdc)
 ```
 
-`cycleReturnPct` is an opportunity quote only. It is not used as realised settle margin. Missing settlement evidence leaves rewards pending. Confirmed zero margin, realised loss, or undeployed USDC pays zero.
+Vault profit and vault loss on the same cycle are netted before the 40% share. Mixed desk/vault legs contribute only the vault ZAR share. `cycleReturnPct` is an opportunity quote only. It is not used as realised settle margin. Missing or partial settlement evidence leaves rewards pending. Confirmed zero margin, realised loss, or undeployed USDC pays zero.
 
 Idle capital earns **nothing**. Desk-float margin under the daily ceiling is **not** shared with suppliers.
 

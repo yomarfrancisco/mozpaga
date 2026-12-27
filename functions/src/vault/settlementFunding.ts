@@ -4,8 +4,8 @@
  */
 import { DESK_FLOAT_CEILING_ZAR } from './vaultFloatPolicy'
 import {
-  marginUsdcFromSpreadMzn,
-  spreadMznFromReserveTx,
+  signedMarginUsdcFromSpreadMzn,
+  signedSpreadMznFromReserveTx,
   type ReserveInstantLike,
 } from './capitalMargin'
 import { FALLBACK_USD_ZAR } from './capitalDeskBridge'
@@ -35,6 +35,10 @@ function roundZar(n: number): number {
 
 function roundUsdc(n: number): number {
   return Math.round(Math.max(0, n) * 1e6) / 1e6
+}
+
+function roundSignedUsdc(n: number): number {
+  return Math.round(n * 1e6) / 1e6
 }
 
 /** SAST clock parts for a UTC millis instant. */
@@ -187,28 +191,29 @@ export function legBelongsToCycle(leg: TaggedSettlementLeg, cycleDay: string): b
   return true
 }
 
-export function vaultShareOfLegMarginUsdc(leg: TaggedSettlementLeg, usdMzn: number): number {
+function signedLegMarginUsdc(leg: TaggedSettlementLeg, usdMzn: number): number {
   if (!legIsTagged(leg) || !legRatesComplete(leg)) return 0
-  const spread = spreadMznFromReserveTx(leg)
-  const margin = marginUsdcFromSpreadMzn(spread, usdMzn)
-  if (!(margin > 0)) return 0
+  return signedMarginUsdcFromSpreadMzn(signedSpreadMznFromReserveTx(leg), usdMzn)
+}
+
+export function vaultShareOfLegMarginUsdc(leg: TaggedSettlementLeg, usdMzn: number): number {
+  const margin = signedLegMarginUsdc(leg, usdMzn)
+  if (margin === 0) return 0
   const zar = Math.max(0, Number(leg.amountZar) || 0)
   const vaultZar = Math.max(0, Number(leg.vaultFundedZar) || 0)
   if (String(leg.floatSource) === 'vault') return margin
   if (String(leg.floatSource) === 'desk' || !(zar > 0) || !(vaultZar > 0)) return 0
-  return roundUsdc(margin * Math.min(1, vaultZar / zar))
+  return roundSignedUsdc(margin * Math.min(1, vaultZar / zar))
 }
 
 export function deskShareOfLegMarginUsdc(leg: TaggedSettlementLeg, usdMzn: number): number {
-  if (!legIsTagged(leg) || !legRatesComplete(leg)) return 0
-  const spread = spreadMznFromReserveTx(leg)
-  const margin = marginUsdcFromSpreadMzn(spread, usdMzn)
-  return roundUsdc(Math.max(0, margin - vaultShareOfLegMarginUsdc(leg, usdMzn)))
+  const margin = signedLegMarginUsdc(leg, usdMzn)
+  return roundSignedUsdc(margin - vaultShareOfLegMarginUsdc(leg, usdMzn))
 }
 
 export type CycleMarginEvidence = {
   evidenceComplete: boolean
-  missingReason: 'untagged_legs' | 'incomplete_rates' | 'query_truncated' | null
+  missingReason: 'untagged_legs' | 'incomplete_rates' | 'query_truncated' | 'attribution_mismatch' | null
   txCount: number
   taggedCount: number
   vaultLegCount: number
@@ -260,8 +265,7 @@ export function attributeCycleMarginFromLegs(params: {
       continue
     }
     if (legRealisedLoss(leg)) realisedLoss = true
-    const spread = spreadMznFromReserveTx(leg)
-    if (spread > 0) spreadMzn += spread
+    spreadMzn += signedSpreadMznFromReserveTx(leg)
     const vaultMargin = vaultShareOfLegMarginUsdc(leg, params.usdMzn)
     const deskMargin = deskShareOfLegMarginUsdc(leg, params.usdMzn)
     marginVaultUsdc += vaultMargin
@@ -273,8 +277,8 @@ export function attributeCycleMarginFromLegs(params: {
   }
 
   spreadMzn = Math.round(spreadMzn * 100) / 100
-  marginVaultUsdc = roundUsdc(marginVaultUsdc)
-  marginDeskUsdc = roundUsdc(marginDeskUsdc)
+  marginVaultUsdc = roundSignedUsdc(marginVaultUsdc)
+  marginDeskUsdc = roundSignedUsdc(marginDeskUsdc)
   const truncated = params.queryTruncated === true
   const evidenceComplete = untagged === 0 && incompleteRates === 0 && !truncated
   const missingReason = truncated
@@ -290,7 +294,7 @@ export function attributeCycleMarginFromLegs(params: {
     txCount: cycleTxCount,
     taggedCount,
     vaultLegCount,
-    marginTotalUsdc: evidenceComplete ? roundUsdc(marginVaultUsdc + marginDeskUsdc) : 0,
+    marginTotalUsdc: evidenceComplete ? roundSignedUsdc(marginVaultUsdc + marginDeskUsdc) : 0,
     marginVaultUsdc: evidenceComplete ? marginVaultUsdc : 0,
     marginDeskUsdc: evidenceComplete ? marginDeskUsdc : 0,
     vaultFundedZar: roundZar(vaultFundedZar),
@@ -339,6 +343,17 @@ export function decideCycleRewards(params: {
   const fx = Number(params.usdZar) > 0 ? Number(params.usdZar) : FALLBACK_USD_ZAR
   const deployedVaultUsdc = roundUsdc(params.evidence.vaultFundedZar / fx)
   const attributedZar = Math.max(0, Number(params.vaultZarAttributedZar) || 0)
+  const evidencedZar = Math.max(0, Number(params.evidence.vaultFundedZar) || 0)
+  if (attributedZar > 0 && Math.abs(attributedZar - evidencedZar) > 0.01) {
+    return {
+      rewardsPending: filled > 0,
+      marginVaultUsdc: 0,
+      marginDeskUsdc: 0,
+      marginTotalUsdc: 0,
+      deployedVaultUsdc: 0,
+      reason: 'evidence_missing',
+    }
+  }
   if (!(filled > 0) || !(deployedVaultUsdc > 0) || !(params.evidence.vaultLegCount > 0)) {
     if (filled > 0 && attributedZar > 0) {
       return {
@@ -359,19 +374,20 @@ export function decideCycleRewards(params: {
       reason: filled > 0 ? 'undeployed' : 'zero_margin',
     }
   }
-  if (!(params.evidence.marginVaultUsdc > 0)) {
+  const netVaultUsdc = Number(params.evidence.marginVaultUsdc) || 0
+  if (!(netVaultUsdc > 0)) {
     return {
       rewardsPending: false,
       marginVaultUsdc: 0,
-      marginDeskUsdc: params.evidence.marginDeskUsdc,
-      marginTotalUsdc: params.evidence.marginTotalUsdc,
+      marginDeskUsdc: Math.max(0, params.evidence.marginDeskUsdc),
+      marginTotalUsdc: Math.max(0, params.evidence.marginTotalUsdc),
       deployedVaultUsdc,
-      reason: params.evidence.realisedLoss ? 'realised_loss' : 'zero_margin',
+      reason: netVaultUsdc < 0 || params.evidence.realisedLoss ? 'realised_loss' : 'zero_margin',
     }
   }
   return {
     rewardsPending: false,
-    marginVaultUsdc: params.evidence.marginVaultUsdc,
+    marginVaultUsdc: netVaultUsdc,
     marginDeskUsdc: params.evidence.marginDeskUsdc,
     marginTotalUsdc: params.evidence.marginTotalUsdc,
     deployedVaultUsdc,

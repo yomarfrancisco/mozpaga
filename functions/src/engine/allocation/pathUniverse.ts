@@ -10,12 +10,12 @@
  * Mozambique has 7 banks, so 3,360 accounts. South Africa has 8 banks, so
  * 3,840 accounts. EFT capacity is 3,360 × 3,840 = 12,902,400 paths.
  *
- * Every one of those 12,902,400 EFT paths is live: the engine can address it,
- * score it, and allocate to it today. The live cycle scores a stratified slice
- * of at least 22,400 of those paths. A factored splitter can partition one
- * obligation across the full universe when per-path caps require it. The
- * product is addressed by index. It is not materialised as 12,902,400 objects.
- * Historical use of a path is a separate record from whether the path is live.
+ * Every one of those 12,902,400 EFT combinations is addressable: the engine can
+ * open it, score it, and include it in a factored split today. The live cycle
+ * scores a stratified slice of at least 22,400 of those combinations. Production
+ * execution still places money on the desk's current legal settlement pairs.
+ * The product is addressed by index. It is not materialised as 12,902,400 objects.
+ * Historical use of a combination is a separate record from whether it is addressable.
  */
 
 export const CORRIDOR_BANKS = [

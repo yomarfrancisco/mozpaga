@@ -3,6 +3,8 @@ import { describe, it } from 'node:test'
 import {
   marginUsdcFromSpreadMzn,
   pickSettleMarginUsdc,
+  signedMarginUsdcFromSpreadMzn,
+  signedSpreadMznFromReserveTx,
   spreadMznFromReserveTx,
   sumCorridorMarginUsdc,
 } from './capitalMargin'
@@ -17,6 +19,26 @@ describe('capitalMargin', () => {
         costRateMZNperZAR: 4.0,
       }),
       400
+    )
+  })
+
+  it('keeps a sell below cost as a signed realised loss', () => {
+    assert.equal(
+      signedSpreadMznFromReserveTx({
+        amountZar: 1000,
+        sellRateMZNperZAR: 3.6,
+        costRateMZNperZAR: 4.0,
+      }),
+      -400
+    )
+    assert.equal(signedMarginUsdcFromSpreadMzn(-400, 64), -6.25)
+    assert.equal(
+      spreadMznFromReserveTx({
+        amountZar: 1000,
+        sellRateMZNperZAR: 3.6,
+        costRateMZNperZAR: 4.0,
+      }),
+      0
     )
   })
 

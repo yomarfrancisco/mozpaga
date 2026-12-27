@@ -77,7 +77,7 @@ Past legs written before tagging stay as they were. Past settled cycles are not 
 Per cycle / day:
 
 1. `marginDeskUsdc` — realised margin on desk-funded legs. → **PAGA 100%**.
-2. `marginVaultUsdc` — realised margin on vault-funded legs (mixed legs split by ZAR share). → split with providers.
+2. `marginVaultUsdc` — net realised margin on vault-funded legs (mixed legs split by ZAR share). Profit and loss on the same cycle are netted. → split with providers.
 3. `providerPool = marginVaultUsdc × providerSharePct` (v1: **0.40**)
 4. For each provider with `usedUsdc > 0`:  
    `reward = providerPool × (usedUsdc / totalVaultUsedUsdc)`
@@ -87,7 +87,7 @@ Per cycle / day:
 
 Principal: return used principal to idle at settle. **Add only `reward`**.
 
-If settlement evidence for the cycle is missing (book failed, untagged legs, missing sell/cost rates, a truncated query, or vault capital attributed with no matching vault legs), **principal still returns** and **rewards stay pending** until complete tagged evidence arrives. Confirmed zero margin and confirmed realised loss pay zero. Cycle membership is applied before margin is counted.
+If settlement evidence for the cycle is missing (book failed, untagged legs, missing sell/cost rates, a truncated query, vault capital attributed with no matching vault legs, or attributed vault ZAR that does not match the vault ZAR on those legs), **principal still returns** and **rewards stay pending** until complete tagged evidence arrives. Confirmed zero margin and confirmed realised loss pay zero. Cycle membership is applied before margin is counted.
 
 A manual admin settlement remains possible. It is recorded as `marginSource: manual` with `settledByUid`.
 
