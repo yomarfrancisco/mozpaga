@@ -229,7 +229,130 @@ export function mapRestToTool(
   return { kind: 'not_found' }
 }
 
+export type VaultRestOperation = {
+  method: 'GET' | 'POST'
+  path: string
+  tool: string
+  summary: string
+}
+
+/** Every REST operation the vault facade serves, excluding the OpenAPI document itself. */
+export const VAULT_REST_OPERATIONS: VaultRestOperation[] = [
+  { method: 'POST', path: '/pair', tool: 'pair', summary: 'Pair with code' },
+  { method: 'GET', path: '/mandate', tool: 'get_mandate', summary: 'Mandate' },
+  { method: 'GET', path: '/capacity', tool: 'get_capacity', summary: 'Capacity' },
+  { method: 'GET', path: '/position', tool: 'get_position', summary: 'Position' },
+  { method: 'GET', path: '/terms', tool: 'get_terms', summary: 'Terms' },
+  { method: 'GET', path: '/risk', tool: 'get_risk_disclosure', summary: 'Risk disclosure' },
+  { method: 'GET', path: '/cycles', tool: 'get_cycle_history', summary: 'Cycle history' },
+  { method: 'GET', path: '/cycle-risk', tool: 'get_cycle_risk', summary: 'Cycle risk' },
+  { method: 'GET', path: '/opportunity', tool: 'get_opportunity', summary: 'Opportunity feed' },
+  { method: 'GET', path: '/catalog', tool: 'get_data_catalog', summary: 'Data catalog' },
+  { method: 'GET', path: '/float', tool: 'get_float_series', summary: 'Float series' },
+  { method: 'GET', path: '/market-risk', tool: 'get_market_risk', summary: 'Market risk' },
+  {
+    method: 'POST',
+    path: '/wallet/register',
+    tool: 'register_agent_wallet',
+    summary: 'Register agent wallet (SIWS)',
+  },
+  {
+    method: 'POST',
+    path: '/deposit-instructions',
+    tool: 'deposit_instructions',
+    summary: 'Deposit instructions',
+  },
+  { method: 'POST', path: '/commit', tool: 'commit_to_cycle', summary: 'Commit to cycle' },
+  { method: 'POST', path: '/cancel-offer', tool: 'cancel_offer', summary: 'Cancel offer' },
+  {
+    method: 'GET',
+    path: '/withdrawals',
+    tool: 'get_withdrawal_status',
+    summary: 'List withdrawals',
+  },
+  {
+    method: 'POST',
+    path: '/withdrawals',
+    tool: 'request_withdrawal',
+    summary: 'Request withdrawal',
+  },
+  {
+    method: 'GET',
+    path: '/withdrawals/{id}',
+    tool: 'get_withdrawal',
+    summary: 'Get withdrawal by id',
+  },
+]
+
+function openApiPathKey(path: string): string {
+  return path
+}
+
+function openApiOperation(op: VaultRestOperation) {
+  const bearer = op.tool === 'pair' ? [] : [{ bearerAuth: [] }]
+  const parameters: Array<Record<string, unknown>> = []
+  if (op.path === '/cycles' || op.path === '/float') {
+    parameters.push({
+      name: 'limit',
+      in: 'query',
+      required: false,
+      schema: { type: 'number' },
+    })
+  }
+  if (op.path === '/withdrawals/{id}') {
+    parameters.push({
+      name: 'id',
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    })
+  }
+  if (op.method === 'POST' && op.tool !== 'pair') {
+    parameters.push({ $ref: '#/components/parameters/IdempotencyKey' })
+  }
+  const tool = VAULT_AGENT_TOOLS.find((t) => t.name === op.tool)
+  const requestBody =
+    op.method === 'POST'
+      ? {
+          required: op.tool === 'pair',
+          content: {
+            'application/json': {
+              schema: tool?.inputSchema || {
+                type: 'object',
+                additionalProperties: true,
+              },
+            },
+          },
+        }
+      : undefined
+  return {
+    summary: op.summary,
+    operationId: `${op.method.toLowerCase()}_${op.tool}`,
+    security: bearer,
+    ...(parameters.length ? { parameters } : {}),
+    ...(requestBody ? { requestBody } : {}),
+  }
+}
+
+export function openApiOperationsFromDocument(
+  doc: ReturnType<typeof buildOpenApiDocument>
+): Array<{ method: string; path: string }> {
+  const out: Array<{ method: string; path: string }> = []
+  for (const [path, methods] of Object.entries(doc.paths)) {
+    for (const method of Object.keys(methods)) {
+      out.push({ method: method.toUpperCase(), path })
+    }
+  }
+  return out.sort((a, b) => `${a.method} ${a.path}`.localeCompare(`${b.method} ${b.path}`))
+}
+
 export function buildOpenApiDocument() {
+  const paths: Record<string, Record<string, unknown>> = {}
+  for (const op of VAULT_REST_OPERATIONS) {
+    const key = openApiPathKey(op.path)
+    paths[key] = paths[key] || {}
+    paths[key]![op.method.toLowerCase()] = openApiOperation(op)
+  }
   return {
     openapi: '3.0.3',
     info: {
@@ -254,63 +377,7 @@ export function buildOpenApiDocument() {
         },
       },
     },
-    paths: {
-      '/pair': {
-        post: {
-          summary: 'Pair with code',
-          security: [],
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['code'],
-                  properties: {
-                    code: { type: 'string' },
-                    name: { type: 'string' },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      '/mandate': { get: { summary: 'Mandate', security: [{ bearerAuth: [] }] } },
-      '/capacity': { get: { summary: 'Capacity', security: [{ bearerAuth: [] }] } },
-      '/position': { get: { summary: 'Position', security: [{ bearerAuth: [] }] } },
-      '/terms': { get: { summary: 'Terms', security: [{ bearerAuth: [] }] } },
-      '/withdrawals': {
-        get: { summary: 'List withdrawals', security: [{ bearerAuth: [] }] },
-        post: {
-          summary: 'Request withdrawal',
-          security: [{ bearerAuth: [] }],
-          parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
-        },
-      },
-      '/withdrawals/{id}': {
-        get: {
-          summary: 'Get withdrawal by id',
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
-          ],
-        },
-      },
-      '/deposit-instructions': {
-        post: { summary: 'Deposit instructions', security: [{ bearerAuth: [] }] },
-      },
-      '/wallet/register': {
-        post: { summary: 'Register agent wallet (SIWS)', security: [{ bearerAuth: [] }] },
-      },
-      '/commit': {
-        post: {
-          summary: 'Commit to cycle',
-          security: [{ bearerAuth: [] }],
-          parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
-        },
-      },
-    },
+    paths,
   }
 }
 

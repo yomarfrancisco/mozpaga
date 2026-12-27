@@ -4,6 +4,38 @@
 
 Settlement infrastructure for licensed FX operators on corridors where bank liquidity is hidden.
 
+## Solana and programmable settlement capital
+
+PAGA connects programmable USDC capital on Solana to existing cross-border trade settlement.
+
+Banks supply the underlying liquidity. PAGA's proprietary float supports concurrent settlement commitments. Approved capital providers can supply additional USDC when settlement demand exceeds available desk capacity.
+
+The integration includes:
+
+- Phantom wallet authentication and Solana Pay deposits.
+- Unique transaction references and automatic USDC reconciliation.
+- Agent-accessible capital allocation through MCP and REST.
+- Owner-defined wallet permissions and allocation mandates.
+- Settlement-cycle commitments against residual capital demand.
+- Provider-level capital accounting and redemption workflows.
+
+USDC transfers occur on Solana. Bank settlement, evidence reconciliation and capital accounting occur offchain. Sprint notes are in [`COLOSSEUM.md`](COLOSSEUM.md).
+
+The Bayesian routing engine determines how payments can be delivered. The capital facility expands how many payments PAGA can accept concurrently.
+
+### Where to inspect the implementation
+
+| Part | File |
+|---|---|
+| Deposits | [`functions/src/vault/solanaUsdcSupply.ts`](functions/src/vault/solanaUsdcSupply.ts) |
+| Wallet sign-in | [`functions/src/vault/siws.ts`](functions/src/vault/siws.ts) |
+| Agent permissions | [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts) |
+| Capital ledger | [`functions/src/vault/capitalLedger.ts`](functions/src/vault/capitalLedger.ts) |
+| Settlement demand | [`functions/src/vault/capitalDeskBridge.ts`](functions/src/vault/capitalDeskBridge.ts) |
+| Cycle management | [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts) |
+| Margin attribution | [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
+| Withdrawals | [`functions/src/vault/usdcWithdrawal.ts`](functions/src/vault/usdcWithdrawal.ts) |
+
 ## The problem
 
 Banks ration dollars and local currency through queues, limits, and internal policy, so a payment can fail even when demand and accounts exist. PAGA has to infer that hidden capacity, split the obligation across legal routes, and keep enough float in place for settlement to continue.
@@ -42,9 +74,10 @@ pnpm install
 pnpm --dir functions install
 pnpm test
 pnpm compare
+pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. `pnpm replay:cycle` replays one made-up capital cycle locally.
 
 ## Architecture
 
@@ -58,8 +91,6 @@ flowchart LR
   execution --> evidence
   vault[Vault USDC] -.-> control
 ```
-
-The controller treats vault USDC as a funding source. That part is early.
 
 ## The app
 
