@@ -6,7 +6,7 @@ First commit of the sprint: [`5602ef60`](https://github.com/yomarfrancisco/mozpa
 
 First onchain commit: [`3cc1ebfd`](https://github.com/yomarfrancisco/mozpaga/commit/3cc1ebfdefb021f5880f4630a5a4b2defc9ab4ec) — 26 November 2026, Add Phantom Solana Pay USDC supply for Earn vault.
 
-Last commit recorded here: [`db318973`](https://github.com/yomarfrancisco/mozpaga/commit/db3189738e325d2547e33b8f900be8e01d676730) — 27 December 2026, Put the Solana capital story, Colosseum notes, and full vault OpenAPI in the repo. The sprint window runs through 29 December 2026.
+Last commit recorded here: [`6b5568a5`](https://github.com/yomarfrancisco/mozpaga/commit/6b5568a5f8dc265c3b4e1052034defe1a47d977a) — 27 December 2026, Keep vault rewards on this cycle's realised margin and keep every corridor path live. The sprint window runs through 29 December 2026.
 
 ## Before the sprint
 
@@ -40,6 +40,7 @@ Onchain and vault capital work landed in this window.
 | 27 Dec | [`7897bc3c`](https://github.com/yomarfrancisco/mozpaga/commit/7897bc3c67a62747e5ee3df1bba126f39d32ba46) | Rewards from realised vault-leg margin — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
 | 27 Dec | [`74ead64d`](https://github.com/yomarfrancisco/mozpaga/commit/74ead64dd4fd4cf0809fd6121997da2e2a7f0004) | Local capital-cycle replay — [`functions/src/vault/replayCapitalCycle.ts`](functions/src/vault/replayCapitalCycle.ts) |
 | 27 Dec | [`db318973`](https://github.com/yomarfrancisco/mozpaga/commit/db3189738e325d2547e33b8f900be8e01d676730) | README Solana section, Colosseum notes, vault OpenAPI for all 19 REST operations — [`src/lib/vault/vaultAgentTransport.ts`](src/lib/vault/vaultAgentTransport.ts) |
+| 27 Dec | [`6b5568a5`](https://github.com/yomarfrancisco/mozpaga/commit/6b5568a5f8dc265c3b4e1052034defe1a47d977a) | Cycle-scoped realised vault margin, live 12,902,400 corridor paths, live 12% on-cost quote — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts), [`functions/src/engine/allocation/pathUniverse.ts`](functions/src/engine/allocation/pathUniverse.ts) |
 
 Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts). Agent permissions and mandates: [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts).
 
