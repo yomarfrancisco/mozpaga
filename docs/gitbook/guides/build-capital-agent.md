@@ -38,7 +38,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/wallet/register \
   -d '{"address":"AGENT_SOLANA_ADDRESS"}'
 ```
 
-If the response is `needsSiws`, the owner signs the challenge in the PAGA app with Phantom. Do not invent a signature. PAGA never holds agent private keys.
+If the response is `needsSiws`, the owner signs the challenge in the PAGA app with Phantom. The agent waits for that signature. PAGA never holds agent private keys.
 
 The registered wallet becomes the redeem wallet. Withdrawals return only to that wallet.
 

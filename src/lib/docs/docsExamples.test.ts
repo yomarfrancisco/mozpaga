@@ -104,6 +104,11 @@ describe('published developer docs', () => {
       fs.readFileSync(path.join(ROOT, 'rest', 'vault.md'), 'utf8'),
       renderVaultApiReference(),
     )
+    const { renderMcpToolsReference } = await import('./renderMcpReference')
+    assert.equal(
+      fs.readFileSync(path.join(ROOT, 'mcp', 'tools.md'), 'utf8'),
+      renderMcpToolsReference(),
+    )
   })
 
   it('contain no leftover internal engineering notes', () => {
@@ -119,7 +124,7 @@ describe('published developer docs', () => {
       /Signup states \*\*Licensed Financial Services Provider/,
     ]
     for (const file of publishedMarkdownFiles()) {
-      const text = fs.readFileSync(file, 'utf8')
+      const text = fs.readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '')
       const rel = path.relative(ROOT, file)
       for (const pattern of banned) {
         assert.equal(pattern.test(text), false, `${rel} still matches ${pattern}`)

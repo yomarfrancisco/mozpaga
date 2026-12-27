@@ -66,9 +66,12 @@ describe('vault agent transport parity map', () => {
     assert.ok(doc.paths['/withdrawals'])
     assert.ok(doc.paths['/withdrawals/{id}'])
     assert.ok(doc.info.description.includes('MCP'))
-    const position = doc.paths['/position']?.get as { responses?: Record<string, unknown> }
+    const position = doc.paths['/position']?.get as {
+      responses?: Record<string, { content?: { 'application/json'?: { example?: unknown } } }>
+    }
     assert.ok(position?.responses?.['200'])
     assert.ok(position?.responses?.['401'])
+    assert.ok(position?.responses?.['200']?.content?.['application/json']?.example)
   })
 
   it('OpenAPI describes every vault REST operation the facade serves', () => {

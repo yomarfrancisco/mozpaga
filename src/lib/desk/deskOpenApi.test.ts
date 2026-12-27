@@ -16,9 +16,13 @@ describe('desk OpenAPI', () => {
         assert.ok(post.responses?.['403'])
         continue
       }
-      const schema = post.responses?.['200']?.content?.['application/json']?.schema
+      const json = post.responses?.['200']?.content?.['application/json'] as
+        | { schema?: Record<string, unknown>; example?: unknown }
+        | undefined
+      const schema = json?.schema
       assert.ok(schema, `${path} is missing a 200 schema`)
       assert.ok(schema?.properties, `${path} 200 schema has no properties`)
+      assert.ok(json?.example, `${path} is missing a 200 JSON example`)
     }
   })
 })

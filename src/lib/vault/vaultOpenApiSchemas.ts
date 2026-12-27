@@ -1,5 +1,7 @@
 /** Request, response and error schemas for the vault REST OpenAPI document. */
 
+import { vaultExamples } from '../docs/agentApiFixtures'
+
 type Schema = Record<string, unknown>
 
 const errorSchema: Schema = {
@@ -63,18 +65,27 @@ const opportunitySchema: Schema = {
   },
 }
 
-function jsonResponse(description: string, schema: Schema) {
+function jsonResponse(description: string, schema: Schema, example?: unknown) {
   return {
     description,
-    content: { 'application/json': { schema } },
+    content: {
+      'application/json': {
+        schema,
+        ...(example !== undefined ? { example } : {}),
+      },
+    },
   }
 }
 
 const errorResponses = {
-  '400': jsonResponse('Validation failed', errorSchema),
-  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema),
-  '403': jsonResponse('Scope missing or mandate inactive', errorSchema),
-  '404': jsonResponse('Not found', errorSchema),
+  '400': jsonResponse('Validation failed', errorSchema, { error: 'wallet / address required' }),
+  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema, vaultExamples.unauthorized),
+  '403': jsonResponse('Scope missing or mandate inactive', errorSchema, vaultExamples.forbidden),
+  '404': jsonResponse('Not found', errorSchema, {
+    ok: false,
+    error: 'Withdrawal not found',
+    id: 'WITHDRAWAL_ID',
+  }),
 }
 
 const success: Record<string, Schema> = {
@@ -89,6 +100,13 @@ const success: Record<string, Schema> = {
       desk_mandate: { type: 'object', additionalProperties: true },
       vault_mandate: { type: ['object', 'null'], additionalProperties: true },
       mcp_server: { type: 'string' },
+      desk_rest: { type: 'string' },
+      vault_rest: { type: 'string' },
+      openapi_desk: { type: 'string' },
+      openapi_vault: { type: 'string' },
+      treasury: { type: 'string' },
+      mint: { type: 'string' },
+      fundFirst: { type: 'string' },
       rest_base: { type: 'string' },
       openapi: { type: 'string' },
       note: { type: 'string' },
@@ -215,12 +233,56 @@ const success: Record<string, Schema> = {
     additionalProperties: true,
     properties: {
       ok: { type: 'boolean' },
-      cycles: { type: 'array', items: { type: 'object', additionalProperties: true } },
-      live: { type: 'object', additionalProperties: true },
-      risk: { type: 'number' },
-      level: { type: 'string' },
-      drivers: { type: 'array', items: { type: 'object', additionalProperties: true } },
-      buffer: { type: 'object', additionalProperties: true },
+      cycles: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: true,
+          properties: {
+            date: { type: 'string' },
+            hours: { type: 'number' },
+            onTime: { type: 'boolean' },
+          },
+        },
+      },
+      live: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          startedAt: { type: 'number' },
+          elapsedHours: { type: 'number' },
+          dueAt: { type: 'number' },
+        },
+      },
+      risk: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          early: { type: 'number' },
+          onTime: { type: 'number' },
+          late: { type: 'number' },
+          severe: { type: 'number' },
+          notReturned: { type: 'number' },
+        },
+      },
+      level: { type: 'string', enum: ['low', 'moderate', 'high'] },
+      drivers: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: true,
+          properties: {
+            key: { type: 'string' },
+            status: { type: 'string' },
+            ok: { type: 'boolean' },
+          },
+        },
+      },
+      buffer: {
+        type: 'object',
+        additionalProperties: true,
+        properties: { amount: { type: 'number' } },
+      },
     },
   },
   get_opportunity: {
@@ -368,33 +430,12 @@ const success: Record<string, Schema> = {
   },
 }
 
-const examples: Record<string, unknown> = {
-  pair: {
-    ok: true,
-    api_key: 'paga_…',
-    agent_name: 'Cursor',
-    scopes: ['corridor.read'],
-    mcp_server: 'https://www.mozpaga.xyz/api/paga/mcp',
-    note: 'Store api_key. One key for corridor + vault (when scoped).',
-  },
-  get_position: {
-    ok: true,
-    position: {
-      availableUsdc: 0,
-      committedUsdc: 0,
-      inUseUsdc: 0,
-      pendingWithdrawalUsdc: 0,
-      pagPoints: 0,
-    },
-  },
-  deposit_instructions: {
-    ok: true,
-    treasury: 'TREASURY_FROM_RESPONSE',
-    mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-    amountUsdc: 100,
-    solanaPayUrl: 'solana:…',
-  },
-}
+const SIWS_TOOLS = new Set([
+  'register_agent_wallet',
+  'commit_to_cycle',
+  'cancel_offer',
+  'request_withdrawal',
+])
 
 export function vaultOpenApiResponses(tool: string): Record<string, unknown> {
   const schema = success[tool] || {
@@ -402,15 +443,25 @@ export function vaultOpenApiResponses(tool: string): Record<string, unknown> {
     additionalProperties: true,
     properties: { ok: { type: 'boolean' } },
   }
-  const example = examples[tool]
-  const ok = jsonResponse('Success', schema)
-  if (example) {
-    ;(ok.content['application/json'] as Record<string, unknown>).example = example
+  const example = (vaultExamples as Record<string, unknown>)[tool]
+  const ok = jsonResponse('Success', schema, example)
+  if (SIWS_TOOLS.has(tool)) {
+    const content = ok.content['application/json'] as Record<string, unknown>
+    content.examples = {
+      success: { value: example },
+      needsSiws: { value: vaultExamples.needs_siws },
+    }
   }
   const responses: Record<string, unknown> = { '200': ok }
   if (tool !== 'pair') {
     responses['401'] = errorResponses['401']
-    responses['403'] = errorResponses['403']
+    if (tool === 'get_mandate' || tool === 'register_agent_wallet') {
+      responses['400'] = jsonResponse('Agent inactive, paused, or validation failed', errorSchema, {
+        error: 'No active agent mandate for this key.',
+      })
+    } else {
+      responses['403'] = errorResponses['403']
+    }
   }
   if (
     tool === 'register_agent_wallet' ||
@@ -428,6 +479,6 @@ export function vaultOpenApiResponses(tool: string): Record<string, unknown> {
 
 export function vaultOpenApiScope(tool: string): 'none' | 'corridor.read' | 'vault.allocate' {
   if (tool === 'pair') return 'none'
-  if (tool === 'register_agent_wallet') return 'corridor.read'
+  if (tool === 'register_agent_wallet' || tool === 'get_mandate') return 'corridor.read'
   return 'vault.allocate'
 }

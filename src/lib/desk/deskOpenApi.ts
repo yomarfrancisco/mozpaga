@@ -1,5 +1,7 @@
 /** Public desk REST OpenAPI. ChatGPT Actions can still pass api_key in the body. */
 
+import { deskExamples } from '../docs/agentApiFixtures'
+
 const DESK_REST = 'https://www.mozpaga.xyz/api/desk'
 
 type Schema = Record<string, unknown>
@@ -25,9 +27,11 @@ function jsonResponse(description: string, schema: Schema, example?: unknown) {
 }
 
 const errors = {
-  '400': jsonResponse('Validation failed', errorSchema),
-  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema),
-  '403': jsonResponse('Mandate does not allow this tool', errorSchema),
+  '400': jsonResponse('Validation failed', errorSchema, { error: 'Validation failed' }),
+  '401': jsonResponse('Missing, invalid or revoked api_key', errorSchema, deskExamples.unauthorized),
+  '403': jsonResponse('Mandate does not allow this tool', errorSchema, {
+    error: 'Mandate does not allow reading rates',
+  }),
 }
 
 const apiKey = {
@@ -60,6 +64,58 @@ const payInAccount: Schema = {
     recipient: { type: 'string' },
     accountNumber: { type: 'string' },
   },
+}
+
+const journeySlot: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    id: { type: 'string' },
+    kind: { type: 'string', enum: ['immediate', 'slot'] },
+    status: { type: 'string', enum: ['planned', 'due', 'paid', 'moved', 'failed'] },
+    amountZar: { type: 'number' },
+    paidZar: { type: 'number' },
+    atMs: { type: 'number' },
+    atLabel: { type: ['string', 'null'] },
+    paidAtMs: { type: ['number', 'null'] },
+    paidAtLabel: { type: ['string', 'null'] },
+  },
+}
+
+const journey: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    paymentReference: { type: ['string', 'null'] },
+    acceptedAtMs: { type: 'number' },
+    acceptedAtLabel: { type: ['string', 'null'] },
+    mznAccepted: { type: 'number' },
+    sellRate: { type: 'number' },
+    totalZar: { type: 'number' },
+    immediateZar: { type: 'number' },
+    paidZar: { type: 'number' },
+    remainingZar: { type: 'number' },
+    complete: { type: 'boolean' },
+    nextLandingAtMs: { type: ['number', 'null'] },
+    nextLandingLabel: { type: ['string', 'null'] },
+    payoutBankTag: { type: ['string', 'null'] },
+    slots: { type: 'array', items: journeySlot },
+  },
+}
+
+const activityEventProperties: Record<string, Schema> = {
+  routingAction: { type: ['string', 'null'] },
+  amountValue: { type: ['number', 'null'] },
+  amountCurrency: { type: ['string', 'null'] },
+  createdAtMs: { type: ['number', 'null'] },
+  title: { type: ['string', 'null'] },
+  body: { type: ['string', 'null'] },
+}
+
+const activityEvent: Schema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: activityEventProperties,
 }
 
 function authedBody(extra?: Record<string, unknown>, required: string[] = []) {
@@ -142,12 +198,7 @@ export function buildDeskOpenApi() {
                   note: { type: 'string' },
                 },
               },
-              {
-                ok: true,
-                api_key: 'paga_…',
-                scopes: ['corridor.read'],
-                mcp_server: 'https://www.mozpaga.xyz/api/paga/mcp',
-              },
+              deskExamples.pair,
             ),
             '400': errors['400'],
           },
@@ -162,22 +213,26 @@ export function buildDeskOpenApi() {
           security: [{ bearerAuth: [] }],
           requestBody: authedBody(),
           responses: {
-            '200': jsonResponse('Rates', {
-              type: 'object',
-              additionalProperties: true,
-              properties: {
-                ok: { type: 'boolean' },
-                corridor: { type: 'string' },
-                sellRateMZNperZAR: { type: 'number' },
-                sellRateDisplay: { type: 'string' },
-                payoutRules,
-                payByBanks: { type: 'string' },
-                payInAccounts: { type: 'array', items: payInAccount },
-                convert: { type: 'object', additionalProperties: true },
-                howToAnswerLanding: { type: 'string' },
-                note: { type: 'string' },
+            '200': jsonResponse(
+              'Rates',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  corridor: { type: 'string' },
+                  sellRateMZNperZAR: { type: 'number' },
+                  sellRateDisplay: { type: 'string' },
+                  payoutRules,
+                  payByBanks: { type: 'string' },
+                  payInAccounts: { type: 'array', items: payInAccount },
+                  convert: { type: 'object', additionalProperties: true },
+                  howToAnswerLanding: { type: 'string' },
+                  note: { type: 'string' },
+                },
               },
-            }),
+              deskExamples.get_rates,
+            ),
             ...errors,
           },
         },
@@ -186,32 +241,90 @@ export function buildDeskOpenApi() {
         post: {
           operationId: 'get_payments',
           summary: 'Operator reference, balances, payout journeys and recent activity',
+          description:
+            'Journeys are the transaction-specific settlement record. A wallet balance change alone does not confirm a particular payment. This payload does not include a proof identifier.',
           'x-openai-isConsequential': false,
           'x-paga-scope': 'corridor.read',
           security: [{ bearerAuth: [] }],
           requestBody: authedBody(),
           responses: {
-            '200': jsonResponse('Payments', {
-              type: 'object',
-              additionalProperties: true,
-              properties: {
-                ok: { type: 'boolean' },
-                paymentReference: { type: ['string', 'null'] },
-                fundAccountNumber: { type: ['string', 'null'] },
-                fundBankShort: { type: ['string', 'null'] },
-                payInAccounts: { type: 'array', items: payInAccount },
-                yourWallet: { type: 'object', additionalProperties: true },
-                payoutRules,
-                payoutBudget: { type: 'object', additionalProperties: true },
-                journeys: { type: 'array', items: { type: 'object', additionalProperties: true } },
-                thisPayment: { type: ['object', 'null'], additionalProperties: true },
-                lastPayIn: { type: ['object', 'null'], additionalProperties: true },
-                lastPayout: { type: ['object', 'null'], additionalProperties: true },
-                payments: { type: 'array', items: { type: 'object', additionalProperties: true } },
-                howToAnswerLanding: { type: 'string' },
-                note: { type: 'string' },
+            '200': jsonResponse(
+              'Payments',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  paymentReference: { type: ['string', 'null'] },
+                  fundAccountNumber: { type: ['string', 'null'] },
+                  fundBankShort: { type: ['string', 'null'] },
+                  payInAccounts: { type: 'array', items: payInAccount },
+                  yourWallet: {
+                    type: 'object',
+                    additionalProperties: true,
+                    properties: {
+                      mznBalance: { type: 'number' },
+                      zarBalance: { type: 'number' },
+                      liquidZar: { type: 'number' },
+                      meaning: { type: 'string' },
+                    },
+                  },
+                  payoutRules,
+                  payoutBudget: {
+                    type: 'object',
+                    additionalProperties: true,
+                    properties: {
+                      cycleKey: { type: 'string' },
+                      cycleStartAtMs: { type: 'number' },
+                      cycleEndAtMs: { type: 'number' },
+                      cycleStartLabel: { type: ['string', 'null'] },
+                      cycleEndLabel: { type: ['string', 'null'] },
+                      budgetZar: { type: 'number' },
+                      committedZar: { type: 'number' },
+                      remainingZar: { type: 'number' },
+                      meaning: { type: 'string' },
+                    },
+                  },
+                  journeys: { type: 'array', items: journey },
+                  thisPayment: { ...journey, type: ['object', 'null'] },
+                  mznBalance: { type: 'number' },
+                  zarBalance: { type: 'number' },
+                  liquidZar: { type: 'number' },
+                  firstPayoutStatus: { type: ['string', 'null'] },
+                  lastPayIn: { ...activityEvent, type: ['object', 'null'] },
+                  lastPayout: {
+                    type: ['object', 'null'],
+                    additionalProperties: true,
+                    properties: {
+                      ...activityEventProperties,
+                      payoutBankTag: { type: ['string', 'null'] },
+                    },
+                  },
+                  payments: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      additionalProperties: true,
+                      properties: {
+                        id: { type: 'string' },
+                        kind: { type: ['string', 'null'] },
+                        routingAction: { type: ['string', 'null'] },
+                        title: { type: ['string', 'null'] },
+                        body: { type: ['string', 'null'] },
+                        amountValue: { type: ['number', 'null'] },
+                        amountCurrency: { type: ['string', 'null'] },
+                        paymentReference: { type: ['string', 'null'] },
+                        payoutBankTag: { type: ['string', 'null'] },
+                        createdAtMs: { type: ['number', 'null'] },
+                      },
+                    },
+                  },
+                  howToAnswerLanding: { type: 'string' },
+                  note: { type: 'string' },
+                },
               },
-            }),
+              deskExamples.get_payments,
+            ),
             ...errors,
           },
         },
@@ -225,28 +338,32 @@ export function buildDeskOpenApi() {
           security: [{ bearerAuth: [] }],
           requestBody: authedBody(),
           responses: {
-            '200': jsonResponse('Banks', {
-              type: 'object',
-              additionalProperties: true,
-              properties: {
-                ok: { type: 'boolean' },
-                banks: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    additionalProperties: true,
-                    properties: {
-                      linkedBankId: { type: 'string' },
-                      country: { type: ['string', 'null'] },
-                      bankName: { type: ['string', 'null'] },
-                      accountHolderName: { type: ['string', 'null'] },
-                      accountMasked: { type: 'string' },
-                      isDefault: { type: 'boolean' },
+            '200': jsonResponse(
+              'Banks',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  banks: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      additionalProperties: true,
+                      properties: {
+                        linkedBankId: { type: 'string' },
+                        country: { type: ['string', 'null'] },
+                        bankName: { type: ['string', 'null'] },
+                        accountHolderName: { type: ['string', 'null'] },
+                        accountMasked: { type: 'string' },
+                        isDefault: { type: 'boolean' },
+                      },
                     },
                   },
                 },
               },
-            }),
+              deskExamples.get_linked_banks,
+            ),
             ...errors,
           },
         },
@@ -260,22 +377,27 @@ export function buildDeskOpenApi() {
           security: [{ bearerAuth: [] }],
           requestBody: authedBody(),
           responses: {
-            '200': jsonResponse('Mandate', {
-              type: 'object',
-              additionalProperties: true,
-              properties: {
-                ok: { type: 'boolean' },
-                mandate: { type: 'object', additionalProperties: true },
-                desk_mandate: { type: 'object', additionalProperties: true },
-                vault_mandate: { type: ['object', 'null'], additionalProperties: true },
-                scopes: { type: 'array', items: { type: 'string' } },
-                status: { type: 'string' },
-                name: { type: ['string', 'null'] },
-                authMode: { type: 'string' },
-                mcp_server: { type: 'string' },
-                note: { type: 'string' },
+            '200': jsonResponse(
+              'Mandate',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  mandate: { type: 'object', additionalProperties: true },
+                  desk_mandate: { type: 'object', additionalProperties: true },
+                  vault_mandate: { type: ['object', 'null'], additionalProperties: true },
+                  scopes: { type: 'array', items: { type: 'string' } },
+                  status: { type: 'string' },
+                  name: { type: ['string', 'null'] },
+                  authMode: { type: 'string' },
+                  holdConvertEnabled: { type: 'boolean' },
+                  mcp_server: { type: 'string' },
+                  note: { type: 'string' },
+                },
               },
-            }),
+              deskExamples.get_mandate,
+            ),
             ...errors,
           },
         },

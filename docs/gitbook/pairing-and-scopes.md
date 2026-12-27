@@ -7,7 +7,7 @@
 | MCP | `https://www.mozpaga.xyz/api/paga/mcp` |
 | Pair | `https://www.mozpaga.xyz/api/paga/pair` |
 
-Legacy aliases: `/api/desk/mcp`, `/api/vault/mcp` → unified server. Desk/vault REST twins remain.
+Legacy aliases `/api/desk/mcp` and `/api/vault/mcp` point at the unified server. Desk and vault REST remain available at `/api/desk` and `/api/vault/rest/v1`.
 
 ## Scopes
 
@@ -17,6 +17,17 @@ Legacy aliases: `/api/desk/mcp`, `/api/vault/mcp` → unified server. Desk/vault
 | `vault.allocate` | Approved **agent wallet** + **active** capital mandate + agent status `active` |
 
 **Payouts:** never granted to agents.
+
+## From corridor.read to vault.allocate
+
+1. **Pair.** `POST /api/paga/pair` or MCP `pair`. The key receives `corridor.read`. Save `api_key`.
+2. **Discover tools.** Unauthenticated `tools/list` already shows `pair` and corridor tools, including `register_agent_wallet`. After pair, send the Bearer key and call `get_mandate`. `scopes` is `["corridor.read"]`.
+3. **Register the wallet.** Call `register_agent_wallet` / `POST /api/vault/rest/v1/wallet/register`. The first call returns HTTP 200 with `needsSiws` and a challenge. The owner signs in the PAGA app with Phantom. Retry with `address`, `message` and `signature`.
+4. **Owner authorises the mandate.** The owner sets limits in the app and approves them. There is no agent tool that activates the mandate.
+5. **Confirm scopes.** Call desk `get_mandate` again. `vault.allocate` appears only when the wallet is approved, the capital mandate is active, and agent status is `active`.
+6. **Re-fetch `tools/list`.** Vault allocate tools appear on the same key. No second pairing.
+
+Vault REST `GET /mandate` can be called after pair. It returns the vault mandate, treasury and mint. MCP `get_mandate` returns the desk pairing payload. Read `scopes` from the desk payload.
 
 ## Upgrade
 
