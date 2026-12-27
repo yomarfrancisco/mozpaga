@@ -122,7 +122,7 @@ export function DocsHome() {
           <strong>Supply settlement capital</strong>
           <span>Allocate USDC on Solana under an owner&apos;s mandate.</span>
         </Link>
-        <Link href="/docs#how-settlement-works" className={`${styles.entryCard} ${styles.entryChart}`}>
+        <Link href="/docs/concepts/how-settlement-works" className={`${styles.entryCard} ${styles.entryChart}`}>
           <span className={styles.chartWrap}>
             <EngineChart />
           </span>
@@ -196,7 +196,7 @@ export function DocsHome() {
         </ol>
         <p className={styles.note}>
           Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the
-          case at hand. Do not hard-code times.
+          case at hand.
         </p>
       </section>
 
@@ -206,7 +206,7 @@ export function DocsHome() {
             <p className={styles.kicker}>How settlement works</p>
             <h2>Every settlement teaches the router.</h2>
           </div>
-          <Link href="/docs#how-settlement-works">
+          <Link href="/docs/concepts/how-settlement-works">
             How settlement works
             <ArrowIcon />
           </Link>

@@ -28,14 +28,13 @@ If the owner already has an active/paused pairing, **Copy prompt** returns an **
 
 ## API key lifetime
 
-**No TTL in code.** Key remains valid until revoked (`status: revoked` skipped by auth). Prefix `paga_…`.
+API keys do not expire. They remain valid until revoked. Prefix `paga_…`.
 
 ## Revoke / disconnect
 
-- App: **Disconnect** on Your agent sheet → revokes desk + vault agent state; header returns to spark.
-- Callables: `desk_revokeAgent`, `vault_revokeAgent` (Firebase).
+Disconnect in the app: **Disconnect** on Your agent sheet. That revokes the pairing. The header returns to the spark.
 
-There is no separate public `paga_revoke` HTTP documented beyond those callables / app disconnect.
+There is no public HTTP revoke endpoint.
 
 ## Rotate
 

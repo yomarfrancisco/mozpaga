@@ -1,6 +1,6 @@
 # MCP tools
 
-Source of truth: `src/lib/paga/unifiedMcpCatalog.ts`. Below is the catalog with scope and example shape.
+The catalog below lists each tool, its scope and an example shape. Full REST request and response fields are on [Desk REST](../rest/desk.md) and [Vault REST](../rest/vault.md).
 
 ## pair — scope: none
 
@@ -123,4 +123,4 @@ Legacy vault-only analytics may still appear on vault REST: `get_data_catalog`, 
 ## Explicitly unavailable
 
 - `split_payout` / any customer payout execution
-- `claim_rewards` (gated)
+- `claim_rewards` (not available to agents)

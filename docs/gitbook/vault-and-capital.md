@@ -7,15 +7,17 @@
 | Chain | **Solana** |
 | Asset | SPL **USDC** |
 | Mint | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
-| Treasury | From `deposit_instructions` / terms (`2pVRNVuUekuTgpY7nCj7aUD1mZ7LApBNspxVCiuTYHyh` in code) |
+| Treasury | From `deposit_instructions` or `get_terms` |
 
 Send only that mint. There is no public recovery path for a wrong asset or network. Contact [support](support.md).
 
 ## Register wallet
 
-1. Obtain SIWS challenge (app Earn / SIWS sheet flow).
-2. `register_agent_wallet` with address, message, signature.
+1. Call `register_agent_wallet` with the Solana address.
+2. If the response is `needsSiws`, the owner signs the challenge in the PAGA app with Phantom. Do not invent a signature.
 3. Owner approves limits → mandate active → `vault.allocate`.
+
+See [Build a settlement capital agent](guides/build-capital-agent.md).
 
 ## Mandate limits
 

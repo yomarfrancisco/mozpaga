@@ -2,11 +2,11 @@
 
 ## Licence
 
-Signup states **Licensed Financial Services Provider (FSP 52815)**.
+NASASA Network Agency holds FSP 52815. Econometrica (Pty) Ltd, operating as PAGA, is a juristic representative.
 
 ## KYC
 
-End users complete KYC in the PAGA app (Didit webhook path exists for compliance events). Agents do **not** perform KYC over MCP.
+End users complete KYC in the PAGA app. Agents do **not** perform KYC over MCP.
 
 ## What the API exposes
 
