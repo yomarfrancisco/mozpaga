@@ -49,7 +49,7 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
   {
     name: 'get_proof',
     description:
-      'Read-only lookup of already published payout proofs for this pairing, by paymentReference and optional partNo. Same public fields as GET /api/public/payout-proof. Does not publish proofs or list other accounts.',
+      'Read-only lookup of already published payout proofs for this pairing, by paymentReference and optional partNo. Same public fields as GET /api/public/payout-proof. Does not publish proofs or list other accounts. If more than one journey shares the paymentReference, read journeys.',
     scope: SCOPE_CORRIDOR_READ,
     inputSchema: {
       type: 'object',

@@ -320,6 +320,18 @@ function openApiOperation(op: VaultRestOperation) {
     parameters.push({ $ref: '#/components/parameters/IdempotencyKey' })
   }
   const tool = VAULT_AGENT_TOOLS.find((t) => t.name === op.tool)
+  const requestExample =
+    op.tool === 'pair'
+      ? { code: 'ABCD-EFGH', name: 'Cursor' }
+      : op.tool === 'register_agent_wallet'
+        ? { address: 'AGENT_SOLANA_ADDRESS' }
+        : op.tool === 'deposit_instructions'
+          ? { amountUsdc: 100 }
+          : op.tool === 'commit_to_cycle' ||
+              op.tool === 'request_withdrawal' ||
+              op.tool === 'cancel_offer'
+            ? { amountUsdc: 100, idempotencyKey: 'example-1' }
+            : {}
   const requestBody =
     op.method === 'POST'
       ? {
@@ -330,6 +342,7 @@ function openApiOperation(op: VaultRestOperation) {
                 type: 'object',
                 additionalProperties: true,
               },
+              example: requestExample,
             },
           },
         }

@@ -45,8 +45,22 @@ API keys do not expire. They remain valid until revoked. Prefix `paga_…`.
 
 Disconnect in the app: **Disconnect** on Your agent sheet. That revokes the pairing. The header returns to the spark.
 
-There is no public HTTP revoke endpoint.
+HTTP revoke:
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/revoke \
+  -H "authorization: Bearer $PAGA_API_KEY"
+```
+
+A signed-in owner session token can also call the same endpoint. Revoke deletes every stored key for that pairing. After revoke, the old `api_key` returns 401.
 
 ## Rotate
 
-There is no dedicated rotate endpoint. Revoke, then create a new pairing code and `pair` again.
+Rotate issues a replacement `api_key` and revokes every previous key for that owner. It requires a signed-in owner session and the same fresh SMS confirmation as the account page. An `api_key` cannot rotate itself, mint a replacement, or widen scopes.
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/rotate \
+  -H "authorization: Bearer $PAGA_OWNER_ID_TOKEN"
+```
+
+The response includes the new `api_key` once. Store it. The previous key stops working.

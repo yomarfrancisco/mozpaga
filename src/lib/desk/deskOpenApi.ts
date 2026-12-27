@@ -86,6 +86,7 @@ const journey: Schema = {
   type: 'object',
   additionalProperties: true,
   properties: {
+    journeyId: { type: 'string' },
     paymentReference: { type: ['string', 'null'] },
     acceptedAtMs: { type: 'number' },
     acceptedAtLabel: { type: ['string', 'null'] },
@@ -118,7 +119,11 @@ const activityEvent: Schema = {
   properties: activityEventProperties,
 }
 
-function authedBody(extra?: Record<string, unknown>, required: string[] = []) {
+function authedBody(
+  extra?: Record<string, unknown>,
+  required: string[] = [],
+  example?: Record<string, unknown>,
+) {
   return {
     required: true,
     content: {
@@ -131,6 +136,7 @@ function authedBody(extra?: Record<string, unknown>, required: string[] = []) {
           },
           ...(required.length ? { required } : {}),
         },
+        example: example || {},
       },
     },
   }
@@ -334,7 +340,7 @@ export function buildDeskOpenApi() {
           operationId: 'get_proof',
           summary: 'Read already published payout proofs for this pairing',
           description:
-            'Owner-isolated lookup by paymentReference and optional partNo. Returns the same public fields as GET /api/public/payout-proof. Does not publish proofs, list other accounts, or return full account numbers. get_payments still does not include a proof identifier.',
+            'Owner-isolated lookup by paymentReference and optional partNo. Returns the same public fields as GET /api/public/payout-proof. Does not publish proofs, list other accounts, or return full account numbers. get_payments still does not include a proof identifier. If more than one journey shares the paymentReference, parts is empty and journeys lists each match.',
           'x-openai-isConsequential': false,
           'x-paga-scope': 'corridor.read',
           security: [{ bearerAuth: [] }],
@@ -350,6 +356,7 @@ export function buildDeskOpenApi() {
               },
             },
             ['paymentReference'],
+            { paymentReference: 'EXAMPLE-REF' },
           ),
           responses: {
             '200': jsonResponse(
@@ -365,7 +372,9 @@ export function buildDeskOpenApi() {
                     type: 'string',
                     enum: ['published', 'unpublished', 'not_paid', 'delayed', 'not_found', 'partial', 'unavailable'],
                   },
+                  journeyCount: { type: 'number' },
                   parts: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                  journeys: { type: 'array', items: { type: 'object', additionalProperties: true } },
                   note: { type: 'string' },
                 },
               },
@@ -473,6 +482,7 @@ export function buildDeskOpenApi() {
               },
             },
             ['legs'],
+            { legs: [{ amountZar: 1000, linkedBankId: 'LINKED_BANK_ID' }] },
           ),
           responses: {
             '403': jsonResponse('Mandate does not allow split payouts', errorSchema, {

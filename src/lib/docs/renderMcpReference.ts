@@ -6,6 +6,7 @@ import {
   type McpToolDef,
 } from '../paga/unifiedMcpCatalog'
 import { MCP_TOOL_TO_EXAMPLE, deskExamples, needsSiwsExample, vaultExamples } from './agentApiFixtures'
+import { assertValidJsonSchema } from './validateJsonSchema'
 
 function jsonBlock(value: unknown): string {
   return ['```json', JSON.stringify(value, null, 2), '```'].join('\n')
@@ -61,6 +62,7 @@ function envelope(result: unknown, isError: boolean, httpStatus: number, scopes:
 function renderTool(tool: McpToolDef): string {
   const example = MCP_TOOL_TO_EXAMPLE[tool.name]
   const args = exampleArgs(tool)
+  assertValidJsonSchema(args, tool.inputSchema, `${tool.name} MCP example arguments`)
   const lines = [
     `## ${tool.name}`,
     '',

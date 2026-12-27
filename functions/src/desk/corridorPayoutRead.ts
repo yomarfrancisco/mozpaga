@@ -68,6 +68,7 @@ export function serializeJourney(j: PayoutJourney) {
   const remainingZar = roundMajor(Math.max(0, totalZar - paidZar))
   const nextLandingAtMs = j.complete ? null : j.nextSlotAtMs ?? null
   return {
+    journeyId: j.journeyId,
     paymentReference: j.paymentReference,
     acceptedAtMs: j.acceptedAtMs,
     acceptedAtLabel: formatPayoutWhenLabel(j.acceptedAtMs),

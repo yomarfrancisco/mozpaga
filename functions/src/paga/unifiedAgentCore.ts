@@ -596,6 +596,29 @@ export async function exchangeUnifiedPairing(params: {
   }
 }
 
+const AGENT_KEY_COLS = ['pagaAgentKeys', 'deskAgentKeys', 'agentKeys'] as const
+
+export function looksLikeAgentApiKey(token: string): boolean {
+  return String(token || '').trim().startsWith('paga_')
+}
+
+/** Delete every desk/vault/unified key document for this owner, plus any extra hashes. */
+export async function deleteAllAgentKeysForUid(
+  uid: string,
+  extraHashes: string[] = [],
+): Promise<void> {
+  const hashes = new Set(extraHashes.filter(Boolean))
+  for (const col of AGENT_KEY_COLS) {
+    const snap = await db().collection(col).where('uid', '==', uid).get()
+    for (const doc of snap.docs) hashes.add(doc.id)
+  }
+  await Promise.all(
+    [...hashes].flatMap((hash) =>
+      AGENT_KEY_COLS.map((col) => db().collection(col).doc(hash).delete().catch(() => undefined)),
+    ),
+  )
+}
+
 /** Kill the live pairing everywhere (paga + desk + vault keys and docs). */
 export async function revokeUnifiedPairing(uid: string): Promise<void> {
   const now = Date.now()
@@ -611,16 +634,13 @@ export async function revokeUnifiedPairing(uid: string): Promise<void> {
     if (d.keyHash) hashes.add(String(d.keyHash))
     if (d.pairingCodeHash) pairingHashes.add(String(d.pairingCodeHash))
   }
-  const keyCols = ['pagaAgentKeys', 'deskAgentKeys', 'agentKeys'] as const
   const pairingCols = ['pagaAgentPairings', 'deskAgentPairings', 'agentPairings'] as const
-  await Promise.all([
-    ...[...hashes].flatMap((h) =>
-      keyCols.map((col) => db().collection(col).doc(h).delete().catch(() => undefined))
+  await deleteAllAgentKeysForUid(uid, [...hashes])
+  await Promise.all(
+    [...pairingHashes].flatMap((h) =>
+      pairingCols.map((col) => db().collection(col).doc(h).delete().catch(() => undefined)),
     ),
-    ...[...pairingHashes].flatMap((h) =>
-      pairingCols.map((col) => db().collection(col).doc(h).delete().catch(() => undefined))
-    ),
-  ])
+  )
 
   const deskMandate = asDeskMandate(pagaSnap.data()?.deskMandate ?? deskSnap.data()?.mandate)
   const vaultMandate = asVaultMandate(
@@ -658,14 +678,7 @@ export async function issueUnifiedApiKey(params: {
   const uid = params.uid
   const now = Date.now()
   const existing = (await pagaAgentRef(uid).get()).data() || {}
-  if (existing.keyHash) {
-    const oldHash = String(existing.keyHash)
-    await Promise.all(
-      (['pagaAgentKeys', 'deskAgentKeys', 'agentKeys'] as const).map((col) =>
-        db().collection(col).doc(oldHash).delete().catch(() => undefined)
-      )
-    )
-  }
+  await deleteAllAgentKeysForUid(uid, existing.keyHash ? [String(existing.keyHash)] : [])
 
   const apiKey = randomUnifiedApiKey()
   const keyHash = hashSecret(apiKey)
@@ -741,4 +754,74 @@ export async function resolveUnifiedApiKey(token: string): Promise<{
     return { uid, keyHash, scopes, keyData: data }
   }
   return null
+}
+
+export async function revokeWithBearerToken(token: string): Promise<{
+  status: number
+  json: Record<string, unknown>
+}> {
+  const bearer = String(token || '').trim()
+  if (!bearer) return { status: 401, json: { error: 'Missing Bearer token' } }
+  if (looksLikeAgentApiKey(bearer)) {
+    const resolved = await resolveUnifiedApiKey(bearer)
+    if (!resolved) return { status: 401, json: { error: 'Invalid agent key' } }
+    await revokeUnifiedPairing(resolved.uid)
+    return { status: 200, json: { ok: true, revoked: true } }
+  }
+  try {
+    const decoded = await admin.auth().verifyIdToken(bearer)
+    if (!decoded.uid) return { status: 401, json: { error: 'Invalid token' } }
+    await revokeUnifiedPairing(decoded.uid)
+    return { status: 200, json: { ok: true, revoked: true } }
+  } catch {
+    return { status: 401, json: { error: 'Invalid token' } }
+  }
+}
+
+export async function rotateWithOwnerSession(token: string): Promise<{
+  status: number
+  json: Record<string, unknown>
+}> {
+  const bearer = String(token || '').trim()
+  if (!bearer) return { status: 401, json: { error: 'Missing Bearer token' } }
+  if (looksLikeAgentApiKey(bearer)) {
+    return {
+      status: 403,
+      json: { error: 'Rotate requires a signed-in owner session' },
+    }
+  }
+  try {
+    const decoded = await admin.auth().verifyIdToken(bearer)
+    if (!decoded.uid) return { status: 401, json: { error: 'Invalid token' } }
+    const { consumeFreshSms, requireApprovedOperator } = await import('../account/accountActions')
+    await requireApprovedOperator(decoded.uid)
+    await consumeFreshSms(decoded.uid)
+    const issued = await issueUnifiedApiKey({ uid: decoded.uid })
+    return {
+      status: 200,
+      json: {
+        ok: true,
+        api_key: issued.apiKey,
+        keySuffix: issued.keySuffix,
+        name: issued.name,
+        note: 'Store api_key. The previous key is revoked. Rotate cannot be called with an api_key.',
+      },
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Rotate failed'
+    if (
+      message.includes('Confirm a fresh SMS code first') ||
+      message.includes('Account is not an approved operator yet')
+    ) {
+      return {
+        status: 403,
+        json: {
+          error: message.includes('Confirm a fresh SMS code first')
+            ? 'Confirm a fresh SMS code first'
+            : 'Account is not an approved operator yet',
+        },
+      }
+    }
+    return { status: 401, json: { error: 'Invalid token' } }
+  }
 }

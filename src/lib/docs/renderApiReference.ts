@@ -1,5 +1,6 @@
 import { buildDeskOpenApi } from '../desk/deskOpenApi'
 import { buildOpenApiDocument, VAULT_REST_PUBLIC } from '../vault/vaultAgentTransport'
+import { assertValidJsonSchema } from './validateJsonSchema'
 
 type Schema = Record<string, unknown>
 type Operation = Record<string, unknown>
@@ -108,6 +109,7 @@ function exampleBody(schema: Schema | null, path: string): unknown {
   if (!schema) return undefined
   const properties = asSchema(schema.properties) || {}
   if (path === '/pair') return { code: 'ABCD-EFGH', name: 'Cursor' }
+  if (path === '/get_proof') return { paymentReference: 'EXAMPLE-REF' }
   if (path === '/split_payout') {
     return { legs: [{ amountZar: 1000, linkedBankId: 'LINKED_BANK_ID' }] }
   }
@@ -179,6 +181,9 @@ function renderOperation(params: {
   }
 
   const body = method === 'GET' ? undefined : requestExample(op) ?? exampleBody(req, path)
+  if (body !== undefined && req) {
+    assertValidJsonSchema(body, req, `${method} ${path} request example`)
+  }
   lines.push('', '#### Example request', '', curlExample({ method, url, body, auth, idempotency }))
   if (body !== undefined) {
     lines.push('', '#### Example request body', '', jsonBlock(body))

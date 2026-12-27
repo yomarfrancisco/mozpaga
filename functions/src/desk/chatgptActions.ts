@@ -11,6 +11,7 @@ import {
   executeDeskRoutingTool,
 } from './routingAgent'
 import { deskRoutingAiEnabled } from './routingAgentFlags'
+import { revokeWithBearerToken, rotateWithOwnerSession } from '../paga/unifiedAgentCore'
 
 const PROTOCOL_VERSION = '2025-03-26'
 
@@ -197,6 +198,7 @@ export function buildDeskChatgptOpenApi() {
                     partNo: { type: 'number' },
                   },
                 },
+                example: { api_key: 'paga_…', paymentReference: 'EXAMPLE-REF' },
               },
             },
           },
@@ -209,7 +211,9 @@ export function buildDeskChatgptOpenApi() {
                 paymentReference: { type: 'string' },
                 partNo: { type: ['number', 'null'] },
                 status: { type: 'string' },
+                journeyCount: { type: 'number' },
                 parts: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                journeys: { type: 'array', items: { type: 'object', additionalProperties: true } },
                 note: { type: 'string' },
               },
             }),
@@ -692,16 +696,29 @@ export const desk_chatgptActions = functions
       return
     }
 
+    const header = String(req.get('authorization') || '')
+    const bearerMatch = header.match(/^Bearer\s+(.+)$/i)
+    const bearer = bearerMatch?.[1]?.trim() || ''
+
+    if (req.method === 'POST' && path === '/revoke') {
+      const out = await revokeWithBearerToken(bearer)
+      res.status(out.status).json(out.json)
+      return
+    }
+    if (req.method === 'POST' && path === '/rotate') {
+      const out = await rotateWithOwnerSession(bearer)
+      res.status(out.status).json(out.json)
+      return
+    }
+
     // REST Actions: /pair, /get_rates, ...
     const tool = path.replace(/^\//, '').split('/')[0] || ''
     if (req.method === 'POST' && REST_TOOLS.has(tool)) {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
-      const header = String(req.get('authorization') || '')
-      const match = header.match(/^Bearer\s+(.+)$/i)
       const out = await executeDeskRoutingTool({
         tool,
         body,
-        bearerToken: match?.[1]?.trim() || null,
+        bearerToken: bearer || null,
       })
       res.status(out.status).json(out.json)
       return
@@ -720,6 +737,8 @@ export const desk_chatgptActions = functions
         '/get_linked_banks',
         '/get_mandate',
         '/split_payout',
+        '/revoke',
+        '/rotate',
       ],
     })
   })

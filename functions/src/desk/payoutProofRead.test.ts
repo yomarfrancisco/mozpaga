@@ -123,4 +123,54 @@ describe('assembleProofLookup', () => {
     assert.equal(out.status, 'not_found')
     assert.deepEqual(out.parts, [])
   })
+
+  it('keeps a stored null paymentReference on the public proof fields', () => {
+    const out = assembleProofLookup({
+      paymentReference: 'EXAMPLE-REF',
+      journey,
+      proofs: [{ ...published, paymentReference: null }],
+    })
+    assert.equal(out.parts[0]?.proof?.paymentReference, null)
+  })
+
+  it('returns every journey that shares a paymentReference', () => {
+    const out = assembleProofLookup({
+      paymentReference: 'EXAMPLE-REF',
+      journeys: [
+        {
+          journeyId: 'EXAMPLE-REF',
+          paymentReference: 'EXAMPLE-REF',
+          acceptedAtMs: 1,
+          complete: true,
+          slots: [{ status: 'paid', amountZar: 2349.7, paidZar: 2349.7 }],
+        },
+        {
+          journeyId: 'EXAMPLE-REF__k2',
+          paymentReference: 'EXAMPLE-REF',
+          acceptedAtMs: 2,
+          complete: true,
+          slots: [
+            { status: 'paid', amountZar: 10000, paidZar: 10000 },
+            { status: 'paid', amountZar: 12000, paidZar: 12000 },
+          ],
+        },
+      ],
+      proofs: [
+        {
+          ...published,
+          id: 'PROOF_PART_2',
+          partNo: 2,
+          partTotal: 2,
+          payoutAmountZar: 12000,
+        },
+      ],
+    })
+    assert.equal(out.journeyCount, 2)
+    assert.deepEqual(out.parts, [])
+    assert.equal(out.journeys[0]?.journeyId, 'EXAMPLE-REF')
+    assert.equal(out.journeys[1]?.journeyId, 'EXAMPLE-REF__k2')
+    assert.equal(out.journeys[0]?.parts[0]?.proof, null)
+    assert.equal(out.journeys[1]?.parts[1]?.proof?.id, 'PROOF_PART_2')
+    assert.equal(out.status, 'partial')
+  })
 })

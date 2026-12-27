@@ -7,6 +7,8 @@
 | Desk | `https://www.mozpaga.xyz/api/desk` |
 | Vault | `https://www.mozpaga.xyz/api/vault/rest/v1` |
 | Pair (unified) | `https://www.mozpaga.xyz/api/paga/pair` |
+| Revoke | `https://www.mozpaga.xyz/api/paga/revoke` |
+| Rotate | `https://www.mozpaga.xyz/api/paga/rotate` |
 
 ## Auth
 
@@ -33,7 +35,7 @@ The [desk](desk.md) and [vault](vault.md) references are generated from those do
 
 ## Errors
 
-Non-2xx with JSON body where implemented. **401/403** → missing scope or revoked key. There is no consolidated error catalogue. Read the status and JSON body from the route you called.
+Non-2xx with JSON body where implemented. **401/403** → missing scope or revoked key. See [Errors, limits and versioning](../errors-and-ops.md).
 
 ## Pagination
 
@@ -41,8 +43,8 @@ Vault list tools take `limit` where noted. Desk `get_payments` returns a curated
 
 ## Rate limits
 
-There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+The desk, vault and MCP handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 
-Vault paths are under `/rest/v1`. There is no formal breaking-change policy. Watch the [changelog](../changelog.md).
+Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Removing or renaming a documented field, changing a documented status meaning, or changing authentication is a breaking change and is recorded in the [changelog](../changelog.md). Clients should ignore unknown fields.
