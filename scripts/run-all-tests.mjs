@@ -51,6 +51,9 @@ console.log(`Running ${unitTests.length} unit test files and ${emulatorTests.len
 let failed = 0
 failed |= run('pnpm', ['exec', 'tsx', '--test', ...unitTests])
 
+console.log('Replaying one local capital cycle.')
+failed |= run('pnpm', ['exec', 'tsx', 'functions/src/vault/replayCapitalCycleCli.ts'])
+
 if (emulatorTests.length) {
   const java = spawnSync('java', ['-version'], { encoding: 'utf8' })
   if (java.error || java.status !== 0) {

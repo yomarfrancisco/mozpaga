@@ -11,9 +11,15 @@ import * as crypto from 'crypto'
 import bs58 from 'bs58'
 import { applyEarnOnboardingEvent } from './earnOnboarding'
 import { liveLiquidityRatePct } from './liquidityRateCurve'
+import {
+  VAULT_USDC_MINT,
+  VAULT_USDC_TREASURY,
+  recogniseInboundUsdc,
+  type ParsedUsdcTx,
+} from './usdcSupplyMatch'
 
-const TREASURY = '2pVRNVuUekuTgpY7nCj7aUD1mZ7LApBNspxVCiuTYHyh'
-const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+const TREASURY = VAULT_USDC_TREASURY
+const USDC_MINT = VAULT_USDC_MINT
 const LABEL = 'PAGA'
 const MESSAGE = 'Supply USDC to PAGA'
 
@@ -68,47 +74,7 @@ async function solanaRpc<T>(method: string, params: unknown[]): Promise<T> {
   return json.result as T
 }
 
-type TokenBalance = {
-  mint: string
-  owner?: string
-  accountIndex: number
-  uiTokenAmount?: { uiAmountString?: string | null; uiAmount?: number | null }
-}
-
-type ParsedIx = {
-  program?: string
-  programId?: string
-  parsed?: {
-    type?: string
-    info?: {
-      source?: string
-      destination?: string
-      authority?: string
-      multisigAuthority?: string
-      mint?: string
-      amount?: string
-      tokenAmount?: { uiAmount?: number | null; uiAmountString?: string | null; amount?: string }
-    }
-  }
-}
-
-type ParsedTx = {
-  meta: {
-    err: unknown
-    preTokenBalances?: TokenBalance[] | null
-    postTokenBalances?: TokenBalance[] | null
-    innerInstructions?: Array<{ instructions?: ParsedIx[] }> | null
-  } | null
-  transaction: {
-    message: {
-      accountKeys: Array<string | { pubkey: string; signer?: boolean }>
-      instructions?: ParsedIx[]
-    }
-  }
-}
-
-/** Observed treasury USDC ATA (owner = TREASURY). */
-const TREASURY_USDC_ATA = '3BWBdkrcQ2o51927WAniP1hSjhcaECF9px3EZcABPA74'
+type ParsedTx = ParsedUsdcTx
 
 /** Locked deposit rate — same curve as Earn rate panel / MCP. */
 function liveNoteRatePctAt(atMs: number): number {
@@ -168,101 +134,9 @@ function emptyPosition() {
   }
 }
 
-function accountKeyString(
-  k: string | { pubkey: string }
-): string {
-  return typeof k === 'string' ? k : String(k.pubkey || '')
-}
-
-function usdcReceivedByTreasury(tx: ParsedTx): number {
-  const meta = tx.meta
-  if (!meta) return 0
-  const pre = meta.preTokenBalances || []
-  const post = meta.postTokenBalances || []
-  const treasury = TREASURY
-
-  let preAmt = 0
-  let postAmt = 0
-  for (const b of pre) {
-    if (b.mint === USDC_MINT && b.owner === treasury) {
-      preAmt = Number(b.uiTokenAmount?.uiAmountString ?? b.uiTokenAmount?.uiAmount ?? 0)
-    }
-  }
-  for (const b of post) {
-    if (b.mint === USDC_MINT && b.owner === treasury) {
-      postAmt = Number(b.uiTokenAmount?.uiAmountString ?? b.uiTokenAmount?.uiAmount ?? 0)
-    }
-  }
-  if (!(postAmt > preAmt)) {
-    const keys = tx.transaction.message.accountKeys.map(accountKeyString)
-    for (const b of pre) {
-      if (b.mint !== USDC_MINT) continue
-      if (keys[b.accountIndex] === treasury) {
-        preAmt = Number(b.uiTokenAmount?.uiAmountString ?? b.uiTokenAmount?.uiAmount ?? 0)
-      }
-    }
-    for (const b of post) {
-      if (b.mint !== USDC_MINT) continue
-      if (keys[b.accountIndex] === treasury) {
-        postAmt = Number(b.uiTokenAmount?.uiAmountString ?? b.uiTokenAmount?.uiAmount ?? 0)
-      }
-    }
-  }
-  const delta = postAmt - preAmt
-  return delta > 0 ? Math.round(delta * 1e6) / 1e6 : 0
-}
-
-function senderFromTx(tx: ParsedTx): string | null {
-  const keys = tx.transaction.message.accountKeys
-  if (!keys.length) return null
-  return accountKeyString(keys[0]) || null
-}
-
 async function isSignatureClaimed(signature: string): Promise<boolean> {
   const snap = await db().collection('vaultClaimedSigs').doc(signature).get()
   return snap.exists
-}
-
-function allParsedInstructions(tx: ParsedTx): ParsedIx[] {
-  const top = tx.transaction.message.instructions || []
-  const inner =
-    tx.meta?.innerInstructions?.flatMap((group) => group.instructions || []) || []
-  return [...top, ...inner]
-}
-
-/** USDC amount from transfer / transferChecked that touches the treasury ATA. */
-function usdcInstructionAmountToTreasury(tx: ParsedTx): number {
-  let best = 0
-  for (const ix of allParsedInstructions(tx)) {
-    const parsed = ix.parsed
-    if (!parsed || typeof parsed !== 'object') continue
-    const type = String(parsed.type || '')
-    if (!/transfer/i.test(type)) continue
-    const info = parsed.info || {}
-    const mint = info.mint || ''
-    if (mint && mint !== USDC_MINT) continue
-    const dest = String(info.destination || '')
-    const src = String(info.source || '')
-    // Destination or source is treasury ATA (self-fund still counts while pending).
-    if (dest !== TREASURY_USDC_ATA && src !== TREASURY_USDC_ATA) continue
-    let amt = 0
-    if (info.tokenAmount) {
-      amt = Number(info.tokenAmount.uiAmountString ?? info.tokenAmount.uiAmount ?? 0)
-    } else if (info.amount != null) {
-      amt = Number(info.amount) / 1e6
-    }
-    if (amt > best) best = amt
-  }
-  return best > 0 ? Math.round(best * 1e6) / 1e6 : 0
-}
-
-function signerPubkeys(tx: ParsedTx): string[] {
-  return tx.transaction.message.accountKeys
-    .map((k, i) => {
-      if (typeof k === 'string') return i === 0 ? k : ''
-      return k.signer ? k.pubkey : ''
-    })
-    .filter(Boolean)
 }
 
 /**
@@ -285,22 +159,9 @@ async function parseInboundFromSig(
   if (!tx || tx.meta?.err) return null
   if (await isSignatureClaimed(signature)) return null
 
-  const keys = tx.transaction.message.accountKeys.map(accountKeyString)
-  const hasReference =
-    Boolean(opts?.reference) && keys.some((k) => k === opts!.reference)
-
-  const delta = usdcReceivedByTreasury(tx)
-  const instructed = usdcInstructionAmountToTreasury(tx)
-  const amountUsdc = Math.max(delta, instructed)
-  if (!(amountUsdc > 0.0000005)) return null
-
-  const signers = signerPubkeys(tx)
-  const external = signers.find((k) => k && k !== TREASURY)
-  const allowSelf = Boolean(opts?.allowSelfFund) || hasReference
-  if (!external && !allowSelf) return null
-
-  const sender = external || signers[0] || TREASURY
-  return { signature, amountUsdc, sender }
+  const recognised = recogniseInboundUsdc(tx, opts)
+  if (!recognised) return null
+  return { signature, amountUsdc: recognised.amountUsdc, sender: recognised.sender }
 }
 
 /**
