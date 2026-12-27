@@ -38,7 +38,7 @@ Synthetic values. Live proofs return the published public fields only. Full acco
 
 ## How an agent obtains a published proof
 
-After pairing, call `get_proof` / `POST /api/desk/get_proof` with the journey `paymentReference` and optional `partNo`. The lookup is limited to this pairing. It returns already published proofs with the same public fields as the GET above.
+After pairing, call `get_proof` / `POST /api/desk/get_proof` with the journey `paymentReference` and optional `partNo`. The lookup is limited to this pairing. It returns already published proofs with the same public fields as the GET above. If more than one journey shares that `paymentReference`, read `journeys[]`.
 
 `get_payments` does not return a proof identifier. Agents cannot list another account’s proofs. Publishing is `POST /api/payout-proof/publish` with a signed-in user session, not an agent `api_key` tool.
 

@@ -36,7 +36,7 @@ function requireUid(context: functions.https.CallableContext): string {
   return uid
 }
 
-async function consumeFreshSms(uid: string): Promise<void> {
+export async function consumeFreshSms(uid: string): Promise<void> {
   const ref = db().collection('users').doc(uid).collection('accountSecurity').doc('stepUp')
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref)
@@ -49,7 +49,7 @@ async function consumeFreshSms(uid: string): Promise<void> {
   })
 }
 
-async function requireApprovedOperator(uid: string): Promise<admin.firestore.DocumentData> {
+export async function requireApprovedOperator(uid: string): Promise<admin.firestore.DocumentData> {
   const snap = await db().collection('users').doc(uid).get()
   const data = snap.data() || {}
   if (!isKycApproved(data) || !isCompanyApproved(data)) {

@@ -14,6 +14,11 @@
 - Pay-in recognition now matches the monitored `paymentReference` to a journey. `lastPayIn` is recent account activity only.
 - Capital-agent tutorial includes a labelled illustrative provider-allocation example.
 - `get_proof` reads already published payout proofs for the paired account by `paymentReference` and optional `partNo`.
+- Desk REST `get_proof` request examples now include the required `paymentReference`. Published request examples are checked against their schemas.
+- `get_proof` returns every journey that shares a `paymentReference`. Published proof fields keep the stored public `paymentReference`, including `null`.
+- `get_payments.journeys[]` includes `journeyId`, so agents can distinguish journeys that share a `paymentReference`.
+- `POST /api/paga/revoke` revokes the current pairing. `POST /api/paga/rotate` issues a replacement key from a signed-in owner session. An `api_key` cannot rotate itself.
+- Error catalogue, versioning policy, and the absence of an application numeric rate limit are documented on the errors page.
 
 ## 2026-12-09
 

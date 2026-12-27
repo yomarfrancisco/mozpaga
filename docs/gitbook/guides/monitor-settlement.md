@@ -32,7 +32,7 @@ Use the strongest transaction-specific field that is present. Stop at the first 
 
 `yourWallet.zarBalance`, `zarBalance` and `liquidZar` are operator balances. They can change for reasons other than the payment you are watching. A balance change alone is not confirmation.
 
-Confirm pay-in by matching the monitored `paymentReference` to a journey. `get_payments` does not return a proof identifier. After a part is paid, call `get_proof` with that `paymentReference`. Publishing remains an authenticated app path, not an agent tool.
+Confirm pay-in by matching the monitored `paymentReference` to a journey. If more than one journey has that reference, distinguish them by `journeyId`, `acceptedAtMs`, amounts and slots. `get_payments` does not return a proof identifier. After a part is paid, call `get_proof` with that `paymentReference`. Publishing remains an authenticated app path, not an agent tool.
 
 ## 1. Read the live quote and pay-in instructions
 
@@ -77,7 +77,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_payments \
   -d '{}'
 ```
 
-Confirm pay-in by matching the monitored `paymentReference` to a journey in `get_payments.journeys`. `lastPayIn` is recent account activity only. It has no `paymentReference`. If no journey matches that reference, report recognition as unconfirmed.
+Confirm pay-in by matching the monitored `paymentReference` to a journey in `get_payments.journeys`. `lastPayIn` is recent account activity only. It has no `paymentReference`. If no journey matches that reference, report recognition as unconfirmed. If more than one journey matches, use `journeyId`, `acceptedAtMs`, amounts and slots to identify the payment being watched.
 
 The top-level `paymentReference` is the latest reference seen on activity. Confirm it against `journeys[].paymentReference`. A customer PDF or screenshot is not recognition.
 
@@ -146,7 +146,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_proof \
   -d '{"paymentReference":"EXAMPLE-REF"}'
 ```
 
-Pass `partNo` to read one payout part. Omit it to read every part of that payment.
+Pass `partNo` to read one payout part. Omit it to read every part of that payment. If `journeyCount` is greater than 1, `parts` is empty and each matching journey is in `journeys[]`.
 
 | `status` | Meaning |
 |---|---|

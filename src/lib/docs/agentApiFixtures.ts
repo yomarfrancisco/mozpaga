@@ -50,6 +50,7 @@ export const journeySlotPlannedExample = {
 }
 
 export const journeyPartialExample = {
+  journeyId: 'EXAMPLE-REF',
   paymentReference: 'EXAMPLE-REF',
   acceptedAtMs: 1797422400000,
   acceptedAtLabel: 'Wed 16 Dec 14:00 SAST',
@@ -171,13 +172,14 @@ export const deskExamples = {
     ],
     howToAnswerLanding:
       'Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.',
-    note: 'Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition.',
+    note: 'Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. If more than one journey shares that paymentReference, distinguish them by journeyId, acceptedAtMs, amounts and slots. A customer PDF or screenshot is not recognition.',
   },
   get_proof: {
     ok: true,
     paymentReference: 'EXAMPLE-REF',
     partNo: null,
     status: 'partial',
+    journeyCount: 1,
     parts: [
       {
         partNo: 1,
@@ -213,7 +215,51 @@ export const deskExamples = {
         proof: null,
       },
     ],
-    note: 'Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier.',
+    journeys: [
+      {
+        journeyId: 'EXAMPLE-REF',
+        acceptedAtMs: 1797422400000,
+        acceptedAtLabel: 'Wed 16 Dec 14:00 SAST',
+        complete: false,
+        status: 'partial',
+        parts: [
+          {
+            partNo: 1,
+            partTotal: 2,
+            slotStatus: 'paid',
+            amountZar: 10000,
+            paidZar: 10000,
+            proofStatus: 'published',
+            proof: {
+              id: 'PROOF_ID',
+              documentNo: 'POP-EXAMPLE',
+              statusLabel: 'Paid',
+              payoutAmountLabel: 'R 10 000.00',
+              payoutAmountZar: 10000,
+              beneficiaryName: 'EXAMPLE HOLDER',
+              payoutBankName: 'Example Bank',
+              payoutAccountLast4: '1234',
+              paidAtLabel: 'Wed 16 Dec · 15:10',
+              paymentReference: 'EXAMPLE-REF',
+              payinId: 'PAYIN_ID',
+              partNo: 1,
+              partTotal: 2,
+              issuedAtMs: 1797426600000,
+            },
+          },
+          {
+            partNo: 2,
+            partTotal: 2,
+            slotStatus: 'planned',
+            amountZar: 12000,
+            paidZar: 0,
+            proofStatus: 'not_paid',
+            proof: null,
+          },
+        ],
+      },
+    ],
+    note: 'Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier. If more than one journey shares this paymentReference, read journeys[] rather than parts[].',
   },
   get_linked_banks: {
     ok: true,

@@ -80,11 +80,11 @@ Suppliers earn **40% of vault-attributable margin** on capital **actually used**
 
 ### 19. Rate limits, errors, idempotency?
 
-Writes: send **`Idempotency-Key`**. There are no published numeric rate limits. Retry with backoff on 5xx. Errors: HTTP + JSON from each route; treat 401 as revoked/invalid key.
+Writes: send **`Idempotency-Key`**. The handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
 
 ### 20. Token scope, lifetime, revoke?
 
-Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wallet + active mandate. API keys do not expire. They remain valid until revoked. Disconnect in the app. Disconnect returns the header to the spark immediately.
+Scopes on the key: `corridor.read` always after pair; `vault.allocate` when wallet + active mandate. API keys do not expire. They remain valid until revoked. Disconnect in the app, or `POST /api/paga/revoke` with the current `api_key`. Rotate is `POST /api/paga/rotate` with a signed-in owner session. An `api_key` cannot rotate itself.
 
 ### 21. Personal / banking data?
 
@@ -96,7 +96,7 @@ NASASA Network Agency holds FSP 52815. Econometrica (Pty) Ltd, operating as PAGA
 
 ### 23. Breaking changes?
 
-There is no formal agent API versioning policy beyond path prefixes (`/api/vault/rest/v1`). Watch the [changelog](changelog.md) and prefer additive fields.
+Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Breaking changes are recorded in the [changelog](changelog.md).
 
 ### 24. Help and response time?
 

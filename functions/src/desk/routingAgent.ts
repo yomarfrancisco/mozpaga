@@ -572,7 +572,7 @@ export async function executeDeskRoutingTool(params: {
           howToAnswerLanding:
             'Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.',
           note:
-            'Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. A customer PDF or screenshot is not recognition.',
+            'Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. If more than one journey shares that paymentReference, distinguish them by journeyId, acceptedAtMs, amounts and slots. A customer PDF or screenshot is not recognition.',
         },
       }
     }
@@ -598,14 +598,15 @@ export async function executeDeskRoutingTool(params: {
           loadJourneysForUser(db(), uid),
           loadOwnedPublishedProofs({ db: db(), uid, paymentReference }),
         ])
-        const journey =
-          journeys.find((row) => String(row.paymentReference || '') === paymentReference) || null
+        const matched = journeys.filter(
+          (row) => String(row.paymentReference || '') === paymentReference,
+        )
         return {
           status: 200,
           json: assembleProofLookup({
             paymentReference,
             partNo,
-            journey,
+            journeys: matched,
             proofs,
           }),
         }
@@ -618,7 +619,9 @@ export async function executeDeskRoutingTool(params: {
             paymentReference,
             partNo,
             status: 'unavailable',
+            journeyCount: 0,
             parts: [],
+            journeys: [],
             note: 'Proof lookup is unavailable. Re-read get_payments.journeys and retry get_proof.',
           },
         }

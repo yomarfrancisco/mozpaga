@@ -20,7 +20,9 @@ import {
   PUBLIC_PROOF_EXAMPLE,
   vaultExamples,
 } from '../src/lib/docs/agentApiFixtures'
+import { renderDeskApiReference, renderVaultApiReference } from '../src/lib/docs/renderApiReference'
 import { renderMcpToolsReference } from '../src/lib/docs/renderMcpReference'
+import { validateJsonSchema } from '../src/lib/docs/validateJsonSchema'
 import {
   formatPayoutWhenLabel,
   payoutRulesPayload,
@@ -57,6 +59,130 @@ describe('docs accuracy against implementation', () => {
     }
   })
 
+  it('validates every published REST and MCP request example against its schema', () => {
+    const desk = buildDeskOpenApi()
+    for (const [route, methods] of Object.entries(desk.paths)) {
+      const post = methods.post as {
+        requestBody?: { content?: { 'application/json'?: { schema?: unknown; example?: unknown } } }
+        responses?: Record<string, unknown>
+      }
+      const json = post.requestBody?.content?.['application/json']
+      if (!json?.schema) continue
+      assert.ok(json.example && typeof json.example === 'object', `${route} is missing a request example`)
+      assert.deepEqual(validateJsonSchema(json.example, json.schema), [], `${route} request example`)
+      const response = post.responses?.['200'] || post.responses?.['403']
+      const responseJson = (response as { content?: { 'application/json'?: { schema?: unknown; example?: unknown } } })
+        ?.content?.['application/json']
+      if (responseJson?.schema && responseJson.example) {
+        assert.deepEqual(
+          validateJsonSchema(responseJson.example, responseJson.schema),
+          [],
+          `${route} response example`,
+        )
+      }
+    }
+    const vault = buildOpenApiDocument()
+    for (const op of VAULT_REST_OPERATIONS) {
+      if (op.method !== 'POST') continue
+      const pathItem = vault.paths[op.path] as Record<
+        string,
+        { requestBody?: { content?: { 'application/json'?: { schema?: unknown; example?: unknown } } } }
+      >
+      const json = pathItem?.post?.requestBody?.content?.['application/json']
+      if (!json?.schema) continue
+      assert.ok(json.example && typeof json.example === 'object', `${op.method} ${op.path} is missing a request example`)
+      assert.deepEqual(
+        validateJsonSchema(json.example, json.schema),
+        [],
+        `${op.method} ${op.path} request example`,
+      )
+    }
+    for (const tool of [...CORRIDOR_TOOLS, ...VAULT_ALLOCATE_TOOLS]) {
+      const markdown = renderMcpToolsReference()
+      const match = markdown.match(
+        new RegExp(`"name":"${tool.name}","arguments":(\\{.*?\\})\\}\\}'`),
+      )
+      assert.ok(match, `MCP docs missing example arguments for ${tool.name}`)
+      const args = JSON.parse(match![1]!)
+      assert.deepEqual(validateJsonSchema(args, tool.inputSchema), [], `${tool.name} MCP arguments`)
+    }
+    const publishedDesk = fs.readFileSync(path.join(ROOT, 'rest', 'desk.md'), 'utf8')
+    const publishedVault = fs.readFileSync(path.join(ROOT, 'rest', 'vault.md'), 'utf8')
+    const publishedMcp = fs.readFileSync(path.join(ROOT, 'mcp', 'tools.md'), 'utf8')
+    const publishedMonitor = fs.readFileSync(path.join(ROOT, 'guides', 'monitor-settlement.md'), 'utf8')
+    for (const [route, methods] of Object.entries(desk.paths)) {
+      const schema = (
+        methods.post as {
+          requestBody?: { content?: { 'application/json'?: { schema?: unknown } } }
+        }
+      ).requestBody?.content?.['application/json']?.schema
+      if (!schema) continue
+      const section = publishedDesk.split(`## POST ${route}`)[1]?.split('\n## ')[0] || ''
+      const match = section.match(/-d '(\{.*?\})'/)
+      assert.ok(match, `published desk docs missing curl body for ${route}`)
+      assert.deepEqual(
+        validateJsonSchema(JSON.parse(match![1]!), schema),
+        [],
+        `published desk ${route} request example`,
+      )
+    }
+    for (const op of VAULT_REST_OPERATIONS) {
+      if (op.method !== 'POST') continue
+      const pathItem = vault.paths[op.path] as Record<
+        string,
+        { requestBody?: { content?: { 'application/json'?: { schema?: unknown } } } }
+      >
+      const schema = pathItem?.post?.requestBody?.content?.['application/json']?.schema
+      if (!schema) continue
+      const heading = `## POST ${op.path === '/withdrawals/{id}' ? '/withdrawals/WITHDRAWAL_ID' : op.path}`
+      const section = publishedVault.split(heading)[1]?.split('\n## ')[0] || ''
+      const match = section.match(/-d '(\{.*?\})'/)
+      assert.ok(match, `published vault docs missing curl body for ${op.path}`)
+      assert.deepEqual(
+        validateJsonSchema(JSON.parse(match![1]!), schema),
+        [],
+        `published vault ${op.path} request example`,
+      )
+    }
+    for (const tool of [...CORRIDOR_TOOLS, ...VAULT_ALLOCATE_TOOLS]) {
+      const section = publishedMcp.split(`## ${tool.name}\n`)[1]?.split('\n## ')[0] || ''
+      const match = section.match(/-d '(\{.*\})'/)
+      assert.ok(match, `published MCP docs missing arguments for ${tool.name}`)
+      const body = JSON.parse(match![1]!) as { params?: { name?: string; arguments?: unknown } }
+      assert.equal(body.params?.name, tool.name)
+      assert.deepEqual(
+        validateJsonSchema(body.params?.arguments || {}, tool.inputSchema),
+        [],
+        `published MCP ${tool.name} arguments`,
+      )
+    }
+    const monitorProof = publishedMonitor.match(
+      /POST https:\/\/www\.mozpaga\.xyz\/api\/desk\/get_proof[\s\S]*?-d '(\{.*?\})'/,
+    )
+    assert.ok(monitorProof, 'monitoring tutorial missing get_proof curl body')
+    const proofSchema = (
+      desk.paths['/get_proof'] as {
+        post: { requestBody: { content: { 'application/json': { schema: unknown } } } }
+      }
+    ).post.requestBody.content['application/json'].schema
+    assert.deepEqual(
+      validateJsonSchema(JSON.parse(monitorProof![1]!), proofSchema),
+      [],
+      'monitoring tutorial get_proof body',
+    )
+    assert.match(publishedDesk, /POST \/get_proof[\s\S]*?-d '\{"paymentReference":"EXAMPLE-REF"\}'/)
+    assert.equal(
+      (publishedDesk.split('## POST /get_proof')[1]?.split('## POST /')[0] || '').includes("-d '{}'"),
+      false,
+    )
+    const deskMarkdown = renderDeskApiReference()
+    assert.match(deskMarkdown, /POST \/get_proof[\s\S]*?-d '\{"paymentReference":"EXAMPLE-REF"\}'/)
+    const proofSection = deskMarkdown.split('## POST /get_proof')[1]?.split('## POST /')[0] || ''
+    assert.equal(proofSection.includes("-d '{}'"), false)
+    assert.match(proofSection, /"paymentReference": "EXAMPLE-REF"/)
+    assert.equal(renderVaultApiReference().includes('"address":"AGENT_SOLANA_ADDRESS"'), true)
+  })
+
   it('gives every vault REST operation a complete JSON example', () => {
     const doc = buildOpenApiDocument()
     for (const op of VAULT_REST_OPERATIONS) {
@@ -81,6 +207,7 @@ describe('docs accuracy against implementation', () => {
     const paidAt = sastToUtcMs(2026, 12, 16, 15, 10, 0)
     const next = sastToUtcMs(2026, 12, 17, 11, 0, 0)
     const journey = {
+      journeyId: 'EXAMPLE-REF',
       complete: false,
       nextSlotAtMs: next,
       totalZar: 22000,

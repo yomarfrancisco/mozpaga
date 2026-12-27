@@ -20,7 +20,8 @@ Treat all responses as **personal / financial data**. Store keys in a secret man
 ## Key handling
 
 - Pairing codes: 15 minutes, one-time
-- API keys: bearer secret, revoke on disconnect
+- API keys: bearer secret, revoke on disconnect or `POST /api/paga/revoke`
+- Rotate: signed-in owner session only. An `api_key` cannot mint a replacement
 - Vault writes: **SIWS** (Phantom) — PAGA does not hold agent private keys
 
 ## What an agent can never do

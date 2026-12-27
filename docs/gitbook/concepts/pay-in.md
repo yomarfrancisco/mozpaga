@@ -11,6 +11,6 @@ Live pay-in accounts and helper amounts come from **`get_rates`** and the app.
 ## What agents see
 
 - `get_rates` — pay-in helpers, sell rate and payout rules
-- `get_payments` — reference, journeys, balances and recent activity
+- `get_payments` — reference, journeys, balances and recent activity. More than one journey can share a `paymentReference`; use `journeyId` to tell them apart
 
 Agents **do not** create pay-ins for customers; they observe and advise.

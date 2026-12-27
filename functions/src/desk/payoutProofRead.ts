@@ -30,7 +30,11 @@ export type ProofLookupSlot = {
 }
 
 export type ProofLookupJourney = {
+  journeyId?: string | null
   paymentReference?: string | null
+  acceptedAtMs?: number | null
+  acceptedAtLabel?: string | null
+  complete?: boolean | null
   slots?: ProofLookupSlot[] | null
 }
 
@@ -73,17 +77,28 @@ export type ProofLookupPart = {
   proof: PublicPayoutProofFields | null
 }
 
+export type ProofLookupJourneyResult = {
+  journeyId: string | null
+  acceptedAtMs: number | null
+  acceptedAtLabel: string | null
+  complete: boolean | null
+  status: ProofLookupStatus
+  parts: ProofLookupPart[]
+}
+
 export type ProofLookupResult = {
   ok: true
   paymentReference: string
   partNo: number | null
   status: ProofLookupStatus
+  journeyCount: number
   parts: ProofLookupPart[]
+  journeys: ProofLookupJourneyResult[]
   note: string
 }
 
 const NOTE =
-  'Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier.'
+  'Published proofs use the same public fields as GET /api/public/payout-proof. Unpublished means the part is paid and no public proof record exists yet. get_payments does not return a proof identifier. If more than one journey shares this paymentReference, read journeys[] rather than parts[].'
 
 export function publicPayoutProofFields(
   id: string,
@@ -145,33 +160,43 @@ function overallStatus(parts: ProofLookupPart[]): ProofLookupStatus {
   return 'not_paid'
 }
 
-export function assembleProofLookup(params: {
-  paymentReference: string
-  partNo?: number | null
-  journey: ProofLookupJourney | null
-  proofs: StoredPayoutProof[]
-}): ProofLookupResult {
-  const paymentReference = String(params.paymentReference || '').trim()
-  const requestedPart =
-    params.partNo == null || !Number.isFinite(Number(params.partNo))
-      ? null
-      : Math.max(1, Math.floor(Number(params.partNo)))
-  const journey = params.journey
-  const proofs = params.proofs.filter(
-    (proof) => String(proof.paymentReference || '').trim() === paymentReference,
-  )
+function proofMatchesReference(proof: StoredPayoutProof, paymentReference: string): boolean {
+  const stored = String(proof.paymentReference || '').trim()
+  return !stored || stored === paymentReference
+}
 
-  if (!journey && !proofs.length) {
-    return {
-      ok: true,
-      paymentReference,
-      partNo: requestedPart,
-      status: 'not_found',
-      parts: [],
-      note: NOTE,
-    }
-  }
+function slotAmount(slot: ProofLookupSlot | undefined): number | null {
+  if (!slot) return null
+  if (slot.paidZar != null && Number(slot.paidZar) > 0) return Number(slot.paidZar)
+  if (slot.amountZar != null && Number.isFinite(Number(slot.amountZar))) return Number(slot.amountZar)
+  return null
+}
 
+function amountsClose(left: number, right: number): boolean {
+  return Math.abs(left - right) < 0.02
+}
+
+function proofFitsJourney(proof: StoredPayoutProof, journey: ProofLookupJourney | null): boolean {
+  if (!journey) return true
+  const slots = Array.isArray(journey.slots) ? journey.slots : []
+  if (!slots.length) return true
+  const partNo = Math.max(1, Number(proof.partNo || 1))
+  const partTotal = Math.max(1, Number(proof.partTotal || 1))
+  if (partTotal !== slots.length) return false
+  const expected = slotAmount(slots[partNo - 1])
+  const amount =
+    typeof proof.payoutAmountZar === 'number' && Number.isFinite(proof.payoutAmountZar)
+      ? proof.payoutAmountZar
+      : null
+  if (amount != null && expected != null && !amountsClose(amount, expected)) return false
+  return true
+}
+
+function partsForJourney(
+  journey: ProofLookupJourney | null,
+  proofs: StoredPayoutProof[],
+  requestedPart: number | null,
+): ProofLookupPart[] {
   const slots = Array.isArray(journey?.slots) ? journey!.slots! : []
   const partTotal = Math.max(
     slots.length || 0,
@@ -180,7 +205,6 @@ export function assembleProofLookup(params: {
   )
   const partCount = Math.max(slots.length, proofs.length ? partTotal : 0, requestedPart || 0)
   const parts: ProofLookupPart[] = []
-
   for (let index = 0; index < partCount; index += 1) {
     const partNo = index + 1
     if (requestedPart != null && partNo !== requestedPart) continue
@@ -202,14 +226,69 @@ export function assembleProofLookup(params: {
       proof: proofRow ? publicPayoutProofFields(proofRow.id, proofRow) : null,
     })
   }
+  return parts
+}
 
-  if (requestedPart != null && !parts.length) {
+export function assembleProofLookup(params: {
+  paymentReference: string
+  partNo?: number | null
+  journey?: ProofLookupJourney | null
+  journeys?: ProofLookupJourney[] | null
+  proofs: StoredPayoutProof[]
+}): ProofLookupResult {
+  const paymentReference = String(params.paymentReference || '').trim()
+  const requestedPart =
+    params.partNo == null || !Number.isFinite(Number(params.partNo))
+      ? null
+      : Math.max(1, Math.floor(Number(params.partNo)))
+  const journeys = (params.journeys && params.journeys.length
+    ? params.journeys
+    : params.journey
+      ? [params.journey]
+      : []
+  ).filter((journey) => String(journey.paymentReference || '').trim() === paymentReference)
+  const proofs = params.proofs.filter((proof) => proofMatchesReference(proof, paymentReference))
+
+  if (!journeys.length && !proofs.length) {
     return {
       ok: true,
       paymentReference,
       partNo: requestedPart,
       status: 'not_found',
+      journeyCount: 0,
       parts: [],
+      journeys: [],
+      note: NOTE,
+    }
+  }
+
+  const journeyResults: ProofLookupJourneyResult[] = (journeys.length ? journeys : [null]).map(
+    (journey) => {
+      const journeyProofs =
+        journeys.length > 1 ? proofs.filter((proof) => proofFitsJourney(proof, journey)) : proofs
+      const parts = partsForJourney(journey, journeyProofs, requestedPart)
+      return {
+        journeyId: journey?.journeyId ? String(journey.journeyId) : null,
+        acceptedAtMs:
+          journey && typeof journey.acceptedAtMs === 'number' ? journey.acceptedAtMs : null,
+        acceptedAtLabel: journey?.acceptedAtLabel ? String(journey.acceptedAtLabel) : null,
+        complete: journey && typeof journey.complete === 'boolean' ? journey.complete : null,
+        status: overallStatus(parts),
+        parts,
+      }
+    },
+  )
+  const allParts = journeyResults.flatMap((journey) => journey.parts)
+
+  if (requestedPart != null && !allParts.length) {
+    return {
+      ok: true,
+      paymentReference,
+      partNo: requestedPart,
+      status: 'not_found',
+      journeyCount: journeys.length,
+      parts: [],
+      journeys: [],
       note: NOTE,
     }
   }
@@ -218,8 +297,10 @@ export function assembleProofLookup(params: {
     ok: true,
     paymentReference,
     partNo: requestedPart,
-    status: overallStatus(parts),
-    parts,
+    status: overallStatus(allParts),
+    journeyCount: journeys.length,
+    parts: journeys.length === 1 ? journeyResults[0]?.parts || [] : [],
+    journeys: journeyResults,
     note: NOTE,
   }
 }
@@ -262,13 +343,10 @@ export async function loadOwnedPublishedProofs(params: {
     }),
   )
 
-  return [...proofs.values()]
-    .filter((proof) => proofBelongsToOwner(proof, uid, ownedProofIds))
-    .map((proof) => {
-      if (!String(proof.paymentReference || '').trim() && ownedProofIds.has(proof.id)) {
-        return { ...proof, paymentReference }
-      }
-      return proof
-    })
-    .filter((proof) => String(proof.paymentReference || '').trim() === paymentReference)
+  return [...proofs.values()].filter((proof) => {
+    if (!proofBelongsToOwner(proof, uid, ownedProofIds)) return false
+    const stored = String(proof.paymentReference || '').trim()
+    if (stored) return stored === paymentReference
+    return ownedProofIds.has(proof.id)
+  })
 }

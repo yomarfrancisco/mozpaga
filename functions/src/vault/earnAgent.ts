@@ -810,11 +810,6 @@ async function resolveAgentFromBearer(
   if (agent.vaultMandate && !agent.mandate) {
     agent.mandate = agent.vaultMandate
   }
-  // Allow unified keys that were mirrored (keyHash may match paga or vault doc).
-  const storedHash = agent.keyHash == null ? null : String(agent.keyHash)
-  if (storedHash && storedHash !== keyHash) {
-    throw Object.assign(new Error('Agent key revoked'), { status: 401 })
-  }
   return { uid, agent, authMode: 'pair' }
 }
 

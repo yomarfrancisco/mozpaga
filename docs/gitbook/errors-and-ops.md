@@ -2,14 +2,32 @@
 
 ## Errors
 
-| Class | Typical meaning |
-|---|---|
-| 401 / unauthorized | Missing/invalid/revoked `api_key` |
-| 403 / forbidden | Scope missing (e.g. vault tool without `vault.allocate`) |
-| 4xx validation | Bad SIWS, amounts, idempotency replay conflicts |
-| 5xx | Retry with backoff; use Idempotency-Key on writes |
+| HTTP | `error` | Meaning |
+|---|---|---|
+| 401 | `Missing Bearer token` | No `Authorization` header |
+| 401 | `Invalid agent key` | Unknown `api_key` |
+| 401 | `Agent key revoked` | Key document is revoked |
+| 401 | `Invalid token` | Owner session token is missing or invalid |
+| 401 | `unauthorized` | ChatGPT Actions auth failure |
+| 400 | `pairing code required` | Pair body has no code |
+| 400 | `Invalid or used pairing code` | Code is unknown or already used |
+| 400 | `Pairing code expired` | Code is older than 15 minutes |
+| 400 | `paymentReference required` | `get_proof` body has no `paymentReference` |
+| 400 | `partNo must be a positive integer` | `get_proof` `partNo` is not a positive integer |
+| 400 | `Unknown tool` | Desk REST path is not a tool |
+| 403 | `Mandate does not allow reading rates` | Desk mandate blocks `get_rates` |
+| 403 | `Mandate does not allow reading payments` | Desk mandate blocks payments or proofs |
+| 403 | `Mandate does not allow split payouts` | Agent keys cannot split payouts |
+| 403 | `Rotate requires a signed-in owner session` | Rotate was called with an `api_key` |
+| 403 | `Confirm a fresh SMS code first` | Rotate needs the account-page SMS step-up |
+| 403 | `Account is not an approved operator yet` | Owner account is not approved |
+| 404 | `Not found` | Unknown ChatGPT Actions path |
+| 404 | `Withdrawal not found` | Vault withdrawal id is unknown |
+| 405 | `Method not allowed` | Wrong HTTP method |
+| 502 | `Desk tool proxy unavailable` | Public desk proxy could not reach the handler |
+| 503 | `Desk routing AI is disabled` | Desk routing is switched off |
 
-There is no single published error-code table. Read the HTTP status and JSON body from the route you called.
+MCP scope failures stay HTTP 200 with JSON-RPC `isError: true`. Read the HTTP status and JSON body from the route you called.
 
 ## Idempotency
 
@@ -17,7 +35,11 @@ Vault POSTs: `Idempotency-Key` header (and/or body field where tools accept `ide
 
 ## Rate limits
 
-There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+The desk, vault and MCP handlers do not enforce an application numeric rate limit. There are no published numeric rate limits. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+
+## Versioning
+
+Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Removing or renaming a documented field, changing a documented status meaning, or changing authentication is a breaking change and is recorded in the [changelog](changelog.md). Clients should ignore unknown fields.
 
 ## Sandbox / test mode
 
