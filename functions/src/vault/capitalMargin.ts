@@ -8,6 +8,10 @@ export type ReserveInstantLike = {
   sellRateMZNperZAR?: number
   costRateMZNperZAR?: number
   buyRateMZNperZAR?: number
+  floatSource?: string | null
+  deskFundedZar?: number | null
+  vaultFundedZar?: number | null
+  vaultCycleDay?: string | null
 }
 
 export function spreadMznFromReserveTx(tx: ReserveInstantLike): number {
@@ -47,20 +51,20 @@ export function sumCorridorMarginUsdc(params: {
   }
 }
 
-/** Prefer corridor-booked margin; else filled×return floor. */
+/**
+ * Realised corridor margin only. Zero is a valid booked result.
+ * Missing evidence is not replaced with filled × return %.
+ */
 export function pickSettleMarginUsdc(params: {
   corridorMarginUsdc: number | null | undefined
-  filledUsdc: number
-  cycleReturnPct: number
-}): { marginUsdc: number; source: 'corridor_spread' | 'filled_return' } {
+  evidenceComplete: boolean
+}): { marginUsdc: number; source: 'corridor_spread' | 'pending' } {
+  if (!params.evidenceComplete) {
+    return { marginUsdc: 0, source: 'pending' }
+  }
   const corridor = Number(params.corridorMarginUsdc)
-  if (Number.isFinite(corridor) && corridor > 0) {
+  if (Number.isFinite(corridor) && corridor >= 0) {
     return { marginUsdc: Math.round(corridor * 1e6) / 1e6, source: 'corridor_spread' }
   }
-  const filled = Math.max(0, Number(params.filledUsdc) || 0)
-  const pct = Math.max(0, Number(params.cycleReturnPct) || 0)
-  return {
-    marginUsdc: Math.round(filled * (pct / 100) * 1e6) / 1e6,
-    source: 'filled_return',
-  }
+  return { marginUsdc: 0, source: 'pending' }
 }

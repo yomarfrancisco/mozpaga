@@ -282,6 +282,20 @@ export function settleCycle(
   }
 }
 
+/** Credit a reward after principal has already returned (pending evidence arrived). */
+export function creditSettledReward(
+  buckets: CapitalBuckets,
+  rewardUsdc: number
+): CapitalBuckets {
+  const reward = roundUsdc(rewardUsdc)
+  return {
+    ...buckets,
+    suppliedUsdc: roundUsdc(buckets.suppliedUsdc + reward),
+    idleUsdc: roundUsdc(buckets.idleUsdc + reward),
+    earnedUsdToday: roundUsdc(buckets.earnedUsdToday + reward),
+  }
+}
+
 export function offerEligible(offer: CapitalOffer, cycle: CycleFillContext): boolean {
   if (offer.status !== 'open') return false
   if (!(offer.amountUsdc > 0)) return false

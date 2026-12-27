@@ -41,29 +41,16 @@ export function demandUsdcFromDeskPlan(
 }
 
 /**
- * Placeholder / floor margin when corridor PnL isn't booked yet:
- * filled USDC × cycle return % (same band providers see on the note).
+ * Recorded realised margin only. A missing figure stays pending — never filled × return %.
  */
-export function marginFromFilledReturn(filledUsdc: number, cycleReturnPct: number): number {
-  const filled = Math.max(0, Number(filledUsdc) || 0)
-  const pct = Math.max(0, Number(cycleReturnPct) || 0)
-  return Math.round(filled * (pct / 100) * 1e6) / 1e6
-}
-
-/** Prefer explicit margin; else floor from filled × return. */
 export function resolveCycleMarginUsdc(params: {
   marginUsdc?: number | null
-  filledUsdc: number
-  cycleReturnPct: number
-}): { marginUsdc: number; source: 'recorded' | 'filled_return' } {
+}): { marginUsdc: number; source: 'recorded' | 'pending' } {
   const recorded = Number(params.marginUsdc)
   if (Number.isFinite(recorded) && recorded >= 0 && params.marginUsdc != null) {
     return { marginUsdc: Math.round(recorded * 1e6) / 1e6, source: 'recorded' }
   }
-  return {
-    marginUsdc: marginFromFilledReturn(params.filledUsdc, params.cycleReturnPct),
-    source: 'filled_return',
-  }
+  return { marginUsdc: 0, source: 'pending' }
 }
 
 /** SAST day key for the cycle that returns at this morning's 09:00 (yesterday). */

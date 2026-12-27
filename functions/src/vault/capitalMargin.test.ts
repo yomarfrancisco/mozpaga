@@ -38,22 +38,27 @@ describe('capitalMargin', () => {
     assert.equal(r.txCount, 2)
   })
 
-  it('prefers corridor margin over filled×return floor', () => {
+  it('uses booked corridor margin, including zero, and never a filled×return floor', () => {
     assert.deepEqual(
       pickSettleMarginUsdc({
         corridorMarginUsdc: 12,
-        filledUsdc: 1000,
-        cycleReturnPct: 6,
+        evidenceComplete: true,
       }),
       { marginUsdc: 12, source: 'corridor_spread' }
     )
     assert.deepEqual(
       pickSettleMarginUsdc({
         corridorMarginUsdc: 0,
-        filledUsdc: 1000,
-        cycleReturnPct: 6,
+        evidenceComplete: true,
       }),
-      { marginUsdc: 60, source: 'filled_return' }
+      { marginUsdc: 0, source: 'corridor_spread' }
+    )
+    assert.deepEqual(
+      pickSettleMarginUsdc({
+        corridorMarginUsdc: 0,
+        evidenceComplete: false,
+      }),
+      { marginUsdc: 0, source: 'pending' }
     )
   })
 })

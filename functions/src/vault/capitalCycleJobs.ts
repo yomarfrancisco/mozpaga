@@ -1,7 +1,7 @@
 /**
  * Phase B cycle jobs:
  * - 15:00 SAST: commit open vault offers against desk ZAR shortfall (as USDC demand)
- * - 09:05 SAST: settle yesterday's cycle using recorded margin or filled×return floor
+ * - 09:35 SAST: settle yesterday's cycle from realised vault-leg margin
  */
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
@@ -15,15 +15,15 @@ import {
   FALLBACK_USD_ZAR,
   cycleDayToSettleAt,
   demandUsdcFromDeskPlan,
-  resolveCycleMarginUsdc,
 } from './capitalDeskBridge'
-import { pickSettleMarginUsdc } from './capitalMargin'
 import { bookCorridorMarginForCycle } from './capitalMarginBook'
 import {
   capitalCommitCycle,
+  capitalPayPendingRewards,
   capitalSettleCycle,
   sastCycleDayKey,
 } from './capitalOps'
+import { decideCycleRewards, type CycleMarginEvidence } from './settlementFunding'
 import {
   recordCommitOpportunity,
   recordSettleOpportunity,
@@ -94,10 +94,8 @@ export async function runCapitalCommitFromDesk(params?: {
     nowMs,
   })
 
-  const expectedMarginUsdc = resolveCycleMarginUsdc({
-    filledUsdc: result.filledUsdc,
-    cycleReturnPct,
-  }).marginUsdc
+  // Quoted claim for the opportunity feed only — never used as realised settle margin.
+  const expectedMarginUsdc = Math.round(result.filledUsdc * (cycleReturnPct / 100) * 1e6) / 1e6
 
   await cycleRef.set(
     {
@@ -135,11 +133,30 @@ export async function runCapitalCommitFromDesk(params?: {
   return { ok: true, ...result, ...demand, expectedMarginUsdc }
 }
 
+function evidenceFromBook(
+  booked: Awaited<ReturnType<typeof bookCorridorMarginForCycle>> | null
+): CycleMarginEvidence | null {
+  if (!booked) return null
+  return {
+    evidenceComplete: booked.evidenceComplete,
+    missingReason: booked.evidenceComplete ? null : 'untagged_legs',
+    txCount: booked.txCount,
+    taggedCount: booked.taggedCount,
+    vaultLegCount: booked.vaultLegCount,
+    marginTotalUsdc: booked.marginUsdc,
+    marginVaultUsdc: booked.marginVaultUsdc,
+    marginDeskUsdc: booked.marginDeskUsdc,
+    vaultFundedZar: booked.vaultFundedZar,
+    spreadMzn: booked.spreadMzn,
+  }
+}
+
 export async function runCapitalSettleFromCycle(params?: {
   nowMs?: number
   cycleDay?: string
   marginUsdc?: number
   providerSharePct?: number
+  settledByUid?: string | null
 }): Promise<Record<string, unknown>> {
   const nowMs = params?.nowMs ?? Date.now()
   const cycleDay = params?.cycleDay || cycleDayToSettleAt(nowMs)
@@ -149,45 +166,59 @@ export async function runCapitalSettleFromCycle(params?: {
     return { ok: true, skipped: 'no_cycle', cycleDay }
   }
   const cycle = cycleSnap.data() || {}
-  if (String(cycle.status) === 'settled') {
+  const status = String(cycle.status || '')
+  if (status === 'settled' && cycle.rewardsPending !== true) {
     return { ok: true, skipped: 'already_settled', cycleDay }
   }
-  if (String(cycle.status) !== 'committed' && !(Number(cycle.filledUsdc) > 0)) {
+  if (
+    status !== 'committed' &&
+    status !== 'principal_returned' &&
+    !(Number(cycle.filledUsdc) > 0)
+  ) {
     return { ok: true, skipped: 'not_committed', cycleDay, status: cycle.status }
   }
 
   const filledUsdc = Number(cycle.filledUsdc) || 0
   const cycleReturnPct = Number(cycle.cycleReturnPct) || 1
+  const usdZar = Number(cycle.usdZarUsed) > 0 ? Number(cycle.usdZarUsed) : FALLBACK_USD_ZAR
+  const manual = params?.marginUsdc != null
+  const settledByUid = params?.settledByUid || null
 
-  // Phase D: book corridor spread into the cycle, then prefer it over the floor.
   let booked: Awaited<ReturnType<typeof bookCorridorMarginForCycle>> | null = null
+  let bookFailed = false
   try {
     booked = await bookCorridorMarginForCycle({ cycleDay, nowMs })
   } catch (err) {
+    bookFailed = true
     functions.logger.warn('[capitalCycle] corridor margin book failed', err)
   }
 
-  const cycleAfter = (await cycleRef.get()).data() || cycle
-  const picked =
-    params?.marginUsdc != null
-      ? {
-          marginUsdc: Number(params.marginUsdc),
-          source: 'manual' as const,
-        }
-      : pickSettleMarginUsdc({
-          corridorMarginUsdc: Number(cycleAfter.marginUsdc) || booked?.marginUsdc || 0,
-          filledUsdc,
-          cycleReturnPct,
-        })
+  const decision = decideCycleRewards({
+    evidence: evidenceFromBook(booked),
+    bookFailed,
+    filledUsdc,
+    usdZar,
+  })
 
-  // If still no capital was filled, just mark settled empty.
-  if (!(filledUsdc > 0)) {
+  // Manual admin settlement records the supplied realised vault margin and who did it.
+  const rewardsPending = manual ? false : decision.rewardsPending
+  const marginVaultUsdc = manual
+    ? Math.max(0, Number(params?.marginUsdc) || 0)
+    : decision.marginVaultUsdc
+  const marginDeskUsdc = manual ? decision.marginDeskUsdc : decision.marginDeskUsdc
+  const marginTotalUsdc = manual
+    ? Math.round((marginVaultUsdc + marginDeskUsdc) * 1e6) / 1e6
+    : decision.marginTotalUsdc
+  const marginSource = manual ? 'manual' : rewardsPending ? 'pending' : 'corridor_spread'
+
+  if (!(filledUsdc > 0) && status !== 'principal_returned') {
     await cycleRef.set(
       {
         status: 'settled',
-        marginUsdc: picked.marginUsdc,
+        marginUsdc: marginTotalUsdc,
         settledAtMs: nowMs,
-        marginSource: booked && booked.marginUsdc > 0 ? 'corridor_spread' : 'empty',
+        marginSource: booked?.evidenceComplete ? 'corridor_spread' : 'empty',
+        rewardsPending: false,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -195,35 +226,48 @@ export async function runCapitalSettleFromCycle(params?: {
     return { ok: true, skipped: 'empty_fill', cycleDay, booked }
   }
 
+  if (status === 'principal_returned' || cycle.rewardsPending === true) {
+    if (rewardsPending) {
+      return { ok: true, skipped: 'rewards_still_pending', cycleDay, booked }
+    }
+    const paid = await capitalPayPendingRewards({
+      cycleDay,
+      marginVaultUsdc,
+      marginDeskUsdc,
+      marginTotalUsdc,
+      deployedVaultUsdc: decision.deployedVaultUsdc,
+      providerSharePct: params?.providerSharePct,
+      nowMs,
+    })
+    return { ok: true, paidPending: true, marginSource, booked, ...paid }
+  }
+
   const result = await capitalSettleCycle({
     cycleDay,
-    marginUsdc: picked.marginUsdc,
-    cycleReturnPct,
+    marginVaultUsdc,
+    marginDeskUsdc,
+    marginTotalUsdc,
+    rewardsPending,
+    deployedVaultUsdc: manual ? filledUsdc : decision.deployedVaultUsdc,
     providerSharePct: params?.providerSharePct,
+    marginSource,
+    manual,
+    settledByUid,
     nowMs,
   })
-
-  await cycleRef.set(
-    {
-      marginSource: picked.source,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  )
 
   await recordSettleOpportunity({
     cycleDay,
     filledUsdc: result.totalUsedUsdc || filledUsdc,
     cycleReturnPct,
     lockHours: Number(cycle.lockHours) || 18,
-    realizedMarginUsdc: picked.marginUsdc,
+    realizedMarginUsdc: rewardsPending ? 0 : marginTotalUsdc,
     demandUsdc: Number(cycle.demandUsdc) || 0,
     shortfallZar: cycle.shortfallZar == null ? null : Number(cycle.shortfallZar),
     usdZar: cycle.usdZarUsed == null ? null : Number(cycle.usdZarUsed),
     nowMs,
   })
 
-  // Phase F: refresh Goal / proof snapshot after settle.
   try {
     await writeGoalSnapshot({ nowMs, cycleDay })
   } catch (err) {
@@ -231,16 +275,16 @@ export async function runCapitalSettleFromCycle(params?: {
   }
 
   functions.logger.info('[capitalCycle] settle', {
-    marginUsdc: picked.marginUsdc,
-    marginSource: picked.source,
+    marginUsdc: marginTotalUsdc,
+    marginSource,
     booked,
     ...result,
   })
 
   return {
     ok: true,
-    marginUsdc: picked.marginUsdc,
-    marginSource: picked.source,
+    marginUsdc: marginTotalUsdc,
+    marginSource,
     booked,
     ...result,
   }
@@ -282,10 +326,11 @@ export const vault_runDeskCapitalSettle = functions
   .region('us-central1')
   .https.onCall(async (data, context) => {
     const { assertAdmin } = await import('../admin/adminAccess')
-    assertAdmin(context)
+    const settledByUid = assertAdmin(context)
     return runCapitalSettleFromCycle({
       cycleDay: data?.cycleDay ? String(data.cycleDay) : undefined,
       marginUsdc: data?.marginUsdc != null ? Number(data.marginUsdc) : undefined,
+      settledByUid: data?.marginUsdc != null ? settledByUid : null,
     })
   })
 

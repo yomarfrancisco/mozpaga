@@ -1,11 +1,11 @@
 /**
- * Phase D — load reserve_instant spreads for a vault cycle window and book marginUsdc.
+ * Phase D — load reserve_instant spreads for a vault cycle window and book realised margin.
  */
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
 import { FX_HOURLY_COLLECTION } from '../fx/mznZarRepricingRisk'
 import { FALLBACK_USD_ZAR } from './capitalDeskBridge'
-import { sumCorridorMarginUsdc } from './capitalMargin'
+import { attributeCycleMarginFromLegs, type TaggedSettlementLeg } from './settlementFunding'
 
 function db() {
   return admin.firestore()
@@ -38,20 +38,23 @@ export function cycleMarginWindowMs(cycleDay: string): { fromMs: number; toMs: n
   const y = Number(m[1])
   const mo = Number(m[2])
   const d = Number(m[3])
-  // 15:00 SAST = 13:00 UTC
-  const fromMs = Date.UTC(y, mo - 1, d, 13, 0, 0)
+  // Same-day vault can fund from 09:30 SAST; cycle commit is 15:00 SAST.
+  const fromMs = Date.UTC(y, mo - 1, d, 7, 30, 0)
   // End of next-day morning drain window 09:30 SAST = 07:30 UTC next calendar day
   const toMs = Date.UTC(y, mo - 1, d + 1, 7, 30, 0)
   return { fromMs, toMs }
 }
 
-export async function loadReserveInstantTxs(fromMs: number, toMs: number) {
-  // Prefer settledAt range; fall back to createdAt if needed.
+async function loadSettledPath(
+  settlementPath: string,
+  fromMs: number,
+  toMs: number
+): Promise<TaggedSettlementLeg[]> {
   let snap: FirebaseFirestore.QuerySnapshot
   try {
     snap = await db()
       .collection('transactions')
-      .where('settlementPath', '==', 'reserve_instant')
+      .where('settlementPath', '==', settlementPath)
       .where('settledAt', '>=', admin.firestore.Timestamp.fromMillis(fromMs))
       .where('settledAt', '<=', admin.firestore.Timestamp.fromMillis(toMs))
       .limit(500)
@@ -60,13 +63,21 @@ export async function loadReserveInstantTxs(fromMs: number, toMs: number) {
     functions.logger.warn('[capitalMargin] settledAt query failed; trying createdAt', err)
     snap = await db()
       .collection('transactions')
-      .where('settlementPath', '==', 'reserve_instant')
+      .where('settlementPath', '==', settlementPath)
       .where('createdAt', '>=', admin.firestore.Timestamp.fromMillis(fromMs))
       .where('createdAt', '<=', admin.firestore.Timestamp.fromMillis(toMs))
       .limit(500)
       .get()
   }
-  return snap.docs.map((d) => d.data())
+  return snap.docs.map((d) => d.data() as TaggedSettlementLeg)
+}
+
+export async function loadReserveInstantTxs(fromMs: number, toMs: number) {
+  const [instant, early] = await Promise.all([
+    loadSettledPath('reserve_instant', fromMs, toMs),
+    loadSettledPath('reserve_early_clear', fromMs, toMs),
+  ])
+  return [...instant, ...early]
 }
 
 export async function bookCorridorMarginForCycle(params: {
@@ -76,31 +87,48 @@ export async function bookCorridorMarginForCycle(params: {
   cycleDay: string
   spreadMzn: number
   marginUsdc: number
+  marginVaultUsdc: number
+  marginDeskUsdc: number
   txCount: number
+  taggedCount: number
+  vaultLegCount: number
+  vaultFundedZar: number
+  evidenceComplete: boolean
   usdMzn: number
   fromMs: number
   toMs: number
-  source: 'corridor_spread'
+  source: 'corridor_spread' | 'pending'
 }> {
   const nowMs = params.nowMs ?? Date.now()
   const window = cycleMarginWindowMs(params.cycleDay)
   const toMs = Math.min(window.toMs, nowMs)
   const txs = await loadReserveInstantTxs(window.fromMs, toMs)
   const usdMzn = await readUsdMzn()
-  const summed = sumCorridorMarginUsdc({ txs, usdMzn })
+  const attributed = attributeCycleMarginFromLegs({
+    legs: txs,
+    usdMzn,
+    cycleDay: params.cycleDay,
+  })
 
   await db()
     .collection('vaultCycles')
     .doc(params.cycleDay)
     .set(
       {
-        marginUsdc: summed.marginUsdc,
-        corridorSpreadMzn: summed.spreadMzn,
-        corridorMarginTxCount: summed.txCount,
+        marginUsdc: attributed.marginTotalUsdc,
+        marginTotalUsdc: attributed.marginTotalUsdc,
+        marginVaultUsdc: attributed.marginVaultUsdc,
+        marginDeskUsdc: attributed.marginDeskUsdc,
+        corridorSpreadMzn: attributed.spreadMzn,
+        corridorMarginTxCount: attributed.txCount,
+        corridorMarginTaggedCount: attributed.taggedCount,
+        corridorVaultLegCount: attributed.vaultLegCount,
+        corridorVaultFundedZar: attributed.vaultFundedZar,
         corridorMarginUsdMzn: usdMzn,
         corridorMarginFromMs: window.fromMs,
         corridorMarginToMs: toMs,
-        marginSource: summed.marginUsdc > 0 ? 'corridor_spread' : 'pending',
+        evidenceComplete: attributed.evidenceComplete,
+        marginSource: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
         marginBookedAtMs: nowMs,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       },
@@ -109,11 +137,19 @@ export async function bookCorridorMarginForCycle(params: {
 
   return {
     cycleDay: params.cycleDay,
-    ...summed,
+    spreadMzn: attributed.spreadMzn,
+    marginUsdc: attributed.marginTotalUsdc,
+    marginVaultUsdc: attributed.marginVaultUsdc,
+    marginDeskUsdc: attributed.marginDeskUsdc,
+    txCount: attributed.txCount,
+    taggedCount: attributed.taggedCount,
+    vaultLegCount: attributed.vaultLegCount,
+    vaultFundedZar: attributed.vaultFundedZar,
+    evidenceComplete: attributed.evidenceComplete,
     usdMzn,
     fromMs: window.fromMs,
     toMs,
-    source: 'corridor_spread',
+    source: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
   }
 }
 

@@ -1,6 +1,6 @@
 /**
  * Desk float vs vault float — ceilings, cutoff, and reward attribution.
- * @see docs/vault-float-margin-attribution.md
+ * @see docs/operate/vault-float-margin-attribution.md
  */
 import { DAILY_LIQUID_ZAR_CAP } from '../treasury/dailyLiquidZar'
 
@@ -19,20 +19,17 @@ function roundUsdc(n: number): number {
 
 /**
  * Margin that may be shared with vault providers.
- * Until legs are tagged desk|vault: never more than used × return%.
- * Desk / floatless margin stays with PAGA.
+ * Measured from vault-funded settlement legs. Desk margin stays with PAGA.
+ * Undeployed vault USDC earns nothing.
  */
 export function vaultAttributableMarginUsdc(params: {
-  marginTotalUsdc: number
+  marginVaultUsdc: number
   totalVaultUsedUsdc: number
-  cycleReturnPct: number
 }): number {
-  const total = Math.max(0, Number(params.marginTotalUsdc) || 0)
+  const vault = Math.max(0, Number(params.marginVaultUsdc) || 0)
   const used = Math.max(0, Number(params.totalVaultUsedUsdc) || 0)
-  const pct = Math.max(0, Number(params.cycleReturnPct) || 0)
-  if (!(used > 0) || !(pct > 0)) return 0
-  const floor = roundUsdc(used * (pct / 100))
-  return roundUsdc(Math.min(total, floor))
+  if (!(used > 0)) return 0
+  return roundUsdc(vault)
 }
 
 export function providerPoolFromVaultMargin(params: {
