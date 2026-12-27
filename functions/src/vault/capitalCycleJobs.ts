@@ -139,7 +139,9 @@ function evidenceFromBook(
   if (!booked) return null
   return {
     evidenceComplete: booked.evidenceComplete,
-    missingReason: booked.evidenceComplete ? null : 'untagged_legs',
+    missingReason: booked.evidenceComplete
+      ? null
+      : booked.missingReason || 'untagged_legs',
     txCount: booked.txCount,
     taggedCount: booked.taggedCount,
     vaultLegCount: booked.vaultLegCount,
@@ -148,6 +150,7 @@ function evidenceFromBook(
     marginDeskUsdc: booked.marginDeskUsdc,
     vaultFundedZar: booked.vaultFundedZar,
     spreadMzn: booked.spreadMzn,
+    realisedLoss: booked.realisedLoss === true,
   }
 }
 
@@ -198,6 +201,7 @@ export async function runCapitalSettleFromCycle(params?: {
     bookFailed,
     filledUsdc,
     usdZar,
+    vaultZarAttributedZar: Number(cycle.vaultZarAttributedZar) || 0,
   })
 
   // Manual admin settlement records the supplied realised vault margin and who did it.

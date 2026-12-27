@@ -10,10 +10,12 @@
  * Mozambique has 7 banks, so 3,360 accounts. South Africa has 8 banks, so
  * 3,840 accounts. EFT capacity is 3,360 × 3,840 = 12,902,400 paths.
  *
- * The live cycle scores a stratified slice of at least 22,400 of those paths.
- * A factored splitter can partition one obligation across the full 12,902,400
- * paths at once when per-path caps require it. The product is addressed by
- * index. It is not materialised as 12,902,400 objects.
+ * Every one of those 12,902,400 EFT paths is live: the engine can address it,
+ * score it, and allocate to it today. The live cycle scores a stratified slice
+ * of at least 22,400 of those paths. A factored splitter can partition one
+ * obligation across the full universe when per-path caps require it. The
+ * product is addressed by index. It is not materialised as 12,902,400 objects.
+ * Historical use of a path is a separate record from whether the path is live.
  */
 
 export const CORRIDOR_BANKS = [
@@ -77,6 +79,11 @@ export type PotentialPath = {
   zaBankId: string
   rail: RailKind
   groupId: string
+}
+
+export type LivePath = PotentialPath & {
+  index: number
+  live: true
 }
 
 export type MaskedRailObservation = {
@@ -205,6 +212,19 @@ export function pathAt(index: number): PotentialPath {
     rail: 'eft',
     groupId: `${mz.bankId}__${za.bankId}__eft`,
   }
+}
+
+/** Every corridor EFT path is live and can be used today. */
+export function livePathAt(index: number): LivePath {
+  return { ...pathAt(index), index, live: true }
+}
+
+export function scoreLivePath(
+  index: number,
+  deliveryOf: (path: PotentialPath) => number
+): LivePath & { delivery: number } {
+  const path = livePathAt(index)
+  return { ...path, delivery: deliveryOf(path) }
 }
 
 export type UniverseSplit = {

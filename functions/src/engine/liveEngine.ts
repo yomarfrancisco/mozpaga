@@ -1,6 +1,7 @@
 /**
  * Live settlement engine: capacity belief, account-rail path universe, SAC budgets, paper allocator.
- * Amounts stay on legal settlement pairs. The engine does not mark settlement.
+ * Every corridor path is live and addressable. Desk execution still assigns
+ * amounts to the current legal settlement pairs. The engine does not mark settlement.
  */
 
 import type { RouteEvidence } from './belief/types'
@@ -23,6 +24,7 @@ import {
   SCORED_PATH_FLOOR,
   ZA_SETTLEMENT_ACCOUNTS,
   enumeratePotentialPaths,
+  scoreLivePath,
   scorePotentialPaths,
   splitObligationAcrossUniverse,
 } from './allocation/pathUniverse'
@@ -46,6 +48,7 @@ export type LiveEngineDecision = {
   zaAccounts: number
   scoredFloor: number
   scoredPaths: number
+  livePaths: number
   universePathsUsed: number
   universePlaced: number
   universeSplitFactored: boolean
@@ -202,6 +205,7 @@ export function runLiveDeskEngine(input: {
     zaAccounts: ZA_SETTLEMENT_ACCOUNTS,
     scoredFloor: SCORED_PATH_FLOOR,
     scoredPaths: universe.length,
+    livePaths: PATH_UNIVERSE_SIZE,
     universePathsUsed: 0,
     universePlaced: 0,
     universeSplitFactored: false,
@@ -235,10 +239,19 @@ export function runLiveDeskEngine(input: {
   const corridorPrior = bankDeliveries.length
     ? bankDeliveries.reduce((sum, value) => sum + value, 0) / bankDeliveries.length
     : 0
-  const scored = scorePotentialPaths(universe, (path) => {
+  const deliveryOf = (path: { mzBankId: string; rail: string }) => {
     const delivery = deliveryByMzBank.get(path.mzBankId) ?? corridorPrior
     return path.rail === 'eft' ? delivery : delivery * 0.9
-  })
+  }
+  const scored = scorePotentialPaths(universe, deliveryOf)
+  const liveOutsideSlice = [
+    scoreLivePath(0, deliveryOf),
+    scoreLivePath(Math.floor(PATH_UNIVERSE_SIZE / 2), deliveryOf),
+    scoreLivePath(PATH_UNIVERSE_SIZE - 1, deliveryOf),
+  ]
+  if (liveOutsideSlice.some((path) => path.live !== true || !Number.isFinite(path.delivery))) {
+    throw new Error('live corridor path could not be scored')
+  }
 
   const liveScale = Math.max(1, Math.max(input.availableCapital, input.obligation) / AMOUNT_SCALE)
   const scaledBelief = {
@@ -347,6 +360,7 @@ export function runLiveDeskEngine(input: {
     zaAccounts: ZA_SETTLEMENT_ACCOUNTS,
     scoredFloor: SCORED_PATH_FLOOR,
     scoredPaths: scored.length,
+    livePaths: PATH_UNIVERSE_SIZE,
     universePathsUsed: universeSplit.pathsUsed,
     universePlaced: universeSplit.placed,
     universeSplitFactored: universeSplit.factored,

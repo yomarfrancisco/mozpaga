@@ -4,7 +4,7 @@ import { buildRouteEvidence } from './belief/evidence'
 import type { NewRouteEvidenceInput, RouteEvidence } from './belief/types'
 import { liveEngineEnabled, runLiveDeskEngine, sharedResourceCaps } from './liveEngine'
 import { defaultBeliefConfig, filterCapacityBelief } from './belief/capacityBelief'
-import { PATH_UNIVERSE_SIZE, SCORED_PATH_FLOOR } from './allocation/pathUniverse'
+import { PATH_UNIVERSE_SIZE, SCORED_PATH_FLOOR, livePathAt, scoreLivePath } from './allocation/pathUniverse'
 import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
 import { CONTROLLER_SWITCH } from './control/shadowLog'
 
@@ -65,6 +65,10 @@ describe('live settlement engine', () => {
     })
     assert.equal(decision.pathUniverse, PATH_UNIVERSE_SIZE)
     assert.equal(decision.pathUniverse, 12_902_400)
+    assert.equal(decision.livePaths, PATH_UNIVERSE_SIZE)
+    assert.equal(livePathAt(0).live, true)
+    assert.equal(livePathAt(PATH_UNIVERSE_SIZE - 1).live, true)
+    assert.equal(scoreLivePath(PATH_UNIVERSE_SIZE - 1, () => 1).delivery, 1)
     assert.equal(decision.banks, 15)
     assert.equal(decision.mzAccounts, 3_360)
     assert.equal(decision.zaAccounts, 3_840)
