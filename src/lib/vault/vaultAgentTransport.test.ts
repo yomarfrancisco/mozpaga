@@ -3,7 +3,9 @@ import { describe, it } from 'node:test'
 import {
   mapRestToTool,
   VAULT_AGENT_TOOLS,
+  VAULT_REST_OPERATIONS,
   buildOpenApiDocument,
+  openApiOperationsFromDocument,
 } from './vaultAgentTransport'
 
 describe('vault agent transport parity map', () => {
@@ -64,5 +66,56 @@ describe('vault agent transport parity map', () => {
     assert.ok(doc.paths['/withdrawals'])
     assert.ok(doc.paths['/withdrawals/{id}'])
     assert.ok(doc.info.description.includes('MCP'))
+  })
+
+  it('OpenAPI describes every vault REST operation the facade serves', () => {
+    assert.equal(VAULT_REST_OPERATIONS.length, 19)
+    const served = VAULT_REST_OPERATIONS.map((op) => {
+      const segments =
+        op.path === '/withdrawals/{id}'
+          ? ['withdrawals', 'example-id']
+          : op.path.replace(/^\//, '').split('/')
+      const route = mapRestToTool(op.method, segments)
+      if (op.tool === 'pair') {
+        assert.equal(route.kind, 'pair')
+      } else if (op.tool === 'get_withdrawal') {
+        assert.equal(route.kind, 'withdrawal_by_id')
+      } else {
+        assert.equal(route.kind, 'tool')
+        if (route.kind === 'tool') assert.equal(route.tool, op.tool)
+      }
+      return `${op.method} ${op.path}`
+    }).sort()
+
+    const documented = openApiOperationsFromDocument(buildOpenApiDocument()).map(
+      (op) => `${op.method} ${op.path}`
+    )
+    assert.deepEqual(documented, served)
+
+    const probes: Array<{ method: string; segments: string[] }> = [
+      { method: 'POST', segments: ['pair'] },
+      { method: 'GET', segments: ['mandate'] },
+      { method: 'GET', segments: ['capacity'] },
+      { method: 'GET', segments: ['position'] },
+      { method: 'GET', segments: ['terms'] },
+      { method: 'GET', segments: ['risk'] },
+      { method: 'GET', segments: ['cycles'] },
+      { method: 'GET', segments: ['cycle-risk'] },
+      { method: 'GET', segments: ['opportunity'] },
+      { method: 'GET', segments: ['catalog'] },
+      { method: 'GET', segments: ['float'] },
+      { method: 'GET', segments: ['market-risk'] },
+      { method: 'POST', segments: ['wallet', 'register'] },
+      { method: 'POST', segments: ['deposit-instructions'] },
+      { method: 'POST', segments: ['commit'] },
+      { method: 'POST', segments: ['cancel-offer'] },
+      { method: 'GET', segments: ['withdrawals'] },
+      { method: 'POST', segments: ['withdrawals'] },
+      { method: 'GET', segments: ['withdrawals', 'abc123'] },
+    ]
+    for (const probe of probes) {
+      assert.notEqual(mapRestToTool(probe.method, probe.segments).kind, 'not_found')
+    }
+    assert.equal(probes.length, 19)
   })
 })
