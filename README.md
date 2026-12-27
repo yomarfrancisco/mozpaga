@@ -73,7 +73,7 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+Proprietary. Copyright Econometrica (Pty) Ltd. All rights reserved. See [LICENSE](LICENSE).
 
 ## Security
 
