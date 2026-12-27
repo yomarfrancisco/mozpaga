@@ -10,7 +10,7 @@ First commit of the window: [`5602ef60`](https://github.com/yomarfrancisco/mozpa
 
 First onchain commit: [`3cc1ebfd`](https://github.com/yomarfrancisco/mozpaga/commit/3cc1ebfdefb021f5880f4630a5a4b2defc9ab4ec) — 26 November 2026, Add Phantom Solana Pay USDC supply for Earn vault.
 
-Last commit recorded here: [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) — 27 December 2026, Pay vault rewards on net cycle margin and keep partial vault evidence pending. The recorded window runs through 29 December 2026.
+Last commit recorded here: [`e2c72ded`](https://github.com/yomarfrancisco/mozpaga/commit/e2c72dedaf6a808d9c305206327212e0bcab73f9) — 27 December 2026, Present the repository history as permanent engineering notes and lead the README with the settlement problem. The recorded window runs through 29 December 2026.
 
 ## Before 26 November 2026
 
@@ -46,6 +46,7 @@ Onchain and vault capital work landed in this window.
 | 27 Dec | [`db318973`](https://github.com/yomarfrancisco/mozpaga/commit/db3189738e325d2547e33b8f900be8e01d676730) | README Solana section, engineering history, vault OpenAPI for all 19 REST operations — [`src/lib/vault/vaultAgentTransport.ts`](src/lib/vault/vaultAgentTransport.ts) |
 | 27 Dec | [`6b5568a5`](https://github.com/yomarfrancisco/mozpaga/commit/6b5568a5f8dc265c3b4e1052034defe1a47d977a) | Cycle-scoped realised vault margin, addressable 12,902,400 corridor combinations, live 12% on-cost quote — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts), [`functions/src/engine/allocation/pathUniverse.ts`](functions/src/engine/allocation/pathUniverse.ts) |
 | 27 Dec | [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) | Net vault-cycle margin, pending rewards on partial vault evidence — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
+| 27 Dec | [`e2c72ded`](https://github.com/yomarfrancisco/mozpaga/commit/e2c72dedaf6a808d9c305206327212e0bcab73f9) | Permanent engineering history and README ordered from the settlement problem — [`ENGINEERING.md`](ENGINEERING.md), [`README.md`](README.md) |
 
 Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts). Agent permissions and mandates: [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts).
 
