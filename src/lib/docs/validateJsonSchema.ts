@@ -41,6 +41,13 @@ export function validateJsonSchema(value: unknown, schema: unknown, path = '$'):
   if (typeof spec.minimum === 'number' && typeof value === 'number' && value < spec.minimum) {
     errors.push(`${path} is below minimum ${spec.minimum}`)
   }
+  if (
+    typeof spec.exclusiveMinimum === 'number' &&
+    typeof value === 'number' &&
+    value <= spec.exclusiveMinimum
+  ) {
+    errors.push(`${path} is not above exclusiveMinimum ${spec.exclusiveMinimum}`)
+  }
   if (typeof spec.maximum === 'number' && typeof value === 'number' && value > spec.maximum) {
     errors.push(`${path} is above maximum ${spec.maximum}`)
   }

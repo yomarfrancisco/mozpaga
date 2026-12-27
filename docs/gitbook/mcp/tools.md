@@ -527,10 +527,12 @@ Read-only lookup of already published payout proofs for this pairing, by payment
       "type": "string"
     },
     "paymentReference": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "partNo": {
-      "type": "number"
+      "type": "integer",
+      "minimum": 1
     }
   },
   "required": [
@@ -1820,7 +1822,8 @@ Commit idle residual into the cycle (SIWS may be required).
   "type": "object",
   "properties": {
     "amountUsdc": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
     },
     "idempotencyKey": {
       "type": "string"

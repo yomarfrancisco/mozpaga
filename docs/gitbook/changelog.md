@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28
+
+- Generated REST tables escape nullable types so `string | null` stays in one column.
+- `get_proof` `partNo` is documented as a positive integer, matching the handler.
+
 ## 2026-12-27
 
 - Developer documentation rewritten for agents and API consumers.

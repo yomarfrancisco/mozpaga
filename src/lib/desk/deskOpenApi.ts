@@ -348,10 +348,12 @@ export function buildDeskOpenApi() {
             {
               paymentReference: {
                 type: 'string',
+                minLength: 1,
                 description: 'Journey paymentReference from get_payments',
               },
               partNo: {
-                type: 'number',
+                type: 'integer',
+                minimum: 1,
                 description: 'Optional 1-based payout part. Omit to return every part of this payment.',
               },
             },
@@ -367,12 +369,12 @@ export function buildDeskOpenApi() {
                 properties: {
                   ok: { type: 'boolean' },
                   paymentReference: { type: 'string' },
-                  partNo: { type: ['number', 'null'] },
+                  partNo: { type: ['integer', 'null'] },
                   status: {
                     type: 'string',
                     enum: ['published', 'unpublished', 'not_paid', 'delayed', 'not_found', 'partial', 'unavailable'],
                   },
-                  journeyCount: { type: 'number' },
+                  journeyCount: { type: 'integer' },
                   parts: { type: 'array', items: { type: 'object', additionalProperties: true } },
                   journeys: { type: 'array', items: { type: 'object', additionalProperties: true } },
                   note: { type: 'string' },
