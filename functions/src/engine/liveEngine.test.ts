@@ -4,7 +4,7 @@ import { buildRouteEvidence } from './belief/evidence'
 import type { NewRouteEvidenceInput, RouteEvidence } from './belief/types'
 import { liveEngineEnabled, runLiveDeskEngine, sharedResourceCaps } from './liveEngine'
 import { defaultBeliefConfig, filterCapacityBelief } from './belief/capacityBelief'
-import { PATH_UNIVERSE_SIZE } from './allocation/pathUniverse'
+import { PATH_UNIVERSE_SIZE, SCORED_PATH_FLOOR } from './allocation/pathUniverse'
 import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
 import { CONTROLLER_SWITCH } from './control/shadowLog'
 
@@ -39,7 +39,7 @@ function row(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInpu
 }
 
 describe('live settlement engine', () => {
-  it('is on and scores the published path universe', () => {
+  it('is on and scores the account-rail corridor', () => {
     assert.equal(CONTROLLER_SWITCH.mode, 'live')
     assert.equal(liveEngineEnabled(), true)
     assert.equal(LIVE_SAC_WEIGHTS.version, 'sac-live-3')
@@ -64,8 +64,16 @@ describe('live settlement engine', () => {
       rng: () => 0.3,
     })
     assert.equal(decision.pathUniverse, PATH_UNIVERSE_SIZE)
+    assert.equal(decision.pathUniverse, 12_902_400)
     assert.equal(decision.banks, 15)
-    assert.equal(decision.scoredPaths, 22_400)
+    assert.equal(decision.mzAccounts, 3_360)
+    assert.equal(decision.zaAccounts, 3_840)
+    assert.equal(decision.scoredFloor, SCORED_PATH_FLOOR)
+    assert.ok(decision.scoredPaths >= SCORED_PATH_FLOOR)
+    assert.ok(decision.pathUniverse > decision.scoredPaths)
+    assert.ok(decision.universePlaced > 0)
+    assert.ok(decision.universePathsUsed > 0)
+    assert.ok(decision.universePathsUsed <= decision.pathUniverse)
     assert.ok(decision.assignments.length > 0)
     assert.ok(decision.deployedAmount > 0)
     assert.ok(decision.deployedAmount <= 20_000)
