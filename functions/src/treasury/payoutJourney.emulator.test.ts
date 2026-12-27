@@ -471,7 +471,12 @@ if (SNAPSHOT_ONLY) {
 
     it('budget is first come first served and does not carry over', async () => {
       await clearDb()
-      const now = Date.now()
+      // Pin to 10:00 SAST so today's 11/13/15/17 release times are still open.
+      // After 17:00 the planner rolls the rest of a large pay-in, which is a
+      // different case from first-come budget fill.
+      const cycleOpen = plan.cycleStartMs(Date.now())
+      const openParts = sastParts(cycleOpen)
+      const now = sastToUtcMs(openParts.year, openParts.month, openParts.day, 10, 0, 0)
       await seedUser('u-A', 'WOLFMOZAFCFSA2026')
       await seedUser('u-B', 'WOLFMOZAFCFSB2026')
       await journey.recordPayInAcceptance({
@@ -505,14 +510,18 @@ if (SNAPSHOT_ONLY) {
     it('is idempotent and never rewrites a recorded plan', async () => {
       await clearDb()
       await seedUser('u-idem', 'WOLFMOZAIDEM2026')
+      const cycleOpen = plan.cycleStartMs(Date.now())
+      const openParts = sastParts(cycleOpen)
+      const now = sastToUtcMs(openParts.year, openParts.month, openParts.day, 10, 0, 0)
       const args = {
         userId: 'u-idem',
         creditKey: 'k1',
         deltaMzn: mznFor(100_000),
         sellRate: SELL_RATE,
+        atMs: now,
       }
       const first = await journey.recordPayInAcceptance(args)
-      const again = await journey.recordPayInAcceptance({ ...args, atMs: Date.now() + 3_600_000 })
+      const again = await journey.recordPayInAcceptance({ ...args, atMs: now + 3_600_000 })
       assert.equal(first.created, true)
       assert.equal(again.created, false)
       const j = await getJourney('WOLFMOZAIDEM2026')
