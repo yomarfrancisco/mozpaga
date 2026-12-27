@@ -44,7 +44,7 @@ Sell quote = ExchangeRate-API **mid × 1.05 × 1.12** (= mid × **1.176**). Base
 
 ### 11. Payment lifecycle and notifications?
 
-Track via **`get_payments`** (polling). Statuses and residual queue come from that payload. There are no agent outbound webhooks. KYC stays in the PAGA app. [Payments](payments-and-guarantees.md).
+Track via **`get_payments`** (polling). Journeys, slot status and remaining amount come from that payload. There are no agent outbound webhooks. KYC stays in the PAGA app. [Payments](payments-and-guarantees.md). See [Build a settlement monitoring agent](guides/monitor-settlement.md).
 
 ### 12. How is a payment split into parts?
 
@@ -56,8 +56,8 @@ Desk **reroutes** within operating rules. There is no public refund-timing table
 
 ### 14. Limits and cut-offs?
 
-- Pay-in / conversion cut-off: **15:00 SAST** (from `get_rates` / terms).
-- Delivery / return window: **09:00 SAST**.
+- Customer payout landing times are on each payment’s journey in `get_payments`. Do not treat **15:00 SAST** as the time a customer payout lands.
+- Vault cycle cut-off **15:00 SAST** and return reference **09:00 SAST** come from `get_terms`.
 - Desk float ceiling referenced in terms: **R100,000 / user / day** (desk float).
 - Vault caps: read live `get_terms` / `get_capacity` (`maxUsdcPerWallet`, `maxUsdcPerCycle`).
 - Mandate: owner-set `maxAllocationUsdc`, `maxCommitmentHours`. Live values win. Read `get_mandate`.
@@ -68,7 +68,7 @@ There is no static bank list in these docs. Read Moz pay-in banks from `get_rate
 
 ### 16. Proof of payment programmatically?
 
-Public page `https://www.mozpaga.xyz/v/{proofId}`. Data: `GET /api/public/payout-proof?id=`. [Proof](concepts/proof-of-payment.md).
+Public page `https://www.mozpaga.xyz/v/{proofId}`. Data: `GET /api/public/payout-proof?id=`. The identifier comes from the customer journey (paid notification or app proof link). `get_payments` does not return it. [Proof](concepts/proof-of-payment.md).
 
 ### 17. Vault returns — how calculated, when, in what?
 

@@ -1,126 +1,1991 @@
 # MCP tools
 
-The catalog below lists each tool, its scope and an example shape. Full REST request and response fields are on [Desk REST](../rest/desk.md) and [Vault REST](../rest/vault.md).
+Endpoint: `POST https://www.mozpaga.xyz/api/paga/mcp`
 
-## pair — scope: none
+This page is generated from the unified MCP catalog. Tool results use a JSON-RPC envelope. REST returns the handler JSON directly.
 
-Exchange a one-time code for an API key.
+## Discovery by stage
 
-**Input:** `{ "code": "ABCD-EFGH", "name": "Cursor" }`
+| Stage | `tools/list` shows |
+|---|---|
+| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
-**Example:**
+Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 
-```bash
-curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \
-  -H 'content-type: application/json' \
-  -d '{"code":"ABCD-EFGH","name":"Cursor"}'
+## Protocol errors and tool errors
+
+A missing `params.name` is a JSON-RPC error (`-32602`). An unknown method is `-32601`. Those responses have `error`, not `result`.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "error": {
+    "code": -32602,
+    "message": "tools/call requires params.name"
+  }
+}
 ```
 
-**Output (shape):** `api_key`, `scopes`, mandate summaries, MCP/REST URLs.
+Calling a vault tool before `vault.allocate` is a JSON-RPC **result** with `isError: true`. It is not an HTTP 403 envelope.
 
----
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"error\":\"Tool not available for this pairing scopes: get_position\",\"scopes\":[\"corridor.read\"],\"hint\":\"Requires vault.allocate (approved wallet + active capital mandate).\"}"
+      }
+    ],
+    "isError": true
+  }
+}
+```
 
-## get_rates — corridor.read
+A REST 401 becomes an MCP result with `isError: true` and `_meta.httpStatus: 401`.
 
-Live MZN/ZAR **sell** rate, 15:00 SAST cut-off, 09:00 delivery hints, pay-in helpers.
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"error\": \"Missing Bearer token\"\n}"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": "Missing Bearer token"
+    },
+    "_meta": {
+      "httpStatus": 401,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
 
-**Input:** `{ }` (auth via Bearer) or `{ "api_key": "…" }`
+A vault REST 403 for a missing `vault.allocate` scope, if the tool is listed, is also a tool-level MCP error:
 
----
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": false,\n  \"error\": \"vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).\",\n  \"scopes\": [\n    \"corridor.read\"\n  ]\n}"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "ok": false,
+      "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+      "scopes": [
+        "corridor.read"
+      ]
+    },
+    "_meta": {
+      "httpStatus": 403,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
 
-## get_payments — corridor.read
+## pair
 
-Operator ref, wallet vs instant liquidity, residual queue, schedule, recent activity.
+Exchange a one-time pairing code for an API key (one install for both desks).
 
----
+- **Scope:** `none`
+- **REST equivalent:** `POST /api/paga/pair` or `POST /api/desk/pair`
 
-## get_linked_banks — corridor.read
+#### Input
 
-Verified payout banks (**masked**). Read-only.
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Cursor, OpenClaw, or Claude"
+    }
+  },
+  "required": [
+    "code"
+  ]
+}
+```
 
----
+#### Example MCP call
 
-## get_mandate — corridor.read
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pair","arguments":{"code":"ABCD-EFGH","name":"Cursor"}}}'
+```
 
-Scopes + desk/vault mandates. Confirms payouts disabled.
+#### Example MCP result
 
----
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
 
-## register_agent_wallet — corridor.read (unlock)
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"api_key\": \"paga_…\",\n  \"agent_name\": \"Cursor\",\n  \"scopes\": [\n    \"corridor.read\"\n  ],\n  \"desk_mandate\": {\n    \"canReadRates\": true,\n    \"canReadPayments\": true,\n    \"canSplitPayouts\": false,\n    \"canHoldRands\": false,\n    \"canConvertReward\": false,\n    \"maxSplitLegs\": 5\n  },\n  \"vault_mandate\": null,\n  \"mcp_server\": \"https://www.mozpaga.xyz/api/paga/mcp\",\n  \"desk_rest\": \"https://www.mozpaga.xyz/api/desk\",\n  \"vault_rest\": \"https://www.mozpaga.xyz/api/vault/rest/v1\",\n  \"openapi_desk\": \"https://www.mozpaga.xyz/api/desk/openapi\",\n  \"openapi_vault\": \"https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json\",\n  \"note\": \"Store api_key. One key for corridor + vault (when scoped). Authorization: Bearer <api_key>. Payouts disabled.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "api_key": "paga_…",
+      "agent_name": "Cursor",
+      "scopes": [
+        "corridor.read"
+      ],
+      "desk_mandate": {
+        "canReadRates": true,
+        "canReadPayments": true,
+        "canSplitPayouts": false,
+        "canHoldRands": false,
+        "canConvertReward": false,
+        "maxSplitLegs": 5
+      },
+      "vault_mandate": null,
+      "mcp_server": "https://www.mozpaga.xyz/api/paga/mcp",
+      "desk_rest": "https://www.mozpaga.xyz/api/desk",
+      "vault_rest": "https://www.mozpaga.xyz/api/vault/rest/v1",
+      "openapi_desk": "https://www.mozpaga.xyz/api/desk/openapi",
+      "openapi_vault": "https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json",
+      "note": "Store api_key. One key for corridor + vault (when scoped). Authorization: Bearer <api_key>. Payouts disabled."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_rates
 
-SIWS register Solana agent wallet. Successful approval path upgrades pairing toward `vault.allocate`.
+Live MZN/ZAR sell rate, payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST; R10m daily budget), pay-in accounts, conversion helpers. Landing times are on each payment in get_payments.
 
-**Input:** `{ "address", "message", "signature" }`
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_rates`
 
----
+#### Input
 
-## get_capacity — vault.allocate
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    }
+  }
+}
+```
 
-Cycle capacity / utilisation.
+#### Example MCP call
 
-## get_position — vault.allocate
+```bash
+export PAGA_API_KEY='paga_…'
 
-Agent vault position.
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_rates","arguments":{}}}'
+```
 
-## get_terms — vault.allocate
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"corridor\": \"MZN_ZAR\",\n  \"sellRateMZNperZAR\": 4.25,\n  \"sellRateDisplay\": \"4.25 Mt/R\",\n  \"payoutRules\": {\n    \"immediateCapZar\": 10000,\n    \"immediateRule\": \"Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.\",\n    \"releaseTimesSast\": [\n      \"09:00\",\n      \"11:00\",\n      \"13:00\",\n      \"15:00\",\n      \"17:00\"\n    ],\n    \"dailyBudgetZar\": 10000000,\n    \"cycle\": \"09:00–09:00 SAST\",\n    \"budgetRule\": \"R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.\",\n    \"landingRule\": \"When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.\"\n  },\n  \"payByBanks\": \"BIM or Moza (also FNB / Standard — same reference)\",\n  \"payInAccounts\": [\n    {\n      \"id\": \"EXAMPLE\",\n      \"bankShort\": \"BANK\",\n      \"bankFull\": \"Example Bank\",\n      \"recipient\": \"EXAMPLE RECIPIENT\",\n      \"accountNumber\": \"ACCOUNT_FROM_GET_RATES\"\n    }\n  ],\n  \"convert\": {\n    \"zarToMzn\": {\n      \"1000\": 4250,\n      \"95000\": 403750\n    },\n    \"mznToZar\": {\n      \"100000\": 23529.41,\n      \"300000\": 70588.24\n    },\n    \"rule\": \"ZAR→MZN and MZN→ZAR use live sell rate with 2 decimal (cent) rounding.\"\n  },\n  \"howToAnswerLanding\": \"Do not quote a 15:00 cut-off or a next-morning 09:00 as when money lands. Landing times are on each payment in get_payments.journeys.\",\n  \"note\": \"Live sell quote only — re-fetch for every question. Not a fixed APY. No future/discount prices.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "corridor": "MZN_ZAR",
+      "sellRateMZNperZAR": 4.25,
+      "sellRateDisplay": "4.25 Mt/R",
+      "payoutRules": {
+        "immediateCapZar": 10000,
+        "immediateRule": "Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.",
+        "releaseTimesSast": [
+          "09:00",
+          "11:00",
+          "13:00",
+          "15:00",
+          "17:00"
+        ],
+        "dailyBudgetZar": 10000000,
+        "cycle": "09:00–09:00 SAST",
+        "budgetRule": "R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.",
+        "landingRule": "When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off."
+      },
+      "payByBanks": "BIM or Moza (also FNB / Standard — same reference)",
+      "payInAccounts": [
+        {
+          "id": "EXAMPLE",
+          "bankShort": "BANK",
+          "bankFull": "Example Bank",
+          "recipient": "EXAMPLE RECIPIENT",
+          "accountNumber": "ACCOUNT_FROM_GET_RATES"
+        }
+      ],
+      "convert": {
+        "zarToMzn": {
+          "1000": 4250,
+          "95000": 403750
+        },
+        "mznToZar": {
+          "100000": 23529.41,
+          "300000": 70588.24
+        },
+        "rule": "ZAR→MZN and MZN→ZAR use live sell rate with 2 decimal (cent) rounding."
+      },
+      "howToAnswerLanding": "Do not quote a 15:00 cut-off or a next-morning 09:00 as when money lands. Landing times are on each payment in get_payments.journeys.",
+      "note": "Live sell quote only — re-fetch for every question. Not a fixed APY. No future/discount prices."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_payments
+
+Operator ref, wallets, payout rules, this cycle’s budget, payment journeys (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_payments`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_payments","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"paymentReference\": \"EXAMPLE-REF\",\n  \"fundAccountNumber\": \"ACCOUNT_FROM_GET_RATES\",\n  \"fundBankShort\": \"BANK\",\n  \"payInAccounts\": [\n    {\n      \"id\": \"EXAMPLE\",\n      \"bankShort\": \"BANK\",\n      \"bankFull\": \"Example Bank\",\n      \"recipient\": \"EXAMPLE RECIPIENT\",\n      \"accountNumber\": \"ACCOUNT_FROM_GET_RATES\"\n    }\n  ],\n  \"yourWallet\": {\n    \"mznBalance\": 0,\n    \"zarBalance\": 12000,\n    \"liquidZar\": 0,\n    \"meaning\": \"THIS operator's balances in PAGA.\"\n  },\n  \"payoutRules\": {\n    \"immediateCapZar\": 10000,\n    \"immediateRule\": \"Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.\",\n    \"releaseTimesSast\": [\n      \"09:00\",\n      \"11:00\",\n      \"13:00\",\n      \"15:00\",\n      \"17:00\"\n    ],\n    \"dailyBudgetZar\": 10000000,\n    \"cycle\": \"09:00–09:00 SAST\",\n    \"budgetRule\": \"R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.\",\n    \"landingRule\": \"When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.\"\n  },\n  \"payoutBudget\": {\n    \"cycleKey\": \"2026-12-16\",\n    \"cycleStartAtMs\": 1797404400000,\n    \"cycleEndAtMs\": 1797490800000,\n    \"cycleStartLabel\": \"Wed 16 Dec 09:00 SAST\",\n    \"cycleEndLabel\": \"Thu 17 Dec 09:00 SAST\",\n    \"budgetZar\": 10000000,\n    \"committedZar\": 22000,\n    \"remainingZar\": 9978000,\n    \"meaning\": \"R10m per 09:00–09:00 SAST cycle, committed at acceptance, first come first served. Overflow rolls to the next cycle.\"\n  },\n  \"journeys\": [\n    {\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"acceptedAtMs\": 1797422400000,\n      \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"mznAccepted\": 93500,\n      \"sellRate\": 4.25,\n      \"totalZar\": 22000,\n      \"immediateZar\": 10000,\n      \"paidZar\": 10000,\n      \"remainingZar\": 12000,\n      \"complete\": false,\n      \"nextLandingAtMs\": 1797498000000,\n      \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n      \"payoutBankTag\": \"ABSA\",\n      \"slots\": [\n        {\n          \"id\": \"example-journey-imm\",\n          \"kind\": \"immediate\",\n          \"status\": \"paid\",\n          \"amountZar\": 10000,\n          \"paidZar\": 10000,\n          \"atMs\": 1797426000000,\n          \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n          \"paidAtMs\": 1797426600000,\n          \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n        },\n        {\n          \"id\": \"example-journey-s1\",\n          \"kind\": \"slot\",\n          \"status\": \"planned\",\n          \"amountZar\": 12000,\n          \"paidZar\": 0,\n          \"atMs\": 1797498000000,\n          \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n          \"paidAtMs\": null,\n          \"paidAtLabel\": null\n        }\n      ]\n    }\n  ],\n  \"thisPayment\": {\n    \"paymentReference\": \"EXAMPLE-REF\",\n    \"acceptedAtMs\": 1797422400000,\n    \"acceptedAtLabel\": \"Wed 16 Dec 14:00 SAST\",\n    \"mznAccepted\": 93500,\n    \"sellRate\": 4.25,\n    \"totalZar\": 22000,\n    \"immediateZar\": 10000,\n    \"paidZar\": 10000,\n    \"remainingZar\": 12000,\n    \"complete\": false,\n    \"nextLandingAtMs\": 1797498000000,\n    \"nextLandingLabel\": \"Thu 17 Dec 11:00 SAST\",\n    \"payoutBankTag\": \"ABSA\",\n    \"slots\": [\n      {\n        \"id\": \"example-journey-imm\",\n        \"kind\": \"immediate\",\n        \"status\": \"paid\",\n        \"amountZar\": 10000,\n        \"paidZar\": 10000,\n        \"atMs\": 1797426000000,\n        \"atLabel\": \"Wed 16 Dec 15:00 SAST\",\n        \"paidAtMs\": 1797426600000,\n        \"paidAtLabel\": \"Wed 16 Dec 15:10 SAST\"\n      },\n      {\n        \"id\": \"example-journey-s1\",\n        \"kind\": \"slot\",\n        \"status\": \"planned\",\n        \"amountZar\": 12000,\n        \"paidZar\": 0,\n        \"atMs\": 1797498000000,\n        \"atLabel\": \"Thu 17 Dec 11:00 SAST\",\n        \"paidAtMs\": null,\n        \"paidAtLabel\": null\n      }\n    ]\n  },\n  \"mznBalance\": 0,\n  \"zarBalance\": 12000,\n  \"liquidZar\": 0,\n  \"firstPayoutStatus\": null,\n  \"lastPayIn\": {\n    \"routingAction\": \"mzn_received\",\n    \"amountValue\": 93500,\n    \"amountCurrency\": \"MZN\",\n    \"createdAtMs\": 1797422400000,\n    \"title\": \"Pay-in received\",\n    \"body\": null\n  },\n  \"lastPayout\": {\n    \"routingAction\": \"payout_confirmed\",\n    \"amountValue\": 10000,\n    \"amountCurrency\": \"ZAR\",\n    \"payoutBankTag\": \"ABSA\",\n    \"createdAtMs\": 1797426600000,\n    \"title\": \"Payout confirmed\",\n    \"body\": null\n  },\n  \"payments\": [\n    {\n      \"id\": \"example-activity\",\n      \"kind\": \"payout\",\n      \"routingAction\": \"payout_confirmed\",\n      \"title\": \"Payout confirmed\",\n      \"body\": null,\n      \"amountValue\": 10000,\n      \"amountCurrency\": \"ZAR\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"payoutBankTag\": \"ABSA\",\n      \"createdAtMs\": 1797426600000\n    }\n  ],\n  \"howToAnswerLanding\": \"Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.\",\n  \"note\": \"Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "paymentReference": "EXAMPLE-REF",
+      "fundAccountNumber": "ACCOUNT_FROM_GET_RATES",
+      "fundBankShort": "BANK",
+      "payInAccounts": [
+        {
+          "id": "EXAMPLE",
+          "bankShort": "BANK",
+          "bankFull": "Example Bank",
+          "recipient": "EXAMPLE RECIPIENT",
+          "accountNumber": "ACCOUNT_FROM_GET_RATES"
+        }
+      ],
+      "yourWallet": {
+        "mznBalance": 0,
+        "zarBalance": 12000,
+        "liquidZar": 0,
+        "meaning": "THIS operator's balances in PAGA."
+      },
+      "payoutRules": {
+        "immediateCapZar": 10000,
+        "immediateRule": "Up to and including R10 000 in one payout is paid immediately. Amounts above that pay R10 000 immediately; the rest is paid in parts at the release times.",
+        "releaseTimesSast": [
+          "09:00",
+          "11:00",
+          "13:00",
+          "15:00",
+          "17:00"
+        ],
+        "dailyBudgetZar": 10000000,
+        "cycle": "09:00–09:00 SAST",
+        "budgetRule": "R10m per 09:00–09:00 SAST cycle, committed when a pay-in is accepted, first come first served. Any overflow rolls to the next cycle.",
+        "landingRule": "When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off."
+      },
+      "payoutBudget": {
+        "cycleKey": "2026-12-16",
+        "cycleStartAtMs": 1797404400000,
+        "cycleEndAtMs": 1797490800000,
+        "cycleStartLabel": "Wed 16 Dec 09:00 SAST",
+        "cycleEndLabel": "Thu 17 Dec 09:00 SAST",
+        "budgetZar": 10000000,
+        "committedZar": 22000,
+        "remainingZar": 9978000,
+        "meaning": "R10m per 09:00–09:00 SAST cycle, committed at acceptance, first come first served. Overflow rolls to the next cycle."
+      },
+      "journeys": [
+        {
+          "paymentReference": "EXAMPLE-REF",
+          "acceptedAtMs": 1797422400000,
+          "acceptedAtLabel": "Wed 16 Dec 14:00 SAST",
+          "mznAccepted": 93500,
+          "sellRate": 4.25,
+          "totalZar": 22000,
+          "immediateZar": 10000,
+          "paidZar": 10000,
+          "remainingZar": 12000,
+          "complete": false,
+          "nextLandingAtMs": 1797498000000,
+          "nextLandingLabel": "Thu 17 Dec 11:00 SAST",
+          "payoutBankTag": "ABSA",
+          "slots": [
+            {
+              "id": "example-journey-imm",
+              "kind": "immediate",
+              "status": "paid",
+              "amountZar": 10000,
+              "paidZar": 10000,
+              "atMs": 1797426000000,
+              "atLabel": "Wed 16 Dec 15:00 SAST",
+              "paidAtMs": 1797426600000,
+              "paidAtLabel": "Wed 16 Dec 15:10 SAST"
+            },
+            {
+              "id": "example-journey-s1",
+              "kind": "slot",
+              "status": "planned",
+              "amountZar": 12000,
+              "paidZar": 0,
+              "atMs": 1797498000000,
+              "atLabel": "Thu 17 Dec 11:00 SAST",
+              "paidAtMs": null,
+              "paidAtLabel": null
+            }
+          ]
+        }
+      ],
+      "thisPayment": {
+        "paymentReference": "EXAMPLE-REF",
+        "acceptedAtMs": 1797422400000,
+        "acceptedAtLabel": "Wed 16 Dec 14:00 SAST",
+        "mznAccepted": 93500,
+        "sellRate": 4.25,
+        "totalZar": 22000,
+        "immediateZar": 10000,
+        "paidZar": 10000,
+        "remainingZar": 12000,
+        "complete": false,
+        "nextLandingAtMs": 1797498000000,
+        "nextLandingLabel": "Thu 17 Dec 11:00 SAST",
+        "payoutBankTag": "ABSA",
+        "slots": [
+          {
+            "id": "example-journey-imm",
+            "kind": "immediate",
+            "status": "paid",
+            "amountZar": 10000,
+            "paidZar": 10000,
+            "atMs": 1797426000000,
+            "atLabel": "Wed 16 Dec 15:00 SAST",
+            "paidAtMs": 1797426600000,
+            "paidAtLabel": "Wed 16 Dec 15:10 SAST"
+          },
+          {
+            "id": "example-journey-s1",
+            "kind": "slot",
+            "status": "planned",
+            "amountZar": 12000,
+            "paidZar": 0,
+            "atMs": 1797498000000,
+            "atLabel": "Thu 17 Dec 11:00 SAST",
+            "paidAtMs": null,
+            "paidAtLabel": null
+          }
+        ]
+      },
+      "mznBalance": 0,
+      "zarBalance": 12000,
+      "liquidZar": 0,
+      "firstPayoutStatus": null,
+      "lastPayIn": {
+        "routingAction": "mzn_received",
+        "amountValue": 93500,
+        "amountCurrency": "MZN",
+        "createdAtMs": 1797422400000,
+        "title": "Pay-in received",
+        "body": null
+      },
+      "lastPayout": {
+        "routingAction": "payout_confirmed",
+        "amountValue": 10000,
+        "amountCurrency": "ZAR",
+        "payoutBankTag": "ABSA",
+        "createdAtMs": 1797426600000,
+        "title": "Payout confirmed",
+        "body": null
+      },
+      "payments": [
+        {
+          "id": "example-activity",
+          "kind": "payout",
+          "routingAction": "payout_confirmed",
+          "title": "Payout confirmed",
+          "body": null,
+          "amountValue": 10000,
+          "amountCurrency": "ZAR",
+          "paymentReference": "EXAMPLE-REF",
+          "payoutBankTag": "ABSA",
+          "createdAtMs": 1797426600000
+        }
+      ],
+      "howToAnswerLanding": "Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.",
+      "note": "Pay-in is recognised only when the system shows a credit/activity — not from operator PDFs. If lastPayIn is empty and mznBalance is 0, say their pay-in is not in the system yet."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_linked_banks
+
+Verified payout banks (masked). Read-only.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_linked_banks`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_linked_banks","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"banks\": [\n    {\n      \"linkedBankId\": \"LINKED_BANK_ID\",\n      \"country\": \"ZA\",\n      \"bankName\": \"Example Bank\",\n      \"accountHolderName\": \"EXAMPLE HOLDER\",\n      \"accountMasked\": \"••••1234\",\n      \"isDefault\": true\n    }\n  ]\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "banks": [
+        {
+          "linkedBankId": "LINKED_BANK_ID",
+          "country": "ZA",
+          "bankName": "Example Bank",
+          "accountHolderName": "EXAMPLE HOLDER",
+          "accountMasked": "••••1234",
+          "isDefault": true
+        }
+      ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_mandate
+
+Scopes + desk/vault mandates for this pairing. Payouts stay disabled.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_mandate` (vault `GET /mandate` is a different payload)
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_mandate","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"mandate\": {\n    \"canReadRates\": true,\n    \"canReadPayments\": true,\n    \"canSplitPayouts\": false,\n    \"canHoldRands\": false,\n    \"canConvertReward\": false,\n    \"maxSplitLegs\": 5\n  },\n  \"desk_mandate\": {\n    \"canReadRates\": true,\n    \"canReadPayments\": true,\n    \"canSplitPayouts\": false,\n    \"canHoldRands\": false,\n    \"canConvertReward\": false,\n    \"maxSplitLegs\": 5\n  },\n  \"vault_mandate\": null,\n  \"scopes\": [\n    \"corridor.read\"\n  ],\n  \"status\": \"active\",\n  \"name\": \"Cursor\",\n  \"authMode\": \"pair\",\n  \"holdConvertEnabled\": false,\n  \"mcp_server\": \"https://www.mozpaga.xyz/api/paga/mcp\",\n  \"note\": \"Payouts disabled. USDC tools appear when scopes include vault.allocate.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "mandate": {
+        "canReadRates": true,
+        "canReadPayments": true,
+        "canSplitPayouts": false,
+        "canHoldRands": false,
+        "canConvertReward": false,
+        "maxSplitLegs": 5
+      },
+      "desk_mandate": {
+        "canReadRates": true,
+        "canReadPayments": true,
+        "canSplitPayouts": false,
+        "canHoldRands": false,
+        "canConvertReward": false,
+        "maxSplitLegs": 5
+      },
+      "vault_mandate": null,
+      "scopes": [
+        "corridor.read"
+      ],
+      "status": "active",
+      "name": "Cursor",
+      "authMode": "pair",
+      "holdConvertEnabled": false,
+      "mcp_server": "https://www.mozpaga.xyz/api/paga/mcp",
+      "note": "Payouts disabled. USDC tools appear when scopes include vault.allocate."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_capacity
+
+Vault capacity / utilisation for this cycle.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/capacity`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_capacity","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"current\": {\n    \"cycleDay\": \"2026-12-16\",\n    \"status\": \"open\",\n    \"cycleReturnPct\": 1,\n    \"lockHours\": 18,\n    \"cutoff\": \"15:00 SAST\",\n    \"returnAt\": \"09:00 SAST next day\",\n    \"demandUsdc\": 2000,\n    \"filledUsdc\": 1500,\n    \"openOfferUsdc\": 500,\n    \"utilizationPct\": 75,\n    \"remainingDemandUsdc\": 500,\n    \"openCapacityUsdc\": 500\n  },\n  \"next\": {\n    \"note\": \"Next cycle opens after today’s returnAt; liveReturnPct will refresh in the open window.\",\n    \"expectedCutoff\": \"15:00 SAST\",\n    \"expectedReturnAt\": \"09:00 SAST next day\",\n    \"liveReturnPctHint\": 1\n  },\n  \"mandate\": {\n    \"maxAllocationUsdc\": 5000,\n    \"corridors\": [\n      \"MZN_ZAR\"\n    ],\n    \"minReturnPct\": 2.5,\n    \"maxCommitmentHours\": 48,\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "current": {
+        "cycleDay": "2026-12-16",
+        "status": "open",
+        "cycleReturnPct": 1,
+        "lockHours": 18,
+        "cutoff": "15:00 SAST",
+        "returnAt": "09:00 SAST next day",
+        "demandUsdc": 2000,
+        "filledUsdc": 1500,
+        "openOfferUsdc": 500,
+        "utilizationPct": 75,
+        "remainingDemandUsdc": 500,
+        "openCapacityUsdc": 500
+      },
+      "next": {
+        "note": "Next cycle opens after today’s returnAt; liveReturnPct will refresh in the open window.",
+        "expectedCutoff": "15:00 SAST",
+        "expectedReturnAt": "09:00 SAST next day",
+        "liveReturnPctHint": 1
+      },
+      "mandate": {
+        "maxAllocationUsdc": 5000,
+        "corridors": [
+          "MZN_ZAR"
+        ],
+        "minReturnPct": 2.5,
+        "maxCommitmentHours": 48,
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_position
+
+Current vault position for the paired agent.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/position`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_position","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"position\": {\n    \"availableUsdc\": 100,\n    \"committedUsdc\": 0,\n    \"inUseUsdc\": 400,\n    \"pendingWithdrawalUsdc\": 0,\n    \"pagPoints\": 12.5,\n    \"pendingWithdrawal\": null,\n    \"suppliedUsdc\": 500,\n    \"idleUsdc\": 100,\n    \"offeredUsdc\": 0,\n    \"usedUsdc\": 400,\n    \"redemptionRequestedUsdc\": 0,\n    \"withdrawableNowUsd\": 100,\n    \"earnedUsdToday\": 12.5,\n    \"linkedSolanaWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"note\": \"Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here.\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "position": {
+        "availableUsdc": 100,
+        "committedUsdc": 0,
+        "inUseUsdc": 400,
+        "pendingWithdrawalUsdc": 0,
+        "pagPoints": 12.5,
+        "pendingWithdrawal": null,
+        "suppliedUsdc": 500,
+        "idleUsdc": 100,
+        "offeredUsdc": 0,
+        "usedUsdc": 400,
+        "redemptionRequestedUsdc": 0,
+        "withdrawableNowUsd": 100,
+        "earnedUsdToday": 12.5,
+        "linkedSolanaWallet": "AGENT_SOLANA_ADDRESS",
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS",
+        "note": "Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here."
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_terms
 
 Facility terms (clock, return rule, risk).
 
-## get_risk_disclosure — vault.allocate
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/terms`
 
-Supplier risk disclosure.
+#### Input
 
-## get_withdrawal_status — vault.allocate
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_terms","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"corridor\": \"MZN_ZAR\",\n  \"deposit\": {\n    \"asset\": \"USDC\",\n    \"chain\": \"Solana\",\n    \"treasury\": \"TREASURY_FROM_GET_TERMS\",\n    \"mint\": \"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\n    \"autoCommit\": true,\n    \"depositsPaused\": false,\n    \"pauseReason\": null,\n    \"note\": \"Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered).\"\n  },\n  \"caps\": {\n    \"maxUsdcPerWallet\": 50000,\n    \"maxUsdcPerCycle\": 250000,\n    \"minMeaningfulUsdc\": 5000\n  },\n  \"cycle\": {\n    \"cutoff\": \"15:00 SAST\",\n    \"returnAt\": \"09:00 SAST next day\",\n    \"typicalLockHours\": 18,\n    \"liveReturnPct\": 1,\n    \"openRatePct\": 1,\n    \"afternoonTroughPct\": 0.55,\n    \"lateBumpPct\": 0.25,\n    \"corridorMarginBandPct\": [\n      10,\n      12\n    ],\n    \"fillRule\": \"Mandate-eligible offers, then FIFO by offer time\",\n    \"deskFloatCeilingZar\": 100000,\n    \"providerShareOfVaultMarginPct\": 40,\n    \"vaultSameDayCutoffSast\": \"15:00\",\n    \"note\": \"Providers earn only on vault-attributable margin (capital actually used), at 40% of that slice. Desk float (routing + own books) up to R100k/user/day keeps 100% with PAGA. Same-day vault beyond R100k only before 15:00 SAST. Daily yield follows the liquidity curve (~0.55–1.2%). Variable — not a fixed APY.\"\n  },\n  \"rewards\": {\n    \"unit\": \"PAG\",\n    \"accrual\": \"Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.\",\n    \"claimToUsdc\": \"Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.\",\n    \"withdrawTogether\": true\n  },\n  \"withdrawal\": {\n    \"destination\": \"Deposit wallet only (linkedSolanaWallet). No destination field.\",\n    \"slaHours\": 24,\n    \"statuses\": [\n      \"processing\",\n      \"scheduled\",\n      \"paid\"\n    ],\n    \"midCycle\": \"In-use capital cannot leave mid-cycle; idle + offered (cancel) can.\"\n  },\n  \"auth\": {\n    \"pairingApiKey\": true,\n    \"siwsForWrites\": true,\n    \"oauthReadOnly\": \"Directory OAuth Bearer (paga_oauth_*) is accepted for read tools; writes require paired API key + SIWS.\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "corridor": "MZN_ZAR",
+      "deposit": {
+        "asset": "USDC",
+        "chain": "Solana",
+        "treasury": "TREASURY_FROM_GET_TERMS",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "autoCommit": true,
+        "depositsPaused": false,
+        "pauseReason": null,
+        "note": "Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered)."
+      },
+      "caps": {
+        "maxUsdcPerWallet": 50000,
+        "maxUsdcPerCycle": 250000,
+        "minMeaningfulUsdc": 5000
+      },
+      "cycle": {
+        "cutoff": "15:00 SAST",
+        "returnAt": "09:00 SAST next day",
+        "typicalLockHours": 18,
+        "liveReturnPct": 1,
+        "openRatePct": 1,
+        "afternoonTroughPct": 0.55,
+        "lateBumpPct": 0.25,
+        "corridorMarginBandPct": [
+          10,
+          12
+        ],
+        "fillRule": "Mandate-eligible offers, then FIFO by offer time",
+        "deskFloatCeilingZar": 100000,
+        "providerShareOfVaultMarginPct": 40,
+        "vaultSameDayCutoffSast": "15:00",
+        "note": "Providers earn only on vault-attributable margin (capital actually used), at 40% of that slice. Desk float (routing + own books) up to R100k/user/day keeps 100% with PAGA. Same-day vault beyond R100k only before 15:00 SAST. Daily yield follows the liquidity curve (~0.55–1.2%). Variable — not a fixed APY."
+      },
+      "rewards": {
+        "unit": "PAG",
+        "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.",
+        "claimToUsdc": "Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.",
+        "withdrawTogether": true
+      },
+      "withdrawal": {
+        "destination": "Deposit wallet only (linkedSolanaWallet). No destination field.",
+        "slaHours": 24,
+        "statuses": [
+          "processing",
+          "scheduled",
+          "paid"
+        ],
+        "midCycle": "In-use capital cannot leave mid-cycle; idle + offered (cancel) can."
+      },
+      "auth": {
+        "pairingApiKey": true,
+        "siwsForWrites": true,
+        "oauthReadOnly": "Directory OAuth Bearer (paga_oauth_*) is accepted for read tools; writes require paired API key + SIWS."
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_risk_disclosure
+
+Risk disclosure for suppliers.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/risk`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_risk_disclosure","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"disclosures\": [\n    \"USDC funding deliveries leaves the on-chain treasury into the MZN↔ZAR corridor until cycle return.\",\n    \"Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.\",\n    \"In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.\",\n    \"PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.\",\n    \"Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.\",\n    \"Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).\",\n    \"Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.\",\n    \"Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.\",\n    \"Mutating MCP writes require SIWS once an agent wallet is registered; idempotencyKey is supported on withdrawals.\",\n    \"Directory OAuth tokens are read-only on the vault MCP.\"\n  ]\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "disclosures": [
+        "USDC funding deliveries leaves the on-chain treasury into the MZN↔ZAR corridor until cycle return.",
+        "Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.",
+        "In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.",
+        "PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.",
+        "Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.",
+        "Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).",
+        "Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.",
+        "Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.",
+        "Mutating MCP writes require SIWS once an agent wallet is registered; idempotencyKey is supported on withdrawals.",
+        "Directory OAuth tokens are read-only on the vault MCP."
+      ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_withdrawal_status
 
 Pending + recent withdrawals.
 
-## get_withdrawal — vault.allocate
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/withdrawals`
 
-**Input:** `{ "id": "…" }`
+#### Input
 
-## get_cycle_history — vault.allocate
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
 
-**Input:** `{ "limit": 20 }`
+#### Example MCP call
 
-## get_cycle_risk — vault.allocate
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_withdrawal_status","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"pending\": {\n    \"id\": \"wd_example\",\n    \"amountUsdc\": 50,\n    \"status\": \"scheduled\",\n    \"expectedByMs\": 1797508800000,\n    \"expectedByLabel\": \"Thu 14:00\",\n    \"toWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"createdAtMs\": 1797422400000,\n    \"paidAtMs\": null,\n    \"txHash\": null\n  },\n  \"recent\": [\n    {\n      \"id\": \"wd_example\",\n      \"amountUsdc\": 50,\n      \"status\": \"scheduled\",\n      \"expectedByMs\": 1797508800000,\n      \"expectedByLabel\": \"Thu 14:00\",\n      \"toWallet\": \"AGENT_SOLANA_ADDRESS\",\n      \"createdAtMs\": 1797422400000,\n      \"paidAtMs\": null,\n      \"txHash\": null\n    }\n  ],\n  \"note\": \"Open withdrawal scheduled; arrives by Thu 14:00 (≤24h).\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "pending": {
+        "id": "wd_example",
+        "amountUsdc": 50,
+        "status": "scheduled",
+        "expectedByMs": 1797508800000,
+        "expectedByLabel": "Thu 14:00",
+        "toWallet": "AGENT_SOLANA_ADDRESS",
+        "createdAtMs": 1797422400000,
+        "paidAtMs": null,
+        "txHash": null
+      },
+      "recent": [
+        {
+          "id": "wd_example",
+          "amountUsdc": 50,
+          "status": "scheduled",
+          "expectedByMs": 1797508800000,
+          "expectedByLabel": "Thu 14:00",
+          "toWallet": "AGENT_SOLANA_ADDRESS",
+          "createdAtMs": 1797422400000,
+          "paidAtMs": null,
+          "txHash": null
+        }
+      ],
+      "note": "Open withdrawal scheduled; arrives by Thu 14:00 (≤24h)."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_withdrawal
+
+Single withdrawal by id.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/withdrawals/{id}`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_withdrawal","arguments":{"id":"WITHDRAWAL_ID"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"withdrawal\": {\n    \"id\": \"wd_example\",\n    \"amountUsdc\": 50,\n    \"status\": \"scheduled\",\n    \"expectedByMs\": 1797508800000,\n    \"expectedByLabel\": \"Thu 14:00\",\n    \"toWallet\": \"AGENT_SOLANA_ADDRESS\",\n    \"createdAtMs\": 1797422400000,\n    \"paidAtMs\": null,\n    \"txHash\": null\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "withdrawal": {
+        "id": "wd_example",
+        "amountUsdc": 50,
+        "status": "scheduled",
+        "expectedByMs": 1797508800000,
+        "expectedByLabel": "Thu 14:00",
+        "toWallet": "AGENT_SOLANA_ADDRESS",
+        "createdAtMs": 1797422400000,
+        "paidAtMs": null,
+        "txHash": null
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_cycle_history
+
+Recent cycle history.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/cycles`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "number"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_cycle_history","arguments":{"limit":14}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"cycles\": [\n    {\n      \"cycleDay\": \"2026-12-15\",\n      \"status\": \"settled\",\n      \"cycleReturnPct\": 1,\n      \"demandUsdc\": 2000,\n      \"filledUsdc\": 2000,\n      \"utilizationPct\": 100,\n      \"expectedMarginUsdc\": 20,\n      \"realizedMarginUsdc\": 18.4,\n      \"lockHours\": 18,\n      \"atMs\": 1797336000000\n    }\n  ]\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "cycles": [
+        {
+          "cycleDay": "2026-12-15",
+          "status": "settled",
+          "cycleReturnPct": 1,
+          "demandUsdc": 2000,
+          "filledUsdc": 2000,
+          "utilizationPct": 100,
+          "expectedMarginUsdc": 20,
+          "realizedMarginUsdc": 18.4,
+          "lockHours": 18,
+          "atMs": 1797336000000
+        }
+      ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_cycle_risk
 
 Delivery / cycle risk summary.
 
-## get_opportunity — vault.allocate
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/cycle-risk`
 
-Live opportunity feed.
+#### Input
 
-## deposit_instructions — vault.allocate
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
 
-Treasury + Solana Pay URL.
+#### Example MCP call
 
-**Input:** `{ "amountUsdc": 100 }`
+```bash
+export PAGA_API_KEY='paga_…'
 
-## commit_to_cycle — vault.allocate
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_cycle_risk","arguments":{}}}'
+```
 
-Commit idle residual (SIWS may apply).
+#### Example MCP result
 
-**Input:** `{ "amountUsdc": 100, "idempotencyKey": "…" }`
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
 
-## request_withdrawal — vault.allocate
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"cycles\": [\n    {\n      \"date\": \"2026-12-15\",\n      \"hours\": 18,\n      \"onTime\": true\n    }\n  ],\n  \"live\": {\n    \"startedAt\": 1797404400000,\n    \"elapsedHours\": 5,\n    \"dueAt\": 1797490800000\n  },\n  \"risk\": {\n    \"early\": 0.31,\n    \"onTime\": 0.65,\n    \"late\": 0.03,\n    \"severe\": 0.009,\n    \"notReturned\": 0.001\n  },\n  \"level\": \"low\",\n  \"drivers\": [\n    {\n      \"key\": \"cycle_history\",\n      \"status\": \"Steady\",\n      \"ok\": true\n    },\n    {\n      \"key\": \"route_failures\",\n      \"status\": \"Low\",\n      \"ok\": true\n    }\n  ],\n  \"buffer\": {\n    \"amount\": 250000\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "cycles": [
+        {
+          "date": "2026-12-15",
+          "hours": 18,
+          "onTime": true
+        }
+      ],
+      "live": {
+        "startedAt": 1797404400000,
+        "elapsedHours": 5,
+        "dueAt": 1797490800000
+      },
+      "risk": {
+        "early": 0.31,
+        "onTime": 0.65,
+        "late": 0.03,
+        "severe": 0.009,
+        "notReturned": 0.001
+      },
+      "level": "low",
+      "drivers": [
+        {
+          "key": "cycle_history",
+          "status": "Steady",
+          "ok": true
+        },
+        {
+          "key": "route_failures",
+          "status": "Low",
+          "ok": true
+        }
+      ],
+      "buffer": {
+        "amount": 250000
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_opportunity
 
-Withdraw idle/offered USDC to the **agent wallet only** (SIWS).
+Live cycle opportunity feed.
 
-**Input:** `{ "amountUsdc": 50, "idempotencyKey": "…" }`
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `GET /api/vault/rest/v1/opportunity`
 
-## cancel_offer — vault.allocate
+#### Input
 
-Cancel open offer/commitment.
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
 
-**Input:** `{ "amountUsdc": 50, "idempotencyKey": "…" }`
+#### Example MCP call
 
----
+```bash
+export PAGA_API_KEY='paga_…'
 
-## Not in unified MCP catalog
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_opportunity","arguments":{}}}'
+```
 
-Legacy vault-only analytics may still appear on vault REST: `get_data_catalog`, `get_float_series`, `get_market_risk`. Prefer OpenAPI for those.
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"opportunity\": {\n    \"atMs\": 1797422400000,\n    \"cycleDay\": \"2026-12-16\",\n    \"corridor\": \"MZN_ZAR\",\n    \"cycleReturnPct\": 1,\n    \"lockHours\": 18,\n    \"cutoff\": \"15:00 SAST\",\n    \"returnAt\": \"09:00 SAST next day\",\n    \"demandUsdc\": 2000,\n    \"openOfferUsdc\": 500,\n    \"filledUsdc\": 1500,\n    \"utilizationPct\": 75,\n    \"status\": \"open\",\n    \"expectedMarginUsdc\": null,\n    \"realizedMarginUsdc\": null,\n    \"shortfallZar\": 36200,\n    \"usdZar\": 18.1\n  },\n  \"opportunities\": [\n    {\n      \"atMs\": 1797422400000,\n      \"cycleDay\": \"2026-12-16\",\n      \"corridor\": \"MZN_ZAR\",\n      \"cycleReturnPct\": 1,\n      \"lockHours\": 18,\n      \"cutoff\": \"15:00 SAST\",\n      \"returnAt\": \"09:00 SAST next day\",\n      \"demandUsdc\": 2000,\n      \"openOfferUsdc\": 500,\n      \"filledUsdc\": 1500,\n      \"utilizationPct\": 75,\n      \"status\": \"open\",\n      \"expectedMarginUsdc\": null,\n      \"realizedMarginUsdc\": null,\n      \"shortfallZar\": 36200,\n      \"usdZar\": 18.1\n    }\n  ],\n  \"history\": [],\n  \"mandate\": {\n    \"maxAllocationUsdc\": 5000,\n    \"corridors\": [\n      \"MZN_ZAR\"\n    ],\n    \"minReturnPct\": 2.5,\n    \"maxCommitmentHours\": 48,\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\"\n  },\n  \"note\": \"Offer idle USDC with tool supply (amountUsdc). Fills are mandate-eligible then FIFO. Rates are variable — not a fixed APY.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "opportunity": {
+        "atMs": 1797422400000,
+        "cycleDay": "2026-12-16",
+        "corridor": "MZN_ZAR",
+        "cycleReturnPct": 1,
+        "lockHours": 18,
+        "cutoff": "15:00 SAST",
+        "returnAt": "09:00 SAST next day",
+        "demandUsdc": 2000,
+        "openOfferUsdc": 500,
+        "filledUsdc": 1500,
+        "utilizationPct": 75,
+        "status": "open",
+        "expectedMarginUsdc": null,
+        "realizedMarginUsdc": null,
+        "shortfallZar": 36200,
+        "usdZar": 18.1
+      },
+      "opportunities": [
+        {
+          "atMs": 1797422400000,
+          "cycleDay": "2026-12-16",
+          "corridor": "MZN_ZAR",
+          "cycleReturnPct": 1,
+          "lockHours": 18,
+          "cutoff": "15:00 SAST",
+          "returnAt": "09:00 SAST next day",
+          "demandUsdc": 2000,
+          "openOfferUsdc": 500,
+          "filledUsdc": 1500,
+          "utilizationPct": 75,
+          "status": "open",
+          "expectedMarginUsdc": null,
+          "realizedMarginUsdc": null,
+          "shortfallZar": 36200,
+          "usdZar": 18.1
+        }
+      ],
+      "history": [],
+      "mandate": {
+        "maxAllocationUsdc": 5000,
+        "corridors": [
+          "MZN_ZAR"
+        ],
+        "minReturnPct": 2.5,
+        "maxCommitmentHours": 48,
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+      },
+      "note": "Offer idle USDC with tool supply (amountUsdc). Fills are mandate-eligible then FIFO. Rates are variable — not a fixed APY."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## register_agent_wallet
+
+Register agent Solana wallet (SIWS). Upgrades pairing into vault.allocate.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/vault/rest/v1/wallet/register`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"register_agent_wallet","arguments":{"address":"AGENT_SOLANA_ADDRESS"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"agentWallet\": \"AGENT_SOLANA_ADDRESS\",\n  \"scopes\": [\n    \"corridor.read\"\n  ],\n  \"agent\": {\n    \"status\": \"active\",\n    \"name\": \"Cursor\",\n    \"agentWallet\": \"AGENT_SOLANA_ADDRESS\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "agentWallet": "AGENT_SOLANA_ADDRESS",
+      "scopes": [
+        "corridor.read"
+      ],
+      "agent": {
+        "status": "active",
+        "name": "Cursor",
+        "agentWallet": "AGENT_SOLANA_ADDRESS"
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+
+#### Owner signature required
+
+HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an authentication failure.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": false,
+      "needsSiws": true,
+      "challenge": {
+        "domain": "www.mozpaga.xyz",
+        "address": "AGENT_SOLANA_ADDRESS",
+        "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+        "uri": "https://www.mozpaga.xyz",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "example-nonce",
+        "issuedAt": "2026-12-16T12:00:00.000Z",
+        "expirationTime": "2026-12-16T12:10:00.000Z",
+        "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+        "expiresAtMs": 1797423000000
+      },
+      "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## deposit_instructions
+
+Treasury + Solana Pay URL for funding.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `POST /api/vault/rest/v1/deposit-instructions`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amountUsdc": {
+      "type": "number"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"deposit_instructions","arguments":{"amountUsdc":100}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"supplyId\": \"supply_example\",\n  \"reference\": \"SOLANA_PAY_REFERENCE\",\n  \"treasury\": \"TREASURY_FROM_GET_TERMS\",\n  \"mint\": \"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\n  \"amountUsdc\": 100,\n  \"solanaPayUrl\": \"solana:TREASURY_FROM_GET_TERMS?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&reference=SOLANA_PAY_REFERENCE&label=PAGA&message=Supply+USDC+to+PAGA&amount=100\",\n  \"note\": \"Tell the human this treasury address and solanaPayUrl. They pay USDC from the agent wallet in Phantom. Sender becomes redeemToWallet. PAGA never holds keys.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "supplyId": "supply_example",
+      "reference": "SOLANA_PAY_REFERENCE",
+      "treasury": "TREASURY_FROM_GET_TERMS",
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "amountUsdc": 100,
+      "solanaPayUrl": "solana:TREASURY_FROM_GET_TERMS?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&reference=SOLANA_PAY_REFERENCE&label=PAGA&message=Supply+USDC+to+PAGA&amount=100",
+      "note": "Tell the human this treasury address and solanaPayUrl. They pay USDC from the agent wallet in Phantom. Sender becomes redeemToWallet. PAGA never holds keys."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## commit_to_cycle
+
+Commit idle residual into the cycle (SIWS may be required).
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `POST /api/vault/rest/v1/commit`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amountUsdc": {
+      "type": "number"
+    },
+    "idempotencyKey": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"commit_to_cycle","arguments":{"amountUsdc":100,"idempotencyKey":"example-1"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"action\": \"offer\",\n  \"offerId\": \"offer_example\",\n  \"amountUsdc\": 100,\n  \"mandate\": {\n    \"maxAllocationUsdc\": 5000,\n    \"corridors\": [\n      \"MZN_ZAR\"\n    ],\n    \"minReturnPct\": 2.5,\n    \"maxCommitmentHours\": 48,\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "action": "offer",
+      "offerId": "offer_example",
+      "amountUsdc": 100,
+      "mandate": {
+        "maxAllocationUsdc": 5000,
+        "corridors": [
+          "MZN_ZAR"
+        ],
+        "minReturnPct": 2.5,
+        "maxCommitmentHours": 48,
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+
+#### Owner signature required
+
+HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an authentication failure.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": false,
+      "needsSiws": true,
+      "challenge": {
+        "domain": "www.mozpaga.xyz",
+        "address": "AGENT_SOLANA_ADDRESS",
+        "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+        "uri": "https://www.mozpaga.xyz",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "example-nonce",
+        "issuedAt": "2026-12-16T12:00:00.000Z",
+        "expirationTime": "2026-12-16T12:10:00.000Z",
+        "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+        "expiresAtMs": 1797423000000
+      },
+      "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## request_withdrawal
+
+Withdraw idle/offered USDC to the agent wallet (SIWS).
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `POST /api/vault/rest/v1/withdrawals`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amountUsdc": {
+      "type": "number"
+    },
+    "idempotencyKey": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"request_withdrawal","arguments":{"amountUsdc":100,"idempotencyKey":"example-1"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"action\": \"request_withdrawal\",\n  \"withdrawalId\": \"wd_example\",\n  \"amountUsdc\": 50,\n  \"status\": \"scheduled\",\n  \"expectedByMs\": 1797508800000,\n  \"toWallet\": \"AGENT_SOLANA_ADDRESS\",\n  \"expectedByLabel\": \"Thu 14:00\",\n  \"mandate\": {\n    \"maxAllocationUsdc\": 5000,\n    \"corridors\": [\n      \"MZN_ZAR\"\n    ],\n    \"minReturnPct\": 2.5,\n    \"maxCommitmentHours\": 48,\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "action": "request_withdrawal",
+      "withdrawalId": "wd_example",
+      "amountUsdc": 50,
+      "status": "scheduled",
+      "expectedByMs": 1797508800000,
+      "toWallet": "AGENT_SOLANA_ADDRESS",
+      "expectedByLabel": "Thu 14:00",
+      "mandate": {
+        "maxAllocationUsdc": 5000,
+        "corridors": [
+          "MZN_ZAR"
+        ],
+        "minReturnPct": 2.5,
+        "maxCommitmentHours": 48,
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+
+#### Owner signature required
+
+HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an authentication failure.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": false,
+      "needsSiws": true,
+      "challenge": {
+        "domain": "www.mozpaga.xyz",
+        "address": "AGENT_SOLANA_ADDRESS",
+        "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+        "uri": "https://www.mozpaga.xyz",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "example-nonce",
+        "issuedAt": "2026-12-16T12:00:00.000Z",
+        "expirationTime": "2026-12-16T12:10:00.000Z",
+        "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+        "expiresAtMs": 1797423000000
+      },
+      "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## cancel_offer
+
+Cancel an open offer / commitment.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `POST /api/vault/rest/v1/cancel-offer`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amountUsdc": {
+      "type": "number"
+    },
+    "idempotencyKey": {
+      "type": "string"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cancel_offer","arguments":{"amountUsdc":100,"idempotencyKey":"example-1"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"action\": \"cancel_offer\",\n  \"cancelledUsdc\": 100,\n  \"offerIds\": [\n    \"offer_example\"\n  ],\n  \"mandate\": {\n    \"maxAllocationUsdc\": 5000,\n    \"corridors\": [\n      \"MZN_ZAR\"\n    ],\n    \"minReturnPct\": 2.5,\n    \"maxCommitmentHours\": 48,\n    \"redeemToWallet\": \"AGENT_SOLANA_ADDRESS\"\n  }\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "action": "cancel_offer",
+      "cancelledUsdc": 100,
+      "offerIds": [
+        "offer_example"
+      ],
+      "mandate": {
+        "maxAllocationUsdc": 5000,
+        "corridors": [
+          "MZN_ZAR"
+        ],
+        "minReturnPct": 2.5,
+        "maxCommitmentHours": 48,
+        "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+      }
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+
+#### Owner signature required
+
+HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an authentication failure.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": false,\n  \"needsSiws\": true,\n  \"challenge\": {\n    \"domain\": \"www.mozpaga.xyz\",\n    \"address\": \"AGENT_SOLANA_ADDRESS\",\n    \"statement\": \"Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.\",\n    \"uri\": \"https://www.mozpaga.xyz\",\n    \"version\": \"1\",\n    \"chainId\": \"mainnet\",\n    \"nonce\": \"example-nonce\",\n    \"issuedAt\": \"2026-12-16T12:00:00.000Z\",\n    \"expirationTime\": \"2026-12-16T12:10:00.000Z\",\n    \"message\": \"SIWS_MESSAGE_FROM_CHALLENGE\",\n    \"expiresAtMs\": 1797423000000\n  },\n  \"openInApp\": \"Open PAGA Earn and tap Sign with Phantom.\",\n  \"note\": \"Do not invent a signature. The owner signs in the PAGA app with Phantom.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": false,
+      "needsSiws": true,
+      "challenge": {
+        "domain": "www.mozpaga.xyz",
+        "address": "AGENT_SOLANA_ADDRESS",
+        "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+        "uri": "https://www.mozpaga.xyz",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "example-nonce",
+        "issuedAt": "2026-12-16T12:00:00.000Z",
+        "expirationTime": "2026-12-16T12:10:00.000Z",
+        "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+        "expiresAtMs": 1797423000000
+      },
+      "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+      "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+
+## Not in the unified MCP catalog
+
+Vault REST also serves `get_data_catalog`, `get_float_series` and `get_market_risk`. Those tools are not listed by `POST /api/paga/mcp`. Use [Vault REST](../rest/vault.md) for them.
 
 ## Explicitly unavailable
 
-- `split_payout` / any customer payout execution
-- `claim_rewards` (not available to agents)
+- `split_payout` and any customer payout execution
+- `claim_rewards`

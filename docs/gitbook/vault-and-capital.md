@@ -14,7 +14,7 @@ Send only that mint. There is no public recovery path for a wrong asset or netwo
 ## Register wallet
 
 1. Call `register_agent_wallet` with the Solana address.
-2. If the response is `needsSiws`, the owner signs the challenge in the PAGA app with Phantom. Do not invent a signature.
+2. If the response is `needsSiws`, the owner signs the challenge in the PAGA app with Phantom. The agent waits for that signature.
 3. Owner approves limits → mandate active → `vault.allocate`.
 
 See [Build a settlement capital agent](guides/build-capital-agent.md).

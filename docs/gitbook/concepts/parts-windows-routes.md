@@ -4,13 +4,13 @@ Large ZAR deliveries are often **split into parts** that land across **bank wind
 
 ## Route / plan
 
-The desk builds a **routing plan** (legs with amounts, channels, expected land times). The app shows this as a plan card; agents can read related state via **`get_payments`**.
+The desk builds a payout journey for each accepted pay-in: immediate part, later slots, amounts and planned land times. Agents read that journey from **`get_payments`**.
 
 ## Agent role
 
-- **Read** plan progress and residuals.
+- **Read** journey progress, slot status and remaining amount.
 - **Never** choose payout banks or execute `split_payout` — disabled for agent keys.
 
 ## Live values
 
-Window availability and residual queues change through the day. Re-call `get_payments` / `get_rates` rather than caching a plan.
+Window availability and slot times change through the day. Re-call `get_payments` / `get_rates` rather than caching a journey.

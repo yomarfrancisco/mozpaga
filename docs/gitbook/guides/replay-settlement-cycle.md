@@ -23,7 +23,7 @@ A successful replay shows that deposit recognition, mandate checks, residual USD
 
 ## Expected output
 
-The numbers below are made up and stay the same on every run.
+The figures below are synthetic and stay the same on every run.
 
 ```text
 PAGA capital cycle replay

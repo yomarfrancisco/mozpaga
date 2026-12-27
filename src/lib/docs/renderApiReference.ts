@@ -13,6 +13,7 @@ function schemaType(schema: Schema | null): string {
   if (Array.isArray(schema.type)) return schema.type.join(' | ')
   if (typeof schema.type === 'string') return schema.type
   if (schema.oneOf) return 'object'
+  if (schema.items) return 'array'
   return 'object'
 }
 
@@ -41,6 +42,23 @@ function fieldRows(schema: Schema | null, requiredHint?: string[]): string[] {
   })
 }
 
+function nestedFieldSections(schema: Schema | null): string[] {
+  const flat = flattenSchema(schema)
+  const properties = asSchema(flat?.properties)
+  if (!properties) return []
+  const lines: string[] = []
+  for (const [name, raw] of Object.entries(properties)) {
+    const field = flattenSchema(asSchema(raw))
+    const nested = asSchema(field?.properties) || asSchema(asSchema(field?.items)?.properties)
+    if (!nested) continue
+    lines.push('', `##### \`${name}\``, '', '| Field | Type |', '|---|---|')
+    for (const [child, childRaw] of Object.entries(nested)) {
+      lines.push(`| \`${child}\` | ${schemaType(asSchema(childRaw))} |`)
+    }
+  }
+  return lines
+}
+
 function jsonBlock(value: unknown): string {
   return ['```json', JSON.stringify(value, null, 2), '```'].join('\n')
 }
@@ -67,11 +85,22 @@ function requestSchema(op: Operation): Schema | null {
   return asSchema(json?.schema)
 }
 
-function responseSchema(op: Operation, code: string): { schema: Schema | null; example: unknown } {
+function requestExample(op: Operation): unknown {
+  const body = asSchema(op.requestBody)
+  const content = asSchema(body?.content)
+  const json = asSchema(content?.['application/json'])
+  return json?.example
+}
+
+function responseContent(op: Operation, code: string): Schema | null {
   const responses = asSchema(op.responses)
   const response = asSchema(responses?.[code])
   const content = asSchema(response?.content)
-  const json = asSchema(content?.['application/json'])
+  return asSchema(content?.['application/json'])
+}
+
+function responseSchema(op: Operation, code: string): { schema: Schema | null; example: unknown } {
+  const json = responseContent(op, code)
   return { schema: asSchema(json?.schema), example: json?.example }
 }
 
@@ -149,12 +178,19 @@ function renderOperation(params: {
     }
   }
 
-  const body = method === 'GET' ? undefined : exampleBody(req, path)
+  const body = method === 'GET' ? undefined : requestExample(op) ?? exampleBody(req, path)
   lines.push('', '#### Example request', '', curlExample({ method, url, body, auth, idempotency }))
+  if (body !== undefined) {
+    lines.push('', '#### Example request body', '', jsonBlock(body))
+  }
 
   lines.push('', '#### Example response', '')
   if (ok.example) {
-    lines.push(jsonBlock(ok.example))
+    lines.push(
+      'Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.',
+      '',
+      jsonBlock(ok.example),
+    )
   } else if (ok.schema) {
     const rows = fieldRows(ok.schema)
     if (rows.length) {
@@ -168,6 +204,28 @@ function renderOperation(params: {
     }
   }
 
+  if (ok.schema) {
+    const rows = fieldRows(ok.schema)
+    if (rows.length) {
+      lines.push('', '#### Response fields', '', '| Field | Type | Required |', '|---|---|---|', ...rows)
+      lines.push(...nestedFieldSections(ok.schema))
+    }
+  }
+
+  const siws = responseContent(op, '200')
+  const siwsExample = asSchema(siws?.examples)?.needsSiws
+  const siwsValue = asSchema(siwsExample)?.value
+  if (siwsValue) {
+    lines.push(
+      '',
+      '#### Owner signature required',
+      '',
+      'HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention state, not an authentication failure. The owner signs `challenge.message` in the PAGA app with Phantom. Retry the same tool with `address`, `message` and `signature` from that signed challenge.',
+      '',
+      jsonBlock(siwsValue),
+    )
+  }
+
   const responses = asSchema(op.responses) || {}
   const errorCodes = Object.keys(responses).filter((code) => code !== '200')
   if (errorCodes.length) {
@@ -176,14 +234,23 @@ function renderOperation(params: {
       const response = asSchema(responses[code])
       lines.push(`| ${code} | ${String(response?.description || 'Error')} |`)
     }
+    for (const code of errorCodes) {
+      const err = responseSchema(op, code)
+      if (!err.example) continue
+      lines.push('', `##### ${code}`, '', jsonBlock(err.example))
+    }
   }
 
-  if (vault && (path === '/commit' || path === '/cancel-offer' || path === '/withdrawals' || path === '/wallet/register') && method === 'POST') {
+  if (
+    vault &&
+    (path === '/commit' || path === '/cancel-offer' || path === '/withdrawals' || path === '/wallet/register') &&
+    method === 'POST'
+  ) {
     lines.push(
       '',
       '#### State transitions',
       '',
-      'A write may return `needsSiws` with a challenge. The owner signs in the PAGA app. Do not invent a signature.',
+      'A write may return HTTP 200 with `needsSiws`. The owner signs in the PAGA app. REST returns that JSON body directly. MCP wraps the same body in a JSON-RPC result; `isError` stays false when the HTTP status is 200.',
     )
   }
 
@@ -228,6 +295,8 @@ export function renderDeskApiReference(): string {
       'OpenAPI: `https://www.mozpaga.xyz/api/desk/openapi`',
       '',
       'All desk tools are **POST**. Prefer `Authorization: Bearer`. ChatGPT Actions may pass `api_key` in the JSON body.',
+      '',
+      'REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC result. See [MCP tools](../mcp/tools.md).',
     ],
     ops.map(({ method, path, op }) => ({
       method,
@@ -260,7 +329,9 @@ export function renderVaultApiReference(): string {
       `Base: \`${VAULT_REST_PUBLIC}\`  `,
       `OpenAPI: \`${VAULT_REST_PUBLIC}/openapi.json\``,
       '',
-      'Allocate routes require `vault.allocate`. Use `Idempotency-Key` on POST writes.',
+      'After pair, `GET /mandate` and `POST /wallet/register` are available. Other vault routes require `vault.allocate`. Use `Idempotency-Key` on POST writes.',
+      '',
+      'REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC result. See [MCP tools](../mcp/tools.md).',
     ],
     ops.map(({ method, path, op }) => ({
       method,

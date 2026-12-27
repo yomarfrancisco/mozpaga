@@ -3,12 +3,14 @@
 Base: `https://www.mozpaga.xyz/api/vault/rest/v1`  
 OpenAPI: `https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json`
 
-Allocate routes require `vault.allocate`. Use `Idempotency-Key` on POST writes.
+After pair, `GET /mandate` and `POST /wallet/register` are available. Other vault routes require `vault.allocate`. Use `Idempotency-Key` on POST writes.
+
+REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC result. See [MCP tools](../mcp/tools.md).
 
 | Method | Path | Scope | Notes |
 |---|---|---|---|
 | POST | `/pair` | none | Pair with code |
-| GET | `/mandate` | vault.allocate | Mandate |
+| GET | `/mandate` | corridor.read | Mandate |
 | GET | `/capacity` | vault.allocate | Capacity |
 | GET | `/position` | vault.allocate | Position |
 | GET | `/terms` | vault.allocate | Terms |
@@ -53,7 +55,18 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/pair \
   -d '{"code":"ABCD-EFGH","name":"Cursor"}'
 ```
 
+#### Example request body
+
+```json
+{
+  "code": "ABCD-EFGH",
+  "name": "Cursor"
+}
+```
+
 #### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
 
 ```json
 {
@@ -63,17 +76,57 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/pair \
   "scopes": [
     "corridor.read"
   ],
-  "mcp_server": "https://www.mozpaga.xyz/api/paga/mcp",
-  "note": "Store api_key. One key for corridor + vault (when scoped)."
+  "desk_mandate": {
+    "canReadRates": true,
+    "canReadPayments": true,
+    "canSplitPayouts": false,
+    "canHoldRands": false,
+    "canConvertReward": false,
+    "maxSplitLegs": 5
+  },
+  "vault_mandate": null,
+  "mcp_server": "https://www.mozpaga.xyz/api/vault/mcp",
+  "desk_rest": "https://www.mozpaga.xyz/api/desk",
+  "vault_rest": "https://www.mozpaga.xyz/api/vault/rest/v1",
+  "openapi_desk": "https://www.mozpaga.xyz/api/desk/openapi",
+  "openapi_vault": "https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json",
+  "treasury": "TREASURY_FROM_GET_TERMS",
+  "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "fundFirst": "Tell the human the treasury address and call deposit_instructions for solanaPayUrl before expecting a funded position.",
+  "rest_base": "https://www.mozpaga.xyz/api/vault/rest/v1",
+  "openapi": "https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json",
+  "note": "Same api_key for MCP and REST. Same vault, same rules. Store api_key securely."
 }
 ```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `api_key` | string | optional |
+| `agent_name` | string | optional |
+| `scopes` | array | optional |
+| `desk_mandate` | object | optional |
+| `vault_mandate` | object | null | optional |
+| `mcp_server` | string | optional |
+| `desk_rest` | string | optional |
+| `vault_rest` | string | optional |
+| `openapi_desk` | string | optional |
+| `openapi_vault` | string | optional |
+| `treasury` | string | optional |
+| `mint` | string | optional |
+| `fundFirst` | string | optional |
+| `rest_base` | string | optional |
+| `openapi` | string | optional |
+| `note` | string | optional |
 
 ## GET /mandate
 
 Mandate
 
 - **Method and URL:** `GET https://www.mozpaga.xyz/api/vault/rest/v1/mandate`
-- **Scope:** `vault.allocate`
+- **Scope:** `corridor.read`
 - **Authentication:** Bearer `api_key`
 
 #### Example request
@@ -87,26 +140,80 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/mandate \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `job` | string |
-| `mandate` | object |
-| `status` | string |
-| `name` | string |
-| `agentWallet` | string |
-| `treasury` | string |
-| `mint` | string |
-| `fundFirst` | string |
-| `authMode` | string |
-| `firstJobTools` | array |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "job": "Check capacity and position; deposit/commit within limits; withdraw to the agent wallet only.",
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  },
+  "status": "active",
+  "name": "Cursor",
+  "agentWallet": "AGENT_SOLANA_ADDRESS",
+  "treasury": "TREASURY_FROM_GET_TERMS",
+  "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "fundFirst": "If position is empty, tell the human to send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions).",
+  "authMode": "pair",
+  "firstJobTools": [
+    "get_mandate",
+    "get_capacity",
+    "get_position",
+    "get_terms",
+    "get_withdrawal_status",
+    "register_agent_wallet",
+    "deposit_instructions",
+    "commit_to_cycle",
+    "request_withdrawal"
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `job` | string | optional |
+| `mandate` | object | optional |
+| `status` | string | optional |
+| `name` | string | null | optional |
+| `agentWallet` | string | null | optional |
+| `treasury` | string | optional |
+| `mint` | string | optional |
+| `fundFirst` | string | optional |
+| `authMode` | string | optional |
+| `firstJobTools` | array | optional |
 
 #### Errors
 
 | Status | Meaning |
 |---|---|
+| 400 | Agent inactive, paused, or validation failed |
 | 401 | Missing, invalid or revoked api_key |
-| 403 | Scope missing or mandate inactive |
+
+##### 400
+
+```json
+{
+  "error": "No active agent mandate for this key."
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
 
 ## GET /capacity
 
@@ -127,12 +234,68 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/capacity \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "current": {
+    "cycleDay": "2026-12-16",
+    "status": "open",
+    "cycleReturnPct": 1,
+    "lockHours": 18,
+    "cutoff": "15:00 SAST",
+    "returnAt": "09:00 SAST next day",
+    "demandUsdc": 2000,
+    "filledUsdc": 1500,
+    "openOfferUsdc": 500,
+    "utilizationPct": 75,
+    "remainingDemandUsdc": 500,
+    "openCapacityUsdc": 500
+  },
+  "next": {
+    "note": "Next cycle opens after today’s returnAt; liveReturnPct will refresh in the open window.",
+    "expectedCutoff": "15:00 SAST",
+    "expectedReturnAt": "09:00 SAST next day",
+    "liveReturnPctHint": 1
+  },
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `current` | object | optional |
+| `next` | object | optional |
+| `mandate` | object | optional |
+
+##### `current`
+
 | Field | Type |
 |---|---|
-| `ok` | boolean |
-| `current` | object |
-| `next` | object |
-| `mandate` | object |
+| `cycleDay` | string |
+| `status` | string |
+| `cycleReturnPct` | number |
+| `lockHours` | number |
+| `cutoff` | string |
+| `returnAt` | string |
+| `demandUsdc` | number |
+| `filledUsdc` | number |
+| `openOfferUsdc` | number |
+| `utilizationPct` | number |
+| `remainingDemandUsdc` | number |
+| `openCapacityUsdc` | number |
 
 #### Errors
 
@@ -140,6 +303,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/capacity \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /position
 
@@ -160,18 +343,54 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/position \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
 ```json
 {
   "ok": true,
   "position": {
-    "availableUsdc": 0,
+    "availableUsdc": 100,
     "committedUsdc": 0,
-    "inUseUsdc": 0,
+    "inUseUsdc": 400,
     "pendingWithdrawalUsdc": 0,
-    "pagPoints": 0
+    "pagPoints": 12.5,
+    "pendingWithdrawal": null,
+    "suppliedUsdc": 500,
+    "idleUsdc": 100,
+    "offeredUsdc": 0,
+    "usedUsdc": 400,
+    "redemptionRequestedUsdc": 0,
+    "withdrawableNowUsd": 100,
+    "earnedUsdToday": 12.5,
+    "linkedSolanaWallet": "AGENT_SOLANA_ADDRESS",
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS",
+    "note": "Part 27: available=idle, committed=FIFO offered (not yet used), inUse=funding deliveries. Legacy committedUsdc on the Firestore doc still means used — prefer inUseUsdc / offeredUsdc here."
   }
 }
 ```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `position` | object | optional |
+
+##### `position`
+
+| Field | Type |
+|---|---|
+| `availableUsdc` | number |
+| `committedUsdc` | number |
+| `inUseUsdc` | number |
+| `pendingWithdrawalUsdc` | number |
+| `pagPoints` | number |
+| `pendingWithdrawal` | object | null |
+| `idleUsdc` | number |
+| `offeredUsdc` | number |
+| `usedUsdc` | number |
+| `suppliedUsdc` | number |
+| `redeemToWallet` | string | null |
 
 #### Errors
 
@@ -179,6 +398,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/position \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /terms
 
@@ -199,16 +438,81 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/terms \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `corridor` | string |
-| `deposit` | object |
-| `caps` | object |
-| `cycle` | object |
-| `rewards` | object |
-| `withdrawal` | object |
-| `auth` | object |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "corridor": "MZN_ZAR",
+  "deposit": {
+    "asset": "USDC",
+    "chain": "Solana",
+    "treasury": "TREASURY_FROM_GET_TERMS",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "autoCommit": true,
+    "depositsPaused": false,
+    "pauseReason": null,
+    "note": "Send SPL USDC to treasury (or pay solanaPayUrl from deposit_instructions). Confirmed deposits auto-commit into the FIFO offer book (idle → committed/offered)."
+  },
+  "caps": {
+    "maxUsdcPerWallet": 50000,
+    "maxUsdcPerCycle": 250000,
+    "minMeaningfulUsdc": 5000
+  },
+  "cycle": {
+    "cutoff": "15:00 SAST",
+    "returnAt": "09:00 SAST next day",
+    "typicalLockHours": 18,
+    "liveReturnPct": 1,
+    "openRatePct": 1,
+    "afternoonTroughPct": 0.55,
+    "lateBumpPct": 0.25,
+    "corridorMarginBandPct": [
+      10,
+      12
+    ],
+    "fillRule": "Mandate-eligible offers, then FIFO by offer time",
+    "deskFloatCeilingZar": 100000,
+    "providerShareOfVaultMarginPct": 40,
+    "vaultSameDayCutoffSast": "15:00",
+    "note": "Providers earn only on vault-attributable margin (capital actually used), at 40% of that slice. Desk float (routing + own books) up to R100k/user/day keeps 100% with PAGA. Same-day vault beyond R100k only before 15:00 SAST. Daily yield follows the liquidity curve (~0.55–1.2%). Variable — not a fixed APY."
+  },
+  "rewards": {
+    "unit": "PAG",
+    "accrual": "Accrues on USDC that funds deliveries (in use) for the cycle; stored as pagAccrued until claim is gated live.",
+    "claimToUsdc": "Claim converts PAG→USDC under the live rule and uses the same ≤24h withdrawal pipeline to the deposit wallet. Claim is feature-gated.",
+    "withdrawTogether": true
+  },
+  "withdrawal": {
+    "destination": "Deposit wallet only (linkedSolanaWallet). No destination field.",
+    "slaHours": 24,
+    "statuses": [
+      "processing",
+      "scheduled",
+      "paid"
+    ],
+    "midCycle": "In-use capital cannot leave mid-cycle; idle + offered (cancel) can."
+  },
+  "auth": {
+    "pairingApiKey": true,
+    "siwsForWrites": true,
+    "oauthReadOnly": "Directory OAuth Bearer (paga_oauth_*) is accepted for read tools; writes require paired API key + SIWS."
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `corridor` | string | optional |
+| `deposit` | object | optional |
+| `caps` | object | optional |
+| `cycle` | object | optional |
+| `rewards` | object | optional |
+| `withdrawal` | object | optional |
+| `auth` | object | optional |
 
 #### Errors
 
@@ -216,6 +520,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/terms \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /risk
 
@@ -236,10 +560,32 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/risk \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `disclosures` | array |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "disclosures": [
+    "USDC funding deliveries leaves the on-chain treasury into the MZN↔ZAR corridor until cycle return.",
+    "Returns are variable and depend on desk demand, FX, and settlement — not a fixed APY or guaranteed yield.",
+    "In-use capital cannot be withdrawn mid-cycle; idle/offered capital can leave to the deposit wallet within ~24h.",
+    "PAGA never holds agent or Phantom private keys. Agents propose; wallet signatures move funds.",
+    "Outside providers lending USDC for a share of margin may be regulated activity — claim→USDC remains legally gated.",
+    "Bank routing can pause deposits (circuit breaker via vaultSafety.depositsPaused).",
+    "Per-wallet and per-cycle USDC caps are enforced server-side before credit and commit.",
+    "Deposit source wallets are screened (KYT/sanctions denylist stub) before ledger credit.",
+    "Mutating MCP writes require SIWS once an agent wallet is registered; idempotencyKey is supported on withdrawals.",
+    "Directory OAuth tokens are read-only on the vault MCP."
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `disclosures` | array | optional |
 
 #### Errors
 
@@ -247,6 +593,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/risk \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /cycles
 
@@ -273,10 +639,49 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycles \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "cycles": [
+    {
+      "cycleDay": "2026-12-15",
+      "status": "settled",
+      "cycleReturnPct": 1,
+      "demandUsdc": 2000,
+      "filledUsdc": 2000,
+      "utilizationPct": 100,
+      "expectedMarginUsdc": 20,
+      "realizedMarginUsdc": 18.4,
+      "lockHours": 18,
+      "atMs": 1797336000000
+    }
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `cycles` | array | optional |
+
+##### `cycles`
+
 | Field | Type |
 |---|---|
-| `ok` | boolean |
-| `cycles` | array |
+| `cycleDay` | string |
+| `status` | string |
+| `cycleReturnPct` | number |
+| `demandUsdc` | number |
+| `filledUsdc` | number |
+| `utilizationPct` | number |
+| `expectedMarginUsdc` | number | null |
+| `realizedMarginUsdc` | number | null |
+| `lockHours` | number |
+| `atMs` | number |
 
 #### Errors
 
@@ -284,6 +689,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycles \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /cycle-risk
 
@@ -304,15 +729,100 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycle-risk \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "cycles": [
+    {
+      "date": "2026-12-15",
+      "hours": 18,
+      "onTime": true
+    }
+  ],
+  "live": {
+    "startedAt": 1797404400000,
+    "elapsedHours": 5,
+    "dueAt": 1797490800000
+  },
+  "risk": {
+    "early": 0.31,
+    "onTime": 0.65,
+    "late": 0.03,
+    "severe": 0.009,
+    "notReturned": 0.001
+  },
+  "level": "low",
+  "drivers": [
+    {
+      "key": "cycle_history",
+      "status": "Steady",
+      "ok": true
+    },
+    {
+      "key": "route_failures",
+      "status": "Low",
+      "ok": true
+    }
+  ],
+  "buffer": {
+    "amount": 250000
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `cycles` | array | optional |
+| `live` | object | optional |
+| `risk` | object | optional |
+| `level` | string | optional |
+| `drivers` | array | optional |
+| `buffer` | object | optional |
+
+##### `cycles`
+
 | Field | Type |
 |---|---|
+| `date` | string |
+| `hours` | number |
+| `onTime` | boolean |
+
+##### `live`
+
+| Field | Type |
+|---|---|
+| `startedAt` | number |
+| `elapsedHours` | number |
+| `dueAt` | number |
+
+##### `risk`
+
+| Field | Type |
+|---|---|
+| `early` | number |
+| `onTime` | number |
+| `late` | number |
+| `severe` | number |
+| `notReturned` | number |
+
+##### `drivers`
+
+| Field | Type |
+|---|---|
+| `key` | string |
+| `status` | string |
 | `ok` | boolean |
-| `cycles` | array |
-| `live` | object |
-| `risk` | number |
-| `level` | string |
-| `drivers` | array |
-| `buffer` | object |
+
+##### `buffer`
+
+| Field | Type |
+|---|---|
+| `amount` | number |
 
 #### Errors
 
@@ -320,6 +830,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycle-risk \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /opportunity
 
@@ -340,14 +870,136 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/opportunity \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "opportunity": {
+    "atMs": 1797422400000,
+    "cycleDay": "2026-12-16",
+    "corridor": "MZN_ZAR",
+    "cycleReturnPct": 1,
+    "lockHours": 18,
+    "cutoff": "15:00 SAST",
+    "returnAt": "09:00 SAST next day",
+    "demandUsdc": 2000,
+    "openOfferUsdc": 500,
+    "filledUsdc": 1500,
+    "utilizationPct": 75,
+    "status": "open",
+    "expectedMarginUsdc": null,
+    "realizedMarginUsdc": null,
+    "shortfallZar": 36200,
+    "usdZar": 18.1
+  },
+  "opportunities": [
+    {
+      "atMs": 1797422400000,
+      "cycleDay": "2026-12-16",
+      "corridor": "MZN_ZAR",
+      "cycleReturnPct": 1,
+      "lockHours": 18,
+      "cutoff": "15:00 SAST",
+      "returnAt": "09:00 SAST next day",
+      "demandUsdc": 2000,
+      "openOfferUsdc": 500,
+      "filledUsdc": 1500,
+      "utilizationPct": 75,
+      "status": "open",
+      "expectedMarginUsdc": null,
+      "realizedMarginUsdc": null,
+      "shortfallZar": 36200,
+      "usdZar": 18.1
+    }
+  ],
+  "history": [],
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  },
+  "note": "Offer idle USDC with tool supply (amountUsdc). Fills are mandate-eligible then FIFO. Rates are variable — not a fixed APY."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `opportunity` | object | optional |
+| `opportunities` | array | optional |
+| `history` | array | optional |
+| `mandate` | object | optional |
+| `note` | string | optional |
+
+##### `opportunity`
+
 | Field | Type |
 |---|---|
-| `ok` | boolean |
-| `opportunity` | object |
-| `opportunities` | array |
-| `history` | array |
-| `mandate` | object |
-| `note` | string |
+| `atMs` | number |
+| `cycleDay` | string |
+| `corridor` | string |
+| `cycleReturnPct` | number |
+| `lockHours` | number |
+| `cutoff` | string |
+| `returnAt` | string |
+| `demandUsdc` | number |
+| `openOfferUsdc` | number |
+| `filledUsdc` | number |
+| `utilizationPct` | number |
+| `status` | string |
+| `expectedMarginUsdc` | number | null |
+| `realizedMarginUsdc` | number | null |
+| `shortfallZar` | number | null |
+| `usdZar` | number | null |
+
+##### `opportunities`
+
+| Field | Type |
+|---|---|
+| `atMs` | number |
+| `cycleDay` | string |
+| `corridor` | string |
+| `cycleReturnPct` | number |
+| `lockHours` | number |
+| `cutoff` | string |
+| `returnAt` | string |
+| `demandUsdc` | number |
+| `openOfferUsdc` | number |
+| `filledUsdc` | number |
+| `utilizationPct` | number |
+| `status` | string |
+| `expectedMarginUsdc` | number | null |
+| `realizedMarginUsdc` | number | null |
+| `shortfallZar` | number | null |
+| `usdZar` | number | null |
+
+##### `history`
+
+| Field | Type |
+|---|---|
+| `atMs` | number |
+| `cycleDay` | string |
+| `corridor` | string |
+| `cycleReturnPct` | number |
+| `lockHours` | number |
+| `cutoff` | string |
+| `returnAt` | string |
+| `demandUsdc` | number |
+| `openOfferUsdc` | number |
+| `filledUsdc` | number |
+| `utilizationPct` | number |
+| `status` | string |
+| `expectedMarginUsdc` | number | null |
+| `realizedMarginUsdc` | number | null |
+| `shortfallZar` | number | null |
+| `usdZar` | number | null |
 
 #### Errors
 
@@ -355,6 +1007,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/opportunity \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /catalog
 
@@ -375,12 +1047,39 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/catalog \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `spec` | string |
-| `riskConfigVersion` | string |
-| `rows` | array |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "spec": "docs/vault-model-data-spec.md",
+  "riskConfigVersion": 1,
+  "rows": [
+    {
+      "id": "1",
+      "name": "vaultCycles",
+      "status": "LIVE",
+      "store": "vaultCycles"
+    },
+    {
+      "id": "2",
+      "name": "vaultFloatSnapshots",
+      "status": "LIVE",
+      "store": "vaultFloatSnapshots",
+      "cadence": "every 15 minutes"
+    }
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `spec` | string | optional |
+| `riskConfigVersion` | string | number | optional |
+| `rows` | array | optional |
 
 #### Errors
 
@@ -388,6 +1087,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/catalog \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /float
 
@@ -414,12 +1133,31 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/float \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `latest` | object |
-| `series` | array |
-| `note` | string |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "latest": {
+    "vaultInUsePct": 40
+  },
+  "series": [
+    {
+      "vaultInUsePct": 40
+    }
+  ],
+  "note": "vaultInUsePct = used/supplied. Past Today-chart samples; future is still forecast in UI."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `latest` | object | null | optional |
+| `series` | array | optional |
+| `note` | string | optional |
 
 #### Errors
 
@@ -427,6 +1165,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/float \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## GET /market-risk
 
@@ -447,14 +1205,33 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/market-risk \
 
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `latest` | object |
-| `eurobond` | object |
-| `usdcPeg` | object |
-| `riskConfig` | object |
-| `note` | string |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "latest": null,
+  "eurobond": null,
+  "usdcPeg": null,
+  "riskConfig": {
+    "version": 1,
+    "countrySpreadAmberBpsWeek": 50,
+    "usdcPegAlert": 0.02
+  },
+  "note": "Eurobond quotes are indicative (African Eurobonds). Prefer spreadBps over askYieldPct for Country chip."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `latest` | object | null | optional |
+| `eurobond` | object | null | optional |
+| `usdcPeg` | object | null | optional |
+| `riskConfig` | object | optional |
+| `note` | string | optional |
 
 #### Errors
 
@@ -462,6 +1239,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/market-risk \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## POST /wallet/register
 
@@ -492,14 +1289,67 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/wallet/register \
   -d '{"address":"AGENT_SOLANA_ADDRESS"}'
 ```
 
+#### Example request body
+
+```json
+{
+  "address": "AGENT_SOLANA_ADDRESS"
+}
+```
+
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `agentWallet` | string |
-| `scopes` | array |
-| `agent` | object |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "agentWallet": "AGENT_SOLANA_ADDRESS",
+  "scopes": [
+    "corridor.read"
+  ],
+  "agent": {
+    "status": "active",
+    "name": "Cursor",
+    "agentWallet": "AGENT_SOLANA_ADDRESS"
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `agentWallet` | string | optional |
+| `scopes` | array | optional |
+| `agent` | object | optional |
+
+#### Owner signature required
+
+HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention state, not an authentication failure. The owner signs `challenge.message` in the PAGA app with Phantom. Retry the same tool with `address`, `message` and `signature` from that signed challenge.
+
+```json
+{
+  "ok": false,
+  "needsSiws": true,
+  "challenge": {
+    "domain": "www.mozpaga.xyz",
+    "address": "AGENT_SOLANA_ADDRESS",
+    "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+    "uri": "https://www.mozpaga.xyz",
+    "version": "1",
+    "chainId": "mainnet",
+    "nonce": "example-nonce",
+    "issuedAt": "2026-12-16T12:00:00.000Z",
+    "expirationTime": "2026-12-16T12:10:00.000Z",
+    "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+    "expiresAtMs": 1797423000000
+  },
+  "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+}
+```
 
 #### Errors
 
@@ -507,11 +1357,26 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/wallet/register \
 |---|---|
 | 400 | Validation failed |
 | 401 | Missing, invalid or revoked api_key |
-| 403 | Scope missing or mandate inactive |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
 
 #### State transitions
 
-A write may return `needsSiws` with a challenge. The owner signs in the PAGA app. Do not invent a signature.
+A write may return HTTP 200 with `needsSiws`. The owner signs in the PAGA app. REST returns that JSON body directly. MCP wraps the same body in a JSON-RPC result; `isError` stays false when the HTTP status is 200.
 
 ## POST /deposit-instructions
 
@@ -540,17 +1405,43 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/deposit-instructions 
   -d '{"amountUsdc":100}'
 ```
 
+#### Example request body
+
+```json
+{
+  "amountUsdc": 100
+}
+```
+
 #### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
 
 ```json
 {
   "ok": true,
-  "treasury": "TREASURY_FROM_RESPONSE",
+  "supplyId": "supply_example",
+  "reference": "SOLANA_PAY_REFERENCE",
+  "treasury": "TREASURY_FROM_GET_TERMS",
   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
   "amountUsdc": 100,
-  "solanaPayUrl": "solana:…"
+  "solanaPayUrl": "solana:TREASURY_FROM_GET_TERMS?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&reference=SOLANA_PAY_REFERENCE&label=PAGA&message=Supply+USDC+to+PAGA&amount=100",
+  "note": "Tell the human this treasury address and solanaPayUrl. They pay USDC from the agent wallet in Phantom. Sender becomes redeemToWallet. PAGA never holds keys."
 }
 ```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `supplyId` | string | optional |
+| `reference` | string | optional |
+| `treasury` | string | optional |
+| `mint` | string | optional |
+| `amountUsdc` | number | null | optional |
+| `solanaPayUrl` | string | optional |
+| `note` | string | optional |
 
 #### Errors
 
@@ -559,6 +1450,34 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/deposit-instructions 
 | 400 | Validation failed |
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## POST /commit
 
@@ -588,15 +1507,72 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/commit \
   -d '{"amountUsdc":100,"idempotencyKey":"example-1"}'
 ```
 
+#### Example request body
+
+```json
+{
+  "amountUsdc": 100,
+  "idempotencyKey": "example-1"
+}
+```
+
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `action` | string |
-| `offerId` | string |
-| `amountUsdc` | number |
-| `mandate` | object |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "action": "offer",
+  "offerId": "offer_example",
+  "amountUsdc": 100,
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `action` | string | optional |
+| `offerId` | string | optional |
+| `amountUsdc` | number | optional |
+| `mandate` | object | optional |
+
+#### Owner signature required
+
+HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention state, not an authentication failure. The owner signs `challenge.message` in the PAGA app with Phantom. Retry the same tool with `address`, `message` and `signature` from that signed challenge.
+
+```json
+{
+  "ok": false,
+  "needsSiws": true,
+  "challenge": {
+    "domain": "www.mozpaga.xyz",
+    "address": "AGENT_SOLANA_ADDRESS",
+    "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+    "uri": "https://www.mozpaga.xyz",
+    "version": "1",
+    "chainId": "mainnet",
+    "nonce": "example-nonce",
+    "issuedAt": "2026-12-16T12:00:00.000Z",
+    "expirationTime": "2026-12-16T12:10:00.000Z",
+    "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+    "expiresAtMs": 1797423000000
+  },
+  "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+}
+```
 
 #### Errors
 
@@ -606,9 +1582,37 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/commit \
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
 
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
 #### State transitions
 
-A write may return `needsSiws` with a challenge. The owner signs in the PAGA app. Do not invent a signature.
+A write may return HTTP 200 with `needsSiws`. The owner signs in the PAGA app. REST returns that JSON body directly. MCP wraps the same body in a JSON-RPC result; `isError` stays false when the HTTP status is 200.
 
 ## POST /cancel-offer
 
@@ -638,15 +1642,74 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/cancel-offer \
   -d '{"amountUsdc":100,"idempotencyKey":"example-1"}'
 ```
 
+#### Example request body
+
+```json
+{
+  "amountUsdc": 100,
+  "idempotencyKey": "example-1"
+}
+```
+
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `action` | string |
-| `cancelledUsdc` | number |
-| `offerIds` | array |
-| `mandate` | object |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "action": "cancel_offer",
+  "cancelledUsdc": 100,
+  "offerIds": [
+    "offer_example"
+  ],
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `action` | string | optional |
+| `cancelledUsdc` | number | optional |
+| `offerIds` | array | optional |
+| `mandate` | object | optional |
+
+#### Owner signature required
+
+HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention state, not an authentication failure. The owner signs `challenge.message` in the PAGA app with Phantom. Retry the same tool with `address`, `message` and `signature` from that signed challenge.
+
+```json
+{
+  "ok": false,
+  "needsSiws": true,
+  "challenge": {
+    "domain": "www.mozpaga.xyz",
+    "address": "AGENT_SOLANA_ADDRESS",
+    "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+    "uri": "https://www.mozpaga.xyz",
+    "version": "1",
+    "chainId": "mainnet",
+    "nonce": "example-nonce",
+    "issuedAt": "2026-12-16T12:00:00.000Z",
+    "expirationTime": "2026-12-16T12:10:00.000Z",
+    "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+    "expiresAtMs": 1797423000000
+  },
+  "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+}
+```
 
 #### Errors
 
@@ -656,9 +1719,37 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/cancel-offer \
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
 
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
 #### State transitions
 
-A write may return `needsSiws` with a challenge. The owner signs in the PAGA app. Do not invent a signature.
+A write may return HTTP 200 with `needsSiws`. The owner signs in the PAGA app. REST returns that JSON body directly. MCP wraps the same body in a JSON-RPC result; `isError` stays false when the HTTP status is 200.
 
 ## GET /withdrawals
 
@@ -679,12 +1770,75 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "pending": {
+    "id": "wd_example",
+    "amountUsdc": 50,
+    "status": "scheduled",
+    "expectedByMs": 1797508800000,
+    "expectedByLabel": "Thu 14:00",
+    "toWallet": "AGENT_SOLANA_ADDRESS",
+    "createdAtMs": 1797422400000,
+    "paidAtMs": null,
+    "txHash": null
+  },
+  "recent": [
+    {
+      "id": "wd_example",
+      "amountUsdc": 50,
+      "status": "scheduled",
+      "expectedByMs": 1797508800000,
+      "expectedByLabel": "Thu 14:00",
+      "toWallet": "AGENT_SOLANA_ADDRESS",
+      "createdAtMs": 1797422400000,
+      "paidAtMs": null,
+      "txHash": null
+    }
+  ],
+  "note": "Open withdrawal scheduled; arrives by Thu 14:00 (≤24h)."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `pending` | object | null | optional |
+| `recent` | array | optional |
+| `note` | string | optional |
+
+##### `pending`
+
 | Field | Type |
 |---|---|
-| `ok` | boolean |
-| `pending` | object |
-| `recent` | array |
-| `note` | string |
+| `id` | string |
+| `amountUsdc` | number |
+| `status` | string |
+| `expectedByMs` | number |
+| `expectedByLabel` | string |
+| `toWallet` | string |
+| `createdAtMs` | number |
+| `paidAtMs` | number | null |
+| `txHash` | string | null |
+
+##### `recent`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `amountUsdc` | number |
+| `status` | string |
+| `expectedByMs` | number |
+| `expectedByLabel` | string |
+| `toWallet` | string |
+| `createdAtMs` | number |
+| `paidAtMs` | number | null |
+| `txHash` | string | null |
 
 #### Errors
 
@@ -692,6 +1846,26 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals \
 |---|---|
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
 
 ## POST /withdrawals
 
@@ -724,19 +1898,80 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals \
   -d '{"amountUsdc":100,"idempotencyKey":"example-1"}'
 ```
 
+#### Example request body
+
+```json
+{
+  "amountUsdc": 100,
+  "idempotencyKey": "example-1"
+}
+```
+
 #### Example response
 
-| Field | Type |
-|---|---|
-| `ok` | boolean |
-| `action` | string |
-| `withdrawalId` | string |
-| `amountUsdc` | number |
-| `status` | string |
-| `expectedByMs` | number |
-| `toWallet` | string |
-| `expectedByLabel` | string |
-| `mandate` | object |
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "action": "request_withdrawal",
+  "withdrawalId": "wd_example",
+  "amountUsdc": 50,
+  "status": "scheduled",
+  "expectedByMs": 1797508800000,
+  "toWallet": "AGENT_SOLANA_ADDRESS",
+  "expectedByLabel": "Thu 14:00",
+  "mandate": {
+    "maxAllocationUsdc": 5000,
+    "corridors": [
+      "MZN_ZAR"
+    ],
+    "minReturnPct": 2.5,
+    "maxCommitmentHours": 48,
+    "redeemToWallet": "AGENT_SOLANA_ADDRESS"
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `action` | string | optional |
+| `withdrawalId` | string | optional |
+| `amountUsdc` | number | optional |
+| `status` | string | optional |
+| `expectedByMs` | number | optional |
+| `toWallet` | string | optional |
+| `expectedByLabel` | string | optional |
+| `mandate` | object | optional |
+
+#### Owner signature required
+
+HTTP 200 with `ok: false` and `needsSiws: true`. This is an owner-intervention state, not an authentication failure. The owner signs `challenge.message` in the PAGA app with Phantom. Retry the same tool with `address`, `message` and `signature` from that signed challenge.
+
+```json
+{
+  "ok": false,
+  "needsSiws": true,
+  "challenge": {
+    "domain": "www.mozpaga.xyz",
+    "address": "AGENT_SOLANA_ADDRESS",
+    "statement": "Register AGENT_SOLANA_ADDRESS as my PAGA capital-provider agent wallet.",
+    "uri": "https://www.mozpaga.xyz",
+    "version": "1",
+    "chainId": "mainnet",
+    "nonce": "example-nonce",
+    "issuedAt": "2026-12-16T12:00:00.000Z",
+    "expirationTime": "2026-12-16T12:10:00.000Z",
+    "message": "SIWS_MESSAGE_FROM_CHALLENGE",
+    "expiresAtMs": 1797423000000
+  },
+  "openInApp": "Open PAGA Earn and tap Sign with Phantom.",
+  "note": "Do not invent a signature. The owner signs in the PAGA app with Phantom."
+}
+```
 
 #### Errors
 
@@ -746,9 +1981,37 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals \
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
 
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
 #### State transitions
 
-A write may return `needsSiws` with a challenge. The owner signs in the PAGA app. Do not invent a signature.
+A write may return HTTP 200 with `needsSiws`. The owner signs in the PAGA app. REST returns that JSON body directly. MCP wraps the same body in a JSON-RPC result; `isError` stays false when the HTTP status is 200.
 
 ## GET /withdrawals/{id}
 
@@ -775,10 +2038,45 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals/WITHDRAWAL_ID \
 
 #### Example response
 
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "withdrawal": {
+    "id": "wd_example",
+    "amountUsdc": 50,
+    "status": "scheduled",
+    "expectedByMs": 1797508800000,
+    "expectedByLabel": "Thu 14:00",
+    "toWallet": "AGENT_SOLANA_ADDRESS",
+    "createdAtMs": 1797422400000,
+    "paidAtMs": null,
+    "txHash": null
+  }
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `withdrawal` | object | optional |
+
+##### `withdrawal`
+
 | Field | Type |
 |---|---|
-| `ok` | boolean |
-| `withdrawal` | object |
+| `id` | string |
+| `amountUsdc` | number |
+| `status` | string |
+| `expectedByMs` | number |
+| `expectedByLabel` | string |
+| `toWallet` | string |
+| `createdAtMs` | number |
+| `paidAtMs` | number | null |
+| `txHash` | string | null |
 
 #### Errors
 
@@ -788,4 +2086,42 @@ curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/withdrawals/WITHDRAWAL_ID \
 | 401 | Missing, invalid or revoked api_key |
 | 403 | Scope missing or mandate inactive |
 | 404 | Not found |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
+##### 404
+
+```json
+{
+  "ok": false,
+  "error": "Withdrawal not found",
+  "id": "WITHDRAWAL_ID"
+}
+```
 

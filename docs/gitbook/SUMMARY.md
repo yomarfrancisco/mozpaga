@@ -4,6 +4,7 @@
 * [Introduction](README.md)
 * [Connect with Cursor](quickstart/cursor.md)
 * [REST with curl](quickstart/rest.md)
+* [Build a settlement monitoring agent](guides/monitor-settlement.md)
 * [Pairing and scopes](pairing-and-scopes.md)
 * [FAQ](faq.md)
 

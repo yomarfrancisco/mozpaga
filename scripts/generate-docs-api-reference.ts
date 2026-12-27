@@ -4,7 +4,12 @@ import {
   renderDeskApiReference,
   renderVaultApiReference,
 } from '../src/lib/docs/renderApiReference'
+import { renderMcpToolsReference } from '../src/lib/docs/renderMcpReference'
 
-const root = path.join(process.cwd(), 'docs', 'gitbook', 'rest')
-fs.writeFileSync(path.join(root, 'desk.md'), renderDeskApiReference())
-fs.writeFileSync(path.join(root, 'vault.md'), renderVaultApiReference())
+const rest = path.join(process.cwd(), 'docs', 'gitbook', 'rest')
+fs.writeFileSync(path.join(rest, 'desk.md'), renderDeskApiReference())
+fs.writeFileSync(path.join(rest, 'vault.md'), renderVaultApiReference())
+fs.writeFileSync(
+  path.join(process.cwd(), 'docs', 'gitbook', 'mcp', 'tools.md'),
+  renderMcpToolsReference(),
+)

@@ -33,7 +33,7 @@ Save `api_key` from the response. Scopes include `corridor.read`. `vault.allocat
 ```bash
 export PAGA_API_KEY='paga_…'
 
-# Rates (REST twin of get_rates)
+# Rates (same payload as MCP get_rates)
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -H 'content-type: application/json' \
   -H "authorization: Bearer $PAGA_API_KEY" \
@@ -48,5 +48,6 @@ Cursor, OpenClaw, Claude Code (same prompt/MCP). Claude also has a **public OAut
 
 ## Next
 
+- Watch a payment: [Build a settlement monitoring agent](../guides/monitor-settlement.md)
 - Unlock capital: [Build a settlement capital agent](../guides/build-capital-agent.md)
 - Full tool list: [MCP tools](../mcp/tools.md)
