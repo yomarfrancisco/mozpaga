@@ -106,7 +106,7 @@ export function DocsHome() {
             <BracesIcon />
           </span>
           <strong>Try the sandbox</strong>
-          <span>Inspect a synthetic invoice, settlement and proof. No sign-up.</span>
+          <span>Inspect a synthetic invoice, routing replay, settlement and proof. No sign-up.</span>
         </Link>
         <Link href="/docs/quickstart/cursor" className={`${styles.entryCard} ${styles.entryLilac}`}>
           <span className={styles.entryIcons}>

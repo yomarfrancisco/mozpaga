@@ -1,6 +1,6 @@
 # Build a settlement capital agent
 
-This guide walks one agent through the capital lifecycle. Corridor reads work after pairing. Vault reads and writes require `vault.allocate`.
+This guide walks one agent through the capital lifecycle. Corridor reads work after pairing. Vault reads and writes require `vault.allocate`. Synthetic capital reads are on [Try the sandbox](../quickstart/sandbox.md).
 
 Keep three capital layers distinct:
 

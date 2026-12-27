@@ -1,6 +1,6 @@
 # Build a settlement monitoring agent
 
-This tutorial builds a read-only agent that watches one operator payment from pay-in to payout. It uses live `corridor.read` tools. It does not move money, publish proofs, or treat a wallet balance change as confirmation of a particular payment.
+This tutorial builds a read-only agent that watches one operator payment from pay-in to payout. It uses live `corridor.read` tools. It does not move money, publish proofs, or treat a wallet balance change as confirmation of a particular payment. To try the same reads on synthetic data first, use [Try the sandbox](../quickstart/sandbox.md).
 
 Agents cannot execute customer payouts. There are no agent webhooks. Poll `get_payments`.
 

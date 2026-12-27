@@ -26,7 +26,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
 
 | | |
 |---|---|
-| **[Try the sandbox](quickstart/sandbox.md)** | Inspect a synthetic invoice, settlement and proof. No sign-up. |
+| **[Try the sandbox](quickstart/sandbox.md)** | Inspect a synthetic invoice, routing replay, settlement and proof. No sign-up. |
 | **[Connect an AI agent](quickstart/cursor.md)** | Cursor, Claude Code, OpenClaw or any MCP client. |
 | **[Integrate the REST API](quickstart/rest.md)** | Live rates, payment state and proof of payment. |
 | **[Supply settlement capital](vault-and-capital.md)** | Allocate USDC on Solana under an owner's mandate. |
