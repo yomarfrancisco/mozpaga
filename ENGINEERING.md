@@ -10,7 +10,7 @@ First commit of the window: [`5602ef60`](https://github.com/yomarfrancisco/mozpa
 
 First onchain commit: [`3cc1ebfd`](https://github.com/yomarfrancisco/mozpaga/commit/3cc1ebfdefb021f5880f4630a5a4b2defc9ab4ec) — 26 November 2026, Add Phantom Solana Pay USDC supply for Earn vault.
 
-Last commit recorded here: [`7aedbbb6`](https://github.com/yomarfrancisco/mozpaga/commit/7aedbbb6779c62b20e3e1b4e0bf3520b706e1337) — 27 December 2026, Lead the README with the settlement outcome and published commercial evidence. The recorded window runs through 29 December 2026.
+Last commit recorded here: [`e043e09d`](https://github.com/yomarfrancisco/mozpaga/commit/e043e09dd20db79c69201a98426a7d3bbd4cf76c) — 27 December 2026, Give the README PAGA's visual identity with the deck and product images. The recorded window runs through 29 December 2026.
 
 ## Before 26 November 2026
 
@@ -48,6 +48,7 @@ Onchain and vault capital work landed in this window.
 | 27 Dec | [`7af889a7`](https://github.com/yomarfrancisco/mozpaga/commit/7af889a78e5165df10efa675af3798a16ab4c05d) | Net vault-cycle margin, pending rewards on partial vault evidence — [`functions/src/vault/settlementFunding.ts`](functions/src/vault/settlementFunding.ts) |
 | 27 Dec | [`e2c72ded`](https://github.com/yomarfrancisco/mozpaga/commit/e2c72dedaf6a808d9c305206327212e0bcab73f9) | Permanent engineering history and README ordered from the settlement problem — [`ENGINEERING.md`](ENGINEERING.md), [`README.md`](README.md) |
 | 27 Dec | [`7aedbbb6`](https://github.com/yomarfrancisco/mozpaga/commit/7aedbbb6779c62b20e3e1b4e0bf3520b706e1337) | README leads with the settlement outcome and published commercial evidence — [`README.md`](README.md), [`ENGINEERING.md`](ENGINEERING.md) |
+| 27 Dec | [`e043e09d`](https://github.com/yomarfrancisco/mozpaga/commit/e043e09dd20db79c69201a98426a7d3bbd4cf76c) | README visual identity from the deck and product images — [`README.md`](README.md), [`docs/readme/`](docs/readme/) |
 
 Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capitalCycleJobs.ts). Agent permissions and mandates: [`functions/src/vault/earnAgent.ts`](functions/src/vault/earnAgent.ts).
 
