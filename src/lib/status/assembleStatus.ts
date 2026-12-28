@@ -5,7 +5,10 @@
  * Bank liquidity and settlement windows are not infrastructure health.
  */
 
-import { getAdminDb } from '@/lib/firebaseAdmin'
+async function adminDb() {
+  const { getAdminDb } = await import('@/lib/firebaseAdmin')
+  return getAdminDb()
+}
 
 export type StatusState =
   | 'operational'
@@ -62,7 +65,7 @@ async function timedFetch(url: string, init?: RequestInit): Promise<Response> {
 
 async function readHeartbeat(id: string): Promise<number | null> {
   try {
-    const snap = await getAdminDb().collection('opsHeartbeats').doc(id).get()
+    const snap = await (await adminDb()).collection('opsHeartbeats').doc(id).get()
     const atMs = Number(snap.data()?.atMs)
     return Number.isFinite(atMs) && atMs > 0 ? atMs : null
   } catch {
@@ -74,7 +77,7 @@ export async function assembleStatus(origin: string, nowMs = Date.now()): Promis
   const components: StatusComponent[] = []
 
   try {
-    await getAdminDb().collection('opsHeartbeats').limit(1).get()
+    await (await adminDb()).collection('opsHeartbeats').limit(1).get()
     components.push({
       id: 'application',
       name: 'PAGA application',
@@ -269,7 +272,7 @@ export async function assembleStatus(origin: string, nowMs = Date.now()): Promis
 
 async function loadHistory(): Promise<Array<{ atMs: number; overall: StatusState }>> {
   try {
-    const snap = await getAdminDb()
+    const snap = await (await adminDb())
       .collection('statusSnapshots')
       .orderBy('atMs', 'desc')
       .limit(HISTORY_LIMIT)
@@ -293,7 +296,7 @@ async function persistSnapshot(
 ): Promise<void> {
   try {
     const minute = new Date(atMs).toISOString().slice(0, 16).replace(/[-:T]/g, '')
-    await getAdminDb()
+    await (await adminDb())
       .collection('statusSnapshots')
       .doc(minute)
       .set(
