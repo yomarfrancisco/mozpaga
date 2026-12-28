@@ -8,9 +8,9 @@ This page is generated from the unified MCP catalog. Tool results use a JSON-RPC
 
 | Stage | `tools/list` shows |
 |---|---|
-| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
+| No `api_key` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After pair, `corridor.read` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
 Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 
@@ -278,6 +278,179 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
       },
       "howToAnswerLanding": "Do not quote a 15:00 cut-off or a next-morning 09:00 as when money lands. Landing times are on each payment in get_payments.journeys.",
       "note": "Live sell quote only — re-fetch for every question. Not a fixed APY. No future/discount prices."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_calendar
+
+Published payout release times and the committed ZA and MZ holiday lists. Landing times remain on get_payments.journeys. A listed holiday does not by itself move a slot.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_calendar`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    },
+    "year": {
+      "type": "integer",
+      "description": "Optional published calendar year, for example 2026"
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_calendar","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"timezone\": \"Africa/Johannesburg\",\n  \"cycle\": \"09:00–09:00 SAST\",\n  \"releaseTimesSast\": [\n    \"09:00\",\n    \"11:00\",\n    \"13:00\",\n    \"15:00\",\n    \"17:00\"\n  ],\n  \"years\": [\n    \"2026\"\n  ],\n  \"holidays\": {\n    \"2026\": {\n      \"ZA\": [\n        {\n          \"date\": \"2026-01-01\",\n          \"name\": \"New Year's Day\"\n        },\n        {\n          \"date\": \"2026-03-21\",\n          \"name\": \"Human Rights Day\"\n        },\n        {\n          \"date\": \"2026-04-03\",\n          \"name\": \"Good Friday\"\n        },\n        {\n          \"date\": \"2026-04-06\",\n          \"name\": \"Family Day\"\n        },\n        {\n          \"date\": \"2026-04-27\",\n          \"name\": \"Freedom Day\"\n        },\n        {\n          \"date\": \"2026-05-01\",\n          \"name\": \"Workers' Day\"\n        },\n        {\n          \"date\": \"2026-06-16\",\n          \"name\": \"Youth Day\"\n        },\n        {\n          \"date\": \"2026-08-09\",\n          \"name\": \"National Women's Day\"\n        },\n        {\n          \"date\": \"2026-08-10\",\n          \"name\": \"National Women's Day (observed)\"\n        },\n        {\n          \"date\": \"2026-09-24\",\n          \"name\": \"Heritage Day\"\n        },\n        {\n          \"date\": \"2026-12-16\",\n          \"name\": \"Day of Reconciliation\"\n        },\n        {\n          \"date\": \"2026-12-25\",\n          \"name\": \"Christmas Day\"\n        },\n        {\n          \"date\": \"2026-12-26\",\n          \"name\": \"Day of Goodwill\"\n        }\n      ],\n      \"MZ\": [\n        {\n          \"date\": \"2026-01-01\",\n          \"name\": \"New Year's Day\"\n        },\n        {\n          \"date\": \"2026-02-03\",\n          \"name\": \"Heroes' Day\"\n        },\n        {\n          \"date\": \"2026-04-07\",\n          \"name\": \"Women's Day\"\n        },\n        {\n          \"date\": \"2026-05-01\",\n          \"name\": \"Workers' Day\"\n        },\n        {\n          \"date\": \"2026-06-25\",\n          \"name\": \"Independence Day\"\n        },\n        {\n          \"date\": \"2026-09-07\",\n          \"name\": \"Victory Day\"\n        },\n        {\n          \"date\": \"2026-09-25\",\n          \"name\": \"Armed Forces Day\"\n        },\n        {\n          \"date\": \"2026-10-04\",\n          \"name\": \"Peace and Reconciliation Day\"\n        },\n        {\n          \"date\": \"2026-12-25\",\n          \"name\": \"Christmas Day\"\n        }\n      ]\n    }\n  },\n  \"landingRule\": \"When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.\",\n  \"note\": \"These are the published release times and the committed ZA and MZ holiday lists. A payment’s landing times remain on get_payments.journeys. The live payout planner places slots on the release times and does not skip a date solely because it is a weekend or a listed holiday. If a slot is moved, quote the current atLabel.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "timezone": "Africa/Johannesburg",
+      "cycle": "09:00–09:00 SAST",
+      "releaseTimesSast": [
+        "09:00",
+        "11:00",
+        "13:00",
+        "15:00",
+        "17:00"
+      ],
+      "years": [
+        "2026"
+      ],
+      "holidays": {
+        "2026": {
+          "ZA": [
+            {
+              "date": "2026-01-01",
+              "name": "New Year's Day"
+            },
+            {
+              "date": "2026-03-21",
+              "name": "Human Rights Day"
+            },
+            {
+              "date": "2026-04-03",
+              "name": "Good Friday"
+            },
+            {
+              "date": "2026-04-06",
+              "name": "Family Day"
+            },
+            {
+              "date": "2026-04-27",
+              "name": "Freedom Day"
+            },
+            {
+              "date": "2026-05-01",
+              "name": "Workers' Day"
+            },
+            {
+              "date": "2026-06-16",
+              "name": "Youth Day"
+            },
+            {
+              "date": "2026-08-09",
+              "name": "National Women's Day"
+            },
+            {
+              "date": "2026-08-10",
+              "name": "National Women's Day (observed)"
+            },
+            {
+              "date": "2026-09-24",
+              "name": "Heritage Day"
+            },
+            {
+              "date": "2026-12-16",
+              "name": "Day of Reconciliation"
+            },
+            {
+              "date": "2026-12-25",
+              "name": "Christmas Day"
+            },
+            {
+              "date": "2026-12-26",
+              "name": "Day of Goodwill"
+            }
+          ],
+          "MZ": [
+            {
+              "date": "2026-01-01",
+              "name": "New Year's Day"
+            },
+            {
+              "date": "2026-02-03",
+              "name": "Heroes' Day"
+            },
+            {
+              "date": "2026-04-07",
+              "name": "Women's Day"
+            },
+            {
+              "date": "2026-05-01",
+              "name": "Workers' Day"
+            },
+            {
+              "date": "2026-06-25",
+              "name": "Independence Day"
+            },
+            {
+              "date": "2026-09-07",
+              "name": "Victory Day"
+            },
+            {
+              "date": "2026-09-25",
+              "name": "Armed Forces Day"
+            },
+            {
+              "date": "2026-10-04",
+              "name": "Peace and Reconciliation Day"
+            },
+            {
+              "date": "2026-12-25",
+              "name": "Christmas Day"
+            }
+          ]
+        }
+      },
+      "landingRule": "When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.",
+      "note": "These are the published release times and the committed ZA and MZ holiday lists. A payment’s landing times remain on get_payments.journeys. The live payout planner places slots on the release times and does not skip a date solely because it is a weekend or a listed holiday. If a slot is moved, quote the current atLabel."
     },
     "_meta": {
       "httpStatus": 200,

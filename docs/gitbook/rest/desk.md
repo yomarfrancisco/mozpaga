@@ -11,6 +11,7 @@ REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC re
 |---|---|---|---|
 | POST | `/pair` | none | Pair with a pairing code and receive an api_key |
 | POST | `/get_rates` | corridor.read | Live sell rate, payout rules, pay-in accounts and conversion helpers |
+| POST | `/get_calendar` | corridor.read | Published payout release times and committed ZA and MZ holiday lists |
 | POST | `/get_payments` | corridor.read | Operator reference, balances, payout journeys and recent activity |
 | POST | `/get_events` | corridor.read | Cursor-based settlement events derived from this pairing’s journeys |
 | POST | `/get_proof` | corridor.read | Read already published payout proofs for this pairing |
@@ -234,6 +235,205 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `bankFull` | string |
 | `recipient` | string |
 | `accountNumber` | string |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Mandate does not allow this tool |
+
+##### 400
+
+```json
+{
+  "error": "Validation failed"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "error": "Mandate does not allow reading rates"
+}
+```
+
+## POST /get_calendar
+
+Published payout release times and committed ZA and MZ holiday lists
+
+- **Method and URL:** `POST https://www.mozpaga.xyz/api/desk/get_calendar`
+- **Scope:** `corridor.read`
+- **Authentication:** Bearer `api_key`
+
+Read-only operating calendar. Returns timezone Africa/Johannesburg, the 09:00–09:00 SAST cycle, the published release times, and the committed ZA and MZ holiday lists. Optional year filters to one published year. Landing times remain on get_payments.journeys. The live payout planner does not skip a date solely because it is a weekend or a listed holiday.
+
+#### Request
+
+| Field | Type | Required |
+|---|---|---|
+| `api_key` | string | optional |
+| `year` | integer | optional |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_calendar \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{}'
+```
+
+#### Example request body
+
+```json
+{}
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "timezone": "Africa/Johannesburg",
+  "cycle": "09:00–09:00 SAST",
+  "releaseTimesSast": [
+    "09:00",
+    "11:00",
+    "13:00",
+    "15:00",
+    "17:00"
+  ],
+  "years": [
+    "2026"
+  ],
+  "holidays": {
+    "2026": {
+      "ZA": [
+        {
+          "date": "2026-01-01",
+          "name": "New Year's Day"
+        },
+        {
+          "date": "2026-03-21",
+          "name": "Human Rights Day"
+        },
+        {
+          "date": "2026-04-03",
+          "name": "Good Friday"
+        },
+        {
+          "date": "2026-04-06",
+          "name": "Family Day"
+        },
+        {
+          "date": "2026-04-27",
+          "name": "Freedom Day"
+        },
+        {
+          "date": "2026-05-01",
+          "name": "Workers' Day"
+        },
+        {
+          "date": "2026-06-16",
+          "name": "Youth Day"
+        },
+        {
+          "date": "2026-08-09",
+          "name": "National Women's Day"
+        },
+        {
+          "date": "2026-08-10",
+          "name": "National Women's Day (observed)"
+        },
+        {
+          "date": "2026-09-24",
+          "name": "Heritage Day"
+        },
+        {
+          "date": "2026-12-16",
+          "name": "Day of Reconciliation"
+        },
+        {
+          "date": "2026-12-25",
+          "name": "Christmas Day"
+        },
+        {
+          "date": "2026-12-26",
+          "name": "Day of Goodwill"
+        }
+      ],
+      "MZ": [
+        {
+          "date": "2026-01-01",
+          "name": "New Year's Day"
+        },
+        {
+          "date": "2026-02-03",
+          "name": "Heroes' Day"
+        },
+        {
+          "date": "2026-04-07",
+          "name": "Women's Day"
+        },
+        {
+          "date": "2026-05-01",
+          "name": "Workers' Day"
+        },
+        {
+          "date": "2026-06-25",
+          "name": "Independence Day"
+        },
+        {
+          "date": "2026-09-07",
+          "name": "Victory Day"
+        },
+        {
+          "date": "2026-09-25",
+          "name": "Armed Forces Day"
+        },
+        {
+          "date": "2026-10-04",
+          "name": "Peace and Reconciliation Day"
+        },
+        {
+          "date": "2026-12-25",
+          "name": "Christmas Day"
+        }
+      ]
+    }
+  },
+  "landingRule": "When a payment lands is on that payment’s journey (get_payments.journeys / slots), not a desk-wide cut-off.",
+  "note": "These are the published release times and the committed ZA and MZ holiday lists. A payment’s landing times remain on get_payments.journeys. The live payout planner places slots on the release times and does not skip a date solely because it is a weekend or a listed holiday. If a slot is moved, quote the current atLabel."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `timezone` | string | optional |
+| `cycle` | string | optional |
+| `releaseTimesSast` | array | optional |
+| `years` | array | optional |
+| `holidays` | object | optional |
+| `landingRule` | string | optional |
+| `note` | string | optional |
 
 #### Errors
 

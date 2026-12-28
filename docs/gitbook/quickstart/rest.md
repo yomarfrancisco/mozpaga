@@ -24,6 +24,11 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -H "authorization: Bearer $PAGA_API_KEY" \
   -d '{}'
 
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_calendar \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -d '{}'
+
 # ChatGPT Actions style (api_key in body) also works:
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_payments \
   -H 'content-type: application/json' \

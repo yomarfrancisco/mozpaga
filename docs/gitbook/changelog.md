@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- `get_calendar` publishes the payout release times and the committed ZA and MZ holiday lists. Landing times remain on `get_payments.journeys`. A listed holiday does not by itself move a slot.
 - `get_events` is a cursor-based settlement feed derived from this pairing’s payout journeys. It is not a webhook. `get_payments` remains the current snapshot.
 - Generated REST tables escape nullable types so `string | null` stays in one column.
 - `get_proof` `partNo` is documented as a positive integer, matching the handler.

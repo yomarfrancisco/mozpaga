@@ -4,6 +4,8 @@
  * Pay-in account numbers, pairing keys and customer references are not real.
  */
 
+import { assembleOperatingCalendar } from '../desk/operatingCalendar'
+
 export const payoutRulesExample = {
   immediateCapZar: 10000,
   immediateRule:
@@ -108,6 +110,7 @@ export const deskExamples = {
       'Do not quote a 15:00 cut-off or a next-morning 09:00 as when money lands. Landing times are on each payment in get_payments.journeys.',
     note: 'Live sell quote only — re-fetch for every question. Not a fixed APY. No future/discount prices.',
   },
+  get_calendar: assembleOperatingCalendar().json,
   get_payments: {
     ok: true,
     paymentReference: 'EXAMPLE-REF',
@@ -758,6 +761,7 @@ export const vaultExamples = {
 export const MCP_TOOL_TO_EXAMPLE: Record<string, unknown> = {
   pair: deskExamples.pair,
   get_rates: deskExamples.get_rates,
+  get_calendar: deskExamples.get_calendar,
   get_payments: deskExamples.get_payments,
   get_events: deskExamples.get_events,
   get_proof: deskExamples.get_proof,

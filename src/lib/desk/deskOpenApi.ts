@@ -243,6 +243,48 @@ export function buildDeskOpenApi() {
           },
         },
       },
+      '/get_calendar': {
+        post: {
+          operationId: 'get_calendar',
+          summary: 'Published payout release times and committed ZA and MZ holiday lists',
+          description:
+            'Read-only operating calendar. Returns timezone Africa/Johannesburg, the 09:00–09:00 SAST cycle, the published release times, and the committed ZA and MZ holiday lists. Optional year filters to one published year. Landing times remain on get_payments.journeys. The live payout planner does not skip a date solely because it is a weekend or a listed holiday.',
+          'x-openai-isConsequential': false,
+          'x-paga-scope': 'corridor.read',
+          security: [{ bearerAuth: [] }],
+          requestBody: authedBody(
+            {
+              year: {
+                type: 'integer',
+                description: 'Optional published calendar year, for example 2026',
+              },
+            },
+            [],
+            {},
+          ),
+          responses: {
+            '200': jsonResponse(
+              'Calendar',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  timezone: { type: 'string' },
+                  cycle: { type: 'string' },
+                  releaseTimesSast: { type: 'array', items: { type: 'string' } },
+                  years: { type: 'array', items: { type: 'string' } },
+                  holidays: { type: 'object', additionalProperties: true },
+                  landingRule: { type: 'string' },
+                  note: { type: 'string' },
+                },
+              },
+              deskExamples.get_calendar,
+            ),
+            ...errors,
+          },
+        },
+      },
       '/get_payments': {
         post: {
           operationId: 'get_payments',

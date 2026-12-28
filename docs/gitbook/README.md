@@ -42,7 +42,7 @@ From pay-in reference to proof of payment.
 4. **Paid out in parts.** Split across bank windows and delivered (`get_payments`).
 5. **Proof of payment.** A link anyone can verify (`/v/{id}`).
 
-Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the case at hand. See [Payments and guarantees](payments-and-guarantees.md).
+Timing depends on bank windows and calendars. Read `get_calendar` for the published release times and holiday lists, and `get_payments` for the case at hand. See [Payments and guarantees](payments-and-guarantees.md).
 
 ## How settlement works
 

@@ -20,7 +20,7 @@ Yes. Use the public sandbox: pair with code `SANDBOX`, then call `/api/sandbox`.
 
 ### 5. What can a paired agent do on day one?
 
-**Day one:** `corridor.read` — `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
+**Day one:** `corridor.read` — `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
 
 ### 6. Can an agent ever move a customer's payout?
 
@@ -57,6 +57,7 @@ Desk **reroutes** within operating rules. There is no public refund-timing table
 ### 14. Limits and cut-offs?
 
 - Customer payout landing times are on each payment’s journey in `get_payments`. Do not treat **15:00 SAST** as the time a customer payout lands.
+- `get_calendar` publishes the release times (`09:00`, `11:00`, `13:00`, `15:00`, `17:00` SAST) and the committed ZA and MZ holiday lists. A listed holiday does not by itself move a slot.
 - Vault cycle cut-off **15:00 SAST** and return reference **09:00 SAST** come from `get_terms`.
 - Desk float ceiling referenced in terms: **R100,000 / user / day** (desk float).
 - Vault caps: read live `get_terms` / `get_capacity` (`maxUsdcPerWallet`, `maxUsdcPerCycle`).

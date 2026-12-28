@@ -16,6 +16,7 @@ import {
   sandboxVault,
 } from './fixtures'
 import { assembleSettlementEvents } from '../desk/settlementEvents'
+import { assembleOperatingCalendar } from '../desk/operatingCalendar'
 import { sandboxRoutingScenario } from './scenario'
 import { takeSandboxToken } from './rateLimit'
 
@@ -86,6 +87,7 @@ export function handleSandboxDeskTool(params: {
   if (authError) return authError
 
   if (params.tool === 'get_rates') return { status: 200, json: sandboxDesk.get_rates as Record<string, unknown> }
+  if (params.tool === 'get_calendar') return assembleOperatingCalendar(params.body)
   if (params.tool === 'get_payments') return { status: 200, json: sandboxDesk.get_payments as Record<string, unknown> }
   if (params.tool === 'get_events') return assembleSettlementEvents(sandboxEventJourneys, params.body)
   if (params.tool === 'get_linked_banks') {

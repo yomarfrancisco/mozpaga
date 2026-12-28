@@ -147,6 +147,45 @@ export function buildDeskChatgptOpenApi() {
           },
         },
       },
+      '/get_calendar': {
+        post: {
+          operationId: 'get_calendar',
+          summary: 'Published payout release times and committed ZA and MZ holiday lists',
+          'x-openai-isConsequential': false,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['api_key'],
+                  properties: {
+                    api_key: apiKey,
+                    year: { type: 'integer', description: 'Optional published calendar year, for example 2026' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': jsonResponse('Calendar', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                timezone: { type: 'string' },
+                cycle: { type: 'string' },
+                releaseTimesSast: { type: 'array', items: { type: 'string' } },
+                years: { type: 'array', items: { type: 'string' } },
+                holidays: { type: 'object', additionalProperties: true },
+                landingRule: { type: 'string' },
+                note: { type: 'string' },
+              },
+            }),
+            ...deskErrors,
+          },
+        },
+      },
       '/get_payments': {
         post: {
           operationId: 'get_payments',
@@ -396,6 +435,19 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: 'get_calendar',
+    description:
+      'Published payout release times and the committed ZA and MZ holiday lists. Landing times remain on get_payments.journeys. A listed holiday does not by itself move a slot.',
+    inputSchema: {
+      type: 'object',
+      required: ['api_key'],
+      properties: {
+        api_key: apiKeyProp(),
+        year: { type: 'integer', description: 'Optional published calendar year, for example 2026' },
+      },
+    },
+  },
+  {
     name: 'get_payments',
     description:
       'Operator ref, yourWallet, payout rules, this cycle’s budget, payment journeys (when each part lands), activity. Quote journeys for landing times — never a 15:00 cut-off.',
@@ -485,6 +537,19 @@ const PUBLIC_MCP_TOOLS = [
       'Returns the live MZN/ZAR sell rate (2 decimal places), payout rules (R10 000 immediate; rest at 09:00/11:00/13:00/15:00/17:00 SAST; R10m daily budget), shared pay-in bank accounts, and ZAR↔MZN conversion helpers. Call again for every price question. Does not move money. Landing times are on get_payments.journeys.',
     annotations: { title: 'Get live rates', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_calendar',
+    title: 'Get operating calendar',
+    description:
+      'Returns the published payout release times and the committed ZA and MZ holiday lists. Landing times remain on get_payments.journeys. A listed holiday does not by itself move a slot. Does not move money.',
+    annotations: { title: 'Get operating calendar', readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        year: { type: 'integer', description: 'Optional published calendar year, for example 2026' },
+      },
+    },
   },
   {
     name: 'get_payments',
@@ -647,6 +712,7 @@ async function handleMcpJsonRpc(
 const REST_TOOLS = new Set([
   'pair',
   'get_rates',
+  'get_calendar',
   'get_payments',
   'get_events',
   'get_proof',
@@ -803,6 +869,7 @@ export const desk_chatgptActions = functions
         '/public/mcp',
         '/pair',
         '/get_rates',
+        '/get_calendar',
         '/get_payments',
         '/get_events',
         '/get_proof',

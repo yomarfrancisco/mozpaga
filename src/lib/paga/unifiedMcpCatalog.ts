@@ -40,6 +40,19 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },
   {
+    name: 'get_calendar',
+    description:
+      'Published payout release times and the committed ZA and MZ holiday lists. Landing times remain on get_payments.journeys. A listed holiday does not by itself move a slot.',
+    scope: SCOPE_CORRIDOR_READ,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        api_key: { type: 'string' },
+        year: { type: 'integer', description: 'Optional published calendar year, for example 2026' },
+      },
+    },
+  },
+  {
     name: 'get_payments',
     description:
       'Operator ref, wallets, payout rules, this cycle’s budget, payment journeys (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.',
