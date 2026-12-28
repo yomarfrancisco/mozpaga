@@ -2,20 +2,27 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { agentIntegrationPrompt } from './agentIntegrationPrompt'
 import { listDocsApiOperations, resolveDocsApiOperation } from './apiCatalog'
-import { experienceNavHrefs, loadDocsExperienceNav, publishedDocsHrefs } from './docsExperienceNav'
+import { publishedDocsHrefs } from './docsExperienceNav'
+import { fillFieldsFromExample } from './docsApiHtml'
 import { markdownForDocsPath } from './docsMarkdown'
 import { loadDocsNav } from './gitbookNav'
 import { renderLlmsFullTxt, renderLlmsTxt } from './llmsTxt'
+import { docsPackNavHrefs, loadDocsPackNav } from './packNav'
+import { docsPackPage, listDocsPackPages } from './packPages'
 import { sandboxExpectedResults } from './sandboxExpected'
 
 describe('docs v2 preservation', () => {
-  it('keeps every published page in the redesigned sidebar', () => {
+  it('keeps every published page in the docs menu', () => {
     const published = publishedDocsHrefs()
-    const experience = new Set(experienceNavHrefs())
+    const menu = new Set(docsPackNavHrefs())
     for (const href of published) {
-      assert.ok(experience.has(href), `missing sidebar entry for ${href || '/'}`)
+      assert.ok(menu.has(href), `missing menu entry for ${href || '/'}`)
     }
-    assert.ok(loadDocsExperienceNav().some((group) => group.title === 'Build'))
+    assert.ok(loadDocsPackNav().some((group) => group.title === 'Build'))
+    assert.equal(listDocsPackPages().length, 57)
+    assert.equal(docsPackPage('')?.title, 'Build with PAGA')
+    assert.match(docsPackPage('')?.html || '', /US\$1\.5m settled on US\$10k of working float/)
+    assert.match(docsPackPage('quickstart/cursor')?.html || '', /Show full prompt/)
   })
 
   it('derives sandbox expected results from the canonical fixtures', () => {
@@ -46,6 +53,12 @@ describe('docs v2 preservation', () => {
     assert.ok(proof?.params.some((field) => field.name === 'paymentReference' && field.required))
     const payments = resolveDocsApiOperation('desk', 'get_payments')
     assert.ok(payments?.response.some((field) => field.name === 'journeys' && field.children?.length))
+    const filled = fillFieldsFromExample(proof!.response, proof!.exampleResponse)
+    const parts = filled.find((field) => field.name === 'parts')
+    assert.ok(parts?.children?.some((field) => field.name === 'proof' && field.children?.some((child) => child.name === 'id')))
+    const journeys = filled.find((field) => field.name === 'journeys')
+    const journeyParts = journeys?.children?.find((field) => field.name === 'parts')
+    assert.ok(journeyParts?.children?.some((field) => field.name === 'proof'))
     const desk = listDocsApiOperations('desk').map((op) => op.tool)
     for (const tool of [
       'pair',
@@ -73,5 +86,14 @@ describe('docs v2 preservation', () => {
     }
     assert.match(llms, /api\/desk\/openapi/)
     assert.match(markdownForDocsPath(['rest', 'desk', 'get_proof']) || '', /paymentReference/)
+  })
+
+  it('keeps the pack TypeScript and Python samples free of the old key bugs', async () => {
+    const fs = await import('node:fs')
+    const source = fs.readFileSync('src/app/docs/DocsPackEndpoint.tsx', 'utf8')
+    assert.match(source, /process\.env\.\$\{key\}/)
+    assert.match(source, /os\.environ\['\$\{key\}'\]/)
+    assert.doesNotMatch(source, /process\.env\.PAGA_API_KEY'/)
+    assert.doesNotMatch(source, /os\.environ\['\$\{K\}'\]/)
   })
 })

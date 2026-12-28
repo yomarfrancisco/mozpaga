@@ -1,0 +1,257 @@
+/* Exact sizes, colours and spacing from the PAGA docs build pack. */
+html:has(.docsPack), body:has(.docsPack) {
+  display: block;
+  align-items: stretch;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 100%;
+  margin: 0;
+  background: #fff;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+body:has(.docsPack) .notifications-container { display: none; }
+.docsPack { min-height: 100dvh; width: 100%; overflow-x: hidden; overflow-y: visible; }
+@media (prefers-reduced-motion:reduce) {
+  .docsPack, .docsPack *, .docsPack *::before, .docsPack *::after { animation:none!important;transition:none!important }
+}
+.docsPack { --ink:#18181B;--mut:#5E5E66;--faint:#8A8A92;--line:#ECEAF4;--surf:#F4F2FB;--lilac:#CDC6F8;--brand:#AB9FF2;--deep:#5B4BC4;--grey:#DCE5E8;--ok:#2F9E6B }
+.docsPack, .docsPack * { box-sizing:border-box }
+.docsPack, .docsPack { margin:0;background:#fff }
+.docsPack { font-family:'DM Sans Variable','DM Sans',system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased }
+.docsPack a { color:inherit;text-decoration:none }
+.docsPack button { font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer }
+.docsPack :focus-visible { outline:2px solid var(--deep);outline-offset:3px;border-radius:8px }
+.docsPack .page { max-width:1000px;margin:0 auto;padding:0 20px 72px }
+.docsPack .head { height:92px;display:flex;align-items:center;gap:8px }
+.docsPack .head .sp { margin-left:auto }
+.docsPack .lamp { display:block;fill:var(--brand);overflow:visible }
+.docsPack .pill { height:44px;padding:0 18px;border-radius:999px;background:var(--surf);font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap }
+.docsPack .pill.k { background:var(--ink);color:#fff }
+.docsPack .hero { height:440px;border-radius:28px;position:relative;overflow:hidden;color:#fff;background:#1C1A17 }
+.docsPack .hero video { position:absolute;inset:0;width:100%;height:100%;object-fit:cover }
+.docsPack .hero video.m { display:none }
+.docsPack .hero::after { content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,10,.28),rgba(14,12,10,.36) 45%,rgba(14,12,10,.76)) }
+.docsPack .hero .in { position:absolute;z-index:1;left:48px;right:24px;bottom:44px }
+.docsPack .hero h1 { margin:0;font-size:60px;line-height:1.04;font-weight:600;letter-spacing:-1.8px }
+.docsPack .flags { display:flex;margin-top:24px }
+.docsPack .flags img { width:36px;height:36px;border-radius:50%;border:2px solid #fff;object-fit:cover }
+.docsPack .flags img+img { margin-left:-10px }
+.docsPack .top { padding-top:28px }
+.docsPack .crumb { font-size:13.5px;font-weight:500;color:var(--faint);margin:0 0 14px }
+.docsPack .top h1 { margin:0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-1.7px }
+.docsPack .lead { margin:18px 0 0;font-size:21px;line-height:1.45;letter-spacing:-.3px;max-width:760px }
+.docsPack .hero+.lead { margin-top:34px }
+.docsPack .fine { margin:10px 0 0;font-size:14.5px;color:var(--mut) }
+.docsPack .pills { margin-top:28px;display:flex;gap:8px;flex-wrap:wrap }
+.docsPack .sec { display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 60px;border-top:1px solid var(--line);margin-top:44px;padding-top:44px;scroll-margin-top:0 }
+.docsPack .num { font-size:80px;line-height:.9;font-weight:600;letter-spacing:-2px;color:var(--deep) }
+.docsPack .lab { margin-top:12px;font-size:14px;font-weight:600 }
+.docsPack .aux { margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut) }
+.docsPack .aux a { display:block;margin-top:3px;font-size:14.5px;line-height:1.35;font-weight:600;color:var(--deep) }
+.docsPack h2 { margin:0 0 12px;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.8px }
+.docsPack .sec p { margin:0 0 20px;color:var(--mut) }
+.docsPack .sec p b { color:var(--ink);font-weight:600 }
+.docsPack .sec p a, .docsPack td a { color:var(--deep);font-weight:600 }
+.docsPack .sec p.after { margin:16px 0 0;font-size:14.5px }
+.docsPack code { font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:.88em;color:var(--ink);overflow-wrap:anywhere }
+.docsPack .card { border-radius:24px;background:var(--surf);padding:26px }
+.docsPack .card.d { background:var(--ink);color:#fff }
+.docsPack .code { border-radius:24px;background:var(--ink);color:#F4F2FB;overflow:hidden }
+.docsPack .code+.code, .docsPack .code+.tbl, .docsPack .tbl+.code, .docsPack .card+.code, .docsPack .card+.tbl, .docsPack .code+.card, .docsPack .tbl+.card, .docsPack .list+.code { margin-top:16px }
+.docsPack .code-h { display:flex;align-items:center;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;font-weight:600;color:#A9A6B4 }
+.docsPack .code-h button { margin-left:auto;font-weight:600 }
+.docsPack .code pre { margin:0;padding:18px 22px;font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:13px;line-height:1.65;overflow:auto;max-height:420px }
+.docsPack .code .s { color:#9BDBC1 }
+.docsPack .code .v { color:#F1C27B }
+.docsPack .prompt { font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#E9E6F5 }
+.docsPack .acts { margin-top:20px;display:flex;align-items:center;gap:16px }
+.docsPack .cta { height:42px;padding:0 18px;border-radius:999px;background:var(--brand);color:var(--ink);font-size:14.5px;font-weight:600;white-space:nowrap }
+.docsPack .quiet { font-size:14px;font-weight:600;color:#A9A6B4;white-space:nowrap }
+.docsPack .tbl { width:100%;border-collapse:collapse;font-size:15px;line-height:1.45 }
+.docsPack .tbl th { font-size:12.5px;font-weight:600;color:var(--mut);text-align:left;padding:0 0 9px;border-bottom:1.5px solid var(--ink) }
+.docsPack .tbl td { padding:12px 0;border-bottom:1px solid var(--line);vertical-align:top }
+.docsPack .tbl td+td, .docsPack .tbl th+th { padding-left:24px }
+.docsPack .tbl .m { color:var(--mut) }
+.docsPack .tbl.v th:last-child, .docsPack .tbl.v td:last-child { text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap }
+.docsPack .tbl.v td:last-child { font-weight:600 }
+.docsPack .tbl.sum tr:last-child td { border-bottom:1.5px solid var(--ink) }
+.docsPack .tbl.k td:first-child { width:38%;font-weight:600 }
+.docsPack .list { border-top:0 }
+.docsPack .row { display:flex;align-items:center;gap:20px;padding:18px 0;border-bottom:1px solid var(--line) }
+.docsPack .row:first-child { padding-top:4px }
+.docsPack .row b { display:block;font-size:18px;font-weight:600;letter-spacing:-.3px;line-height:1.35 }
+.docsPack .row span { font-size:14.5px;color:var(--mut) }
+.docsPack .row i { margin-left:auto;font-style:normal;font-size:18px;color:var(--deep) }
+.docsPack .steps { list-style:none;margin:0 0 20px;padding:0;counter-reset:s }
+.docsPack .steps li { counter-increment:s;position:relative;padding:0 0 14px 40px;color:var(--mut) }
+.docsPack .steps li::before { content:counter(s);position:absolute;left:0;top:0;width:25px;height:25px;border-radius:50%;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center }
+.docsPack .steps b { color:var(--ink);font-weight:600 }
+.docsPack .key { border-radius:20px;background:linear-gradient(120deg,#CDC6F8,#D9D3FB);padding:16px 20px;margin-top:16px }
+.docsPack .key small { display:block;font-size:13px;color:rgba(24,24,27,.66) }
+.docsPack .key b { font-size:19px;font-weight:600;letter-spacing:-.3px;line-height:1.35;display:block }
+.docsPack .eye { font-size:12px;font-weight:700;letter-spacing:.7px;color:var(--deep) }
+.docsPack .card h3 { margin:6px 0 2px;font-size:20px;font-weight:600;letter-spacing:-.5px;line-height:1.3 }
+.docsPack .sub { font-size:13.5px;color:var(--mut) }
+.docsPack .tog { display:flex;gap:8px;margin-top:16px }
+.docsPack .tog button { height:40px;padding:0 16px;border-radius:999px;background:#fff;font-size:14px;font-weight:600;white-space:nowrap }
+.docsPack .tog button[aria-pressed=true] { background:var(--ink);color:#fff }
+.docsPack .split { margin-top:18px;height:60px;border-radius:16px;background:#fff;display:flex;gap:3px;overflow:hidden }
+.docsPack .split:first-child { margin-top:0 }
+.docsPack .split div { display:flex;flex-direction:column;justify-content:center;padding:0 14px;border-radius:16px;white-space:nowrap;overflow:hidden;line-height:1.35;transition:flex-basis .6s cubic-bezier(.3,.1,.2,1),opacity .3s,padding .3s }
+.docsPack .split .n { background:var(--ink);color:#fff }
+.docsPack .split .s { background:var(--brand) }
+.docsPack .split .g { background:var(--ok);color:#fff }
+.docsPack .split .w { background:var(--lilac) }
+.docsPack .split .o { background:#E4DEFB }
+.docsPack .split small { font-size:11px;font-weight:700;letter-spacing:.5px;opacity:.75;text-transform:uppercase }
+.docsPack .split b { font-size:15px;font-weight:600;font-variant-numeric:tabular-nums }
+.docsPack .sys { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px }
+.docsPack .tile { height:236px;border-radius:24px;padding:18px;display:flex;flex-direction:column;position:relative;overflow:hidden }
+.docsPack .tile .n { width:30px;height:30px;border-radius:50%;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700 }
+.docsPack .tile .b { margin-top:auto }
+.docsPack .tile strong { display:block;font-size:20px;font-weight:600;letter-spacing:-.5px;line-height:1.2 }
+.docsPack .tile .t { font-size:13.5px;line-height:1.4;margin-top:5px;opacity:.76 }
+.docsPack .tile.a { background:var(--lilac) }
+.docsPack .tile.g { background:var(--grey) }
+.docsPack .tile.p { color:#fff;background:#1C1A17 }
+.docsPack .tile video { position:absolute;inset:0;width:100%;height:100%;object-fit:cover }
+.docsPack .tile.p::after { content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,10,.25),rgba(14,12,10,.86)) }
+.docsPack .tile.p>.n, .docsPack .tile.p>.b { position:relative;z-index:1 }
+.docsPack .bar { display:flex;height:9px;border-radius:5px;overflow:hidden;background:#fff;margin-top:24px }
+.docsPack .logos { display:flex;gap:8px;margin-bottom:20px }
+.docsPack .logos img { width:44px;height:44px;border-radius:13px;background:#fff;box-shadow:0 0 0 1px var(--line);object-fit:cover }
+.docsPack .proof { border-radius:24px;background:var(--lilac);padding:34px }
+.docsPack .doc { max-width:380px;margin:0 auto;background:#fff;border-radius:20px;padding:24px }
+.docsPack .doc .r { display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px }
+.docsPack .doc .r span:first-child { color:var(--mut) }
+.docsPack .doc .r span:last-child { font-weight:600;text-align:right }
+.docsPack .doc .r:last-child { border:0;padding-bottom:0 }
+.docsPack .doc .amt { font-size:34px;font-weight:600;letter-spacing:-1.2px;line-height:1.1;margin:12px 0 10px }
+.docsPack .paid { display:inline-flex;height:26px;padding:0 11px;border-radius:999px;background:#E3F4EB;color:#1E7A50;font-size:13px;font-weight:600;align-items:center }
+.docsPack .next { margin-top:44px;border-top:1px solid var(--line);padding-top:24px;display:flex;justify-content:space-between;gap:24px }
+.docsPack .next span { display:block;font-size:13px;color:var(--mut) }
+.docsPack .next b { font-size:18px;font-weight:600;letter-spacing:-.3px;color:var(--deep) }
+.docsPack .next a.n { text-align:right;margin-left:auto }
+.docsPack .foot { margin-top:44px;padding-top:24px;border-top:1px solid var(--line);display:flex;gap:10px 24px;flex-wrap:wrap;font-size:14px;font-weight:500;color:var(--mut) }
+.docsPack .menu { position:fixed;inset:0;background:#fff;z-index:20;overflow:auto }
+.docsPack .menu[hidden] { display:none }
+.docsPack .menu input { width:100%;height:60px;border:0;border-radius:999px;background:var(--surf);padding:0 26px;font:500 18px 'DM Sans Variable','DM Sans',sans-serif;color:var(--ink);outline-color:var(--deep) }
+.docsPack .menu .cols { margin-top:36px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 32px }
+.docsPack .menu h6 { margin:0 0 8px;font-size:13px;font-weight:600;color:var(--deep) }
+.docsPack .menu .cols a { display:block;padding:6px 0;font-size:16px;font-weight:500;line-height:1.35 }
+.docsPack .menu [hidden] { display:none!important }
+.docsPack .menu .none { margin-top:36px;color:var(--mut) }
+@media(max-width:760px) {
+  .docsPack .head { height:76px }
+  .docsPack .pill { height:40px;padding:0 15px }
+  .docsPack .hero { height:340px }
+  .docsPack .hero video.d { display:none }
+  .docsPack .hero video.m { display:block }
+  .docsPack .hero .in { left:24px;bottom:26px }
+  .docsPack .hero h1 { font-size:42px;letter-spacing:-1.3px }
+  .docsPack .lead { font-size:18px }
+  .docsPack .top h1 { font-size:38px;letter-spacing:-1.2px }
+  .docsPack .pills { flex-wrap:nowrap;overflow:auto;margin-right:-20px;scrollbar-width:none }
+  .docsPack .sec { grid-template-columns:minmax(0,1fr);gap:22px;margin-top:36px;padding-top:32px }
+  .docsPack .num { font-size:60px }
+  .docsPack .aux { display:none }
+  .docsPack h2 { font-size:26px }
+  .docsPack .card { padding:20px }
+  .docsPack .sys { grid-template-columns:minmax(0,1fr) }
+  .docsPack .tile { height:222px }
+  .docsPack .tog { gap:6px }
+  .docsPack .tog button { padding:0 11px;font-size:12.5px;height:38px }
+  .docsPack .menu .cols { grid-template-columns:minmax(0,1fr) }
+  .docsPack .proof { padding:18px }
+  .docsPack .tbl td+td, .docsPack .tbl th+th { padding-left:14px }
+  .docsPack .split div { padding:0 11px }
+  .docsPack .tbl:not(.v) td:first-child code { font-size:.78em;overflow-wrap:normal;word-break:normal }
+  .docsPack .tbl.k td:first-child { width:42% }
+}
+.docsPack .fig { display:block;width:100%;height:auto;border-radius:28px;margin-top:36px }
+.docsPack .figw { overflow:auto }
+.docsPack .tile .t+.t { margin-top:2px }
+.docsPack .sys.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.docsPack details { border-bottom:1px solid var(--line) }
+.docsPack summary { list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:16px;padding:17px 0;font-size:17px;font-weight:600;letter-spacing:-.25px;line-height:1.35 }
+.docsPack summary::-webkit-details-marker { display:none }
+.docsPack summary::after { content:"+";margin-left:auto;font-size:22px;line-height:1;font-weight:500;color:var(--deep) }
+.docsPack details[open] summary::after { content:"–" }
+.docsPack details>p { margin:0 0 20px!important;padding-right:36px }
+.docsPack details:first-child summary { padding-top:4px }
+.docsPack .line { display:grid;gap:3px }
+.docsPack .line.p6 { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.docsPack .line div { border-radius:14px;padding:12px 12px 13px;background:#fff;line-height:1.35 }
+.docsPack .line div:first-child { background:var(--ink);color:#fff }
+.docsPack .line small { display:block;font-size:11.5px;font-weight:600;opacity:.7 }
+.docsPack .line b { font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap }
+.docsPack .clock { display:flex;align-items:center;gap:14px }
+.docsPack .clock div { line-height:1.3 }
+.docsPack .clock b { display:block;font-size:26px;font-weight:600;letter-spacing:-.8px;font-variant-numeric:tabular-nums }
+.docsPack .clock small { font-size:13px;color:var(--mut) }
+.docsPack .clock i { flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ink),var(--brand)) }
+.docsPack .clog { margin:0;padding:0;list-style:none }
+.docsPack .clog li { padding:0 0 14px 18px;position:relative;color:var(--mut) }
+.docsPack .clog li::before { content:"";position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--brand) }
+.docsPack .op { display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 60px;padding-top:28px }
+.docsPack .op aside { position:sticky;top:24px;align-self:start }
+.docsPack .op aside b { display:block;font-size:14px;font-weight:600;margin-bottom:8px }
+.docsPack .op aside a { display:block;padding:5px 0;font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mut) }
+.docsPack .op aside a.on { color:var(--deep);font-weight:600 }
+.docsPack .op h1 { margin:0;font-size:40px;line-height:1.08;font-weight:600;letter-spacing:-1.2px;overflow-wrap:anywhere }
+.docsPack .op .path { margin-top:10px;font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:13px;color:var(--mut);overflow-wrap:anywhere }
+.docsPack .op .lead { font-size:19px;margin-top:16px }
+.docsPack .op h2 { font-size:28px;margin:44px 0 12px }
+.docsPack .op p { color:var(--mut) }
+.docsPack .op .lead { color:var(--ink) }
+.docsPack .meta { display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px;margin:24px 0 28px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px }
+.docsPack .meta small { display:block;font-size:12.5px;color:var(--mut);margin-bottom:2px }
+.docsPack .run { border-radius:24px;background:var(--ink);color:#F4F2FB;overflow:hidden }
+.docsPack .bar2 { display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08) }
+.docsPack .seg { display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.09) }
+.docsPack .seg button { height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:#A9A6B4;white-space:nowrap }
+.docsPack .seg button[aria-pressed=true] { background:rgba(255,255,255,.2);color:#fff }
+.docsPack .seg button:disabled { opacity:.4;cursor:default }
+.docsPack .run .cp { margin-left:auto;font-size:13px;font-weight:600;color:#A9A6B4 }
+.docsPack .fields { display:flex;flex-wrap:wrap;gap:10px;padding:16px 18px 0 }
+.docsPack .fields label { flex:1 1 150px;font-size:12px;font-weight:600;color:#A9A6B4 }
+.docsPack .fields input { display:block;width:100%;height:38px;margin-top:5px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;padding:0 12px;font:13px 'DM Mono',ui-monospace,Menlo,monospace }
+.docsPack .lang { padding:14px 18px 0 }
+.docsPack .run pre { margin:0;padding:16px 22px;font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:12.8px;line-height:1.65;overflow:auto }
+.docsPack .run .res { max-height:420px }
+.docsPack .run .s { color:#9BDBC1 }
+.docsPack .run .v { color:#F1C27B }
+.docsPack .go { display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;color:#A9A6B4 }
+.docsPack .go .cta { height:38px;flex:none }
+.docsPack .st { color:#9BDBC1;font-weight:600;font-size:13.5px }
+.docsPack .st.e { color:#F1A98B }
+.docsPack .op details table { margin:0 0 20px }
+.docsPack .op details summary { font-size:14.5px;color:var(--deep);font-weight:600;letter-spacing:0;padding:12px 0 }
+.docsPack .op td code { font-size:.92em }
+.docsPack .tbl.t3 td:first-child { width:64px;font-weight:600;font-variant-numeric:tabular-nums }
+@media(max-width:760px) {
+  .docsPack .sys.two { grid-template-columns:minmax(0,1fr) }
+  .docsPack .fig { width:820px;max-width:none }
+  .docsPack .line.p6 { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .docsPack .op { grid-template-columns:minmax(0,1fr);padding-top:12px }
+  .docsPack .op aside { position:static;display:flex;gap:8px;overflow:auto;margin:0 -20px 28px;padding:0 20px;scrollbar-width:none }
+  .docsPack .op aside b { display:none }
+  .docsPack .op aside a { flex:none;padding:9px 13px;border-radius:999px;background:var(--surf) }
+  .docsPack .op aside a.on { background:var(--ink);color:#fff }
+  .docsPack .op h1 { font-size:32px }
+  .docsPack .meta { grid-template-columns:1fr 1fr }
+  .docsPack .clock b { font-size:21px }
+  .docsPack summary { font-size:16px }
+  .docsPack .op .tbl td:first-child code { font-size:.82em }
+}
+.docsPack .tbl a code, .docsPack p a code, .docsPack .clog a code { color:inherit }
+.docsPack .clog b, .docsPack .clog b code { color:var(--ink);font-weight:600 }
+.docsPack .clog a { color:var(--deep);font-weight:600 }
+@media(max-width:760px) {
+  .docsPack .bar2 { gap:6px;padding:12px }
+  .docsPack .seg button { padding:0 9px;font-size:12.5px }
+  .docsPack .run .cp { font-size:12.5px }
+}
+.docsPack .code pre, .docsPack .run pre, .docsPack .figw { overflow: auto; max-width: 100%; }
+.docsPack video.packStill { display: none; }

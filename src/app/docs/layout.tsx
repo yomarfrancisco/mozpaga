@@ -1,8 +1,8 @@
-import { loadDocsExperienceNav } from '@/lib/docs/docsExperienceNav'
-import { extraDocsSearchDocs } from '@/lib/docs/docsMarkdown'
-import { loadDocsSearchIndex } from '@/lib/docs/gitbookNav'
-import { DocsChrome } from './DocsChrome'
-import styles from './docs.module.css'
+import { headers } from 'next/headers'
+import { loadDocsPackNav } from '@/lib/docs/packNav'
+import { isDocsHostName } from '@/lib/docs/packPages'
+import { DocsPackChrome } from './DocsPackChrome'
+import './docsPack.css'
 
 export const metadata = {
   metadataBase: new URL('https://docs.mozpaga.xyz'),
@@ -11,38 +11,28 @@ export const metadata = {
     template: '%s · PAGA docs',
   },
   description:
-    'Build agents and applications for cross-border settlement on Mozambique–South Africa.',
+    'Cross-border settlement infrastructure for markets where dollar liquidity is hidden and fragmented.',
   alternates: {
     canonical: 'https://docs.mozpaga.xyz/',
   },
 }
 
-const themeBoot = `
-(function(){
-  try {
-    var stored = localStorage.getItem('paga.docs.theme');
-    var theme = stored === 'light' || stored === 'dark' ? stored : 'light';
-    document.documentElement.dataset.docsTheme = theme;
-  } catch (e) {}
-})();
-`
-
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
-  const groups = loadDocsExperienceNav()
-  const searchIndex = [...loadDocsSearchIndex(), ...extraDocsSearchDocs()]
+  const host = headers().get('host') || ''
+  const docsHost = isDocsHostName(host)
+  const groups = loadDocsPackNav()
 
   return (
     <>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+      <link rel="preconnect" href="https://cdn.jsdelivr.net" />
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap"
+        href="https://cdn.jsdelivr.net/npm/@fontsource-variable/dm-sans@5/index.css"
       />
-      <script className={styles.themeBoot} dangerouslySetInnerHTML={{ __html: themeBoot }} />
-      <DocsChrome groups={groups} searchIndex={searchIndex}>
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-mono@5/400.css" />
+      <DocsPackChrome groups={groups} docsHost={docsHost}>
         {children}
-      </DocsChrome>
+      </DocsPackChrome>
     </>
   )
 }
