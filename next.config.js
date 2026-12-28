@@ -9,6 +9,9 @@ const nextConfig = {
     outputFileTracingIncludes: {
       '/docs': ['./docs/gitbook/**/*'],
       '/docs/[[...slug]]': ['./docs/gitbook/**/*'],
+      '/docs/raw/[[...slug]]': ['./docs/gitbook/**/*'],
+      '/docs/llms.txt': ['./docs/gitbook/**/*'],
+      '/docs/llms-full.txt': ['./docs/gitbook/**/*'],
     },
   },
   images: {
