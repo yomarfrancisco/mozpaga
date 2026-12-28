@@ -19,6 +19,7 @@ function cors(res: functions.Response) {
   res.set('Access-Control-Allow-Origin', '*')
   res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept, Mcp-Session-Id')
+  res.set('Access-Control-Expose-Headers', 'Deprecation, Sunset, Link')
 }
 
 function routePath(req: functions.https.Request): string {

@@ -44,8 +44,12 @@ Vault list tools take `limit` where noted. Desk `get_payments` returns a curated
 
 ## Rate limits
 
-Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Public handlers record anonymised usage aggregates and do not reject traffic for volume. Those aggregates are not yet a published production sample. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 
 Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Removing or renaming a documented field, changing a documented status meaning, or changing authentication is a breaking change and is recorded in the [changelog](../changelog.md). Clients should ignore unknown fields.
+
+## Deprecation and sunset
+
+Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. See [Errors, limits and versioning](../errors-and-ops.md#deprecation-and-sunset).

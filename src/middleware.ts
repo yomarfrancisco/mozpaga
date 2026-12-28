@@ -12,6 +12,11 @@ function isDocsHost(host: string): boolean {
   return h === 'docs.mozpaga.xyz' || h === 'docs.localhost'
 }
 
+function isStatusHost(host: string): boolean {
+  const h = hostName(host)
+  return h === 'status.mozpaga.xyz' || h === 'status.localhost'
+}
+
 function isCrawlFile(pathname: string): boolean {
   return pathname === '/robots.txt' || pathname === '/sitemap.xml'
 }
@@ -24,6 +29,22 @@ function isCrawlFile(pathname: string): boolean {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') || ''
+
+  if (isStatusHost(host)) {
+    if (
+      pathname.startsWith('/_next') ||
+      pathname.startsWith('/api') ||
+      pathname.startsWith('/assets') ||
+      pathname === '/favicon.ico' ||
+      pathname === '/status' ||
+      isCrawlFile(pathname)
+    ) {
+      return NextResponse.next()
+    }
+    const url = request.nextUrl.clone()
+    url.pathname = pathname === '/' ? '/status' : `/status${pathname}`
+    return NextResponse.rewrite(url)
+  }
 
   if (isDocsHost(host)) {
     if (pathname === '/robots.txt') {

@@ -149,7 +149,7 @@ export function buildDeskOpenApi() {
       title: 'PAGA desk API',
       version: '1.0.0',
       description:
-        'Pair, then read live rates, payment state, settlement events, published proofs and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts.',
+        'Pair, then read live rates, payment state, settlement events, published proofs and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts. Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published.',
     },
     servers: [{ url: DESK_REST, description: 'Public desk REST' }],
     components: {

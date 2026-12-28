@@ -248,4 +248,5 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':
     'Authorization, Content-Type, Accept, Idempotency-Key, Mcp-Session-Id',
+  'Access-Control-Expose-Headers': 'Deprecation, Sunset, Link',
 }

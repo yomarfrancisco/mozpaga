@@ -614,7 +614,12 @@ export const tx_markPayoutJourneySlotsDue = functions
 /** Wrap legacy call sites: log and swallow, never throw into the payout path. */
 export async function safely<T>(label: string, fn: () => Promise<T>): Promise<T | null> {
   try {
-    return await fn()
+    const result = await fn()
+    if (label === 'release tick') {
+      const { writeOpsHeartbeat } = await import('../ops/heartbeat')
+      await writeOpsHeartbeat('payoutJourneyReleaseTick')
+    }
+    return result
   } catch (error) {
     functions.logger.warn(`[payoutJourney] ${label} failed (payout unaffected)`, {
       error: error instanceof Error ? error.message : String(error),

@@ -243,5 +243,7 @@ export const vault_writeFloatSnapshot = functions
       vaultInUsePct: snap.vaultInUsePct,
       suppliedUsdc: snap.suppliedUsdc,
     })
+    const { writeOpsHeartbeat } = await import('../ops/heartbeat')
+    await writeOpsHeartbeat('vaultFloatSnapshot', { atMs: snap.atMs })
     return null
   })

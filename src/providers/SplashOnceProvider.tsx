@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import SplashScreenOverlay from '@/components/SplashScreenOverlay'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import { useAuthStore } from '@/store/auth'
@@ -75,8 +76,10 @@ function HomeArrivalController() {
 }
 
 export default function SplashOnceProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
   const phase = useHomeArrivalStore((s) => s.phase)
-  const showSplash = phase === 'cover' || phase === 'pulse' || phase === 'arrive'
+  const hideSplash = pathname === '/status' || pathname.startsWith('/status/')
+  const showSplash = !hideSplash && (phase === 'cover' || phase === 'pulse' || phase === 'arrive')
 
   return (
     <>
