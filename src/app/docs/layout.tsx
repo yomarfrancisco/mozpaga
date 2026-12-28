@@ -1,7 +1,6 @@
-import {
-  loadDocsNavGroups,
-  loadDocsSearchIndex,
-} from '@/lib/docs/gitbookNav'
+import { loadDocsExperienceNav } from '@/lib/docs/docsExperienceNav'
+import { extraDocsSearchDocs } from '@/lib/docs/docsMarkdown'
+import { loadDocsSearchIndex } from '@/lib/docs/gitbookNav'
 import { DocsChrome } from './DocsChrome'
 import styles from './docs.module.css'
 
@@ -22,17 +21,15 @@ const themeBoot = `
 (function(){
   try {
     var stored = localStorage.getItem('paga.docs.theme');
-    var theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var theme = stored === 'light' || stored === 'dark' ? stored : 'light';
     document.documentElement.dataset.docsTheme = theme;
   } catch (e) {}
 })();
 `
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
-  const groups = loadDocsNavGroups()
-  const searchIndex = loadDocsSearchIndex()
+  const groups = loadDocsExperienceNav()
+  const searchIndex = [...loadDocsSearchIndex(), ...extraDocsSearchDocs()]
 
   return (
     <>

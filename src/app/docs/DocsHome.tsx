@@ -1,329 +1,216 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { DocsCodeBlock } from './DocsCodeBlock'
-import { ArrowIcon, BracesIcon, ChevronIcon, EngineChart } from './DocsIcons'
-import styles from './docs.module.css'
+import { useMemo, useState } from 'react'
+import { agentIntegrationPrompt } from '@/lib/docs/agentIntegrationPrompt'
+import { formatZar, sandboxExpectedResults } from '@/lib/docs/sandboxExpected'
+import styles from './docsV2.module.css'
 
-const PAIR = `curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \\
-  -H 'content-type: application/json' \\
-  -d '{"code":"ABCD-EFGH","name":"Cursor"}'`
-
-const RATES = `curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \\
-  -H 'content-type: application/json' \\
-  -H "authorization: Bearer $PAGA_API_KEY" \\
-  -d '{}'`
-
-const PHONE_RATES = `# Read live corridor rates
-curl -sS -X POST \\
-  https://www.mozpaga.xyz/api/desk/get_rates \\
-  -H 'content-type: application/json' \\
-  -H "authorization: Bearer $PAGA_API_KEY" \\
-  -d '{}'`
-
-const MCP = `POST https://www.mozpaga.xyz/api/paga/mcp
-Authorization: Bearer $PAGA_API_KEY`
-
-const DESKTOP_REST = `# 1. Pair once, with the code from the app
-${PAIR}
-
-# 2. Read live corridor rates
-${RATES}`
+const AGENTS = ['Cursor', 'Claude Code', 'Codex', 'Other'] as const
 
 export function DocsHome() {
-  const [tab, setTab] = useState<'rest' | 'mcp'>('rest')
-  const example = tab === 'rest' ? DESKTOP_REST : MCP
-  const phoneExample = tab === 'rest' ? PHONE_RATES : MCP
+  const expected = useMemo(() => sandboxExpectedResults(), [])
+  const [agent, setAgent] = useState<(typeof AGENTS)[number]>('Cursor')
+  const [withEvidence, setWithEvidence] = useState(true)
+  const [copied, setCopied] = useState(false)
+  const prompt = agentIntegrationPrompt(agent === 'Other' ? 'any MCP-capable coding agent' : agent)
+  const north = withEvidence ? expected.northAfterEvidenceZar : expected.northWithoutEvidenceZar
+  const south = withEvidence ? expected.southAfterEvidenceZar : expected.southWithoutEvidenceZar
 
-  const tabs = (
-    <div className={styles.exampleTabs}>
-      <button
-        type="button"
-        className={tab === 'rest' ? styles.tabActive : undefined}
-        onClick={() => setTab('rest')}
-      >
-        REST
-      </button>
-      <button
-        type="button"
-        className={tab === 'mcp' ? styles.tabActive : undefined}
-        onClick={() => setTab('mcp')}
-      >
-        MCP
-      </button>
-    </div>
-  )
+  async function copyPrompt() {
+    await navigator.clipboard.writeText(prompt)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1400)
+  }
 
   return (
     <div className={styles.home}>
-      <section className={styles.hero}>
-        <div>
-          <p className={styles.livePill}>
-            <span /> Live on Mozambique–South Africa
-          </p>
-          <h1>Build agents and applications for cross-border settlement.</h1>
-          <p className={`${styles.lede} ${styles.ledeDesktop}`}>
-            PAGA learns hidden bank liquidity from settlement outcomes, routes payments
-            across competing banks, and sources additional capital through Solana when
-            demand exceeds available float.
-          </p>
-          <p className={`${styles.lede} ${styles.ledeDesktop}`}>
-            One pairing gives your agent or backend live corridor rates and payment
-            state, over MCP and REST. With the owner&apos;s mandate, it can allocate
-            USDC into the vault. Agents cannot move customer payouts.
-          </p>
-          <p className={`${styles.lede} ${styles.ledePhone}`}>
-            One pairing gives your agent or backend live corridor rates and payment
-            state, over MCP and REST. With the owner&apos;s mandate, it can allocate
-            USDC into the vault. Agents cannot move customer payouts.
-          </p>
-          <div className={styles.heroActions}>
-            <Link href="/docs/quickstart/sandbox" className={styles.primaryBtn}>
-              Try the sandbox
-              <ArrowIcon />
-            </Link>
-            <Link href="/docs/quickstart/cursor" className={styles.secondaryBtn}>
-              Connect an agent
-            </Link>
-            <Link href="/docs/quickstart/rest" className={styles.secondaryBtn}>
-              REST quickstart
-            </Link>
-          </div>
-        </div>
-        <div className={styles.heroExample}>
-          <DocsCodeBlock language="bash" code={example} tabs={tabs} />
-        </div>
+      <section className={styles.heroPhoto}>
+        <img src="/assets/tsdeck/videos/cover-coastline-poster.jpg" alt="Mozambique coastline on the PAGA corridor" />
+        <div className={styles.heroShade} />
+        <p className={styles.livePill}>
+          <span /> Live on Mozambique–South Africa
+        </p>
+        <h1>Build with PAGA</h1>
       </section>
 
-      <div className={styles.heroExamplePhone}>
-        <DocsCodeBlock language="bash" code={phoneExample} tabs={tabs} />
+      <p className={styles.intro}>
+        PAGA routes cross-border payments through banks with hidden and shifting dollar liquidity.
+        Monitor payments, verify settlement and allocate USDC through REST and MCP.
+      </p>
+      <p className={styles.perf}>
+        US$1.5m settled on US$10k of working float · Aug–Nov 2026. Reported commercial operations, not a
+        live figure.
+      </p>
+
+      <div className={styles.heroGrid}>
+        <section className={styles.promptCard} aria-labelledby="home-agent-prompt">
+          <h2 id="home-agent-prompt">Give this to your coding agent</h2>
+          <div className={styles.agentTabs}>
+            {AGENTS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={agent === item ? styles.active : undefined}
+                onClick={() => setAgent(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <pre className={styles.promptBody}>{prompt}</pre>
+          <div className={styles.promptFoot}>
+            <span>No account, no key, no funds. Paste into Agent chat.</span>
+            <button type="button" className={styles.copyLilac} onClick={copyPrompt}>
+              {copied ? 'Copied' : 'Copy prompt'}
+            </button>
+          </div>
+        </section>
+
+        <section className={styles.replayCard} aria-labelledby="home-replay">
+          <div className={styles.replayHead}>
+            <h2 id="home-replay">Adaptive routing, replayed</h2>
+            <span className={styles.synth}>Synthetic replay</span>
+          </div>
+          <p className={styles.bigPct}>
+            {expected.redirectedPct}%
+            <span>of the outstanding payment redirected</span>
+          </p>
+          <p className={styles.lede}>
+            {formatZar(expected.fundedZar)} funded · {formatZar(expected.settledZar)} settled ·{' '}
+            {formatZar(expected.outstandingZar)} outstanding
+          </p>
+          <div className={styles.routePills}>
+            <div className={styles.north}>
+              <small>NORTH</small>
+              <strong>{formatZar(north)}</strong>
+            </div>
+            <div>
+              <small>SOUTH</small>
+              <strong>{formatZar(south)}</strong>
+            </div>
+          </div>
+          <div className={styles.toggleRow}>
+            <button
+              type="button"
+              className={!withEvidence ? styles.active : undefined}
+              onClick={() => setWithEvidence(false)}
+            >
+              Without new evidence
+            </button>
+            <button
+              type="button"
+              className={withEvidence ? styles.active : undefined}
+              onClick={() => setWithEvidence(true)}
+            >
+              With new evidence
+            </button>
+          </div>
+          <table className={styles.compare}>
+            <thead>
+              <tr>
+                <th>Outstanding {formatZar(expected.outstandingZar)}</th>
+                <th>North</th>
+                <th>South</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Without new evidence</td>
+                <td>{formatZar(expected.northWithoutEvidenceZar)}</td>
+                <td>{formatZar(expected.southWithoutEvidenceZar)}</td>
+              </tr>
+              <tr>
+                <td>With new evidence</td>
+                <td>{formatZar(expected.northAfterEvidenceZar)}</td>
+                <td>{formatZar(expected.southAfterEvidenceZar)}</td>
+              </tr>
+              <tr>
+                <td>Change</td>
+                <td>
+                  {formatZar(expected.northAfterEvidenceZar - expected.northWithoutEvidenceZar)}
+                </td>
+                <td>
+                  {formatZar(expected.southAfterEvidenceZar - expected.southWithoutEvidenceZar)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div className={styles.replayFoot}>
+            <code>GET /api/sandbox/scenario</code>
+            <Link href="/docs/guides/routing-replay">Step through the replay →</Link>
+          </div>
+        </section>
       </div>
 
-      <section className={styles.entryGrid} aria-label="Start here">
-        <Link href="/docs/quickstart/sandbox" className={`${styles.entryCard} ${styles.entryMint}`}>
-          <span className={styles.entryGlyph}>
-            <BracesIcon />
-          </span>
-          <strong>Try the sandbox</strong>
-          <span>Inspect a synthetic invoice, routing replay, settlement and proof. No sign-up.</span>
-        </Link>
-        <Link href="/docs/quickstart/cursor" className={`${styles.entryCard} ${styles.entryLilac}`}>
-          <span className={styles.entryIcons}>
-            <img src="/assets/tsdeck/logos/logo-cursor.png" alt="" />
-            <img src="/assets/tsdeck/logos/logo-claude.png" alt="" />
-            <img src="/assets/tsdeck/logos/logo-openclaw.png" alt="" />
-          </span>
-          <strong>Connect an AI agent</strong>
-          <span>Cursor, Claude Code, OpenClaw or any MCP client.</span>
-        </Link>
-        <Link href="/docs/quickstart/rest" className={`${styles.entryCard} ${styles.entryMint}`}>
-          <span className={styles.entryGlyph}>
-            <BracesIcon />
-          </span>
-          <strong>Integrate the REST API</strong>
-          <span>Live rates, payment state and proof of payment.</span>
-        </Link>
-        <Link href="/docs/vault-and-capital" className={`${styles.entryCard} ${styles.entryPhoto}`}>
-          <span className={styles.entryIcons}>
-            <img src="/assets/tsdeck/logos/phantom.png" alt="" />
-            <img src="/assets/tsdeck/logos/token-usdc.png" alt="" />
-          </span>
-          <strong>Supply settlement capital</strong>
-          <span>Allocate USDC on Solana under an owner&apos;s mandate.</span>
-        </Link>
-        <Link href="/docs/concepts/how-settlement-works" className={`${styles.entryCard} ${styles.entryChart}`}>
-          <span className={styles.chartWrap}>
-            <EngineChart />
-          </span>
-          <strong>Understand the engine</strong>
-          <span>Bayesian routing, capital allocation and bank evidence.</span>
-        </Link>
+      <section className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>What do you want to do?</h2>
+          <Link href="/docs/quickstart/sandbox" className={styles.sectionLink}>
+            Try the sandbox →
+          </Link>
+        </div>
+        <div className={styles.taskGrid}>
+          <Link href="/docs/guides/monitor-settlement" className={styles.taskCard}>
+            <strong>Monitor a payment</strong>
+            <span>Follow a funded payment from acceptance to its last part.</span>
+            <code>get_payments get_events</code>
+          </Link>
+          <Link href="/docs/concepts/proof-of-payment" className={styles.taskCard}>
+            <strong>Verify settlement</strong>
+            <span>Read the published proof for each paid part.</span>
+            <code>get_proof /v/{'{id}'}</code>
+          </Link>
+          <Link href="/docs/guides/routing-replay" className={styles.taskCard}>
+            <strong>Explore adaptive routing</strong>
+            <span>See how new bank evidence changes the next allocation.</span>
+            <code>/api/sandbox/scenario</code>
+          </Link>
+          <Link href="/docs/quickstart/cursor" className={styles.taskCard}>
+            <strong>Build with an AI agent</strong>
+            <span>One prompt for Cursor, Claude Code or Codex.</span>
+            <code>/api/paga/mcp</code>
+          </Link>
+          <Link href="/docs/vault-and-capital" className={styles.taskCard}>
+            <strong>Allocate USDC</strong>
+            <span>Supply residual settlement capital under an owner’s mandate.</span>
+            <code>get_capacity get_cycle_risk</code>
+          </Link>
+          <Link href="/docs/quickstart/rest" className={styles.taskCard}>
+            <strong>Go to production</strong>
+            <span>Pair from the app. Same payloads as the sandbox.</span>
+            <code>/api/paga/pair</code>
+          </Link>
+        </div>
       </section>
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>One payment, end to end</p>
-            <h2>From pay-in reference to proof of payment.</h2>
-          </div>
-          <Link href="/docs/payments-and-guarantees">
-            Payments and guarantees
-            <ArrowIcon />
+          <h2>Three systems, one settlement</h2>
+          <Link href="/docs/concepts/how-settlement-works" className={styles.sectionLink}>
+            How settlement works →
           </Link>
         </div>
-        <ol className={styles.steps}>
-          <li>
-            <b>1</b>
-            <div className={styles.stepBody}>
-              <strong>Pay-in reference</strong>
-              <span>The customer receives a reference and bank details.</span>
-              <code>get_rates</code>
-            </div>
-          </li>
-          <li className={styles.stepJoin} aria-hidden>
-            <ChevronIcon />
-          </li>
-          <li>
-            <b>2</b>
-            <div className={styles.stepBody}>
-              <strong>Meticais received</strong>
-              <span>They pay the operator account with that reference.</span>
-            </div>
-          </li>
-          <li className={styles.stepJoin} aria-hidden>
-            <ChevronIcon />
-          </li>
-          <li>
-            <b>3</b>
-            <div className={styles.stepBody}>
-              <strong>Converted</strong>
-              <span>At the live sell quote. Fees are included in the rate.</span>
-            </div>
-          </li>
-          <li className={styles.stepJoin} aria-hidden>
-            <ChevronIcon />
-          </li>
-          <li>
-            <b>4</b>
-            <div className={styles.stepBody}>
-              <strong>Paid out in parts</strong>
-              <span>Split across bank windows and delivered.</span>
-              <code>get_payments</code>
-            </div>
-          </li>
-          <li className={styles.stepJoin} aria-hidden>
-            <ChevronIcon />
-          </li>
-          <li>
-            <b>5</b>
-            <div className={styles.stepBody}>
-              <strong>Proof of payment</strong>
-              <span>A link anyone can verify.</span>
-              <code>/v/{'{id}'}</code>
-            </div>
-          </li>
-        </ol>
-        <p className={styles.note}>
-          Timing depends on bank windows and calendars. Read `get_rates` and `get_payments` for the
-          case at hand.
-        </p>
-      </section>
-
-      <section className={styles.section} id="how-settlement-works">
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>How settlement works</p>
-            <h2>Every settlement teaches the router.</h2>
-          </div>
-          <Link href="/docs/concepts/how-settlement-works">
-            How settlement works
-            <ArrowIcon />
-          </Link>
-        </div>
-        <div className={styles.systemCards}>
+        <div className={styles.systemGrid}>
           <article className={styles.systemLilac}>
             <b>1</b>
-            <div>
-              <strong>Bayesian router</strong>
-              <span>Learns each route&apos;s capacity from every settlement.</span>
-            </div>
+            <strong>Bayesian router</strong>
+            <span>Learns each route’s capacity from every settlement.</span>
           </article>
           <article className={styles.systemMint}>
             <b>2</b>
-            <div>
-              <strong>SAC controller</strong>
-              <span>Rebalances float across cycles to protect tomorrow&apos;s throughput.</span>
-            </div>
+            <strong>SAC controller</strong>
+            <span>Rebalances float across cycles to protect tomorrow’s throughput.</span>
           </article>
-          <article className={styles.systemDark}>
+          <article
+            className={styles.systemPhoto}
+            style={{ backgroundImage: 'url(/assets/tsdeck/videos/tile-maputo-tall-poster.jpg)' }}
+          >
             <b>3</b>
-            <div>
-              <strong>LLM bank liaisons</strong>
-              <span>Send EFT instructions without bank APIs. Bank evidence settles.</span>
-            </div>
+            <strong>LLM bank liaisons</strong>
+            <span>Send EFT instructions without bank APIs. Bank evidence settles.</span>
           </article>
         </div>
-        <a className={styles.diagramLink} href="/assets/docs/paga-architecture.png">
-          See the full diagram
-          <ArrowIcon />
-        </a>
-        <figure className={styles.diagram}>
-          <img
-            src="/assets/docs/paga-architecture.png"
-            alt="How PAGA settles a payment: licensed FX operators submit funded payment obligations. The Bayesian router infers hidden bank capacity and allocates each payment across scored paths. Bank-liaison agents instruct 15 banks without APIs, and the beneficiary is paid. Authenticated bank evidence returns to the router. The SAC controller allocates proprietary float, with the Solana USDC vault as residual capital when demand exceeds float."
-          />
-        </figure>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>MCP or REST?</p>
-            <h2>One pairing. Two ways in.</h2>
-          </div>
-          <Link href="/docs/pairing-and-scopes">
-            Pairing and scopes
-            <ArrowIcon />
-          </Link>
-        </div>
-        <div className={styles.ways}>
-          <article>
-            <strong>MCP</strong>
-            <p>For agent hosts that speak MCP: Cursor, OpenClaw, Claude Code.</p>
-            <code>/api/paga/mcp</code>
-          </article>
-          <article>
-            <strong>REST</strong>
-            <p>For your own backend, scripts and ChatGPT Actions.</p>
-            <div className={styles.wayCodes}>
-              <code>/api/desk</code>
-              <code>/api/vault/rest/v1</code>
-            </div>
-          </article>
-        </div>
-        <p className={styles.note}>
-          The same <code className={styles.inlineMono}>api_key</code> works for both.
-        </p>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>Get a key without a sales call</p>
-            <h2>Pair once from the app.</h2>
-          </div>
-        </div>
-        <ol className={styles.keySteps}>
-          <li>
-            Sign up at <a href="https://www.mozpaga.xyz">mozpaga.xyz</a>.
-          </li>
-          <li>
-            Open Routing or Phantom, then the header spark, <strong>Connect Cursor</strong>,{' '}
-            <strong>Copy prompt</strong>.
-          </li>
-          <li>
-            Paste it into Cursor, or call <code>/api/paga/pair</code> with the code.
-          </li>
-          <li>
-            Save the returned <code>api_key</code>.
-          </li>
-        </ol>
-        <p className={styles.note}>Pairing codes expire in 15 minutes.</p>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>Research</p>
-            <h2>Settlement Under Hidden Liquidity</h2>
-          </div>
-        </div>
-        <p className={styles.note}>
-          <a href="https://zenodo.org/records/24773733">Settlement Under Hidden Liquidity</a> sets
-          out the mathematics. The implementation is on{' '}
-          <a href="https://github.com/yomarfrancisco/mozpaga">GitHub</a>.
-        </p>
       </section>
     </div>
   )

@@ -23,6 +23,7 @@ describe('docs navigation', () => {
     )
     assert.equal(groups[0]?.items[0]?.title, 'Introduction')
     assert.ok(groups[0]?.items.some((item) => item.title === 'Try the sandbox'))
+    assert.ok(groups[0]?.items.some((item) => item.title === 'Explore adaptive routing'))
     assert.ok(groups[0]?.items.some((item) => item.title === 'Build a settlement monitoring agent'))
     assert.ok(groups[1]?.items.some((item) => item.title === 'How settlement works'))
     assert.ok(groups[3]?.items.some((item) => item.title === 'Build a settlement capital agent'))

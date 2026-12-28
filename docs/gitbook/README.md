@@ -1,10 +1,16 @@
-# Build agents and applications for cross-border settlement.
+# Build with PAGA
 
 Live on Mozambique–South Africa.
+
+PAGA routes cross-border payments through banks with hidden and shifting dollar liquidity. Monitor payments, verify settlement and allocate USDC through REST and MCP.
+
+US$1.5m settled on US$10k of working float · Aug–Nov 2026. These are reported commercial operations, not a live figure.
 
 PAGA learns hidden bank liquidity from settlement outcomes, routes payments across competing banks, and sources additional capital through Solana when demand exceeds available float.
 
 One pairing gives your agent or backend live corridor rates and payment state, over MCP and REST. With the owner's mandate, it can allocate USDC into the vault. Agents cannot move customer payouts.
+
+Machine-readable index: [llms.txt](https://docs.mozpaga.xyz/llms.txt). Markdown for this page: [README.md](https://docs.mozpaga.xyz/index.md).
 
 [Try the sandbox](quickstart/sandbox.md) · [Connect an agent](quickstart/cursor.md) · [REST quickstart](quickstart/rest.md)
 

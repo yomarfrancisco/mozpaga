@@ -3,6 +3,7 @@
 ## Getting started
 * [Introduction](README.md)
 * [Try the sandbox](quickstart/sandbox.md)
+* [Explore adaptive routing](guides/routing-replay.md)
 * [Connect with Cursor](quickstart/cursor.md)
 * [REST with curl](quickstart/rest.md)
 * [Build a settlement monitoring agent](guides/monitor-settlement.md)
