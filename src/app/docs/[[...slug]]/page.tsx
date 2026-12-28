@@ -1,15 +1,10 @@
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import {
-  loadDocsNav,
-  readDocsMarkdown,
-  resolveDocsPage,
-  rewriteMarkdownLinks,
-} from '@/lib/docs/gitbookNav'
+import { loadDocsNav, resolveDocsPage } from '@/lib/docs/gitbookNav'
 import { listDocsApiOperations, resolveDocsApiOperation } from '@/lib/docs/apiCatalog'
-import { DocsAgents } from '../DocsAgents'
-import { DocsApiOperation } from '../DocsApiOperation'
-import { DocsArticle } from '../DocsArticle'
-import { DocsHome } from '../DocsHome'
+import { docsPackPage, isDocsHostName, rewritePackHtml } from '@/lib/docs/packPages'
+import { DocsPackEndpoint } from '../DocsPackEndpoint'
+import { DocsPackHtml } from '../DocsPackHtml'
 
 type PageProps = {
   params: { slug?: string[] }
@@ -18,6 +13,7 @@ type PageProps = {
 function extraSlugs(): string[][] {
   return [
     ['guides', 'routing-replay'],
+    ['quickstart', 'cursor'],
     ...listDocsApiOperations().map((op) => op.href.split('/')),
   ]
 }
@@ -35,6 +31,14 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: PageProps) {
   const slug = params.slug || []
   const key = slug.join('/')
+  const pack = docsPackPage(key)
+  if (pack) {
+    return {
+      title: pack.title,
+      description: pack.description,
+      alternates: { canonical: `https://docs.mozpaga.xyz/${key}` },
+    }
+  }
   if (slug[0] === 'rest' && (slug[1] === 'desk' || slug[1] === 'vault') && slug[2]) {
     const op = resolveDocsApiOperation(slug[1], slug[2])
     if (op) {
@@ -45,7 +49,9 @@ export function generateMetadata({ params }: PageProps) {
     }
   }
   const page = resolveDocsPage(params.slug)
-  if (!page && key !== 'guides/routing-replay') return { title: 'Not found' }
+  if (!page && key !== 'guides/routing-replay') {
+    return { title: 'Not found' }
+  }
   const path = key ? `/${key}` : '/'
   return {
     title: page?.title || 'Routing replay',
@@ -58,43 +64,27 @@ export function generateMetadata({ params }: PageProps) {
 export default function DocsPage({ params }: PageProps) {
   const slug = params.slug || []
   const key = slug.join('/')
-
-  if (!key) return <DocsHome />
+  const docsHost = isDocsHostName(headers().get('host') || '')
 
   if (slug[0] === 'rest' && (slug[1] === 'desk' || slug[1] === 'vault') && slug[2] && !slug[3]) {
     const op = resolveDocsApiOperation(slug[1], slug[2])
     if (!op) notFound()
-    const markdown = [
-      `# ${op.tool}`,
-      '',
-      `${op.method} ${op.path}`,
-      '',
-      op.description || op.summary,
-      '',
-      `Scope: ${op.scope}`,
-      `Authentication: ${op.authentication}`,
-      op.mcpTool ? `MCP tool: ${op.mcpTool}` : 'MCP tool: none',
-      `Sandbox: ${op.sandbox ? 'available' : 'copy only'}`,
-    ].join('\n')
-    return <DocsApiOperation op={op} markdown={markdown} />
+    return (
+      <DocsPackEndpoint
+        op={op}
+        siblings={listDocsApiOperations(op.surface)}
+        pack={docsPackPage(op.href)}
+        docsHost={docsHost}
+      />
+    )
   }
 
-  if (key === 'quickstart/cursor') {
-    const page = resolveDocsPage(params.slug)
-    if (!page) notFound()
-    const markdown = rewriteMarkdownLinks(readDocsMarkdown(page.filePath), page.href)
-    return (
-      <>
-        <DocsAgents />
-        <DocsArticle page={page} markdown={markdown} />
-      </>
-    )
+  const pack = docsPackPage(key)
+  if (pack?.kind === 'page') {
+    return <DocsPackHtml html={rewritePackHtml(pack.html, docsHost)} />
   }
 
   const page = resolveDocsPage(params.slug)
   if (!page) notFound()
-
-  const raw = readDocsMarkdown(page.filePath)
-  const markdown = rewriteMarkdownLinks(raw, page.href)
-  return <DocsArticle page={page} markdown={markdown} />
+  notFound()
 }
