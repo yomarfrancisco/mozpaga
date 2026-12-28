@@ -44,7 +44,7 @@ Vault list tools take `limit` where noted. Desk `get_payments` returns a curated
 
 ## Rate limits
 
-Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Public handlers record anonymised usage aggregates and do not reject traffic for volume. Those aggregates are not yet a published production sample. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
+Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Public handlers record anonymised usage aggregates and do not reject traffic for volume. Those aggregates are not yet an adequate sample for numeric limits. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
 ## Versioning
 

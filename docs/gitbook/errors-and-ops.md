@@ -78,7 +78,7 @@ The public sandbox is at [Try the sandbox](quickstart/sandbox.md). Pair with cod
 
 ## Status page
 
-A public infrastructure status page is implemented at `/status`, with JSON at `GET /api/status`. It is not yet the live production page. The preferred host is `status.mozpaga.xyz` once that domain is attached to the application. Until the page is deployed and verified, email `hello@mozpaga.xyz` for incidents.
+Public status is at [https://status.mozpaga.xyz](https://status.mozpaga.xyz) and [https://www.mozpaga.xyz/status](https://www.mozpaga.xyz/status). The JSON twin is `GET /api/status`. Email `hello@mozpaga.xyz` for incidents.
 
 The page reports infrastructure checks for the application, desk REST, MCP, settlement engine, vault services, public proof verification and developer documentation. A component is not marked operational merely because a homepage returns HTTP 200. Missing or stale monitoring is `unknown` or `degraded`.
 
