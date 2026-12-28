@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- `get_events` is a cursor-based settlement feed derived from this pairing’s payout journeys. It is not a webhook. `get_payments` remains the current snapshot.
 - Generated REST tables escape nullable types so `string | null` stays in one column.
 - `get_proof` `partNo` is documented as a positive integer, matching the handler.
 - Public sandbox at `/api/sandbox` with synthetic journeys, proofs and vault reads.

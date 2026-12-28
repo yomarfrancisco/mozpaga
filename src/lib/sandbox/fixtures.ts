@@ -99,6 +99,32 @@ export const sandboxDoneJourney = {
   ],
 }
 
+/** Recorded sandbox history used only by get_events. get_payments stays the current snapshot. */
+export const sandboxEventJourneys = [
+  {
+    ...sandboxPartialJourney,
+    slots: sandboxPartialJourney.slots.map((slot) =>
+      slot.id === 'sandbox-journey-s1'
+        ? {
+            ...slot,
+            moves: [
+              {
+                eventId: 'sandbox-move-1',
+                fromMs: 1797498000000,
+                toMs: 1797505200000,
+                atMs: 1797501600000,
+              },
+            ],
+          }
+        : slot,
+    ),
+  },
+  {
+    ...sandboxDoneJourney,
+    completedAtMs: 1797426600000,
+  },
+]
+
 function publicProof(params: {
   id: string
   documentNo: string

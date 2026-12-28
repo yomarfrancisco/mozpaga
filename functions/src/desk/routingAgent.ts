@@ -1,6 +1,6 @@
 /**
  * Phase E — desk routing AI: pairing, mandate, HTTP tools.
- * Tools: get_rates, get_payments, get_proof, get_linked_banks, get_mandate, split_payout.
+ * Tools: get_rates, get_payments, get_events, get_proof, get_linked_banks, get_mandate, split_payout.
  * hold_rands / convert_reward rejected while DESK_AI_HOLD_CONVERT_ENABLED is off.
  * Never pay in. Destinations = caller's verified linkedBanks only.
  */
@@ -18,9 +18,11 @@ import {
 } from './operatorDeskState'
 import {
   loadCycleBudget,
+  loadJourneyRecordsForUser,
   loadJourneysForUser,
   payoutRulesPayload,
 } from './corridorPayoutRead'
+import { assembleSettlementEvents } from './settlementEvents'
 import { assembleProofLookup, loadOwnedPublishedProofs } from './payoutProofRead'
 import {
   linkedBankKey,
@@ -577,6 +579,19 @@ export async function executeDeskRoutingTool(params: {
       }
     }
 
+    if (tool === 'get_events') {
+      if (!mandate.canReadPayments) {
+        return { status: 403, json: { error: 'Mandate does not allow reading payments' } }
+      }
+      try {
+        const journeys = await loadJourneyRecordsForUser(db(), uid)
+        return assembleSettlementEvents(journeys, body)
+      } catch (err) {
+        functions.logger.error('get_events', err)
+        return { status: 500, json: { error: 'Settlement events unavailable' } }
+      }
+    }
+
     if (tool === 'get_proof') {
       if (!mandate.canReadPayments) {
         return { status: 403, json: { error: 'Mandate does not allow reading payments' } }
@@ -733,6 +748,7 @@ export async function executeDeskRoutingTool(params: {
           'get_mandate',
           'get_rates',
           'get_payments',
+          'get_events',
           'get_proof',
           'get_linked_banks',
           'split_payout',

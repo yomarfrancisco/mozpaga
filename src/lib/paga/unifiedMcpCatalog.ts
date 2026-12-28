@@ -47,6 +47,21 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },
   {
+    name: 'get_events',
+    description:
+      'Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
+    scope: SCOPE_CORRIDOR_READ,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        api_key: { type: 'string' },
+        cursor: { type: 'string', description: 'Opaque cursor from a previous get_events page' },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+        paymentReference: { type: 'string', minLength: 1 },
+      },
+    },
+  },
+  {
     name: 'get_proof',
     description:
       'Read-only lookup of already published payout proofs for this pairing, by paymentReference and optional partNo. Same public fields as GET /api/public/payout-proof. Does not publish proofs or list other accounts. If more than one journey shares the paymentReference, read journeys.',

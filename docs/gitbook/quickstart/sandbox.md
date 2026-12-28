@@ -32,6 +32,17 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_payments \
 
 Read `journeys[]`. `SANDBOX-REF` is the open invoice. `SANDBOX-DONE` is complete.
 
+Recorded events for the same journeys:
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_events \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
+  -d '{"paymentReference":"SANDBOX-REF"}'
+```
+
+`SANDBOX-REF` events are acceptance, the first paid part, and the recorded move of part 2. `get_payments` remains the current snapshot.
+
 ### 3. Follow partial settlement
 
 On `SANDBOX-REF`:

@@ -10,10 +10,12 @@ import {
   SANDBOX_API_KEY,
   SANDBOX_CODE,
   sandboxDesk,
+  sandboxEventJourneys,
   sandboxProofLookup,
   sandboxProofs,
   sandboxVault,
 } from './fixtures'
+import { assembleSettlementEvents } from '../desk/settlementEvents'
 import { sandboxRoutingScenario } from './scenario'
 import { takeSandboxToken } from './rateLimit'
 
@@ -85,6 +87,7 @@ export function handleSandboxDeskTool(params: {
 
   if (params.tool === 'get_rates') return { status: 200, json: sandboxDesk.get_rates as Record<string, unknown> }
   if (params.tool === 'get_payments') return { status: 200, json: sandboxDesk.get_payments as Record<string, unknown> }
+  if (params.tool === 'get_events') return assembleSettlementEvents(sandboxEventJourneys, params.body)
   if (params.tool === 'get_linked_banks') {
     return { status: 200, json: sandboxDesk.get_linked_banks as Record<string, unknown> }
   }

@@ -174,6 +174,7 @@ describe('sandbox handler', () => {
       (tool) => tool.name,
     )
     assert.ok(unpairedTools.includes('get_payments'))
+    assert.ok(unpairedTools.includes('get_events'))
     assert.equal(unpairedTools.includes('get_capacity'), false)
 
     const paired = handleSandboxMcp({
@@ -218,6 +219,52 @@ describe('sandbox handler', () => {
     })
     assert.equal((mcpCapacity.json.result as { isError: boolean }).isError, false)
     assert.ok((mcpCapacity.json.result as { structuredContent: { current: unknown } }).structuredContent.current)
+  })
+
+  it('returns sandbox settlement events that match the recorded journey snapshot', () => {
+    const feed = handleSandboxDeskTool({
+      tool: 'get_events',
+      body: { paymentReference: SANDBOX_PAYMENT_REFERENCE },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(feed.status, 200)
+    const events = feed.json.events as Array<{ type: string; paymentReference: string | null; partNo: number | null }>
+    assert.deepEqual(
+      events.map((event) => event.type),
+      ['journey.accepted', 'slot.paid', 'slot.moved'],
+    )
+    assert.equal(events.every((event) => event.paymentReference === SANDBOX_PAYMENT_REFERENCE), true)
+    assert.equal(events[1]?.partNo, 1)
+    assert.equal(events[2]?.partNo, 2)
+
+    const done = handleSandboxDeskTool({
+      tool: 'get_events',
+      body: { paymentReference: SANDBOX_DONE_REFERENCE },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.deepEqual(
+      (done.json.events as Array<{ type: string }>).map((event) => event.type),
+      ['journey.accepted', 'slot.paid', 'journey.completed'],
+    )
+
+    const paged = handleSandboxDeskTool({
+      tool: 'get_events',
+      body: { limit: 2 },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal((paged.json.events as unknown[]).length, 2)
+    assert.equal(paged.json.hasMore, true)
+    const next = handleSandboxDeskTool({
+      tool: 'get_events',
+      body: { cursor: paged.json.nextCursor, limit: 2 },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(next.status, 200)
+    assert.ok((next.json.events as unknown[]).length >= 1)
   })
 
   it('returns 429 after the sandbox per-IP cap and does not share that cap across clients', () => {
