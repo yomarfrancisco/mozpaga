@@ -12,7 +12,7 @@ Plans expose expected land times and late/on-time chips in the app. Agents shoul
 
 - Conversion / same-day vault notes: **15:00 SAST**
 - Delivery reference: **09:00 SAST**
-- Bank holidays / window closures: desk reroutes per operating calendar. There is no public calendar API. Read `get_payments` for the live plan.
+- Bank holidays: `get_calendar` publishes the committed ZA and MZ holiday lists and the payout release times. A listed holiday does not by itself move a slot. Landing times remain on `get_payments.journeys`. If a slot is moved, quote the current `atLabel`.
 
 ## Reroutes, failures, refunds
 

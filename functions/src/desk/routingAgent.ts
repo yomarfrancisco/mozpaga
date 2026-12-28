@@ -1,6 +1,6 @@
 /**
  * Phase E — desk routing AI: pairing, mandate, HTTP tools.
- * Tools: get_rates, get_payments, get_events, get_proof, get_linked_banks, get_mandate, split_payout.
+ * Tools: get_rates, get_calendar, get_payments, get_events, get_proof, get_linked_banks, get_mandate, split_payout.
  * hold_rands / convert_reward rejected while DESK_AI_HOLD_CONVERT_ENABLED is off.
  * Never pay in. Destinations = caller's verified linkedBanks only.
  */
@@ -23,6 +23,7 @@ import {
   payoutRulesPayload,
 } from './corridorPayoutRead'
 import { assembleSettlementEvents } from './settlementEvents'
+import { assembleOperatingCalendar } from './operatingCalendar'
 import { assembleProofLookup, loadOwnedPublishedProofs } from './payoutProofRead'
 import {
   linkedBankKey,
@@ -579,6 +580,13 @@ export async function executeDeskRoutingTool(params: {
       }
     }
 
+    if (tool === 'get_calendar') {
+      if (!mandate.canReadRates) {
+        return { status: 403, json: { error: 'Mandate does not allow reading rates' } }
+      }
+      return assembleOperatingCalendar(body)
+    }
+
     if (tool === 'get_events') {
       if (!mandate.canReadPayments) {
         return { status: 403, json: { error: 'Mandate does not allow reading payments' } }
@@ -747,6 +755,7 @@ export async function executeDeskRoutingTool(params: {
           'pair',
           'get_mandate',
           'get_rates',
+          'get_calendar',
           'get_payments',
           'get_events',
           'get_proof',

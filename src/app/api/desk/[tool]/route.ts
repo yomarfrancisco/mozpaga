@@ -7,6 +7,7 @@ const ACTIONS_BASE =
 const ALLOWED = new Set([
   'pair',
   'get_rates',
+  'get_calendar',
   'get_payments',
   'get_events',
   'get_proof',

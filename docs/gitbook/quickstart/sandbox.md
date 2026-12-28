@@ -32,6 +32,15 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_payments \
 
 Read `journeys[]`. `SANDBOX-REF` is the open invoice. `SANDBOX-DONE` is complete.
 
+Published release times and committed holiday lists:
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_calendar \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
+  -d '{}'
+```
+
 Recorded events for the same journeys:
 
 ```bash

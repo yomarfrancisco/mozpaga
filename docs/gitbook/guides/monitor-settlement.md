@@ -121,7 +121,7 @@ Slots land on the release times in `payoutRules.releaseTimesSast`. `atLabel` is 
 | `moved` | The part was moved to a later release time. Quote the current `atLabel`, and keep the payment incomplete |
 | `failed` | This part did not complete. Re-read the journey and activity. There is no public refund timetable |
 
-If `nextLandingLabel` is later than the previous poll, or a slot is `due` or `moved`, report a delay against that payment. Do not invent a new cut-off. Bank holidays and window closures are handled by the desk; there is no public calendar API. Re-read `get_payments`.
+If `nextLandingLabel` is later than the previous poll, or a slot is `due` or `moved`, report a delay against that payment. Do not invent a new cut-off. `get_calendar` publishes the release times and the committed ZA and MZ holiday lists. A listed holiday does not by itself move a slot. Re-read `get_payments` for the live plan.
 
 `payoutBudget` is the 09:00–09:00 SAST cycle budget. It explains desk capacity. It is not proof that this payment was paid.
 
@@ -191,6 +191,7 @@ Page with `limit` from 1 to 50. When `hasMore` is true, call again with `cursor`
 pair → save api_key
 loop:
   get_rates          # live quote and payout rules
+  get_calendar       # release times and committed holiday lists
   get_payments       # journeys for this paymentReference
   get_events         # recorded events after latestCursor
   if no journey matches this paymentReference: report recognition as unconfirmed
@@ -201,7 +202,7 @@ loop:
 
 Poll on the order of the release times, and again after a reported delay. Re-fetch; do not cache a plan across windows.
 
-MCP clients call `tools/call` with `get_rates`, `get_payments`, `get_events` and `get_proof`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
+MCP clients call `tools/call` with `get_rates`, `get_calendar`, `get_payments`, `get_events` and `get_proof`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
 
 ## What this agent does not do
 

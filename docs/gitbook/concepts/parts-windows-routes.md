@@ -13,4 +13,4 @@ The desk builds a payout journey for each accepted pay-in: immediate part, later
 
 ## Live values
 
-Window availability and slot times change through the day. Re-call `get_payments` / `get_rates` rather than caching a journey.
+Window availability and slot times change through the day. Re-call `get_payments`, `get_calendar` and `get_rates` rather than caching a journey.

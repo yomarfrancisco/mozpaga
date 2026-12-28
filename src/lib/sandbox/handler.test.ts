@@ -174,6 +174,7 @@ describe('sandbox handler', () => {
       (tool) => tool.name,
     )
     assert.ok(unpairedTools.includes('get_payments'))
+    assert.ok(unpairedTools.includes('get_calendar'))
     assert.ok(unpairedTools.includes('get_events'))
     assert.equal(unpairedTools.includes('get_capacity'), false)
 
@@ -219,6 +220,29 @@ describe('sandbox handler', () => {
     })
     assert.equal((mcpCapacity.json.result as { isError: boolean }).isError, false)
     assert.ok((mcpCapacity.json.result as { structuredContent: { current: unknown } }).structuredContent.current)
+  })
+
+  it('returns the published operating calendar and rejects an unpublished year', () => {
+    const calendar = handleSandboxDeskTool({
+      tool: 'get_calendar',
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(calendar.status, 200)
+    assert.equal(calendar.json.timezone, 'Africa/Johannesburg')
+    assert.deepEqual(calendar.json.releaseTimesSast, ['09:00', '11:00', '13:00', '15:00', '17:00'])
+    assert.deepEqual(calendar.json.years, ['2026'])
+    assert.match(String(calendar.json.note), /does not skip a date/)
+
+    const unpublished = handleSandboxDeskTool({
+      tool: 'get_calendar',
+      body: { year: 2027 },
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(unpublished.status, 400)
+    assert.equal(unpublished.json.error, 'year is not published')
   })
 
   it('returns sandbox settlement events that match the recorded journey snapshot', () => {
