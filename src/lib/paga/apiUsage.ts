@@ -5,7 +5,11 @@
  */
 
 import { createHash } from 'node:crypto'
-import { getAdminDb } from '@/lib/firebaseAdmin'
+
+async function adminDb() {
+  const { getAdminDb } = await import('@/lib/firebaseAdmin')
+  return getAdminDb()
+}
 
 export type ApiUsageSurface = 'desk' | 'mcp' | 'vault' | 'pair' | 'sandbox'
 
@@ -80,7 +84,7 @@ export async function recordApiUsage(event: ApiUsageEvent, nowMs = Date.now()): 
     if (process.env.VERCEL_ENV !== 'production' || event.surface === 'sandbox') {
       return
     }
-    const db = getAdminDb()
+    const db = await adminDb()
     const hourRef = db.collection('apiUsageHourly').doc(`${event.surface}_${hour}`)
     const credRef = credential
       ? db.collection('apiUsageCredentialHourly').doc(`${event.surface}_${hour}_${credential}`)
