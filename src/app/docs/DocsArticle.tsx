@@ -15,6 +15,7 @@ import { DocsLamp } from './DocsLamp'
 import { DocsToc } from './DocsToc'
 import { ChevronIcon } from './DocsIcons'
 import { SandboxRoutingReplay } from './SandboxRoutingReplay'
+import { DocsCopyPage } from './DocsCopyPage'
 import styles from './docs.module.css'
 
 const ROUTING_REPLAY_MARK = '<!-- routing-replay -->'
@@ -84,11 +85,17 @@ export function DocsArticle({
   return (
     <div className={styles.articleLayout}>
       <article className={styles.article}>
-        <p className={styles.trail}>
-          {page.group ? <span>{page.group}</span> : null}
-          {page.group ? <ChevronIcon size={13} /> : null}
-          <span>{page.title}</span>
-        </p>
+        <div className={styles.articleHead}>
+          <p className={styles.trail}>
+            {page.group ? <span>{page.group}</span> : null}
+            {page.group ? <ChevronIcon size={13} /> : null}
+            <span>{page.title}</span>
+          </p>
+          <DocsCopyPage
+            markdown={markdown}
+            pageUrl={`https://docs.mozpaga.xyz/${page.href || 'index'}`}
+          />
+        </div>
         {markdownParts.map((part, index) => (
           <div key={index}>
             <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>

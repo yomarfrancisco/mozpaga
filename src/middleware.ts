@@ -63,7 +63,20 @@ export function middleware(request: NextRequest) {
     ) {
       return NextResponse.next()
     }
+    const accept = request.headers.get('accept') || ''
+    const wantsMarkdown =
+      pathname.endsWith('.md') ||
+      (accept.includes('text/markdown') && !accept.includes('text/html'))
     const url = request.nextUrl.clone()
+    if (pathname === '/llms.txt' || pathname === '/llms-full.txt') {
+      url.pathname = `/docs${pathname}`
+      return NextResponse.rewrite(url)
+    }
+    if (wantsMarkdown) {
+      const clean = pathname.replace(/\.md$/, '')
+      url.pathname = clean === '/' || clean === '/index' ? '/docs/raw' : `/docs/raw${clean}`
+      return NextResponse.rewrite(url)
+    }
     url.pathname = pathname === '/' ? '/docs' : `/docs${pathname}`
     return NextResponse.rewrite(url)
   }

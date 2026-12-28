@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DocsNavGroup, DocsSearchDoc } from '@/lib/docs/gitbookNav'
+import type { DocsExperienceGroup } from '@/lib/docs/docsExperienceNav'
+import type { DocsSearchDoc } from '@/lib/docs/gitbookNav'
 import { docsWebHref } from '@/lib/docs/docsPaths'
 import {
   ArrowIcon,
@@ -35,7 +36,7 @@ export function DocsChrome({
   searchIndex,
   children,
 }: {
-  groups: DocsNavGroup[]
+  groups: DocsExperienceGroup[]
   searchIndex: DocsSearchDoc[]
   children: React.ReactNode
 }) {
@@ -48,12 +49,7 @@ export function DocsChrome({
 
   useEffect(() => {
     const stored = window.localStorage.getItem(THEME_KEY)
-    const next =
-      stored === 'light' || stored === 'dark'
-        ? stored
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
+    const next = stored === 'light' || stored === 'dark' ? stored : 'light'
     setTheme(next)
     applyTheme(next)
   }, [])
@@ -134,6 +130,24 @@ export function DocsChrome({
                   <Link href={href} className={active ? styles.navActive : undefined}>
                     {item.title}
                   </Link>
+                  {item.children?.length &&
+                  (pathname === href || pathname.startsWith(`${href}/`)) ? (
+                    <ul>
+                      {item.children.map((child) => {
+                        const childHref = docsWebHref(child.href)
+                        return (
+                          <li key={childHref}>
+                            <Link
+                              href={childHref}
+                              className={pathname === childHref ? styles.navActive : undefined}
+                            >
+                              {child.title}
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  ) : null}
                 </li>
               )
             })}
@@ -161,6 +175,9 @@ export function DocsChrome({
           <kbd>⌘K</kbd>
         </button>
         <div className={styles.headerActions}>
+          <a href="/docs/quickstart/sandbox" className={styles.githubLink}>
+            Sandbox
+          </a>
           <a href="https://github.com/yomarfrancisco/mozpaga" className={styles.githubLink}>
             GitHub
             <ExternalIcon />
