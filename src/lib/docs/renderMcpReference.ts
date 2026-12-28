@@ -36,6 +36,7 @@ function exampleArgs(tool: McpToolDef): Record<string, unknown> {
   const properties = (tool.inputSchema.properties || {}) as Record<string, unknown>
   if (tool.name === 'pair') return { code: 'ABCD-EFGH', name: 'Cursor' }
   if (tool.name === 'get_proof') return { paymentReference: 'EXAMPLE-REF' }
+  if (tool.name === 'get_events') return {}
   if ('id' in properties) return { id: 'WITHDRAWAL_ID' }
   if ('amountUsdc' in properties && 'idempotencyKey' in properties) {
     return { amountUsdc: 100, idempotencyKey: 'example-1' }
@@ -107,6 +108,7 @@ function restTwin(name: string): string {
     pair: '`POST /api/paga/pair` or `POST /api/desk/pair`',
     get_rates: '`POST /api/desk/get_rates`',
     get_payments: '`POST /api/desk/get_payments`',
+    get_events: '`POST /api/desk/get_events`',
     get_proof: '`POST /api/desk/get_proof`',
     get_linked_banks: '`POST /api/desk/get_linked_banks`',
     get_mandate: '`POST /api/desk/get_mandate` (vault `GET /mandate` is a different payload)',

@@ -149,7 +149,7 @@ export function buildDeskOpenApi() {
       title: 'PAGA desk API',
       version: '1.0.0',
       description:
-        'Pair, then read live rates, payment state, published proofs and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts.',
+        'Pair, then read live rates, payment state, settlement events, published proofs and linked banks. Prefer Authorization: Bearer after pair. ChatGPT Actions may pass api_key in the JSON body. Agent keys cannot split payouts.',
     },
     servers: [{ url: DESK_REST, description: 'Public desk REST' }],
     components: {
@@ -330,6 +330,83 @@ export function buildDeskOpenApi() {
                 },
               },
               deskExamples.get_payments,
+            ),
+            ...errors,
+          },
+        },
+      },
+      '/get_events': {
+        post: {
+          operationId: 'get_events',
+          summary: 'Cursor-based settlement events derived from this pairing’s journeys',
+          description:
+            'Read-only feed of recorded journey events for this pairing. Events are oldest first. Pass cursor from nextCursor or latestCursor to read later events. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
+          'x-openai-isConsequential': false,
+          'x-paga-scope': 'corridor.read',
+          security: [{ bearerAuth: [] }],
+          requestBody: authedBody(
+            {
+              cursor: {
+                type: 'string',
+                description: 'Opaque cursor from a previous get_events page',
+              },
+              limit: {
+                type: 'integer',
+                minimum: 1,
+                maximum: 50,
+                description: 'Page size. Default 20. Maximum 50.',
+              },
+              paymentReference: {
+                type: 'string',
+                minLength: 1,
+                description: 'Optional journey paymentReference filter',
+              },
+            },
+            [],
+            {},
+          ),
+          responses: {
+            '200': jsonResponse(
+              'Settlement events',
+              {
+                type: 'object',
+                additionalProperties: true,
+                properties: {
+                  ok: { type: 'boolean' },
+                  events: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      additionalProperties: true,
+                      properties: {
+                        id: { type: 'string' },
+                        type: {
+                          type: 'string',
+                          enum: ['journey.accepted', 'slot.paid', 'slot.moved', 'journey.completed'],
+                        },
+                        atMs: { type: 'number' },
+                        atLabel: { type: ['string', 'null'] },
+                        journeyId: { type: 'string' },
+                        paymentReference: { type: ['string', 'null'] },
+                        partNo: { type: ['integer', 'null'] },
+                        slotId: { type: ['string', 'null'] },
+                        amountZar: { type: ['number', 'null'] },
+                        paidZar: { type: ['number', 'null'] },
+                        status: { type: ['string', 'null'] },
+                        fromMs: { type: ['number', 'null'] },
+                        toMs: { type: ['number', 'null'] },
+                        fromLabel: { type: ['string', 'null'] },
+                        toLabel: { type: ['string', 'null'] },
+                      },
+                    },
+                  },
+                  nextCursor: { type: ['string', 'null'] },
+                  latestCursor: { type: ['string', 'null'] },
+                  hasMore: { type: 'boolean' },
+                  note: { type: 'string' },
+                },
+              },
+              deskExamples.get_events,
             ),
             ...errors,
           },

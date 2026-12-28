@@ -14,7 +14,10 @@
 | 400 | `Pairing code expired` | Code is older than 15 minutes |
 | 400 | `paymentReference required` | `get_proof` body has no `paymentReference` |
 | 400 | `partNo must be a positive integer` | `get_proof` `partNo` is not a positive integer |
+| 400 | `cursor is invalid` | `get_events` `cursor` is not a cursor from a previous page |
+| 400 | `limit must be an integer from 1 to 50` | `get_events` `limit` is outside 1 to 50 |
 | 400 | `Unknown tool` | Desk REST path is not a tool |
+| 500 | `Settlement events unavailable` | `get_events` could not read this pairing’s journeys |
 | 403 | `Mandate does not allow reading rates` | Desk mandate blocks `get_rates` |
 | 403 | `Mandate does not allow reading payments` | Desk mandate blocks payments or proofs |
 | 403 | `Mandate does not allow split payouts` | Agent keys cannot split payouts |

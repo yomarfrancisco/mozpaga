@@ -86,11 +86,15 @@ export function serializeJourney(j: PayoutJourney) {
   }
 }
 
-export async function loadJourneysForUser(db: FirebaseFirestore.Firestore, uid: string) {
+export async function loadJourneyRecordsForUser(db: FirebaseFirestore.Firestore, uid: string) {
   const snap = await db.collection(PAYOUT_JOURNEYS).where('userId', '==', uid).limit(25).get()
   const rows = snap.docs.map((d) => d.data() as PayoutJourney)
   rows.sort((a, b) => (Number(b.acceptedAtMs) || 0) - (Number(a.acceptedAtMs) || 0))
-  return rows.map(serializeJourney)
+  return rows
+}
+
+export async function loadJourneysForUser(db: FirebaseFirestore.Firestore, uid: string) {
+  return (await loadJourneyRecordsForUser(db, uid)).map(serializeJourney)
 }
 
 export async function loadCycleBudget(db: FirebaseFirestore.Firestore, nowMs: number) {

@@ -8,9 +8,9 @@ This page is generated from the unified MCP catalog. Tool results use a JSON-RPC
 
 | Stage | `tools/list` shows |
 |---|---|
-| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
+| No `api_key` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After pair, `corridor.read` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
 Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 
@@ -500,6 +500,118 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
       ],
       "howToAnswerLanding": "Quote journeys[].nextLandingLabel and journeys[].slots for THIS payment. Never quote a 15:00 cut-off, a next-morning 09:00, or an R100 000 instant cap.",
       "note": "Confirm pay-in by matching the monitored paymentReference to a journey. lastPayIn is recent account activity only and has no paymentReference. If no journey matches, report recognition as unconfirmed. If more than one journey shares that paymentReference, distinguish them by journeyId, acceptedAtMs, amounts and slots. A customer PDF or screenshot is not recognition."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read"
+      ]
+    }
+  }
+}
+```
+## get_events
+
+Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
+
+- **Scope:** `corridor.read`
+- **REST equivalent:** `POST /api/desk/get_events`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "api_key": {
+      "type": "string"
+    },
+    "cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous get_events page"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "paymentReference": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_events","arguments":{}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"events\": [\n    {\n      \"id\": \"journey.accepted:EXAMPLE-REF\",\n      \"type\": \"journey.accepted\",\n      \"atMs\": 1797422400000,\n      \"atLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": null,\n      \"slotId\": null,\n      \"amountZar\": null,\n      \"paidZar\": null,\n      \"status\": null,\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    },\n    {\n      \"id\": \"slot.paid:example-journey-imm:1797426600000\",\n      \"type\": \"slot.paid\",\n      \"atMs\": 1797426600000,\n      \"atLabel\": \"Wed 16 Dec 15:10 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": 1,\n      \"slotId\": \"example-journey-imm\",\n      \"amountZar\": 10000,\n      \"paidZar\": 10000,\n      \"status\": \"paid\",\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    }\n  ],\n  \"nextCursor\": null,\n  \"latestCursor\": \"eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0\",\n  \"hasMore\": false,\n  \"note\": \"Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "events": [
+        {
+          "id": "journey.accepted:EXAMPLE-REF",
+          "type": "journey.accepted",
+          "atMs": 1797422400000,
+          "atLabel": "Wed 16 Dec 14:00 SAST",
+          "journeyId": "EXAMPLE-REF",
+          "paymentReference": "EXAMPLE-REF",
+          "partNo": null,
+          "slotId": null,
+          "amountZar": null,
+          "paidZar": null,
+          "status": null,
+          "fromMs": null,
+          "toMs": null,
+          "fromLabel": null,
+          "toLabel": null
+        },
+        {
+          "id": "slot.paid:example-journey-imm:1797426600000",
+          "type": "slot.paid",
+          "atMs": 1797426600000,
+          "atLabel": "Wed 16 Dec 15:10 SAST",
+          "journeyId": "EXAMPLE-REF",
+          "paymentReference": "EXAMPLE-REF",
+          "partNo": 1,
+          "slotId": "example-journey-imm",
+          "amountZar": 10000,
+          "paidZar": 10000,
+          "status": "paid",
+          "fromMs": null,
+          "toMs": null,
+          "fromLabel": null,
+          "toLabel": null
+        }
+      ],
+      "nextCursor": null,
+      "latestCursor": "eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0",
+      "hasMore": false,
+      "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier."
     },
     "_meta": {
       "httpStatus": 200,

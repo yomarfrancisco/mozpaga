@@ -12,6 +12,7 @@ REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC re
 | POST | `/pair` | none | Pair with a pairing code and receive an api_key |
 | POST | `/get_rates` | corridor.read | Live sell rate, payout rules, pay-in accounts and conversion helpers |
 | POST | `/get_payments` | corridor.read | Operator reference, balances, payout journeys and recent activity |
+| POST | `/get_events` | corridor.read | Cursor-based settlement events derived from this pairing’s journeys |
 | POST | `/get_proof` | corridor.read | Read already published payout proofs for this pairing |
 | POST | `/get_linked_banks` | corridor.read | Verified payout bank accounts, masked |
 | POST | `/get_mandate` | corridor.read | Scopes and desk or vault mandates for this pairing |
@@ -618,6 +619,155 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `paymentReference` | string \| null |
 | `payoutBankTag` | string \| null |
 | `createdAtMs` | number \| null |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Mandate does not allow this tool |
+
+##### 400
+
+```json
+{
+  "error": "Validation failed"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "error": "Mandate does not allow reading rates"
+}
+```
+
+## POST /get_events
+
+Cursor-based settlement events derived from this pairing’s journeys
+
+- **Method and URL:** `POST https://www.mozpaga.xyz/api/desk/get_events`
+- **Scope:** `corridor.read`
+- **Authentication:** Bearer `api_key`
+
+Read-only feed of recorded journey events for this pairing. Events are oldest first. Pass cursor from nextCursor or latestCursor to read later events. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
+
+#### Request
+
+| Field | Type | Required |
+|---|---|---|
+| `api_key` | string | optional |
+| `cursor` | string | optional |
+| `limit` | integer | optional |
+| `paymentReference` | string | optional |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_events \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{}'
+```
+
+#### Example request body
+
+```json
+{}
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "events": [
+    {
+      "id": "journey.accepted:EXAMPLE-REF",
+      "type": "journey.accepted",
+      "atMs": 1797422400000,
+      "atLabel": "Wed 16 Dec 14:00 SAST",
+      "journeyId": "EXAMPLE-REF",
+      "paymentReference": "EXAMPLE-REF",
+      "partNo": null,
+      "slotId": null,
+      "amountZar": null,
+      "paidZar": null,
+      "status": null,
+      "fromMs": null,
+      "toMs": null,
+      "fromLabel": null,
+      "toLabel": null
+    },
+    {
+      "id": "slot.paid:example-journey-imm:1797426600000",
+      "type": "slot.paid",
+      "atMs": 1797426600000,
+      "atLabel": "Wed 16 Dec 15:10 SAST",
+      "journeyId": "EXAMPLE-REF",
+      "paymentReference": "EXAMPLE-REF",
+      "partNo": 1,
+      "slotId": "example-journey-imm",
+      "amountZar": 10000,
+      "paidZar": 10000,
+      "status": "paid",
+      "fromMs": null,
+      "toMs": null,
+      "fromLabel": null,
+      "toLabel": null
+    }
+  ],
+  "nextCursor": null,
+  "latestCursor": "eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0",
+  "hasMore": false,
+  "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required |
+|---|---|---|
+| `ok` | boolean | optional |
+| `events` | array | optional |
+| `nextCursor` | string \| null | optional |
+| `latestCursor` | string \| null | optional |
+| `hasMore` | boolean | optional |
+| `note` | string | optional |
+
+##### `events`
+
+| Field | Type |
+|---|---|
+| `id` | string |
+| `type` | string |
+| `atMs` | number |
+| `atLabel` | string \| null |
+| `journeyId` | string |
+| `paymentReference` | string \| null |
+| `partNo` | integer \| null |
+| `slotId` | string \| null |
+| `amountZar` | number \| null |
+| `paidZar` | number \| null |
+| `status` | string \| null |
+| `fromMs` | number \| null |
+| `toMs` | number \| null |
+| `fromLabel` | string \| null |
+| `toLabel` | string \| null |
 
 #### Errors
 

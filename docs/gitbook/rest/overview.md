@@ -40,7 +40,7 @@ Non-2xx with JSON body where implemented. **401/403** → missing scope or revok
 
 ## Pagination
 
-Vault list tools take `limit` where noted. Desk `get_payments` returns a curated operator snapshot. There is no cursor pagination API.
+Vault list tools take `limit` where noted. Desk `get_payments` returns a curated operator snapshot. Desk `get_events` is a cursor-based settlement feed: pass `cursor` from `nextCursor` or `latestCursor`, and `limit` from 1 to 50.
 
 ## Rate limits
 

@@ -180,6 +180,46 @@ export function buildDeskChatgptOpenApi() {
           },
         },
       },
+      '/get_events': {
+        post: {
+          operationId: 'get_events',
+          summary: 'Cursor-based settlement events derived from this pairing’s journeys',
+          'x-openai-isConsequential': false,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['api_key'],
+                  properties: {
+                    api_key: apiKey,
+                    cursor: { type: 'string' },
+                    limit: { type: 'integer', minimum: 1, maximum: 50 },
+                    paymentReference: { type: 'string', minLength: 1 },
+                  },
+                },
+                example: { api_key: 'paga_…' },
+              },
+            },
+          },
+          responses: {
+            '200': jsonResponse('Settlement events', {
+              type: 'object',
+              additionalProperties: true,
+              properties: {
+                ok: { type: 'boolean' },
+                events: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                nextCursor: { type: ['string', 'null'] },
+                latestCursor: { type: ['string', 'null'] },
+                hasMore: { type: 'boolean' },
+                note: { type: 'string' },
+              },
+            }),
+            ...deskErrors,
+          },
+        },
+      },
       '/get_proof': {
         post: {
           operationId: 'get_proof',
@@ -366,6 +406,21 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: 'get_events',
+    description:
+      'Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot.',
+    inputSchema: {
+      type: 'object',
+      required: ['api_key'],
+      properties: {
+        api_key: apiKeyProp(),
+        cursor: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+        paymentReference: { type: 'string', minLength: 1 },
+      },
+    },
+  },
+  {
     name: 'get_proof',
     description:
       'Read already published payout proofs for this pairing by paymentReference and optional partNo. Same public fields as the public proof GET. Does not publish proofs.',
@@ -438,6 +493,21 @@ const PUBLIC_MCP_TOOLS = [
       'Returns this signed-in operator’s payment reference, wallet balances, payout rules, this cycle’s budget, payment journeys (when each part lands), last pay-in/payout, and recent activity. Quote journeys for landing times — never a 15:00 cut-off. Does not move money.',
     annotations: { title: 'Get payments status', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_events',
+    title: 'Get settlement events',
+    description:
+      'Returns cursor-based settlement events derived from this operator’s payout journeys. Poll with cursor. Not a webhook. Does not move money.',
+    annotations: { title: 'Get settlement events', readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cursor: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+        paymentReference: { type: 'string', minLength: 1 },
+      },
+    },
   },
   {
     name: 'get_proof',
@@ -578,6 +648,7 @@ const REST_TOOLS = new Set([
   'pair',
   'get_rates',
   'get_payments',
+  'get_events',
   'get_proof',
   'get_linked_banks',
   'get_mandate',
@@ -733,6 +804,7 @@ export const desk_chatgptActions = functions
         '/pair',
         '/get_rates',
         '/get_payments',
+        '/get_events',
         '/get_proof',
         '/get_linked_banks',
         '/get_mandate',

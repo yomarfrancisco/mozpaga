@@ -2,7 +2,7 @@
 
 This tutorial builds a read-only agent that watches one operator payment from pay-in to payout. It uses live `corridor.read` tools. It does not move money, publish proofs, or treat a wallet balance change as confirmation of a particular payment. To try the same reads on synthetic data first, use [Try the sandbox](../quickstart/sandbox.md).
 
-Agents cannot execute customer payouts. There are no agent webhooks. Poll `get_payments`.
+Agents cannot execute customer payouts. There are no agent webhooks. Poll `get_payments` for the current snapshot, and `get_events` for recorded journey events after a cursor.
 
 ## What you need
 
@@ -172,13 +172,27 @@ curl -sS "https://www.mozpaga.xyz/api/public/payout-proof?id=PROOF_ID"
 
 `get_payments` still does not return a proof identifier. See [Proof of payment](../concepts/proof-of-payment.md).
 
-## 8. Polling loop
+## 8. Read recorded settlement events
+
+`get_events` returns journey events for this pairing, oldest first. Event types are `journey.accepted`, `slot.paid`, `slot.moved` and `journey.completed`. The feed is derived from the same journey records as `get_payments`. It does not include a proof identifier, and it is not a webhook.
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_events \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -d '{"paymentReference":"EXAMPLE-REF"}'
+```
+
+Page with `limit` from 1 to 50. When `hasMore` is true, call again with `cursor` set to `nextCursor`. After the last page, keep `latestCursor` and poll with that cursor to read later events.
+
+## 9. Polling loop
 
 ```text
 pair → save api_key
 loop:
   get_rates          # live quote and payout rules
   get_payments       # journeys for this paymentReference
+  get_events         # recorded events after latestCursor
   if no journey matches this paymentReference: report recognition as unconfirmed
   if journey incomplete: report paidZar, remainingZar, nextLandingLabel, slot statuses
   if a slot is paid: get_proof for this paymentReference and part
@@ -187,7 +201,7 @@ loop:
 
 Poll on the order of the release times, and again after a reported delay. Re-fetch; do not cache a plan across windows.
 
-MCP clients call `tools/call` with `get_rates`, `get_payments` and `get_proof`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
+MCP clients call `tools/call` with `get_rates`, `get_payments`, `get_events` and `get_proof`. Authentication failures, missing scopes and owner-signature states are distinct. See [MCP overview](../mcp/overview.md).
 
 ## What this agent does not do
 

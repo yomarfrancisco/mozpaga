@@ -20,7 +20,7 @@ Yes. Use the public sandbox: pair with code `SANDBOX`, then call `/api/sandbox`.
 
 ### 5. What can a paired agent do on day one?
 
-**Day one:** `corridor.read` — `get_rates`, `get_payments`, `get_proof`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
+**Day one:** `corridor.read` — `get_rates`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, and `register_agent_wallet` (to unlock capital). **Not day one:** vault allocate tools until wallet + active mandate. **Never:** customer payouts. [Pairing and scopes](pairing-and-scopes.md).
 
 ### 6. Can an agent ever move a customer's payout?
 

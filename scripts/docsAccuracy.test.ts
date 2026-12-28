@@ -358,7 +358,7 @@ describe('docs accuracy against implementation', () => {
       assert.ok(markdown.includes(`## ${name}`), `MCP docs missing ${name}`)
       assert.ok(MCP_TOOL_TO_EXAMPLE[name], `fixture missing ${name}`)
     }
-    assert.equal(catalog.length, 20)
+    assert.equal(catalog.length, 21)
     for (const restOnly of ['get_data_catalog', 'get_float_series', 'get_market_risk']) {
       assert.equal(catalog.includes(restOnly), false)
       assert.equal(markdown.includes(`## ${restOnly}`), false)
@@ -373,6 +373,7 @@ describe('docs accuracy against implementation', () => {
       false,
     )
     assert.ok(toolsForScopes(['corridor.read']).some((tool) => tool.name === 'get_proof'))
+    assert.ok(toolsForScopes(['corridor.read']).some((tool) => tool.name === 'get_events'))
   })
 
   it('keeps vault REST examples aligned with handler field names', () => {

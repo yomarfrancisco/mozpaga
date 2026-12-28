@@ -28,6 +28,11 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_payments \
   -H 'content-type: application/json' \
   -d "{\"api_key\":\"$PAGA_API_KEY\"}"
+
+curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_events \
+  -H 'content-type: application/json' \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -d '{}'
 ```
 
 OpenAPI: `https://www.mozpaga.xyz/api/desk/openapi`
