@@ -8,6 +8,8 @@ import {
   callVaultBackend,
   mapRestToTool,
 } from '@/lib/vault/vaultAgentTransport'
+import { deprecationHeaders } from '@/lib/paga/apiLifecycle'
+import { recordApiUsageSoon } from '@/lib/paga/apiUsage'
 
 /**
  * REST v1 facade — same handlers as MCP / legacy {tool}.
@@ -21,16 +23,31 @@ export async function OPTIONS() {
 }
 
 async function handle(req: NextRequest, ctx: Ctx) {
+  const started = Date.now()
   const { path: segments = [] } = await ctx.params
   const route = mapRestToTool(req.method, segments)
+  const endpoint = `${req.method} /${segments.join('/')}`
+  const lifecycle = deprecationHeaders(`vault ${endpoint}`)
 
   if (route.kind === 'openapi') {
+    recordApiUsageSoon({
+      surface: 'vault',
+      endpoint: 'openapi',
+      status: 200,
+      latencyMs: Date.now() - started,
+    })
     return NextResponse.json(buildOpenApiDocument(), {
-      headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
+      headers: { ...CORS_HEADERS, ...lifecycle, 'content-type': 'application/json' },
     })
   }
 
   if (route.kind === 'not_found') {
+    recordApiUsageSoon({
+      surface: 'vault',
+      endpoint: 'not_found',
+      status: 404,
+      latencyMs: Date.now() - started,
+    })
     return NextResponse.json(
       {
         error: 'Not found',
@@ -39,7 +56,7 @@ async function handle(req: NextRequest, ctx: Ctx) {
         mcp: VAULT_MCP_PUBLIC,
         note: 'Same key, same vault, same rules.',
       },
-      { status: 404, headers: CORS_HEADERS }
+      { status: 404, headers: { ...CORS_HEADERS, ...lifecycle } }
     )
   }
 
@@ -72,14 +89,26 @@ async function handle(req: NextRequest, ctx: Ctx) {
         note:
           'Same api_key for MCP and REST. Same vault, same rules. Store api_key securely.',
       }
+      recordApiUsageSoon({
+        surface: 'vault',
+        endpoint: 'pair',
+        status: upstream.status,
+        latencyMs: Date.now() - started,
+      })
       return NextResponse.json(enriched, {
         status: upstream.status,
-        headers: CORS_HEADERS,
+        headers: { ...CORS_HEADERS, ...lifecycle },
       })
     }
+    recordApiUsageSoon({
+      surface: 'vault',
+      endpoint: 'pair',
+      status: upstream.status,
+      latencyMs: Date.now() - started,
+    })
     return new NextResponse(upstream.text, {
       status: upstream.status,
-      headers: { 'content-type': 'application/json', ...CORS_HEADERS },
+      headers: { 'content-type': 'application/json', ...CORS_HEADERS, ...lifecycle },
     })
   }
 
@@ -90,9 +119,16 @@ async function handle(req: NextRequest, ctx: Ctx) {
       body: { id },
       authorization,
     })
+    recordApiUsageSoon({
+      surface: 'vault',
+      endpoint: 'withdrawals/id',
+      status: upstream.status,
+      latencyMs: Date.now() - started,
+      authorization,
+    })
     return new NextResponse(upstream.text, {
       status: upstream.status,
-      headers: { 'content-type': 'application/json', ...CORS_HEADERS },
+      headers: { 'content-type': 'application/json', ...CORS_HEADERS, ...lifecycle },
     })
   }
 
@@ -116,9 +152,16 @@ async function handle(req: NextRequest, ctx: Ctx) {
     authorization,
     idempotencyKey: route.method === 'POST' ? idempotencyKey : null,
   })
+  recordApiUsageSoon({
+    surface: 'vault',
+    endpoint: route.tool,
+    status: upstream.status,
+    latencyMs: Date.now() - started,
+    authorization,
+  })
   return new NextResponse(upstream.text, {
     status: upstream.status,
-    headers: { 'content-type': 'application/json', ...CORS_HEADERS },
+    headers: { 'content-type': 'application/json', ...CORS_HEADERS, ...lifecycle },
   })
 }
 

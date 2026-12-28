@@ -42,11 +42,35 @@ Vault POSTs: `Idempotency-Key` header (and/or body field where tools accept `ide
 
 Production desk, vault and MCP handlers do not enforce an application numeric rate limit. There is no published production numeric rate limit. Current production protections are Bearer authentication, 15-minute pairing codes, scope checks, owner-session plus fresh SMS for rotate, vault write idempotency, and the Vercel and Firebase hosting layers. Retry with backoff on 5xx, and send `Idempotency-Key` on writes.
 
+Public production handlers record anonymised usage aggregates: endpoint, HTTP status, latency, and a SHA-256 hash prefix of the credential. Raw API keys, wallet signatures, request bodies and customer financial fields are not stored in those aggregates. The measurement does not reject traffic. Sandbox traffic is excluded from the production sample. Numeric production limits will be reviewed only after representative telemetry exists. Thirty days alone is not enough if the sample is inadequate. Review the aggregates with `pnpm exec tsx functions/scripts/reviewApiUsage.ts`.
+
 The sandbox enforces 60 requests per minute per client IP on each server instance and returns HTTP 429 with `Retry-After: 60` when that cap is exceeded. The shared demonstration key does not pool developers onto one allowance. The counter is held in memory, so it is a demo protection rather than a global quota.
 
 ## Versioning
 
 Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Removing or renaming a documented field, changing a documented status meaning, or changing authentication is a breaking change and is recorded in the [changelog](changelog.md). Clients should ignore unknown fields.
+
+## Deprecation and sunset
+
+Supported production interfaces are the published desk REST API, vault REST `/api/vault/rest/v1`, unified MCP `/api/paga/mcp`, and the documented authentication contracts.
+
+A planned breaking change to a supported production REST endpoint, MCP tool, published request or response field, documented status value, authentication or authorisation contract, or versioned interface is announced at least **90 calendar days** before the sunset date.
+
+Exceptions are allowed only when a faster change is necessary for security, regulatory compliance, fraud prevention or financial integrity. An exception is recorded with the announcement.
+
+The sandbox is not a supported production interface. Sandbox behaviour may change without a production sunset window. No experimental production surface is currently published.
+
+Developers discover a deprecation from:
+
+- the [changelog](changelog.md)
+- this page
+- the generated REST and MCP references
+- the published OpenAPI documents
+- `Deprecation` and, when a sunset date exists, `Sunset` HTTP headers, with a `Link` to the migration note
+
+`Sunset` is sent only when a sunset date is published. No production interface currently has a published sunset date. `split_payout` remains unavailable to agent keys. That is an authorisation rule, not a sunset.
+
+Legacy MCP URLs `/api/desk/mcp` and `/api/vault/mcp` remain supported aliases of `/api/paga/mcp`. Legacy MCP `POST {"tool":"…"}` still works. Prefer JSON-RPC.
 
 ## Sandbox / test mode
 
@@ -54,4 +78,10 @@ The public sandbox is at [Try the sandbox](quickstart/sandbox.md). Pair with cod
 
 ## Status page
 
-There is no public status page. Email `hello@mozpaga.xyz` for incidents.
+A public infrastructure status page is implemented at `/status`, with JSON at `GET /api/status`. It is not yet the live production page. The preferred host is `status.mozpaga.xyz` once that domain is attached to the application. Until the page is deployed and verified, email `hello@mozpaga.xyz` for incidents.
+
+The page reports infrastructure checks for the application, desk REST, MCP, settlement engine, vault services, public proof verification and developer documentation. A component is not marked operational merely because a homepage returns HTTP 200. Missing or stale monitoring is `unknown` or `degraded`.
+
+The page does not report bank liquidity, settlement windows, holidays, compliance holds or corridor constraints. It publishes no uptime percentage, SLA or recovery commitment. History starts when snapshots are first stored.
+
+The status page is served by the same application. A full application outage can also make the page unavailable.

@@ -387,7 +387,7 @@ export function buildOpenApiDocument() {
       title: 'PAGA vault agent API',
       version: '1.0.0',
       description:
-        'REST facade over the same vault handlers as MCP. Same Bearer api_key after pair; same SIWS rules. Pair grants corridor reads. GET /mandate and POST /wallet/register are available after pair. Capital allocation, vault reads, deposits, commitments and withdrawals require vault.allocate after an approved wallet and active mandate. Payouts are not granted to agents. Preferred MCP: ' +
+        'REST facade over the same vault handlers as MCP. Same Bearer api_key after pair; same SIWS rules. Pair grants corridor reads. GET /mandate and POST /wallet/register are available after pair. Capital allocation, vault reads, deposits, commitments and withdrawals require vault.allocate after an approved wallet and active mandate. Payouts are not granted to agents. Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. Preferred MCP: ' +
         VAULT_MCP_PUBLIC,
     },
     servers: [{ url: VAULT_REST_PUBLIC }],
@@ -450,5 +450,5 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
   'Access-Control-Allow-Headers':
     'Authorization, Content-Type, Accept, Idempotency-Key, Mcp-Session-Id, Last-Event-ID',
-  'Access-Control-Expose-Headers': 'Mcp-Session-Id',
+  'Access-Control-Expose-Headers': 'Mcp-Session-Id, Deprecation, Sunset, Link',
 }

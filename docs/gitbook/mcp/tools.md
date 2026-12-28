@@ -4,6 +4,8 @@ Endpoint: `POST https://www.mozpaga.xyz/api/paga/mcp`
 
 This page is generated from the unified MCP catalog. Tool results use a JSON-RPC envelope. REST returns the handler JSON directly.
 
+Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. See [Errors, limits and versioning](../errors-and-ops.md#deprecation-and-sunset).
+
 ## Discovery by stage
 
 | Stage | `tools/list` shows |

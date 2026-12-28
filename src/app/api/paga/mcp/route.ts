@@ -9,6 +9,8 @@ import {
   type PagaScope,
 } from '@/lib/paga/unifiedMcpCatalog'
 import { callVaultBackend } from '@/lib/vault/vaultAgentTransport'
+import { deprecationHeaders } from '@/lib/paga/apiLifecycle'
+import { recordApiUsageSoon } from '@/lib/paga/apiUsage'
 
 const DESK_ACTIONS =
   process.env.DESK_CHATGPT_ACTIONS_URL ||
@@ -189,6 +191,12 @@ async function handleJsonRpc(
   return rpcError(id, -32601, `Method not found: ${method}`)
 }
 
+function mcpFailed(out: Record<string, unknown>): boolean {
+  if (out.error) return true
+  const result = out.result as { isError?: boolean } | undefined
+  return Boolean(result?.isError)
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS })
 }
@@ -207,13 +215,22 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const started = Date.now()
   const authorization = req.headers.get('authorization')
   const idempotencyKey = req.headers.get('idempotency-key')
+  const lifecycle = deprecationHeaders('POST /api/paga/mcp')
   let body: unknown
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400, headers: CORS_HEADERS })
+    recordApiUsageSoon({
+      surface: 'mcp',
+      endpoint: 'invalid_json',
+      status: 400,
+      latencyMs: Date.now() - started,
+      authorization,
+    })
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400, headers: { ...CORS_HEADERS, ...lifecycle } })
   }
 
   if (Array.isArray(body)) {
@@ -221,7 +238,16 @@ export async function POST(req: NextRequest) {
     for (const msg of body as JsonRpcReq[]) {
       out.push(await handleJsonRpc(msg, authorization, idempotencyKey))
     }
-    return NextResponse.json(out, { headers: CORS_HEADERS })
+    recordApiUsageSoon({
+      surface: 'mcp',
+      endpoint: 'batch',
+      status: 200,
+      latencyMs: Date.now() - started,
+      authorization,
+      mcpMethod: 'batch',
+      failed: out.some((item) => mcpFailed(item as Record<string, unknown>)),
+    })
+    return NextResponse.json(out, { headers: { ...CORS_HEADERS, ...lifecycle } })
   }
 
   const obj = (body || {}) as Record<string, unknown>
@@ -231,8 +257,25 @@ export async function POST(req: NextRequest) {
     (!hasLegacyTool && typeof obj.method === 'string' && String(obj.method).length > 0)
 
   if (isJsonRpc) {
+    const method = String(obj.method || 'jsonrpc')
+    const toolName =
+      method === 'tools/call'
+        ? String(((obj.params || {}) as Record<string, unknown>).name || 'tools/call')
+        : method
     const out = await handleJsonRpc(obj as JsonRpcReq, authorization, idempotencyKey)
-    return NextResponse.json(out, { headers: CORS_HEADERS })
+    recordApiUsageSoon({
+      surface: 'mcp',
+      endpoint: toolName,
+      status: 200,
+      latencyMs: Date.now() - started,
+      authorization,
+      bodyApiKey: ((obj.params || {}) as { arguments?: { api_key?: unknown } }).arguments?.api_key
+        ? String(((obj.params || {}) as { arguments?: { api_key?: unknown } }).arguments?.api_key)
+        : null,
+      mcpMethod: method,
+      failed: mcpFailed(out),
+    })
+    return NextResponse.json(out, { headers: { ...CORS_HEADERS, ...lifecycle } })
   }
 
   // Legacy { tool } → treat as tools/call
@@ -240,9 +283,16 @@ export async function POST(req: NextRequest) {
     .replace(/^tools\//, '')
     .trim()
   if (!tool) {
+    recordApiUsageSoon({
+      surface: 'mcp',
+      endpoint: 'missing_tool',
+      status: 400,
+      latencyMs: Date.now() - started,
+      authorization,
+    })
     return NextResponse.json(
       { error: 'Expected MCP JSON-RPC or { "tool": "…" }', mcp: UNIFIED_MCP_URL },
-      { status: 400, headers: CORS_HEADERS }
+      { status: 400, headers: { ...CORS_HEADERS, ...lifecycle } }
     )
   }
   const out = await handleJsonRpc(
@@ -255,5 +305,15 @@ export async function POST(req: NextRequest) {
     authorization,
     idempotencyKey
   )
-  return NextResponse.json(out, { headers: CORS_HEADERS })
+  recordApiUsageSoon({
+    surface: 'mcp',
+    endpoint: tool,
+    status: 200,
+    latencyMs: Date.now() - started,
+    authorization,
+    bodyApiKey: obj.api_key == null ? null : String(obj.api_key),
+    mcpMethod: 'legacy_tool',
+    failed: mcpFailed(out),
+  })
+  return NextResponse.json(out, { headers: { ...CORS_HEADERS, ...lifecycle } })
 }

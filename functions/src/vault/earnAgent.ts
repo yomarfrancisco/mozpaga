@@ -376,7 +376,7 @@ function buildPrompt(code: string, wallet: string): string {
     '=== Connect ===',
     `1) Pair: MCP tools/call name=pair with {code:"${code}",name:"Cursor"} — or REST POST ${REST_URL_PUBLIC}/pair with the same JSON. Save api_key.`,
     '2) Prefer MCP tool calls if the host registered the MCP URL; otherwise follow OpenAPI.',
-    'Legacy POST {\"tool\":\"…\"} on the MCP URL still works but is deprecated.',
+    'Legacy POST {\"tool\":\"…\"} on the MCP URL still works. Prefer JSON-RPC. No sunset date is published.',
     '',
     '=== First-job tools ===',
     'Reads: get_mandate, get_capacity, get_position, get_terms, get_withdrawal / list withdrawals',

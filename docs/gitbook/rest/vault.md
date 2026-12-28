@@ -7,6 +7,8 @@ After pair, `GET /mandate` and `POST /wallet/register` are available. Other vaul
 
 REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC result. See [MCP tools](../mcp/tools.md).
 
+Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. See [Errors, limits and versioning](../errors-and-ops.md#deprecation-and-sunset).
+
 | Method | Path | Scope | Notes |
 |---|---|---|---|
 | POST | `/pair` | none | Pair with code |

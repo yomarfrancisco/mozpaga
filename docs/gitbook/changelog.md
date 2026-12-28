@@ -2,6 +2,9 @@
 
 ## 2026-12-28
 
+- Supported production APIs have a formal deprecation policy: planned breaking changes have a minimum 90-calendar-day notice, except for security, regulatory, fraud or financial-integrity exceptions. No production sunset date is published.
+- Production handlers still enforce no application numeric rate limit. Public handlers record anonymised usage aggregates for later review. Those aggregates are not yet a published production sample.
+- A public infrastructure status page is implemented at `/status`. It is not yet the live production page. `status.mozpaga.xyz` is the preferred address once that host is attached. The page does not report bank liquidity or corridor constraints, and it publishes no uptime percentage.
 - `get_calendar` publishes the payout release times and the committed ZA and MZ holiday lists. Landing times remain on `get_payments.journeys`. A listed holiday does not by itself move a slot.
 - `get_events` is a cursor-based settlement feed derived from this pairing’s payout journeys. It is not a webhook. `get_payments` remains the current snapshot.
 - Generated REST tables escape nullable types so `string | null` stays in one column.

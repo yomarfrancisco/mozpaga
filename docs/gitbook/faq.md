@@ -81,7 +81,7 @@ Suppliers earn **40% of vault-attributable margin** on capital **actually used**
 
 ### 19. Rate limits, errors, idempotency?
 
-Writes: send **`Idempotency-Key`**. Production handlers do not enforce an application numeric rate limit. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
+Writes: send **`Idempotency-Key`**. Production handlers do not enforce an application numeric rate limit. Public handlers record anonymised usage aggregates and do not reject traffic for volume. The sandbox allows 60 requests per minute per client IP on each server instance. Retry with backoff on 5xx. Errors: see [Errors, limits and versioning](errors-and-ops.md).
 
 ### 20. Token scope, lifetime, revoke?
 
@@ -97,7 +97,7 @@ NASASA Network Agency holds FSP 52815. Econometrica (Pty) Ltd, operating as PAGA
 
 ### 23. Breaking changes?
 
-Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Breaking changes are recorded in the [changelog](changelog.md).
+Desk OpenAPI is version `1.0.0`. Vault REST is under `/api/vault/rest/v1`. Additive fields may appear without a path change. Breaking changes are recorded in the [changelog](changelog.md). Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except for security, regulatory, fraud or financial-integrity exceptions. No production sunset date is currently published.
 
 ### 24. Help and response time?
 
