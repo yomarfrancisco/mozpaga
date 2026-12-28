@@ -88,6 +88,13 @@ describe('docs v2 preservation', () => {
     assert.match(markdownForDocsPath(['rest', 'desk', 'get_proof']) || '', /paymentReference/)
   })
 
+  it('keeps pack cards in normal flow against the app wallet card CSS', async () => {
+    const fs = await import('node:fs')
+    const css = fs.readFileSync('src/app/docs/docsPack.css', 'utf8')
+    assert.match(css, /\.docsPack \.card,\s*\.docsPack \.card:hover,\s*\.docsPack \.card\.d \{[^}]*position:\s*static/)
+    assert.match(css, /\.docsPack \.card,\s*\.docsPack \.card:hover,\s*\.docsPack \.card\.d \{[^}]*overflow:\s*visible/)
+  })
+
   it('keeps the pack TypeScript and Python samples free of the old key bugs', async () => {
     const fs = await import('node:fs')
     const source = fs.readFileSync('src/app/docs/DocsPackEndpoint.tsx', 'utf8')
