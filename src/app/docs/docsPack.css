@@ -56,6 +56,24 @@ body:has(.docsPack) .notifications-container { display: none; }
 .docsPack .sec p.after { margin:16px 0 0;font-size:14.5px }
 .docsPack code { font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:.88em;color:var(--ink);overflow-wrap:anywhere }
 .docsPack .card { border-radius:24px;background:var(--surf);padding:26px }
+/* App wallet cards use a global .card rule (absolute, overflow hidden, hover lift). Keep pack cards in normal flow. */
+.docsPack .card,
+.docsPack .card:hover,
+.docsPack .card.d {
+  position: static;
+  overflow: visible;
+  container-type: normal;
+  cursor: auto;
+  transition: none;
+  box-shadow: none;
+  will-change: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  left: auto;
+  top: auto;
+  height: auto;
+}
 .docsPack .card.d { background:var(--ink);color:#fff }
 .docsPack .code { border-radius:24px;background:var(--ink);color:#F4F2FB;overflow:hidden }
 .docsPack .code+.code, .docsPack .code+.tbl, .docsPack .tbl+.code, .docsPack .card+.code, .docsPack .card+.tbl, .docsPack .code+.card, .docsPack .tbl+.card, .docsPack .list+.code { margin-top:16px }
