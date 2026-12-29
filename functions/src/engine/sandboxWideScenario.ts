@@ -167,14 +167,149 @@ function decide(total: number, observations: CapacityObservation[], cycle: numbe
   return { belief, view, specs, caps, routeChance, scored, short, result, probe }
 }
 
+function allocateChosen(decision: ReturnType<typeof decide>, short: ScoredPath[], total: number) {
+  const specs = short.map((row) => ROUTES.find((route) => route.id === row.route)!).filter(Boolean)
+  const paths: RouterPath[] = short.map((row) => ({
+    id: row.route,
+    accountId: row.path.mzAccountId,
+    currency: 'ZAR',
+    capGroup: row.route,
+    fee: 0,
+  }))
+  const caps: Record<string, number> = {}
+  const free: Record<string, number> = {}
+  short.forEach((row) => {
+    caps[row.route] = row.room === 'unknown' ? 0 : row.room
+    free[row.path.mzAccountId] = row.room === 'unknown' ? 0 : row.room
+  })
+  const view = {
+    ...decision.belief,
+    particles: decision.belief.particles.map((particle) => ({
+      ...particle,
+      xi: specs.map((route) => particle.xi[ROUTES.indexOf(route)]),
+    })),
+  }
+  return allocateObligation({
+    obligation: total,
+    paths,
+    freeByAccount: free,
+    caps,
+    belief: view,
+    pathSpecs: specs,
+    grid: GRID,
+    rng: () => 0.5,
+  })
+}
+
+function topScored(scored: ScoredPath[], limit: number) {
+  const out: ScoredPath[] = []
+  for (const row of scored) {
+    if (out.length === limit) break
+    if (row.score === 'unknown' || !(row.score > 0) || row.zaBankId === 'unknown') continue
+    if (out.some((item) => item.route === row.route)) continue
+    out.push(row)
+  }
+  return out
+}
+
+function randomEligible(scored: ScoredPath[], limit: number, seed: number) {
+  const eligible = scored.filter((row) => row.score !== 'unknown' && row.score > 0 && row.zaBankId !== 'unknown')
+  const picked: ScoredPath[] = []
+  const used = new Set<string>()
+  let state = seed >>> 0
+  while (picked.length < limit && used.size < eligible.length) {
+    state = Math.imul(state ^ (state >>> 15), 2246822507) >>> 0
+    const row = eligible[state % eligible.length]
+    if (used.has(row.path.id)) continue
+    used.add(row.path.id)
+    if (picked.some((item) => item.route === row.route)) continue
+    picked.push(row)
+  }
+  return picked
+}
+
+export function compareWidePathSelection() {
+  const first = decide(TOTAL, HISTORY, CYCLES)
+  const declined = first.result.amounts.find((row) => row.pathId === 'M1-S8')
+  const landed = first.result.amounts
+    .filter((row) => row.pathId !== 'M1-S8')
+    .map((row) => ({
+      kind: 'delivered' as const,
+      pathId: row.pathId,
+      amount: row.amount,
+      executionCycle: CYCLES,
+      arrivedCycle: CYCLES,
+    }))
+  const remaining = declined?.amount || 150_000
+  const heldOut = decide(remaining, [...HISTORY, ...landed, {
+    kind: 'declined',
+    pathId: 'M1-S8',
+    amount: remaining,
+    cause: 'liquidity',
+    executionCycle: CYCLES,
+    arrivedCycle: CYCLES,
+  }], CYCLES + 1)
+
+  const policies = [
+    { name: 'diversified_shortlist', pick: (decision: ReturnType<typeof decide>) => decision.short },
+    { name: 'highest_score', pick: (decision: ReturnType<typeof decide>) => topScored(decision.scored, 8) },
+    { name: 'random_eligible', pick: (decision: ReturnType<typeof decide>) => randomEligible(decision.scored, 8, 17) },
+    {
+      name: 'first_eligible',
+      pick: (decision: ReturnType<typeof decide>) =>
+        topScored([...decision.scored].sort((a, b) => (a.path.id < b.path.id ? -1 : 1)), 8),
+    },
+  ] as const
+
+  const score = (decision: ReturnType<typeof decide>, total: number) =>
+    policies.map((policy) => {
+      const short = policy.pick(decision)
+      const result = allocateChosen(decision, short, total)
+      const placed = result.amounts.reduce((sum, row) => sum + row.amount, 0)
+      return {
+        policy: policy.name,
+        shortlisted: short.length,
+        placed,
+        residual: Math.max(0, total - placed),
+        deliveryProbability: round4(result.deliveryProbability),
+        concentration: new Set(short.map((row) => row.mzBankId)).size,
+      }
+    })
+
+  return {
+    sandbox: true,
+    heldOut: true,
+    first: score(first, TOTAL),
+    afterDecline: score(heldOut, remaining),
+    note:
+      'Synthetic held-out comparison of path selection only. Soft Actor-Critic is not part of this table. Live desk assignment is a different operational network.',
+  }
+}
+
+const BANK_MASK: Record<string, string> = {}
+MZ_BANKS.forEach((bank, index) => {
+  BANK_MASK[bank.id] = `m${index + 1}`
+})
+ZA_BANKS.forEach((bank, index) => {
+  BANK_MASK[bank.id] = `s${index + 1}`
+})
+
+function maskAccountId(id: string): string {
+  let out = id
+  for (const bankId of Object.keys(BANK_MASK).sort((a, b) => b.length - a.length)) {
+    out = out.replace(`-${bankId}-`, `-${BANK_MASK[bankId]}-`)
+  }
+  return out
+}
+
 function publicShort(short: ScoredPath[], amounts: Array<{ pathId: string; amount: number }>) {
   return short.map((row) => ({
     route: row.route,
     score: row.score === 'unknown' ? 0 : round4(row.score),
     chance: row.chance === 'unknown' ? 0 : round4(row.chance),
     room: row.room === 'unknown' ? 0 : row.room,
-    from: row.from,
-    to: row.to,
+    from: maskAccountId(row.from),
+    to: maskAccountId(row.to),
     rail: row.rail,
     amount: amounts.find((item) => item.pathId === row.route)?.amount || 0,
   }))
@@ -292,7 +427,7 @@ export function buildSandboxWideScenario() {
     paymentReference: 'SANDBOX-WIDE',
     liveExecution: false,
     note:
-      'Deterministic synthetic wide replay. The live belief filter and allocator ran on synthetic banks M1–M7 and S1–S8. Path scoring and the shortlist run in the sandbox. This is not live settlement and not a production bank instruction.',
+      'Deterministic synthetic wide replay. The live belief filter and allocator ran on synthetic banks M1–M7 and S1–S8. Path scores are ranking heuristics. Chance is the modelled first-attempt delivery probability. Path scoring and the shortlist run in the sandbox. Live payments still use the desk’s eligible bank pairs. This is not live settlement and not a production bank instruction.',
     first: summarise(first, TOTAL, true),
     declined: { pathId: 'M1-S8', amount: remaining },
     sameRouteBefore: round4(regimeAwareDelivery(withoutEvidence.belief, ROUTES, { 'M1-S8': remaining })),

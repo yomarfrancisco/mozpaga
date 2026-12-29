@@ -64,7 +64,7 @@ The live settlement engine lives in `functions/src/engine/`. Firebase adapters s
 
 Across 15 banks, the engine addresses 12,902,400 potential EFT account-rail combinations, comprising 3,360 Mozambican and 3,840 South African settlement accounts.
 
-The sandbox scores at least 22,400 candidate paths on both banks, the rail, remaining room and past record, then shortlists eight paths for the allocator. A factored representation allows allocation across the wider network without materialising every combination. Live payments still use the desk’s eligible bank pairs.
+The sandbox scores at least 22,400 candidate paths on both banks, the rail, remaining room and past record, then shortlists eight paths for the allocator. Those 22,400 identities are structural combinations, not verified operational accounts. A factored representation allows allocation across the wider network without materialising every combination. Live payments still use the desk’s eligible bank pairs. A parallel evaluation can score evidenced desk pairs beside that decision. It does not change assignments.
 
 | Paper section | Code | Test |
 |---|---|---|

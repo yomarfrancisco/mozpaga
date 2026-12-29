@@ -10,7 +10,7 @@ export const sandboxWideScenario = {
   "payment": "SANDBOX-WIDE",
   "paymentReference": "SANDBOX-WIDE",
   "liveExecution": false,
-  "note": "Deterministic synthetic wide replay. The live belief filter and allocator ran on synthetic banks M1–M7 and S1–S8. Path scoring and the shortlist run in the sandbox. This is not live settlement and not a production bank instruction.",
+  "note": "Deterministic synthetic wide replay. The live belief filter and allocator ran on synthetic banks M1–M7 and S1–S8. Path scores are ranking heuristics. Chance is the modelled first-attempt delivery probability. Path scoring and the shortlist run in the sandbox. Live payments still use the desk’s eligible bank pairs. This is not live settlement and not a production bank instruction.",
   "first": {
     "eligible": 20103,
     "scored": 22400,
@@ -26,8 +26,8 @@ export const sandboxWideScenario = {
         "score": 0.6589,
         "chance": 0.7468,
         "room": 200000,
-        "from": "MZ-h2-u7-bci-s3-cheque",
-        "to": "ZA-h3-u6-tyme-s2-cheque",
+        "from": "MZ-h2-u7-m1-s3-cheque",
+        "to": "ZA-h3-u6-s8-s2-cheque",
         "rail": "eft",
         "amount": 150000
       },
@@ -36,8 +36,8 @@ export const sandboxWideScenario = {
         "score": 0.6552,
         "chance": 0.7459,
         "room": 270000,
-        "from": "MZ-h6-u1-bci-s3-transmission",
-        "to": "ZA-h2-u2-capitec-s1-transmission",
+        "from": "MZ-h6-u1-m1-s3-transmission",
+        "to": "ZA-h2-u2-s2-s1-transmission",
         "rail": "eft",
         "amount": 200000
       },
@@ -46,8 +46,8 @@ export const sandboxWideScenario = {
         "score": 0.6547,
         "chance": 0.7391,
         "room": 440000,
-        "from": "MZ-h6-u6-bim-s3-cheque",
-        "to": "ZA-h8-u2-investec-s2-cheque",
+        "from": "MZ-h6-u6-m2-s3-cheque",
+        "to": "ZA-h8-u2-s6-s2-cheque",
         "rail": "eft",
         "amount": 100000
       },
@@ -56,8 +56,8 @@ export const sandboxWideScenario = {
         "score": 0.6423,
         "chance": 0.7312,
         "room": 380000,
-        "from": "MZ-h5-u6-bim-s3-cheque",
-        "to": "ZA-h3-u1-standard_za-s2-cheque",
+        "from": "MZ-h5-u6-m2-s3-cheque",
+        "to": "ZA-h3-u1-s4-s2-cheque",
         "rail": "eft",
         "amount": 150000
       },
@@ -66,8 +66,8 @@ export const sandboxWideScenario = {
         "score": 0.6308,
         "chance": 0.7149,
         "room": 100000,
-        "from": "MZ-h3-u3-fnb_mz-s3-cheque",
-        "to": "ZA-h3-u1-standard_za-s2-cheque",
+        "from": "MZ-h3-u3-m3-s3-cheque",
+        "to": "ZA-h3-u1-s4-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -76,8 +76,8 @@ export const sandboxWideScenario = {
         "score": 0.6179,
         "chance": 0.6975,
         "room": 130000,
-        "from": "MZ-h4-u10-fnb_mz-s2-cheque",
-        "to": "ZA-h7-u6-nedbank-s3-cheque",
+        "from": "MZ-h4-u10-m3-s2-cheque",
+        "to": "ZA-h7-u6-s5-s3-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -86,8 +86,8 @@ export const sandboxWideScenario = {
         "score": 0.5826,
         "chance": 0.6577,
         "room": 480000,
-        "from": "MZ-h6-u9-standard_mz-s2-cheque",
-        "to": "ZA-h2-u9-discovery-s3-cheque",
+        "from": "MZ-h6-u9-m4-s2-cheque",
+        "to": "ZA-h2-u9-s7-s3-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -96,8 +96,8 @@ export const sandboxWideScenario = {
         "score": 0.5808,
         "chance": 0.6732,
         "room": 140000,
-        "from": "MZ-h6-u7-standard_mz-s2-transmission",
-        "to": "ZA-h7-u6-nedbank-s2-transmission",
+        "from": "MZ-h6-u7-m4-s2-transmission",
+        "to": "ZA-h7-u6-s5-s2-transmission",
         "rail": "eft",
         "amount": 0
       }
@@ -268,8 +268,8 @@ export const sandboxWideScenario = {
         "score": 0.6616,
         "chance": 0.7498,
         "room": 200000,
-        "from": "MZ-h2-u7-bci-s3-cheque",
-        "to": "ZA-h3-u6-tyme-s2-cheque",
+        "from": "MZ-h2-u7-m1-s3-cheque",
+        "to": "ZA-h3-u6-s8-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -278,8 +278,8 @@ export const sandboxWideScenario = {
         "score": 0.6603,
         "chance": 0.7483,
         "room": 150000,
-        "from": "MZ-h5-u4-bci-s3-cheque",
-        "to": "ZA-h7-u3-absa_za-s2-cheque",
+        "from": "MZ-h5-u4-m1-s3-cheque",
+        "to": "ZA-h7-u3-s3-s2-cheque",
         "rail": "eft",
         "amount": 150000
       },
@@ -288,8 +288,8 @@ export const sandboxWideScenario = {
         "score": 0.6573,
         "chance": 0.742,
         "room": 440000,
-        "from": "MZ-h6-u6-bim-s3-cheque",
-        "to": "ZA-h8-u2-investec-s2-cheque",
+        "from": "MZ-h6-u6-m2-s3-cheque",
+        "to": "ZA-h8-u2-s6-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -298,8 +298,8 @@ export const sandboxWideScenario = {
         "score": 0.6403,
         "chance": 0.729,
         "room": 380000,
-        "from": "MZ-h5-u6-bim-s3-cheque",
-        "to": "ZA-h3-u1-standard_za-s2-cheque",
+        "from": "MZ-h5-u6-m2-s3-cheque",
+        "to": "ZA-h3-u1-s4-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -308,8 +308,8 @@ export const sandboxWideScenario = {
         "score": 0.631,
         "chance": 0.7151,
         "room": 100000,
-        "from": "MZ-h3-u3-fnb_mz-s3-cheque",
-        "to": "ZA-h3-u1-standard_za-s2-cheque",
+        "from": "MZ-h3-u3-m3-s3-cheque",
+        "to": "ZA-h3-u1-s4-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -318,8 +318,8 @@ export const sandboxWideScenario = {
         "score": 0.63,
         "chance": 0.7112,
         "room": 130000,
-        "from": "MZ-h4-u10-fnb_mz-s2-cheque",
-        "to": "ZA-h7-u6-nedbank-s3-cheque",
+        "from": "MZ-h4-u10-m3-s2-cheque",
+        "to": "ZA-h7-u6-s5-s3-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -328,8 +328,8 @@ export const sandboxWideScenario = {
         "score": 0.6021,
         "chance": 0.685,
         "room": 630000,
-        "from": "MZ-h7-u8-standard_mz-s3-transmission",
-        "to": "ZA-h2-u6-tyme-s1-transmission",
+        "from": "MZ-h7-u8-m4-s3-transmission",
+        "to": "ZA-h2-u6-s8-s1-transmission",
         "rail": "eft",
         "amount": 0
       },
@@ -338,8 +338,8 @@ export const sandboxWideScenario = {
         "score": 0.59,
         "chance": 0.666,
         "room": 480000,
-        "from": "MZ-h6-u9-standard_mz-s2-cheque",
-        "to": "ZA-h2-u9-discovery-s3-cheque",
+        "from": "MZ-h6-u9-m4-s2-cheque",
+        "to": "ZA-h2-u9-s7-s3-cheque",
         "rail": "eft",
         "amount": 0
       }
@@ -402,8 +402,8 @@ export const sandboxWideScenario = {
         "score": 0.6297,
         "chance": 0.7327,
         "room": 140000,
-        "from": "MZ-h3-u2-bci-s1-transmission",
-        "to": "ZA-h5-u7-nedbank-s3-transmission",
+        "from": "MZ-h3-u2-m1-s1-transmission",
+        "to": "ZA-h5-u7-s5-s3-transmission",
         "rail": "eft",
         "amount": 100000
       },
@@ -412,8 +412,8 @@ export const sandboxWideScenario = {
         "score": 0.6212,
         "chance": 0.7072,
         "room": 270000,
-        "from": "MZ-h6-u1-bci-s3-transmission",
-        "to": "ZA-h2-u2-capitec-s1-transmission",
+        "from": "MZ-h6-u1-m1-s3-transmission",
+        "to": "ZA-h2-u2-s2-s1-transmission",
         "rail": "eft",
         "amount": 0
       },
@@ -422,8 +422,8 @@ export const sandboxWideScenario = {
         "score": 0.6,
         "chance": 0.6774,
         "room": 440000,
-        "from": "MZ-h6-u6-bim-s3-cheque",
-        "to": "ZA-h8-u2-investec-s2-cheque",
+        "from": "MZ-h6-u6-m2-s3-cheque",
+        "to": "ZA-h8-u2-s6-s2-cheque",
         "rail": "eft",
         "amount": 50000
       },
@@ -432,8 +432,8 @@ export const sandboxWideScenario = {
         "score": 0.5802,
         "chance": 0.6605,
         "room": 380000,
-        "from": "MZ-h5-u6-bim-s3-cheque",
-        "to": "ZA-h3-u1-standard_za-s2-cheque",
+        "from": "MZ-h5-u6-m2-s3-cheque",
+        "to": "ZA-h3-u1-s4-s2-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -442,8 +442,8 @@ export const sandboxWideScenario = {
         "score": 0.5749,
         "chance": 0.649,
         "room": 130000,
-        "from": "MZ-h4-u10-fnb_mz-s2-cheque",
-        "to": "ZA-h7-u6-nedbank-s3-cheque",
+        "from": "MZ-h4-u10-m3-s2-cheque",
+        "to": "ZA-h7-u6-s5-s3-cheque",
         "rail": "eft",
         "amount": 0
       },
@@ -452,8 +452,8 @@ export const sandboxWideScenario = {
         "score": 0.5087,
         "chance": 0.5791,
         "room": 150000,
-        "from": "MZ-h8-u4-fnb_mz-s3-transmission",
-        "to": "ZA-h5-u1-discovery-s1-transmission",
+        "from": "MZ-h8-u4-m3-s3-transmission",
+        "to": "ZA-h5-u1-s7-s1-transmission",
         "rail": "eft",
         "amount": 0
       },
@@ -462,8 +462,8 @@ export const sandboxWideScenario = {
         "score": 0.475,
         "chance": 0.5429,
         "room": 160000,
-        "from": "MZ-h4-u9-moza-s2-transmission",
-        "to": "ZA-h2-u2-capitec-s2-transmission",
+        "from": "MZ-h4-u9-m5-s2-transmission",
+        "to": "ZA-h2-u2-s2-s2-transmission",
         "rail": "eft",
         "amount": 0
       },
@@ -472,8 +472,8 @@ export const sandboxWideScenario = {
         "score": 0.4597,
         "chance": 0.519,
         "room": 420000,
-        "from": "MZ-h6-u7-moza-s1-transmission",
-        "to": "ZA-h4-u6-standard_za-s3-transmission",
+        "from": "MZ-h6-u7-m5-s1-transmission",
+        "to": "ZA-h4-u6-s4-s3-transmission",
         "rail": "eft",
         "amount": 0
       }
@@ -521,4 +521,4 @@ export const sandboxWideScenario = {
       }
     ]
   }
-} as const
+}

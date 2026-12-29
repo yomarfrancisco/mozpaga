@@ -1,0 +1,284 @@
+{
+  "capturedFrom": "51f6c4ea",
+  "modelVersion": "settlement-engine-8",
+  "scenarios": {
+    "normal": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 6847.95
+        },
+        {
+          "cardId": 2,
+          "machineId": 2,
+          "amount": 2409
+        },
+        {
+          "cardId": 3,
+          "machineId": 3,
+          "amount": 10743.03
+        }
+      ],
+      "deployedAmount": 19999.980000000003,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 6847.953861238919
+        },
+        {
+          "pathId": "card2__pos2",
+          "amount": 2409.006796237815
+        },
+        {
+          "pathId": "card3__pos3",
+          "amount": 10743.039342523267
+        }
+      ],
+      "reserveZar": 4446.072170006598,
+      "replenishZar": 0,
+      "deliveryProbability": 0.38005367242870736
+    },
+    "partial": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 6848.13
+        },
+        {
+          "cardId": 2,
+          "machineId": 2,
+          "amount": 2409.16
+        },
+        {
+          "cardId": 3,
+          "machineId": 3,
+          "amount": 10742.7
+        }
+      ],
+      "deployedAmount": 19999.99,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 6848.131989471629
+        },
+        {
+          "pathId": "card2__pos2",
+          "amount": 2409.160294417834
+        },
+        {
+          "pathId": "card3__pos3",
+          "amount": 10742.707716110537
+        }
+      ],
+      "reserveZar": 4445.50628418669,
+      "replenishZar": 0,
+      "deliveryProbability": 0.37701818181818275
+    },
+    "decline": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 6848.13
+        },
+        {
+          "cardId": 2,
+          "machineId": 2,
+          "amount": 2409.16
+        },
+        {
+          "cardId": 3,
+          "machineId": 3,
+          "amount": 10742.7
+        }
+      ],
+      "deployedAmount": 19999.99,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 6848.131989471596
+        },
+        {
+          "pathId": "card2__pos2",
+          "amount": 2409.160294417884
+        },
+        {
+          "pathId": "card3__pos3",
+          "amount": 10742.707716110519
+        }
+      ],
+      "reserveZar": 4445.506284186722,
+      "replenishZar": 0,
+      "deliveryProbability": 0.3770181818181817
+    },
+    "insufficient_capital": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 405.57
+        },
+        {
+          "cardId": 4,
+          "machineId": 4,
+          "amount": 3594.42
+        }
+      ],
+      "deployedAmount": 3999.9900000000002,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 405.57873413520866
+        },
+        {
+          "pathId": "card4__pos4",
+          "amount": 3594.42126586479
+        }
+      ],
+      "reserveZar": 0,
+      "replenishZar": 0,
+      "deliveryProbability": 0.527852322817649
+    },
+    "missing_evidence": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 6938.67
+        },
+        {
+          "cardId": 2,
+          "machineId": 2,
+          "amount": 2406.35
+        },
+        {
+          "cardId": 3,
+          "machineId": 3,
+          "amount": 10654.97
+        }
+      ],
+      "deployedAmount": 19999.989999999998,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 6938.671696371783
+        },
+        {
+          "pathId": "card2__pos2",
+          "amount": 2406.351813855239
+        },
+        {
+          "pathId": "card3__pos3",
+          "amount": 10654.976489772978
+        }
+      ],
+      "reserveZar": 4248.492138706944,
+      "replenishZar": 0,
+      "deliveryProbability": 0.3732479999999999
+    },
+    "correlated_decline": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 7172.64
+        },
+        {
+          "cardId": 1,
+          "machineId": 2,
+          "amount": 2425.57
+        },
+        {
+          "cardId": 6,
+          "machineId": 1,
+          "amount": 10401.78
+        }
+      ],
+      "deployedAmount": 19999.99,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 7172.644947672872
+        },
+        {
+          "pathId": "card1__pos2",
+          "amount": 2425.5713834313547
+        },
+        {
+          "pathId": "card6__pos1",
+          "amount": 10401.783668895772
+        }
+      ],
+      "reserveZar": 4201.623744385831,
+      "replenishZar": 0,
+      "deliveryProbability": 0.37324799999999986
+    },
+    "compliance_hold": {
+      "assignments": [
+        {
+          "cardId": 2,
+          "machineId": 2,
+          "amount": 3841.83
+        },
+        {
+          "cardId": 3,
+          "machineId": 3,
+          "amount": 5164.47
+        }
+      ],
+      "deployedAmount": 9006.3,
+      "amounts": [
+        {
+          "pathId": "card2__pos2",
+          "amount": 3841.8399390382606
+        },
+        {
+          "pathId": "card3__pos3",
+          "amount": 5164.470553115229
+        }
+      ],
+      "reserveZar": 5882.109063413978,
+      "replenishZar": 0,
+      "deliveryProbability": 0.5225779851951824
+    },
+    "many_pairs": {
+      "assignments": [
+        {
+          "cardId": 1,
+          "machineId": 1,
+          "amount": 13621.7
+        },
+        {
+          "cardId": 4,
+          "machineId": 3,
+          "amount": 5053.15
+        },
+        {
+          "cardId": 1,
+          "machineId": 2,
+          "amount": 21325.13
+        }
+      ],
+      "deployedAmount": 39999.979999999996,
+      "amounts": [
+        {
+          "pathId": "card1__pos1",
+          "amount": 13621.708783309406
+        },
+        {
+          "pathId": "card4__pos3",
+          "amount": 5053.152597365725
+        },
+        {
+          "pathId": "card1__pos2",
+          "amount": 21325.13861932487
+        }
+      ],
+      "reserveZar": 9553.392885600537,
+      "replenishZar": 0,
+      "deliveryProbability": 0.37925840365290975
+    }
+  }
+}

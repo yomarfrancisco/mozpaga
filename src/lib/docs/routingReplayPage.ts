@@ -109,5 +109,5 @@ export function routingReplayHtml(): string {
 curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
 
 # ${rand(600000)}, 15 banks
-curl -sS <span class="s">"https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"</span></pre></div><p class="after">Banks, accounts and history are synthetic. The belief filter and allocator are the live ones. Path scoring and the shortlist run in the sandbox first. Live payments still use the desk’s eligible bank pairs.</p></div></section><nav class="next"><a href="/docs/concepts/proof-of-payment"><span>Previous</span><b>Verify settlement</b></a><a class="n" href="/docs/vault-and-capital"><span>Next</span><b>Allocate USDC</b></a></nav>`
+curl -sS <span class="s">"https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"</span></pre></div><p class="after">Banks, accounts and history are synthetic. The belief filter and allocator are the live ones. Path scores rank candidates. Chance is the modelled first-attempt delivery probability. Path scoring and the shortlist run in the sandbox. Live payments still use the desk’s eligible bank pairs.</p></div></section><nav class="next"><a href="/docs/concepts/proof-of-payment"><span>Previous</span><b>Verify settlement</b></a><a class="n" href="/docs/vault-and-capital"><span>Next</span><b>Allocate USDC</b></a></nav>`
 }

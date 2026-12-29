@@ -5,6 +5,7 @@
 - Sandbox `GET /api/sandbox/scenario` publishes the allocator odds for every split of the synthetic R22 000 payment, including the reallocation before and after the declines.
 - Sandbox `GET /api/sandbox/scenario?payment=SANDBOX-WIDE` records a synthetic R600 000 payment: 22,400 scored paths, an eight-path shortlist, and the allocator split. An unknown `payment` value returns 400.
 - The routing replay page shows those recorded odds. Live payments still use the desk’s eligible bank pairs.
+- Public wide-replay fixtures use synthetic bank codes in nested account labels. Path scores remain ranking heuristics. Chance remains the modelled first-attempt delivery probability.
 
 ## 2026-12-28
 

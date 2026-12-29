@@ -29,6 +29,11 @@ import {
   splitObligationAcrossUniverse,
 } from './allocation/pathUniverse'
 import { scoreCandidatePath, shortlistScoredPaths, type KnownNumber, type ScoredPath } from './allocation/pathShortlist'
+import {
+  emptyParallelEvaluation,
+  safeParallelEvaluation,
+  type ParallelEvaluation,
+} from './allocation/parallelEvaluation'
 import { AMOUNT_SCALE, controllerAction, type SacWeights } from './control/sac'
 import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
 import { CONTROLLER_SWITCH } from './control/shadowLog'
@@ -80,6 +85,7 @@ export type LiveEngineDecision = {
       score: number | 'unknown'
     }>
   }
+  parallelEvaluation: ParallelEvaluation
 }
 
 function pathIdForPair(cardId: number, machineId: number): string {
@@ -286,6 +292,7 @@ export function runLiveDeskEngine(input: {
     deployedAmount: 0,
     amounts: [],
     pathShortlist: emptyPathShortlist(),
+    parallelEvaluation: emptyParallelEvaluation('Live engine did not run.'),
   }
   if (!liveEngineEnabled() || !(input.obligation > 0) || !input.legalPairs.length) return empty
 
@@ -416,6 +423,17 @@ export function runLiveDeskEngine(input: {
   const deployedAmount = assignments.reduce((sum, row) => sum + row.amount, 0)
   const universeSplit = splitObligationAcrossUniverse({ obligation: deployable || input.obligation })
   const pathShortlist = recordLivePathShortlist(universe, probe)
+  const parallelEvaluation = safeParallelEvaluation({
+    universe,
+    legalPairs: input.legalPairs,
+    evidence: input.evidence,
+    belief,
+    paths,
+    probe,
+    deployable,
+    liveAssignments: assignments,
+    liveDeliveryProbability: allocated.deliveryProbability,
+  })
 
   return {
     modelVersion: LIVE_ENGINE_VERSION,
@@ -443,5 +461,6 @@ export function runLiveDeskEngine(input: {
     deployedAmount,
     amounts: allocated.amounts,
     pathShortlist,
+    parallelEvaluation,
   }
 }

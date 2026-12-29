@@ -13,8 +13,9 @@
  * Every one of those 12,902,400 EFT combinations is addressable: the engine can
  * open it, score it, and include it in a factored split today. The sandbox scores
  * a stratified slice of at least 22,400 of those combinations and shortlists eight
- * paths for the allocator. Live payments still place money on the desk's current
- * legal settlement pairs.
+ * paths for the allocator. Those 22,400 identities are structural account
+ * combinations, not verified operational accounts. Live payments still place
+ * money on the desk's current legal settlement pairs.
  * The product is addressed by index. It is not materialised as 12,902,400 objects.
  * Historical use of a combination is a separate record from whether it is addressable.
  */
