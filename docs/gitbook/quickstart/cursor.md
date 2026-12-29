@@ -26,7 +26,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \
   -d '{"code":"YOUR-CODE","name":"Cursor"}'
 ```
 
-Expected response:
+Expected response, shortened:
 
 ```json
 {
@@ -50,7 +50,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -d '{}'
 ```
 
-Expected response, using the sandbox quote. A live call returns the current sell rate in the same fields:
+Expected response, shortened, using the sandbox quote. A live call returns the current sell rate in the same fields:
 
 ```json
 {

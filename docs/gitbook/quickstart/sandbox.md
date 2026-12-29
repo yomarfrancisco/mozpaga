@@ -17,7 +17,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/pair \
   -d '{"code":"SANDBOX","name":"Cursor"}'
 ```
 
-Expected response:
+Expected response, shortened:
 
 ```json
 {
@@ -40,7 +40,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_payments \
   -d '{}'
 ```
 
-Expected response:
+Expected response, shortened:
 
 ```json
 {
@@ -96,7 +96,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_proof \
   -d '{"paymentReference":"SANDBOX-REF"}'
 ```
 
-Expected response:
+Expected response, shortened:
 
 ```json
 {
@@ -128,7 +128,7 @@ curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
 curl -sS "https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"
 ```
 
-Expected response for `SANDBOX-REF`:
+Expected response, shortened, for `SANDBOX-REF`:
 
 ```json
 {
@@ -198,7 +198,7 @@ curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/capacity \
   -H "authorization: Bearer $PAGA_SANDBOX_KEY"
 ```
 
-Expected response:
+Expected response, shortened:
 
 ```json
 {

@@ -219,7 +219,7 @@ export const deskExamples = {
     latestCursor:
       'eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0',
     hasMore: false,
-    note: 'Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier.',
+    note: 'Events are derived from this pairing’s payout journeys. They are not webhooks. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. get_payments remains the current snapshot. These events do not include a proof identifier.',
   },
   get_proof: {
     ok: true,

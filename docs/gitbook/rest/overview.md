@@ -42,7 +42,7 @@ Non-2xx with JSON body where implemented. **401/403** → missing scope or revok
 
 ## Pagination
 
-Vault list tools take `limit` where noted. Desk `get_payments` returns a curated operator snapshot. Desk `get_calendar` publishes release times and committed holiday lists; optional `year` filters to one published year. Desk `get_events` is a cursor-based settlement feed: pass `cursor` from `nextCursor` or `latestCursor`, and `limit` from 1 to 50.
+Vault list tools take `limit` where noted. Desk `get_payments` returns every payment journey for the pairing. Desk `get_calendar` publishes release times and committed holiday lists; optional `year` filters to one published year. Desk `get_events` is a cursor-based settlement feed: start each poll with no cursor, then pass `nextCursor` while `hasMore` is true, and `limit` from 1 to 50. Keep the event ids you have already handled.
 
 ## Rate limits
 

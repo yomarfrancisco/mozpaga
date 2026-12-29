@@ -121,7 +121,8 @@ Exchange a one-time pairing code for an API key (one install for both desks).
   "type": "object",
   "properties": {
     "code": {
-      "type": "string"
+      "type": "string",
+      "description": "Pairing code."
     },
     "name": {
       "type": "string",
@@ -465,7 +466,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_payments
 
-Operator ref, wallets, payout rules, this cycle’s budget, payment journeys (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.
+Operator ref, wallets, payout rules, this cycle’s budget, every payment journey (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.
 
 - **Scope:** `corridor.read`
 - **REST equivalent:** `POST /api/desk/get_payments`
@@ -687,7 +688,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_events
 
-Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
+Cursor-based settlement events derived from this pairing’s payout journeys. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
 
 - **Scope:** `corridor.read`
 - **REST equivalent:** `POST /api/desk/get_events`
@@ -703,16 +704,18 @@ Cursor-based settlement events derived from this pairing’s payout journeys. Po
     },
     "cursor": {
       "type": "string",
-      "description": "Opaque cursor from a previous get_events page"
+      "description": "Pass nextCursor from the previous page of this poll. Start each poll with no cursor."
     },
     "limit": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 50
+      "maximum": 50,
+      "description": "Maximum number of events to return."
     },
     "paymentReference": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Customer payment reference used to match a pay-in to a journey."
     }
   }
 }
@@ -741,7 +744,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"events\": [\n    {\n      \"id\": \"journey.accepted:EXAMPLE-REF\",\n      \"type\": \"journey.accepted\",\n      \"atMs\": 1797422400000,\n      \"atLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": null,\n      \"slotId\": null,\n      \"amountZar\": null,\n      \"paidZar\": null,\n      \"status\": null,\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    },\n    {\n      \"id\": \"slot.paid:example-journey-imm:1797426600000\",\n      \"type\": \"slot.paid\",\n      \"atMs\": 1797426600000,\n      \"atLabel\": \"Wed 16 Dec 15:10 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": 1,\n      \"slotId\": \"example-journey-imm\",\n      \"amountZar\": 10000,\n      \"paidZar\": 10000,\n      \"status\": \"paid\",\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    }\n  ],\n  \"nextCursor\": null,\n  \"latestCursor\": \"eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0\",\n  \"hasMore\": false,\n  \"note\": \"Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier.\"\n}"
+        "text": "{\n  \"ok\": true,\n  \"events\": [\n    {\n      \"id\": \"journey.accepted:EXAMPLE-REF\",\n      \"type\": \"journey.accepted\",\n      \"atMs\": 1797422400000,\n      \"atLabel\": \"Wed 16 Dec 14:00 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": null,\n      \"slotId\": null,\n      \"amountZar\": null,\n      \"paidZar\": null,\n      \"status\": null,\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    },\n    {\n      \"id\": \"slot.paid:example-journey-imm:1797426600000\",\n      \"type\": \"slot.paid\",\n      \"atMs\": 1797426600000,\n      \"atLabel\": \"Wed 16 Dec 15:10 SAST\",\n      \"journeyId\": \"EXAMPLE-REF\",\n      \"paymentReference\": \"EXAMPLE-REF\",\n      \"partNo\": 1,\n      \"slotId\": \"example-journey-imm\",\n      \"amountZar\": 10000,\n      \"paidZar\": 10000,\n      \"status\": \"paid\",\n      \"fromMs\": null,\n      \"toMs\": null,\n      \"fromLabel\": null,\n      \"toLabel\": null\n    }\n  ],\n  \"nextCursor\": null,\n  \"latestCursor\": \"eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0\",\n  \"hasMore\": false,\n  \"note\": \"Events are derived from this pairing’s payout journeys. They are not webhooks. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. get_payments remains the current snapshot. These events do not include a proof identifier.\"\n}"
       }
     ],
     "isError": false,
@@ -786,7 +789,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
       "nextCursor": null,
       "latestCursor": "eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0",
       "hasMore": false,
-      "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier."
+      "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. get_payments remains the current snapshot. These events do not include a proof identifier."
     },
     "_meta": {
       "httpStatus": 200,
@@ -815,11 +818,13 @@ Read-only lookup of already published payout proofs for this pairing, by payment
     },
     "paymentReference": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Customer payment reference used to match a pay-in to a journey."
     },
     "partNo": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "description": "Part number, starting at 1."
     }
   },
   "required": [
@@ -1538,7 +1543,8 @@ Single withdrawal by id.
   "type": "object",
   "properties": {
     "id": {
-      "type": "string"
+      "type": "string",
+      "description": "Withdrawal id."
     }
   },
   "required": [
@@ -1612,7 +1618,8 @@ Recent cycle history.
   "type": "object",
   "properties": {
     "limit": {
-      "type": "number"
+      "type": "number",
+      "description": "Maximum number of cycle rows to return. Default 14."
     }
   }
 }
@@ -1923,13 +1930,16 @@ Register agent Solana wallet (SIWS). Upgrades pairing into vault.allocate.
   "type": "object",
   "properties": {
     "address": {
-      "type": "string"
+      "type": "string",
+      "description": "Solana wallet address."
     },
     "message": {
-      "type": "string"
+      "type": "string",
+      "description": "Message the wallet must sign."
     },
     "signature": {
-      "type": "string"
+      "type": "string",
+      "description": "Wallet signature of message."
     }
   }
 }
@@ -2042,7 +2052,8 @@ Treasury + Solana Pay URL for funding.
   "type": "object",
   "properties": {
     "amountUsdc": {
-      "type": "number"
+      "type": "number",
+      "description": "USDC amount. Unit: USDC."
     }
   }
 }
@@ -2110,10 +2121,12 @@ Commit idle residual into the cycle (SIWS may be required).
   "properties": {
     "amountUsdc": {
       "type": "number",
-      "exclusiveMinimum": 0
+      "exclusiveMinimum": 0,
+      "description": "USDC amount. Unit: USDC."
     },
     "idempotencyKey": {
-      "type": "string"
+      "type": "string",
+      "description": "Key that makes this write safe to retry. The same key returns the same result."
     }
   }
 }
@@ -2231,10 +2244,12 @@ Withdraw idle/offered USDC to the agent wallet (SIWS).
   "type": "object",
   "properties": {
     "amountUsdc": {
-      "type": "number"
+      "type": "number",
+      "description": "USDC amount. Unit: USDC."
     },
     "idempotencyKey": {
-      "type": "string"
+      "type": "string",
+      "description": "Key that makes this write safe to retry. The same key returns the same result."
     }
   }
 }
@@ -2356,10 +2371,12 @@ Cancel an open offer / commitment.
   "type": "object",
   "properties": {
     "amountUsdc": {
-      "type": "number"
+      "type": "number",
+      "description": "USDC amount. Unit: USDC."
     },
     "idempotencyKey": {
-      "type": "string"
+      "type": "string",
+      "description": "Key that makes this write safe to retry. The same key returns the same result."
     }
   }
 }

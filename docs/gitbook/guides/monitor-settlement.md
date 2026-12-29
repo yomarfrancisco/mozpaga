@@ -2,7 +2,7 @@
 
 This tutorial builds a read-only agent that watches one operator payment from pay-in to payout. It uses live `corridor.read` tools. It does not move money, publish proofs, or treat a wallet balance change as confirmation of a particular payment. To try the same reads on synthetic data first, use [Try the sandbox](../quickstart/sandbox.md).
 
-Agents cannot execute customer payouts. There are no agent webhooks. Poll `get_payments` for the current snapshot, and `get_events` for recorded journey events after a cursor.
+Agents cannot execute customer payouts. There are no agent webhooks. Poll `get_payments` for the current snapshot, and `get_events` for recorded changes. Start each `get_events` poll with no cursor, then pass `nextCursor` while `hasMore` is true. Keep the event ids you have already handled.
 
 ## What you need
 
@@ -183,7 +183,7 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_events \
   -d '{"paymentReference":"EXAMPLE-REF"}'
 ```
 
-Page with `limit` from 1 to 50. When `hasMore` is true, call again with `cursor` set to `nextCursor`. After the last page, keep `latestCursor` and poll with that cursor to read later events.
+Page with `limit` from 1 to 50. When `hasMore` is true, call again with `cursor` set to `nextCursor`. Start each poll with no cursor, then pass `nextCursor` while `hasMore` is true. Keep the event ids you have already handled. The same id can appear again.
 
 ## 9. Polling loop
 
@@ -193,7 +193,7 @@ loop:
   get_rates          # live quote and payout rules
   get_calendar       # release times and committed holiday lists
   get_payments       # journeys for this paymentReference
-  get_events         # recorded events after latestCursor
+  get_events         # start with no cursor; follow nextCursor while hasMore
   if no journey matches this paymentReference: report recognition as unconfirmed
   if journey incomplete: report paidZar, remainingZar, nextLandingLabel, slot statuses
   if a slot is paid: get_proof for this paymentReference and part

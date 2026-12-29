@@ -26,7 +26,7 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        code: { type: 'string' },
+        code: { type: 'string', description: 'Pairing code.' },
         name: { type: 'string', description: 'Cursor, OpenClaw, or Claude' },
       },
       required: ['code'],
@@ -55,22 +55,29 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
   {
     name: 'get_payments',
     description:
-      'Operator ref, wallets, payout rules, this cycle’s budget, payment journeys (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.',
+      'Operator ref, wallets, payout rules, this cycle’s budget, every payment journey (when each part lands), recent activity. Quote journeys for landing times — not a 15:00 cut-off.',
     scope: SCOPE_CORRIDOR_READ,
     inputSchema: { type: 'object', properties: { api_key: { type: 'string' } } },
   },
   {
     name: 'get_events',
     description:
-      'Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
+      'Cursor-based settlement events derived from this pairing’s payout journeys. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. Not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
     scope: SCOPE_CORRIDOR_READ,
     inputSchema: {
       type: 'object',
       properties: {
         api_key: { type: 'string' },
-        cursor: { type: 'string', description: 'Opaque cursor from a previous get_events page' },
-        limit: { type: 'integer', minimum: 1, maximum: 50 },
-        paymentReference: { type: 'string', minLength: 1 },
+        cursor: {
+          type: 'string',
+          description: 'Pass nextCursor from the previous page of this poll. Start each poll with no cursor.',
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum number of events to return.' },
+        paymentReference: {
+          type: 'string',
+          minLength: 1,
+          description: 'Customer payment reference used to match a pay-in to a journey.',
+        },
       },
     },
   },
@@ -83,8 +90,12 @@ export const CORRIDOR_TOOLS: McpToolDef[] = [
       type: 'object',
       properties: {
         api_key: { type: 'string' },
-        paymentReference: { type: 'string', minLength: 1 },
-        partNo: { type: 'integer', minimum: 1 },
+        paymentReference: {
+          type: 'string',
+          minLength: 1,
+          description: 'Customer payment reference used to match a pay-in to a journey.',
+        },
+        partNo: { type: 'integer', minimum: 1, description: 'Part number, starting at 1.' },
       },
       required: ['paymentReference'],
     },
@@ -140,7 +151,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: {
       type: 'object',
-      properties: { id: { type: 'string' } },
+      properties: { id: { type: 'string', description: 'Withdrawal id.' } },
       required: ['id'],
     },
   },
@@ -148,7 +159,10 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     name: 'get_cycle_history',
     description: 'Recent cycle history.',
     scope: SCOPE_VAULT_ALLOCATE,
-    inputSchema: { type: 'object', properties: { limit: { type: 'number' } } },
+    inputSchema: {
+      type: 'object',
+      properties: { limit: { type: 'number', description: 'Maximum number of cycle rows to return. Default 14.' } },
+    },
   },
   {
     name: 'get_cycle_risk',
@@ -171,9 +185,9 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        address: { type: 'string' },
-        message: { type: 'string' },
-        signature: { type: 'string' },
+        address: { type: 'string', description: 'Solana wallet address.' },
+        message: { type: 'string', description: 'Message the wallet must sign.' },
+        signature: { type: 'string', description: 'Wallet signature of message.' },
       },
     },
   },
@@ -183,7 +197,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: {
       type: 'object',
-      properties: { amountUsdc: { type: 'number' } },
+      properties: { amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' } },
     },
   },
   {
@@ -193,8 +207,11 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number', exclusiveMinimum: 0 },
-        idempotencyKey: { type: 'string' },
+        amountUsdc: { type: 'number', exclusiveMinimum: 0, description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
       },
     },
   },
@@ -205,8 +222,11 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
-        idempotencyKey: { type: 'string' },
+        amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
       },
     },
   },
@@ -217,8 +237,11 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
-        idempotencyKey: { type: 'string' },
+        amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
       },
     },
   },

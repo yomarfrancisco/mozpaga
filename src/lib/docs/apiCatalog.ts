@@ -212,7 +212,9 @@ export function listDocsApiOperations(surface?: 'desk' | 'vault'): DocsApiOperat
           ? 'Sandbox returns the same mandate refusal as production. Agents cannot split payouts.'
           : 'Available on the public sandbox.'
         : 'Not available on the public sandbox.',
-      params: fieldsFrom(requestSchema(op)).filter((field) => field.name !== 'api_key'),
+      params: applyFieldDescriptions(
+        fieldsFrom(requestSchema(op)).filter((field) => field.name !== 'api_key'),
+      ),
       response: applyFieldDescriptions(fieldsFrom(flattenSchema(asSchema(ok?.schema)))),
       statusValues: statusValues(flattenSchema(asSchema(ok?.schema))),
       errors: errorsFrom(op),
@@ -252,7 +254,9 @@ export function listDocsApiOperations(surface?: 'desk' | 'vault'): DocsApiOperat
       sandboxNote: sandbox
         ? 'Available on the public sandbox as a synthetic read or pairing call.'
         : 'Not executed from the public sandbox. Production examples are copy-only.',
-      params: fieldsFrom(requestSchema(op)).filter((field) => field.name !== 'api_key'),
+      params: applyFieldDescriptions(
+        fieldsFrom(requestSchema(op)).filter((field) => field.name !== 'api_key'),
+      ),
       response: applyFieldDescriptions(fieldsFrom(flattenSchema(asSchema(ok?.schema)))),
       statusValues: statusValues(flattenSchema(asSchema(ok?.schema))),
       errors: errorsFrom(op),

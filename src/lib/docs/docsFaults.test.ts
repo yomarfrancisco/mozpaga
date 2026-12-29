@@ -29,6 +29,7 @@ describe('docs faults', () => {
     assert.ok(rateLimit.some((hit) => hit.href === 'faq' && hit.hash === 'operations'))
     assert.ok(rateLimit.every((hit) => `${hit.title} ${hit.section} ${hit.snippet}`.toLowerCase().includes('rate limit')))
     const unauthorized = searchDocsPack('401')
+    assert.equal(unauthorized[0]?.href, 'errors-and-ops')
     assert.ok(unauthorized.some((hit) => hit.href === 'errors-and-ops' && hit.hash === 'access'))
     assert.ok(unauthorized.some((hit) => hit.hash === 'errors'))
     const paths = searchDocsPack('22,400')
@@ -41,6 +42,7 @@ describe('docs faults', () => {
     for (const op of listDocsApiOperations()) {
       const filled = fillFieldsFromExample(op.response, op.exampleResponse)
       for (const path of undescribedFields(filled)) missing.push(`${op.surface}/${op.tool}:${path}`)
+      for (const path of undescribedFields(op.params)) missing.push(`${op.surface}/${op.tool}:request.${path}`)
     }
     assert.deepEqual(missing, [])
     const payments = markdownForDocsPath(['rest', 'desk', 'get_payments']) || ''
@@ -52,18 +54,18 @@ describe('docs faults', () => {
 
   it('shows expected sandbox results on the quickstart pages', () => {
     const sandbox = docsPackPage('quickstart/sandbox')?.html || ''
-    assert.match(sandbox, /Expected response/)
+    assert.match(sandbox, /Expected response, shortened/)
     assert.match(sandbox, /sandbox_demo/)
     assert.match(sandbox, /SANDBOX-PROOF-1/)
     assert.match(sandbox, /remainingZar": 12000/)
     const production = docsPackPage('quickstart/rest')?.html || ''
-    assert.match(production, /Expected response/)
+    assert.match(production, /Expected response, shortened/)
     assert.match(production, /revoked": true/)
     const sandboxMd = fs.readFileSync('docs/gitbook/quickstart/sandbox.md', 'utf8')
-    assert.match(sandboxMd, /Expected response/)
+    assert.match(sandboxMd, /Expected response, shortened/)
     assert.match(sandboxMd, /SANDBOX-PROOF-1/)
     const restMd = fs.readFileSync('docs/gitbook/quickstart/rest.md', 'utf8')
-    assert.match(restMd, /Expected response/)
+    assert.match(restMd, /Expected response, shortened/)
     assert.match(restMd, /"revoked": true/)
   })
 
@@ -84,6 +86,25 @@ describe('docs faults', () => {
     assert.match(
       docsPackPage('concepts/how-settlement-works')?.html || '',
       /\/docs-pack\/assets\/paga-architecture\.png/,
+    )
+  })
+
+  it('tells clients to start each get_events poll with no cursor', () => {
+    const faq = docsPackPage('faq')?.html || ''
+    const monitor = docsPackPage('guides/monitor-settlement')?.html || ''
+    const events = docsPackPage('rest/desk/get_events')
+    assert.match(faq, /Start each <code>get_events<\/code> poll with no cursor/)
+    assert.match(monitor, /Start each <code>get_events<\/code> poll with no cursor/)
+    assert.match(events?.note || '', /Start each poll with no cursor/)
+    assert.doesNotMatch(faq, /last cursor/)
+    assert.doesNotMatch(monitor, /latestCursor/)
+    assert.match(
+      fs.readFileSync('docs/gitbook/guides/monitor-settlement.md', 'utf8'),
+      /Start each `get_events` poll with no cursor/,
+    )
+    assert.match(
+      fs.readFileSync('docs/gitbook/faq.md', 'utf8'),
+      /Start each `get_events` poll with no cursor/,
     )
   })
 })

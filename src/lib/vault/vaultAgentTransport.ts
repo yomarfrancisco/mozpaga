@@ -30,8 +30,8 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        code: { type: 'string' },
-        name: { type: 'string' },
+        code: { type: 'string', description: 'Pairing code.' },
+        name: { type: 'string', description: 'Display name.' },
       },
       required: ['code'],
     },
@@ -71,7 +71,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     description: 'Single withdrawal by id.',
     inputSchema: {
       type: 'object',
-      properties: { id: { type: 'string' } },
+      properties: { id: { type: 'string', description: 'Withdrawal id.' } },
       required: ['id'],
     },
   },
@@ -80,7 +80,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     description: 'Recent cycle history.',
     inputSchema: {
       type: 'object',
-      properties: { limit: { type: 'number' } },
+      properties: { limit: { type: 'number', description: 'Maximum number of cycle rows to return. Default 14.' } },
     },
   },
   {
@@ -104,7 +104,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     description: 'Recent vault float snapshots.',
     inputSchema: {
       type: 'object',
-      properties: { limit: { type: 'number' } },
+      properties: { limit: { type: 'number', description: 'Maximum number of float samples to return. Default 96.' } },
     },
   },
   {
@@ -118,9 +118,9 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        address: { type: 'string' },
-        message: { type: 'string' },
-        signature: { type: 'string' },
+        address: { type: 'string', description: 'Solana wallet address.' },
+        message: { type: 'string', description: 'Message the wallet must sign.' },
+        signature: { type: 'string', description: 'Wallet signature of message.' },
       },
       required: ['address'],
     },
@@ -130,7 +130,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     description: 'Treasury + Solana Pay URL for funding (no SIWS).',
     inputSchema: {
       type: 'object',
-      properties: { amountUsdc: { type: 'number' } },
+      properties: { amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' } },
     },
   },
   {
@@ -139,8 +139,11 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number', exclusiveMinimum: 0 },
-        idempotencyKey: { type: 'string' },
+        amountUsdc: { type: 'number', exclusiveMinimum: 0, description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
       },
     },
   },
@@ -150,11 +153,14 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
-        idempotencyKey: { type: 'string' },
-        message: { type: 'string' },
-        signature: { type: 'string' },
-        address: { type: 'string' },
+        amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
+        message: { type: 'string', description: 'Message the wallet must sign.' },
+        signature: { type: 'string', description: 'Wallet signature of message.' },
+        address: { type: 'string', description: 'Solana wallet address.' },
       },
     },
   },
@@ -164,8 +170,11 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        amountUsdc: { type: 'number' },
-        idempotencyKey: { type: 'string' },
+        amountUsdc: { type: 'number', description: 'USDC amount. Unit: USDC.' },
+        idempotencyKey: {
+          type: 'string',
+          description: 'Key that makes this write safe to retry. The same key returns the same result.',
+        },
       },
     },
   },
@@ -306,6 +315,10 @@ function openApiOperation(op: VaultRestOperation) {
       in: 'query',
       required: false,
       schema: { type: 'number' },
+      description:
+        op.path === '/cycles'
+          ? 'Maximum number of cycle rows to return. Default 14.'
+          : 'Maximum number of float samples to return. Default 96.',
     })
   }
   if (op.path === '/withdrawals/{id}') {
@@ -314,6 +327,7 @@ function openApiOperation(op: VaultRestOperation) {
       in: 'path',
       required: true,
       schema: { type: 'string' },
+      description: 'Withdrawal id.',
     })
   }
   if (op.method === 'POST' && op.tool !== 'pair') {

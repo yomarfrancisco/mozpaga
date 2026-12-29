@@ -69,7 +69,9 @@ function fieldRows(schema: Schema | null, requiredHint?: string[], withDescripti
     const field = asSchema(raw) || {}
     const req = required.has(name) ? 'required' : 'optional'
     if (!withDescription) return `| \`${name}\` | ${schemaType(field)} | ${req} |`
-    const description = escapeMarkdownTableCell(describeDocsField(name, name) || '—')
+    const description = escapeMarkdownTableCell(
+      String(field.description || describeDocsField(name, name) || '—'),
+    )
     return `| \`${name}\` | ${schemaType(field)} | ${req} | ${description} |`
   })
 }
@@ -85,7 +87,10 @@ function nestedFieldSections(schema: Schema | null): string[] {
     if (!nested) continue
     lines.push('', `##### \`${name}\``, '', '| Field | Type | Description |', '|---|---|---|')
     for (const [child, childRaw] of Object.entries(nested)) {
-      const description = escapeMarkdownTableCell(describeDocsField(child, `${name}.${child}`) || '—')
+      const childField = asSchema(childRaw) || {}
+      const description = escapeMarkdownTableCell(
+        String(childField.description || describeDocsField(child, `${name}.${child}`) || '—'),
+      )
       lines.push(`| \`${child}\` | ${schemaType(asSchema(childRaw))} | ${description} |`)
     }
   }
@@ -192,21 +197,25 @@ function renderOperation(params: {
     return param && !param.$ref
   })
   if (visibleParams.length) {
-    lines.push('', '#### Parameters', '', '| Name | In | Type | Required |', '|---|---|---|---|')
+    lines.push('', '#### Parameters', '', '| Name | In | Type | Required | Description |', '|---|---|---|---|---|')
     for (const item of visibleParams) {
       const param = asSchema(item) || {}
       const schema = asSchema(param.schema)
+      const name = String(param.name)
+      const description = escapeMarkdownTableCell(
+        String(param.description || describeDocsField(name, name) || '—'),
+      )
       lines.push(
-        `| \`${String(param.name)}\` | ${String(param.in)} | ${schemaType(schema)} | ${param.required ? 'required' : 'optional'} |`,
+        `| \`${name}\` | ${String(param.in)} | ${schemaType(schema)} | ${param.required ? 'required' : 'optional'} | ${description} |`,
       )
     }
   }
 
   if (req) {
-    const rows = fieldRows(req)
+    const rows = fieldRows(req, undefined, true)
     lines.push('', '#### Request', '')
     if (rows.length) {
-      lines.push('| Field | Type | Required |', '|---|---|---|', ...rows)
+      lines.push('| Field | Type | Required | Description |', '|---|---|---|---|', ...fieldRows(req, undefined, true))
     } else {
       lines.push('Empty JSON object, or omit the body on GET.')
     }

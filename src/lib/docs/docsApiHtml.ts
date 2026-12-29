@@ -103,7 +103,7 @@ export function docsApiHtmlParams(op: DocsApiOperation): DocsApiField[] {
       children: undefined,
     })
   }
-  return [...op.params, ...extra]
+  return applyFieldDescriptions([...op.params, ...extra])
 }
 
 export function docsApiQueryNames(op: DocsApiOperation): string[] {

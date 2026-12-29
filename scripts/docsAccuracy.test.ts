@@ -249,6 +249,7 @@ describe('docs accuracy against implementation', () => {
     assert.deepEqual(mcpProof?.inputSchema.properties && (mcpProof.inputSchema.properties as { partNo: unknown }).partNo, {
       type: 'integer',
       minimum: 1,
+      description: 'Part number, starting at 1.',
     })
   })
 

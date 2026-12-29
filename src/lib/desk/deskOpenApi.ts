@@ -290,7 +290,7 @@ export function buildDeskOpenApi() {
           operationId: 'get_payments',
           summary: 'Operator reference, balances, payout journeys and recent activity',
           description:
-            'Journeys are the transaction-specific settlement record. A wallet balance change alone does not confirm a particular payment. This payload does not include a proof identifier.',
+            'Journeys are the transaction-specific settlement record. journeys lists every payment for this pairing. A wallet balance change alone does not confirm a particular payment. This payload does not include a proof identifier.',
           'x-openai-isConsequential': false,
           'x-paga-scope': 'corridor.read',
           security: [{ bearerAuth: [] }],
@@ -382,7 +382,7 @@ export function buildDeskOpenApi() {
           operationId: 'get_events',
           summary: 'Cursor-based settlement events derived from this pairing’s journeys',
           description:
-            'Read-only feed of recorded journey events for this pairing. Events are oldest first. Pass cursor from nextCursor or latestCursor to read later events. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
+            'Read-only feed of recorded journey events for this pairing. Events are oldest first. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.',
           'x-openai-isConsequential': false,
           'x-paga-scope': 'corridor.read',
           security: [{ bearerAuth: [] }],
@@ -390,7 +390,7 @@ export function buildDeskOpenApi() {
             {
               cursor: {
                 type: 'string',
-                description: 'Opaque cursor from a previous get_events page',
+                description: 'Pass nextCursor from the previous page of this poll. Start each poll with no cursor.',
               },
               limit: {
                 type: 'integer',
@@ -596,8 +596,8 @@ export function buildDeskOpenApi() {
                   type: 'object',
                   required: ['amountZar', 'linkedBankId'],
                   properties: {
-                    amountZar: { type: 'number' },
-                    linkedBankId: { type: 'string' },
+                    amountZar: { type: 'number', description: 'Rand amount for this leg. Unit: ZAR.' },
+                    linkedBankId: { type: 'string', description: 'Linked bank id for this leg.' },
                   },
                 },
               },

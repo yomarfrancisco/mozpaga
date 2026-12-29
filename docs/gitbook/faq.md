@@ -44,7 +44,7 @@ Sell quote = ExchangeRate-API **mid × 1.05 × 1.12** (= mid × **1.176**). Base
 
 ### 11. Payment lifecycle and notifications?
 
-Track via **`get_payments`** (polling). Journeys, slot status and remaining amount come from that payload. There are no agent outbound webhooks. KYC stays in the PAGA app. [Payments](payments-and-guarantees.md). See [Build a settlement monitoring agent](guides/monitor-settlement.md).
+There are no agent outbound webhooks. Poll **`get_payments`** for the current snapshot: journeys, slot status and remaining amount. Poll **`get_events`** for recorded changes. Start each `get_events` poll with no cursor, then pass `nextCursor` while `hasMore` is true. Keep the event `id` values you have already handled. The same id can appear again. KYC stays in the PAGA app. [Payments](payments-and-guarantees.md). See [Build a settlement monitoring agent](guides/monitor-settlement.md).
 
 ### 12. How is a payment split into parts?
 

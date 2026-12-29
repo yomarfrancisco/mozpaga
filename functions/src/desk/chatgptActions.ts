@@ -451,7 +451,7 @@ const MCP_TOOLS = [
   {
     name: 'get_payments',
     description:
-      'Operator ref, yourWallet, payout rules, this cycle’s budget, payment journeys (when each part lands), activity. Quote journeys for landing times — never a 15:00 cut-off.',
+      'Operator ref, yourWallet, payout rules, this cycle’s budget, every payment journey (when each part lands), activity. Quote journeys for landing times — never a 15:00 cut-off.',
     inputSchema: {
       type: 'object',
       required: ['api_key'],
@@ -461,7 +461,7 @@ const MCP_TOOLS = [
   {
     name: 'get_events',
     description:
-      'Cursor-based settlement events derived from this pairing’s payout journeys. Poll with cursor. Not a webhook. get_payments remains the current snapshot.',
+      'Cursor-based settlement events derived from this pairing’s payout journeys. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. Not a webhook. get_payments remains the current snapshot.',
     inputSchema: {
       type: 'object',
       required: ['api_key'],
@@ -556,7 +556,7 @@ const PUBLIC_MCP_TOOLS = [
     name: 'get_payments',
     title: 'Get payments status',
     description:
-      'Returns this signed-in operator’s payment reference, wallet balances, payout rules, this cycle’s budget, payment journeys (when each part lands), last pay-in/payout, and recent activity. Quote journeys for landing times — never a 15:00 cut-off. Does not move money.',
+      'Returns this signed-in operator’s payment reference, wallet balances, payout rules, this cycle’s budget, every payment journey (when each part lands), last pay-in/payout, and recent activity. Quote journeys for landing times — never a 15:00 cut-off. Does not move money.',
     annotations: { title: 'Get payments status', readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
   },
@@ -564,7 +564,7 @@ const PUBLIC_MCP_TOOLS = [
     name: 'get_events',
     title: 'Get settlement events',
     description:
-      'Returns cursor-based settlement events derived from this operator’s payout journeys. Poll with cursor. Not a webhook. Does not move money.',
+      'Returns cursor-based settlement events derived from this operator’s payout journeys. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. Not a webhook. Does not move money.',
     annotations: { title: 'Get settlement events', readOnlyHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',

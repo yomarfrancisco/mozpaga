@@ -48,30 +48,34 @@ export function payoutRulesPayload() {
   }
 }
 
-export function serializeJourneySlot(slot: JourneySlot) {
+export function serializeJourneySlot(slot: Partial<JourneySlot> | null | undefined) {
+  const row = slot || {}
+  const plannedAtMs = Number(row.plannedAtMs) || 0
+  const paidAtMs = Number(row.paidAtMs) || 0
   return {
-    id: slot.id,
-    kind: slot.kind,
-    status: slot.status,
-    amountZar: roundMajor(Number(slot.plannedAmountZar) || 0),
-    paidZar: roundMajor(Number(slot.paidAmountZar) || 0),
-    atMs: slot.plannedAtMs,
-    atLabel: formatPayoutWhenLabel(slot.plannedAtMs),
-    paidAtMs: slot.paidAtMs,
-    paidAtLabel: slot.paidAtMs ? formatPayoutWhenLabel(slot.paidAtMs) : null,
+    id: row.id || null,
+    kind: row.kind || null,
+    status: row.status || null,
+    amountZar: roundMajor(Number(row.plannedAmountZar) || 0),
+    paidZar: roundMajor(Number(row.paidAmountZar) || 0),
+    atMs: plannedAtMs || null,
+    atLabel: plannedAtMs ? formatPayoutWhenLabel(plannedAtMs) : null,
+    paidAtMs: paidAtMs || null,
+    paidAtLabel: paidAtMs ? formatPayoutWhenLabel(paidAtMs) : null,
   }
 }
 
-export function serializeJourney(j: PayoutJourney) {
+export function serializeJourney(j: Partial<PayoutJourney> & { journeyId?: string }) {
   const totalZar = roundMajor(Number(j.totalZar) || 0)
   const paidZar = roundMajor(Number(j.paidZar) || 0)
   const remainingZar = roundMajor(Math.max(0, totalZar - paidZar))
+  const acceptedAtMs = Number(j.acceptedAtMs) || 0
   const nextLandingAtMs = j.complete ? null : j.nextSlotAtMs ?? null
   return {
-    journeyId: j.journeyId,
-    paymentReference: j.paymentReference,
-    acceptedAtMs: j.acceptedAtMs,
-    acceptedAtLabel: formatPayoutWhenLabel(j.acceptedAtMs),
+    journeyId: j.journeyId || null,
+    paymentReference: j.paymentReference || j.journeyId || null,
+    acceptedAtMs: acceptedAtMs || null,
+    acceptedAtLabel: acceptedAtMs ? formatPayoutWhenLabel(acceptedAtMs) : null,
     mznAccepted: roundMajor(Number(j.mznAccepted) || 0),
     sellRate: Number(j.sellRate) || 0,
     totalZar,
@@ -82,13 +86,32 @@ export function serializeJourney(j: PayoutJourney) {
     nextLandingAtMs,
     nextLandingLabel: nextLandingAtMs ? formatPayoutWhenLabel(nextLandingAtMs) : null,
     payoutBankTag: j.payoutBankTag || null,
-    slots: Array.isArray(j.slots) ? j.slots.map(serializeJourneySlot) : [],
+    slots: Array.isArray(j.slots) ? j.slots.filter(Boolean).map(serializeJourneySlot) : [],
+  }
+}
+
+export function normalizeJourneyRecord(
+  id: string,
+  data: Record<string, unknown> | undefined,
+): PayoutJourney {
+  const row = data || {}
+  const journeyId = String(row.journeyId || id)
+  const paymentReference =
+    typeof row.paymentReference === 'string' && row.paymentReference
+      ? row.paymentReference
+      : journeyId
+  return {
+    ...(row as PayoutJourney),
+    journeyId,
+    paymentReference,
+    acceptedAtMs: Number(row.acceptedAtMs) || 0,
+    slots: Array.isArray(row.slots) ? (row.slots as PayoutJourney['slots']) : [],
   }
 }
 
 export async function loadJourneyRecordsForUser(db: FirebaseFirestore.Firestore, uid: string) {
-  const snap = await db.collection(PAYOUT_JOURNEYS).where('userId', '==', uid).limit(25).get()
-  const rows = snap.docs.map((d) => d.data() as PayoutJourney)
+  const snap = await db.collection(PAYOUT_JOURNEYS).where('userId', '==', uid).get()
+  const rows = snap.docs.map((d) => normalizeJourneyRecord(d.id, d.data() as Record<string, unknown>))
   rows.sort((a, b) => (Number(b.acceptedAtMs) || 0) - (Number(a.acceptedAtMs) || 0))
   return rows
 }

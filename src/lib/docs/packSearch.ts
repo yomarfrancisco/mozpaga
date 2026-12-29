@@ -144,13 +144,19 @@ export function searchDocsPack(query: string, index = loadDocsPackSearchIndex())
     if (parts.length > 1 && !phraseHit) continue
     const titleHit = normalize(doc.title).includes(phrase)
     const sectionHit = normalize(doc.section).includes(phrase)
+    const statusQuery = /^\d{3}$/.test(q)
     hits.push({
       title: doc.title,
       href: doc.href,
       hash: doc.hash,
       section: doc.section,
       snippet: snippetFor(doc.text, q),
-      score: (phraseHit ? 8 : 0) + (titleHit ? 4 : 0) + (sectionHit ? 2 : 0) + (doc.hash ? 1 : 0),
+      score:
+        (phraseHit ? 8 : 0) +
+        (titleHit ? 4 : 0) +
+        (sectionHit ? 2 : 0) +
+        (doc.hash ? 1 : 0) +
+        (statusQuery && doc.href === 'errors-and-ops' ? 20 : 0),
     })
   }
   hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))

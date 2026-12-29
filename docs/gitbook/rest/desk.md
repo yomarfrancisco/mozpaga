@@ -34,10 +34,10 @@ Exchange the 15-minute pairing code from the PAGA app. Save api_key for later to
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `code` | string | required |
-| `name` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `code` | string | required | Pairing code, for example ABCD-EFGH |
+| `name` | string | optional | Cursor, OpenClaw, Claude or ChatGPT |
 
 #### Example request
 
@@ -129,9 +129,9 @@ Live sell rate, payout rules, pay-in accounts and conversion helpers
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
 
 #### Example request
 
@@ -282,10 +282,10 @@ Read-only operating calendar. Returns timezone Africa/Johannesburg, the 09:00–
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
-| `year` | integer | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
+| `year` | integer | optional | Optional published calendar year, for example 2026 |
 
 #### Example request
 
@@ -477,13 +477,13 @@ Operator reference, balances, payout journeys and recent activity
 - **Scope:** `corridor.read`
 - **Authentication:** Bearer `api_key`
 
-Journeys are the transaction-specific settlement record. A wallet balance change alone does not confirm a particular payment. This payload does not include a proof identifier.
+Journeys are the transaction-specific settlement record. journeys lists every payment for this pairing. A wallet balance change alone does not confirm a particular payment. This payload does not include a proof identifier.
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
 
 #### Example request
 
@@ -862,16 +862,16 @@ Cursor-based settlement events derived from this pairing’s journeys
 - **Scope:** `corridor.read`
 - **Authentication:** Bearer `api_key`
 
-Read-only feed of recorded journey events for this pairing. Events are oldest first. Pass cursor from nextCursor or latestCursor to read later events. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
+Read-only feed of recorded journey events for this pairing. Events are oldest first. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. This is not a webhook. get_payments remains the current snapshot. Events do not include a proof identifier.
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
-| `cursor` | string | optional |
-| `limit` | integer | optional |
-| `paymentReference` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
+| `cursor` | string | optional | Pass nextCursor from the previous page of this poll. Start each poll with no cursor. |
+| `limit` | integer | optional | Page size. Default 20. Maximum 50. |
+| `paymentReference` | string | optional | Optional journey paymentReference filter |
 
 #### Example request
 
@@ -936,7 +936,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
   "nextCursor": null,
   "latestCursor": "eyJ2IjoxLCJhdE1zIjoxNzk3NDI2NjAwMDAwLCJ0eXBlIjoic2xvdC5wYWlkIiwiaWQiOiJzbG90LnBhaWQ6ZXhhbXBsZS1qb3VybmV5LWltbToxNzk3NDI2NjAwMDAwIn0",
   "hasMore": false,
-  "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier."
+  "note": "Events are derived from this pairing’s payout journeys. They are not webhooks. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. get_payments remains the current snapshot. These events do not include a proof identifier."
 }
 ```
 
@@ -946,8 +946,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 |---|---|---|---|
 | `ok` | boolean | optional | True when the call succeeded. |
 | `events` | array | optional | Settlement events, oldest first. |
-| `nextCursor` | string \| null | optional | Cursor to send on the next get_events call. Null when there is no later page. |
-| `latestCursor` | string \| null | optional | Cursor for the newest event in this response. Save it and send it as cursor next time. |
+| `nextCursor` | string \| null | optional | Cursor to send on the next page of this poll. Null when there is no later page. |
+| `latestCursor` | string \| null | optional | Cursor for the newest event in this response. Kept for compatibility. Do not use it to start the next poll. |
 | `hasMore` | boolean | optional | True when more events remain after this page. |
 | `note` | string | optional | Handler note for this response. Read it with the payload. |
 
@@ -1015,11 +1015,11 @@ Owner-isolated lookup by paymentReference and optional partNo. Returns the same 
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
-| `paymentReference` | string | required |
-| `partNo` | integer | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
+| `paymentReference` | string | required | Journey paymentReference from get_payments |
+| `partNo` | integer | optional | Optional 1-based payout part. Omit to return every part of this payment. |
 
 #### Example request
 
@@ -1189,9 +1189,9 @@ Verified payout bank accounts, masked
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
 
 #### Example request
 
@@ -1290,9 +1290,9 @@ Scopes and desk or vault mandates for this pairing
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
 
 #### Example request
 
@@ -1408,10 +1408,10 @@ Unavailable to agent keys. Agent mandates keep canSplitPayouts off. Calls return
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `api_key` | string | optional |
-| `legs` | array | required |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | string | optional | api_key returned by pair. REST clients should send Authorization: Bearer. ChatGPT Actions may pass api_key in the JSON body. |
+| `legs` | array | required | Payout split legs. Each leg names a linked bank and a rand amount. |
 
 #### Example request
 

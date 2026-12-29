@@ -111,4 +111,61 @@ describe('settlementEventsFromJourneys', () => {
     )
     assert.deepEqual(assembleSrcEvents([journey], { limit: 2 }).json, first.json)
   })
+
+  it('misses a late earlier payment when polling from latestCursor, and finds it on a fresh walk', () => {
+    const laterPaidAtMs = sastToUtcMs(2026, 12, 16, 15, 10, 0)
+    const earlierPaidAtMs = sastToUtcMs(2026, 12, 16, 14, 30, 0)
+    const payB = {
+      journeyId: 'PAY-B',
+      paymentReference: 'PAY-B',
+      acceptedAtMs: sastToUtcMs(2026, 12, 16, 15, 0, 0),
+      complete: false,
+      slots: [
+        {
+          id: 'pay-b-imm',
+          index: 0,
+          plannedAmountZar: 10000,
+          paidAmountZar: 10000,
+          status: 'paid',
+          paidAtMs: laterPaidAtMs,
+          payments: [{ eventId: 'pay-b-1', amountZar: 10000, paidAtMs: laterPaidAtMs }],
+        },
+      ],
+    }
+    const payA = {
+      journeyId: 'PAY-A',
+      paymentReference: 'PAY-A',
+      acceptedAtMs: sastToUtcMs(2026, 12, 16, 14, 0, 0),
+      complete: false,
+      slots: [
+        {
+          id: 'pay-a-imm',
+          index: 0,
+          plannedAmountZar: 8000,
+          paidAmountZar: 8000,
+          status: 'paid',
+          paidAtMs: earlierPaidAtMs,
+          payments: [{ eventId: 'pay-a-1', amountZar: 8000, paidAtMs: earlierPaidAtMs }],
+        },
+      ],
+    }
+
+    const first = assembleSettlementEvents([payB], {})
+    const firstPage = first.json as { latestCursor: string | null; events: Array<{ id: string }> }
+    assert.ok(firstPage.latestCursor)
+    assert.equal(
+      firstPage.events.some((event) => event.id === 'slot.paid:pay-b-imm:pay-b-1'),
+      true,
+    )
+
+    const resumed = assembleSettlementEvents([payA, payB], { cursor: firstPage.latestCursor })
+    const resumedIds = (resumed.json as { events: Array<{ id: string }> }).events.map((event) => event.id)
+    assert.equal(resumedIds.includes('slot.paid:pay-a-imm:pay-a-1'), false)
+
+    const fresh = assembleSettlementEvents([payA, payB], {})
+    const freshIds = (fresh.json as { events: Array<{ id: string }> }).events.map((event) => event.id)
+    assert.equal(freshIds.includes('slot.paid:pay-a-imm:pay-a-1'), true)
+    assert.equal(freshIds.includes('slot.paid:pay-b-imm:pay-b-1'), true)
+    assert.deepEqual(assembleSrcEvents([payA, payB], {}).json, fresh.json)
+  })
 })

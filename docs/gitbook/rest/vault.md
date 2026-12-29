@@ -42,10 +42,10 @@ Pair with code
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `code` | string | required |
-| `name` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `code` | string | required | Pairing code. |
+| `name` | string | optional | Display name. |
 
 #### Example request
 
@@ -626,9 +626,9 @@ Cycle history
 
 #### Parameters
 
-| Name | In | Type | Required |
-|---|---|---|---|
-| `limit` | query | number | optional |
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `limit` | query | number | optional | Maximum number of cycle rows to return. Default 14. |
 
 #### Example request
 
@@ -829,7 +829,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `drivers` | array | optional | Delivery-risk drivers. Empty while unassessed. |
 | `buffer` | object | optional | First-loss buffer. |
 | `assessment` | object | optional | Whether a calibrated delivery-risk model is published. |
-| `indicators` | object | optional | Observed operational indicators. These are not risk scores. |
+| `indicators` | object | optional | Observed operational indicators. Missing values are null. Stale observations are marked stale. Not a risk score. |
 
 ##### `cycles`
 
@@ -1182,9 +1182,9 @@ Float series
 
 #### Parameters
 
-| Name | In | Type | Required |
-|---|---|---|---|
-| `limit` | query | number | optional |
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `limit` | query | number | optional | Maximum number of float samples to return. Default 96. |
 
 #### Example request
 
@@ -1335,11 +1335,11 @@ Register agent wallet (SIWS)
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `address` | string | required |
-| `message` | string | optional |
-| `signature` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `address` | string | required | Solana wallet address. |
+| `message` | string | optional | Message the wallet must sign. |
+| `signature` | string | optional | Wallet signature of message. |
 
 #### Example request
 
@@ -1453,9 +1453,9 @@ Deposit instructions
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `amountUsdc` | number | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
 
 #### Example request
 
@@ -1554,10 +1554,10 @@ Commit to cycle
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `amountUsdc` | number | optional |
-| `idempotencyKey` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
+| `idempotencyKey` | string | optional | Key that makes this write safe to retry. The same key returns the same result. |
 
 #### Example request
 
@@ -1689,10 +1689,10 @@ Cancel offer
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `amountUsdc` | number | optional |
-| `idempotencyKey` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
+| `idempotencyKey` | string | optional | Key that makes this write safe to retry. The same key returns the same result. |
 
 #### Example request
 
@@ -1942,13 +1942,13 @@ Request withdrawal
 
 #### Request
 
-| Field | Type | Required |
-|---|---|---|
-| `amountUsdc` | number | optional |
-| `idempotencyKey` | string | optional |
-| `message` | string | optional |
-| `signature` | string | optional |
-| `address` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
+| `idempotencyKey` | string | optional | Key that makes this write safe to retry. The same key returns the same result. |
+| `message` | string | optional | Message the wallet must sign. |
+| `signature` | string | optional | Wallet signature of message. |
+| `address` | string | optional | Solana wallet address. |
 
 #### Example request
 
@@ -2087,9 +2087,9 @@ Get withdrawal by id
 
 #### Parameters
 
-| Name | In | Type | Required |
-|---|---|---|---|
-| `id` | path | string | required |
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | required | Withdrawal id. |
 
 #### Example request
 

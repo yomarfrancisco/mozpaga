@@ -3,10 +3,14 @@ import { describe, it } from 'node:test'
 import { sastToUtcMs } from '../routing/routingTime'
 import {
   formatPayoutWhenLabel,
+  loadJourneyRecordsForUser,
+  loadJourneysForUser,
   payoutRulesPayload,
   serializeJourney,
 } from './corridorPayoutRead'
 import type { PayoutJourney } from '../treasury/payoutJourney'
+import { assembleSettlementEvents } from './settlementEvents'
+import { assembleProofLookup } from './payoutProofRead'
 
 describe('payoutRulesPayload', () => {
   it('describes R10k immediate, release times, and R10m 09:00 cycle', () => {
@@ -82,5 +86,107 @@ describe('serializeJourney', () => {
     assert.equal(out.remainingZar, 64_000)
     assert.equal(out.slots[0]?.status, 'paid')
     assert.equal(out.slots[1]?.atLabel, 'Thu 17 Dec 11:00 SAST')
+  })
+})
+
+function fakeDb(rows: Array<{ id: string; data: Record<string, unknown> }>) {
+  return {
+    collection() {
+      return {
+        where() {
+          return {
+            async get() {
+              return {
+                docs: rows.map((row) => ({
+                  id: row.id,
+                  data: () => row.data,
+                })),
+              }
+            },
+          }
+        },
+      }
+    },
+  } as unknown as FirebaseFirestore.Firestore
+}
+
+function journey(id: string, acceptedAtMs: number, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    data: {
+      userId: 'user-1',
+      journeyId: id,
+      paymentReference: id,
+      acceptedAtMs,
+      totalZar: 10000,
+      paidZar: 0,
+      complete: false,
+      slots: [],
+      ...extra,
+    },
+  }
+}
+
+describe('loadJourneyRecordsForUser', () => {
+  it('returns every journey when an account has more than 25 payments', async () => {
+    const rows = Array.from({ length: 26 }, (_, index) =>
+      journey(`PAY-${String(index + 1).padStart(2, '0')}`, 1_700_000_000_000 + index),
+    )
+    const loaded = await loadJourneyRecordsForUser(fakeDb(rows), 'user-1')
+    assert.equal(loaded.length, 26)
+    assert.equal(loaded[0]?.journeyId, 'PAY-26')
+    assert.equal(loaded[25]?.journeyId, 'PAY-01')
+
+    const serialized = await loadJourneysForUser(fakeDb(rows), 'user-1')
+    assert.equal(serialized.length, 26)
+    assert.equal(
+      serialized.some((row) => row.paymentReference === 'PAY-26'),
+      true,
+    )
+
+    const events = assembleSettlementEvents(loaded, { limit: 50 })
+    const ids = new Set(
+      ((events.json as { events: Array<{ journeyId: string }> }).events || []).map((event) => event.journeyId),
+    )
+    assert.equal(ids.has('PAY-26'), true)
+    assert.equal(ids.size, 26)
+
+    const proof = assembleProofLookup({
+      paymentReference: 'PAY-26',
+      partNo: null,
+      journeys: serialized.filter((row) => row.paymentReference === 'PAY-26'),
+      proofs: [],
+    })
+    assert.equal(proof.journeyCount, 1)
+  })
+
+  it('still returns a hand-edited record when fields are missing', async () => {
+    const rows = [
+      {
+        id: 'HAND-EDIT',
+        data: {
+          userId: 'user-1',
+          paymentReference: 'HAND-EDIT',
+        },
+      },
+    ]
+    const loaded = await loadJourneyRecordsForUser(fakeDb(rows), 'user-1')
+    assert.equal(loaded.length, 1)
+    assert.equal(loaded[0]?.journeyId, 'HAND-EDIT')
+    assert.equal(loaded[0]?.paymentReference, 'HAND-EDIT')
+    assert.deepEqual(loaded[0]?.slots, [])
+
+    const serialized = serializeJourney(loaded[0]!)
+    assert.equal(serialized.journeyId, 'HAND-EDIT')
+    assert.equal(serialized.paymentReference, 'HAND-EDIT')
+    assert.deepEqual(serialized.slots, [])
+
+    const proof = assembleProofLookup({
+      paymentReference: 'HAND-EDIT',
+      partNo: null,
+      journeys: [serialized],
+      proofs: [],
+    })
+    assert.equal(proof.journeyCount, 1)
   })
 })

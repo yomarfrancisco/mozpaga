@@ -73,7 +73,7 @@ export type SettlementEventsPage = {
 }
 
 const FEED_NOTE =
-  'Events are derived from this pairing’s payout journeys. They are not webhooks. Poll with cursor to read later events. get_payments remains the current snapshot. These events do not include a proof identifier.'
+  'Events are derived from this pairing’s payout journeys. They are not webhooks. Start each poll with no cursor, then pass nextCursor while hasMore is true. Keep the event ids you have already handled. get_payments remains the current snapshot. These events do not include a proof identifier.'
 
 function slotAmount(slot: NonNullable<SettlementJourneyInput['slots']>[number]): number {
   return roundMajor(Number(slot.plannedAmountZar ?? slot.amountZar) || 0)
@@ -106,12 +106,12 @@ function compareEvents(a: SettlementEvent, b: SettlementEvent): number {
 export function settlementEventsFromJourneys(journeys: SettlementJourneyInput[]): SettlementEvent[] {
   const events: SettlementEvent[] = []
   for (const journey of journeys) {
-    const journeyId = String(journey.journeyId || '')
+    const journeyId = String(journey.journeyId || journey.paymentReference || '')
     if (!journeyId) continue
     const paymentReference =
       typeof journey.paymentReference === 'string' && journey.paymentReference
         ? journey.paymentReference
-        : null
+        : journeyId
     const acceptedAtMs = Number(journey.acceptedAtMs) || 0
     if (acceptedAtMs > 0) {
       events.push({
