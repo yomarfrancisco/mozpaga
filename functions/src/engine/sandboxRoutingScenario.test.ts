@@ -56,8 +56,25 @@ describe('sandbox routing scenario', () => {
     ])
     assert.equal(first.liveExecution, false)
     assert.equal(JSON.stringify(first).includes('particle'), false)
-    assert.equal(JSON.stringify(first).includes('deliveryProbability'), false)
     assert.equal(JSON.stringify(first).includes('meanCapacity'), false)
+    const initialOdds = initial && 'consideredSplits' in initial ? initial.consideredSplits : []
+    const chosen = initial && 'chosenSplit' in initial ? initial.chosenSplit : null
+    assert.equal(Array.isArray(initialOdds) && initialOdds.length === 23, true)
+    assert.equal(chosen && 'chance' in chosen ? chosen.chance : null, 0.3688)
+    const beforeOdds =
+      reallocation && 'consideredSplitsWithoutNewEvidence' in reallocation
+        ? reallocation.consideredSplitsWithoutNewEvidence
+        : []
+    const afterOdds = reallocation && 'consideredSplits' in reallocation ? reallocation.consideredSplits : []
+    assert.equal(Array.isArray(beforeOdds) && beforeOdds.length === 13, true)
+    assert.equal(Array.isArray(afterOdds) && afterOdds.length === 13, true)
+    assert.equal(
+      reallocation && 'chosenSplitWithoutNewEvidence' in reallocation
+        ? reallocation.chosenSplitWithoutNewEvidence.chance
+        : null,
+      0.6048,
+    )
+    assert.equal(reallocation && 'chosenSplit' in reallocation ? reallocation.chosenSplit.chance : null, 0.5147)
   })
 
   it('keeps the published reallocation when the later R5 000 decline is omitted', () => {

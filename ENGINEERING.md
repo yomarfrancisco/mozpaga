@@ -55,7 +55,7 @@ Cycle jobs: [`functions/src/vault/capitalCycleJobs.ts`](functions/src/vault/capi
 
 ## Path universe
 
-The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Those combinations are addressable: `livePathAt` can open any index, score it, and include it in a factored split. Each cycle the engine scores at least 22,400 of those combinations. Production execution still places money on the desk’s current legal settlement pairs. The repo does not materialise 12,902,400 path objects. Historical use of every combination is a separate record.
+The live corridor holds 12,902,400 EFT account-rail combinations: 3,360 Mozambique settlement accounts by 3,840 South African settlement accounts across 15 banks. Those combinations are addressable: `livePathAt` can open any index, score it, and include it in a factored split. The sandbox scores at least 22,400 of those combinations on both banks, the rail, remaining room and past record, then shortlists eight paths for the existing allocator. Live payments still place money on the desk’s current legal settlement pairs, and the live engine records the shortlist beside each decision. Unknown remaining room, past record or South African bank is recorded as unknown. The repo does not materialise 12,902,400 path objects. Historical use of every combination is a separate record.
 
 ## How to run
 

@@ -5,7 +5,7 @@ The sandbox is a public, synthetic copy of the desk and vault APIs. It needs no 
 Pairing code: `SANDBOX`  
 Sandbox key: `sandbox_demo`
 
-`get_payments` returns the current sandbox snapshot. `GET /api/sandbox/scenario` returns a recorded routing replay of the same payment reference.
+`get_payments` returns the current sandbox snapshot. `GET /api/sandbox/scenario` returns a recorded routing replay of the same payment reference, including the chance that each considered split lands. `GET /api/sandbox/scenario?payment=SANDBOX-WIDE` returns the recorded R600 000 replay.
 
 ## Two-minute path
 
@@ -85,6 +85,7 @@ A `partNo: 2` query returns `status: delayed`. A `partNo: 3` query returns `stat
 
 ```bash
 curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
+curl -sS "https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"
 ```
 
 <!-- routing-replay -->

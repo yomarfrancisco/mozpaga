@@ -18,6 +18,7 @@ import {
 import { assembleSettlementEvents } from '../desk/settlementEvents'
 import { assembleOperatingCalendar } from '../desk/operatingCalendar'
 import { sandboxRoutingScenario } from './scenario'
+import { sandboxWideScenario } from './wideScenario'
 import { takeSandboxToken } from './rateLimit'
 
 export type SandboxResult = {
@@ -161,9 +162,23 @@ export function handleSandboxPublicProof(id: string, ip: string): SandboxResult 
   return { status: 200, json: { ...proof, ok: true } }
 }
 
-export function handleSandboxScenario(ip: string): SandboxResult {
+export function handleSandboxScenario(ip: string, payment?: string | null): SandboxResult {
   if (!takeSandboxToken(clientKey(ip))) return rateLimited()
-  return { status: 200, json: sandboxRoutingScenario as unknown as Record<string, unknown> }
+  if (!payment || payment === 'SANDBOX-REF') {
+    return { status: 200, json: sandboxRoutingScenario as unknown as Record<string, unknown> }
+  }
+  if (payment === 'SANDBOX-WIDE') {
+    return { status: 200, json: sandboxWideScenario as unknown as Record<string, unknown> }
+  }
+  return {
+    status: 400,
+    json: {
+      ok: false,
+      error: 'unknown payment',
+      payment,
+      allowed: ['SANDBOX-REF', 'SANDBOX-WIDE'],
+    },
+  }
 }
 
 export function handleSandboxMcp(params: {

@@ -6,7 +6,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
-  const result = handleSandboxScenario(requestIp(req.headers))
+  const result = handleSandboxScenario(requestIp(req.headers), req.nextUrl.searchParams.get('payment'))
   return NextResponse.json(result.json, {
     status: result.status,
     headers: { ...sandboxCorsHeaders(), ...(result.headers || {}) },

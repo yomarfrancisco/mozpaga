@@ -1,24 +1,31 @@
 # Routing replay
 
-A R22 000 payment. After R10 000 settles, new bank evidence arrives and the engine allocates the outstanding R12 000 again.
+Watch the router choose. Two synthetic payments, with the odds behind every decision.
 
-This page is the recorded synthetic routing replay for `SANDBOX-REF`. Every number comes from `GET /api/sandbox/scenario`. The live belief filter and allocator ran on synthetic bank routes `ROUTE_NORTH` and `ROUTE_SOUTH`. It is not live settlement, not a live path score, and not a production bank instruction.
+This page is the recorded synthetic routing replay. Every number comes from `GET /api/sandbox/scenario` and `GET /api/sandbox/scenario?payment=SANDBOX-WIDE`. The live belief filter and allocator ran on synthetic banks. Path scoring and the shortlist run in the sandbox. Live payments still use the desk’s eligible bank pairs. It is not live settlement and not a production bank instruction.
 
 ```bash
+# R22 000, two banks
 curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
+
+# R600 000, 15 banks
+curl -sS "https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"
 ```
 
 <!-- routing-replay -->
 
-## Stages
+## Two banks
 
-1. **Accepted.** The synthetic invoice is funded and accepted.
-2. **Initial split.** The allocator splits R22 000 across the two synthetic bank routes: R14 000 on `ROUTE_NORTH` and R8 000 on `ROUTE_SOUTH`.
-3. **Partial settlement.** The first R10 000 landed. R12 000 remained outstanding.
-4. **New evidence.** `ROUTE_NORTH` delivered the first part, then later attempts on that route declined for liquidity.
-5. **Reallocation.** After two liquidity declines on North, PAGA redirects R7 000 of the remaining R12 000 to South. Without the new evidence, the allocator would place all R12 000 on `ROUTE_NORTH`. After the evidence it places R5 000 on `ROUTE_NORTH` and R7 000 on `ROUTE_SOUTH`. That is 58.3% of the outstanding payment redirected.
-6. **Complete.** The recorded replay completes the remaining parts and publishes a proof for each paid part.
+A R22 000 payment can go through two banks, North and South. The router compares 23 ways to split it and takes the one with the best chance that both parts land: R14 000 through North and R8 000 through South.
 
-The current sandbox snapshot in `get_payments` still shows `SANDBOX-REF` at the partial stage. Follow [Try the sandbox](../quickstart/sandbox.md) for the current payment state, and [`get_proof`](/docs/rest/desk/get_proof) for the published first-part proof `SANDBOX-PROOF-1`.
+R10 000 lands. North then declines the next amount, so R12 000 is still outstanding. Without that decline the router would send all R12 000 through North. After the decline it sends R5 000 through North and R7 000 through South.
 
-A decline lowers the amount a route can still carry. It does not remove the route.
+The scenario lists every split the allocator considered, with the chance that both parts land, and the chosen split.
+
+## Many banks
+
+A R600 000 payment is scored across 22,400 paths. A path with too little room scores zero. The best eight paths are shortlisted, with one path for each pair of banks and no more than two paths for any one bank. The existing allocator then splits the payment across that shortlist.
+
+The wide scenario records the shortlist with chances and room, the best chance for each number of parts, the chosen split, the decline, and the new split with the odds before and after.
+
+M1–M7 are synthetic Mozambican banks. S1–S8 are synthetic South African banks.
