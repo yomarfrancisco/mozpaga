@@ -103,25 +103,25 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `api_key` | string | optional |
-| `agent_name` | string | optional |
-| `scopes` | array | optional |
-| `desk_mandate` | object | optional |
-| `vault_mandate` | object \| null | optional |
-| `mcp_server` | string | optional |
-| `desk_rest` | string | optional |
-| `vault_rest` | string | optional |
-| `openapi_desk` | string | optional |
-| `openapi_vault` | string | optional |
-| `treasury` | string | optional |
-| `mint` | string | optional |
-| `fundFirst` | string | optional |
-| `rest_base` | string | optional |
-| `openapi` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `api_key` | string | optional | Bearer key for later REST and MCP calls. Store it. It is shown once. |
+| `agent_name` | string | optional | Name sent with the pairing code. |
+| `scopes` | array | optional | Access granted to this key. corridor.read is always present after pairing. vault.allocate appears after wallet approval and an active mandate. |
+| `desk_mandate` | object | optional | Desk permissions on this key. |
+| `vault_mandate` | object \| null | optional | Vault limits set by the owner. Null until a mandate is active. |
+| `mcp_server` | string | optional | MCP URL for this environment. |
+| `desk_rest` | string | optional | Desk REST base URL. |
+| `vault_rest` | string | optional | Vault REST base URL. |
+| `openapi_desk` | string | optional | Desk OpenAPI document. |
+| `openapi_vault` | string | optional | Vault OpenAPI document. |
+| `treasury` | string | optional | Solana address that receives USDC deposits. |
+| `mint` | string | optional | Native USDC mint on Solana. |
+| `fundFirst` | string | optional | What to do when the vault position is empty. |
+| `rest_base` | string | optional | Vault REST base URL. |
+| `openapi` | string | optional | OpenAPI document for this surface. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ## GET /mandate
 
@@ -180,19 +180,19 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `job` | string | optional |
-| `mandate` | object | optional |
-| `status` | string | optional |
-| `name` | string \| null | optional |
-| `agentWallet` | string \| null | optional |
-| `treasury` | string | optional |
-| `mint` | string | optional |
-| `fundFirst` | string | optional |
-| `authMode` | string | optional |
-| `firstJobTools` | array | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `job` | string | optional | What this vault key is for. |
+| `mandate` | object | optional | Permissions or limits on this key. |
+| `status` | string | optional | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `name` | string \| null | optional | Display name. |
+| `agentWallet` | string \| null | optional | Registered agent Solana wallet. Null until register_agent_wallet succeeds. |
+| `treasury` | string | optional | Solana address that receives USDC deposits. |
+| `mint` | string | optional | Native USDC mint on Solana. |
+| `fundFirst` | string | optional | What to do when the vault position is empty. |
+| `authMode` | string | optional | How this key authenticated. pair: pairing code. oauth: directory OAuth. |
+| `firstJobTools` | array | optional | Vault tools to call first. |
 
 #### Errors
 
@@ -275,29 +275,29 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `current` | object | optional |
-| `next` | object | optional |
-| `mandate` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `current` | object | optional | Current vault cycle. |
+| `next` | object | optional | Next vault cycle window. |
+| `mandate` | object | optional | Permissions or limits on this key. |
 
 ##### `current`
 
-| Field | Type |
-|---|---|
-| `cycleDay` | string |
-| `status` | string |
-| `cycleReturnPct` | number |
-| `lockHours` | number |
-| `cutoff` | string |
-| `returnAt` | string |
-| `demandUsdc` | number |
-| `filledUsdc` | number |
-| `openOfferUsdc` | number |
-| `utilizationPct` | number |
-| `remainingDemandUsdc` | number |
-| `openCapacityUsdc` | number |
+| Field | Type | Description |
+|---|---|---|
+| `cycleDay` | string | Cycle date, YYYY-MM-DD. |
+| `status` | string | Current cycle status, for example open. |
+| `cycleReturnPct` | number | Quoted cycle return. Unit: percent. This is an opportunity quote, not realised margin. |
+| `lockHours` | number | Hours capital stays locked in this cycle. |
+| `cutoff` | string | Vault cycle cut-off time. |
+| `returnAt` | string | Vault return reference time. |
+| `demandUsdc` | number | USDC demand for the cycle. Unit: USDC. |
+| `filledUsdc` | number | USDC already filled. Unit: USDC. |
+| `openOfferUsdc` | number | USDC still offered and unfilled. Unit: USDC. |
+| `utilizationPct` | number | filledUsdc divided by demandUsdc, as a percent. |
+| `remainingDemandUsdc` | number | Observed remaining demand. demandUsdc minus filledUsdc. Unit: USDC. |
+| `openCapacityUsdc` | number | USDC still open in the current cycle. Unit: USDC. |
 
 #### Errors
 
@@ -373,26 +373,26 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `position` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `position` | object | optional | This pairing’s vault position. |
 
 ##### `position`
 
-| Field | Type |
-|---|---|
-| `availableUsdc` | number |
-| `committedUsdc` | number |
-| `inUseUsdc` | number |
-| `pendingWithdrawalUsdc` | number |
-| `pagPoints` | number |
-| `pendingWithdrawal` | object \| null |
-| `idleUsdc` | number |
-| `offeredUsdc` | number |
-| `usedUsdc` | number |
-| `suppliedUsdc` | number |
-| `redeemToWallet` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `availableUsdc` | number | Idle USDC. Same as idleUsdc. Unit: USDC. |
+| `committedUsdc` | number | Offered USDC not yet used. Same as offeredUsdc. Unit: USDC. |
+| `inUseUsdc` | number | USDC funding deliveries. Same as usedUsdc. Unit: USDC. |
+| `pendingWithdrawalUsdc` | number | USDC in a pending withdrawal. Unit: USDC. |
+| `pagPoints` | number | Accrued PAG rewards. |
+| `pendingWithdrawal` | object \| null | Open withdrawal, or null. |
+| `idleUsdc` | number | Idle USDC. Unit: USDC. |
+| `offeredUsdc` | number | Offered USDC. Unit: USDC. |
+| `usedUsdc` | number | USDC in use. Unit: USDC. |
+| `suppliedUsdc` | number | Total USDC supplied. Unit: USDC. |
+| `redeemToWallet` | string \| null | Solana wallet that receives withdrawals. Null until a wallet is registered. |
 
 #### Errors
 
@@ -505,16 +505,16 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `corridor` | string | optional |
-| `deposit` | object | optional |
-| `caps` | object | optional |
-| `cycle` | object | optional |
-| `rewards` | object | optional |
-| `withdrawal` | object | optional |
-| `auth` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `corridor` | string | optional | Corridor code. MZN_ZAR is Mozambique to South Africa. |
+| `deposit` | object | optional | How to deposit USDC. |
+| `caps` | object | optional | Vault size caps. |
+| `cycle` | object | optional | Cycle window. |
+| `rewards` | object | optional | PAG reward rules. |
+| `withdrawal` | object | optional | Withdrawal rules, or the withdrawal record. |
+| `auth` | object | optional | How vault reads and writes authenticate. |
 
 #### Errors
 
@@ -584,10 +584,10 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `disclosures` | array | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `disclosures` | array | optional | Risk disclosure sentences. |
 
 #### Errors
 
@@ -665,25 +665,25 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `cycles` | array | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `cycles` | array | optional | Cycle records. |
 
 ##### `cycles`
 
-| Field | Type |
-|---|---|
-| `cycleDay` | string |
-| `status` | string |
-| `cycleReturnPct` | number |
-| `demandUsdc` | number |
-| `filledUsdc` | number |
-| `utilizationPct` | number |
-| `expectedMarginUsdc` | number \| null |
-| `realizedMarginUsdc` | number \| null |
-| `lockHours` | number |
-| `atMs` | number |
+| Field | Type | Description |
+|---|---|---|
+| `cycleDay` | string | Cycle date, YYYY-MM-DD. |
+| `status` | string | Cycle status, for example settled. |
+| `cycleReturnPct` | number | Quoted cycle return. Unit: percent. This is an opportunity quote, not realised margin. |
+| `demandUsdc` | number | USDC demand for the cycle. Unit: USDC. |
+| `filledUsdc` | number | USDC already filled. Unit: USDC. |
+| `utilizationPct` | number | filledUsdc divided by demandUsdc, as a percent. |
+| `expectedMarginUsdc` | number \| null | Expected margin. Unit: USDC. Null when not published. |
+| `realizedMarginUsdc` | number \| null | Realised margin. Unit: USDC. Null when not yet known. |
+| `lockHours` | number | Hours capital stays locked in this cycle. |
+| `atMs` | number | Planned or event time, as Unix milliseconds. |
 
 #### Errors
 
@@ -819,74 +819,74 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `cycles` | array | optional |
-| `live` | object | optional |
-| `risk` | object \| null | optional |
-| `level` | string | optional |
-| `drivers` | array | optional |
-| `buffer` | object | optional |
-| `assessment` | object | optional |
-| `indicators` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `cycles` | array | optional | Cycle records. |
+| `live` | object | optional | Live cycle clock. On assessment sources: the live input came from the clock. |
+| `risk` | object \| null | optional | Calibrated delivery-risk split. Null while no calibrated model is published. |
+| `level` | string | optional | Delivery-risk level. unassessed: no calibrated model is published. low, moderate, high: assessed levels. |
+| `drivers` | array | optional | Delivery-risk drivers. Empty while unassessed. |
+| `buffer` | object | optional | First-loss buffer. |
+| `assessment` | object | optional | Whether a calibrated delivery-risk model is published. |
+| `indicators` | object | optional | Observed operational indicators. These are not risk scores. |
 
 ##### `cycles`
 
-| Field | Type |
-|---|---|
-| `date` | string |
-| `hours` | number \| null |
-| `onTime` | boolean \| null |
-| `filledUsdc` | number \| null |
-| `demandUsdc` | number \| null |
-| `accountingIntervalHours` | number \| null |
-| `durationDefinition` | string |
-| `capitalDeployed` | boolean |
+| Field | Type | Description |
+|---|---|---|
+| `date` | string | Calendar date, YYYY-MM-DD. |
+| `hours` | number \| null | Cycle duration. Unit: hours. |
+| `onTime` | boolean \| null | True when the cycle returned on time. Null when not assessed. On the risk split: share of outcomes that returned on time. |
+| `filledUsdc` | number \| null | USDC already filled. Unit: USDC. |
+| `demandUsdc` | number \| null | USDC demand for the cycle. Unit: USDC. |
+| `accountingIntervalHours` | number \| null | Hours from committedAtMs to settledAtMs. This is not capital-return time. |
+| `durationDefinition` | string | How cycle duration is measured. |
+| `capitalDeployed` | boolean | True when this cycle deployed capital. |
 
 ##### `live`
 
-| Field | Type |
-|---|---|
-| `startedAt` | number |
-| `elapsedHours` | number |
-| `dueAt` | number |
+| Field | Type | Description |
+|---|---|---|
+| `startedAt` | number | When the live cycle started, as Unix milliseconds. |
+| `elapsedHours` | number | Hours elapsed in the live cycle. |
+| `dueAt` | number | When the live cycle is due, as Unix milliseconds. |
 
 ##### `risk`
 
-| Field | Type |
-|---|---|
-| `early` | number |
-| `onTime` | number |
-| `late` | number |
-| `severe` | number |
-| `notReturned` | number |
+| Field | Type | Description |
+|---|---|---|
+| `early` | number | Share of outcomes that returned early. |
+| `onTime` | number | Share of outcomes that returned on time. |
+| `late` | number | Share of outcomes that returned late. |
+| `severe` | number | Share of outcomes that returned severely late. |
+| `notReturned` | number | Share of outcomes that did not return. |
 
 ##### `drivers`
 
-| Field | Type |
-|---|---|
-| `key` | string |
-| `status` | string |
-| `ok` | boolean |
+| Field | Type | Description |
+|---|---|---|
+| `key` | string | Driver key. |
+| `status` | string | Driver status. |
+| `ok` | boolean | True when the call succeeded. |
 
 ##### `buffer`
 
-| Field | Type |
-|---|---|
-| `amount` | number |
+| Field | Type | Description |
+|---|---|---|
+| `amount` | number | Amount. On buffer: first-loss buffer in USDC. |
 
 ##### `assessment`
 
-| Field | Type |
-|---|---|
-| `status` | string |
-| `empirical` | boolean |
-| `model` | string \| null |
-| `asOfMs` | number |
-| `sources` | object |
-| `historyStatus` | string |
-| `note` | string |
+| Field | Type | Description |
+|---|---|---|
+| `status` | string | unassessed, empirical or unavailable. |
+| `empirical` | boolean | True only when a calibrated empirical model is published. |
+| `model` | string \| null | Model name. Null when none is published. |
+| `asOfMs` | number | When this assessment was built, as Unix milliseconds. |
+| `sources` | object | Where each assessment input came from. |
+| `historyStatus` | string | insufficient: not enough history. observed: history is present. |
+| `note` | string | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -993,77 +993,77 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `opportunity` | object | optional |
-| `opportunities` | array | optional |
-| `history` | array | optional |
-| `mandate` | object | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `opportunity` | object | optional | Current vault opportunity. |
+| `opportunities` | array | optional | Current opportunities. |
+| `history` | array | optional | Past opportunity rows. |
+| `mandate` | object | optional | Permissions or limits on this key. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ##### `opportunity`
 
-| Field | Type |
-|---|---|
-| `atMs` | number |
-| `cycleDay` | string |
-| `corridor` | string |
-| `cycleReturnPct` | number |
-| `lockHours` | number |
-| `cutoff` | string |
-| `returnAt` | string |
-| `demandUsdc` | number |
-| `openOfferUsdc` | number |
-| `filledUsdc` | number |
-| `utilizationPct` | number |
-| `status` | string |
-| `expectedMarginUsdc` | number \| null |
-| `realizedMarginUsdc` | number \| null |
-| `shortfallZar` | number \| null |
-| `usdZar` | number \| null |
+| Field | Type | Description |
+|---|---|---|
+| `atMs` | number | Planned or event time, as Unix milliseconds. |
+| `cycleDay` | string | Cycle date, YYYY-MM-DD. |
+| `corridor` | string | Corridor code. MZN_ZAR is Mozambique to South Africa. |
+| `cycleReturnPct` | number | Quoted cycle return. Unit: percent. This is an opportunity quote, not realised margin. |
+| `lockHours` | number | Hours capital stays locked in this cycle. |
+| `cutoff` | string | Vault cycle cut-off time. |
+| `returnAt` | string | Vault return reference time. |
+| `demandUsdc` | number | USDC demand for the cycle. Unit: USDC. |
+| `openOfferUsdc` | number | USDC still offered and unfilled. Unit: USDC. |
+| `filledUsdc` | number | USDC already filled. Unit: USDC. |
+| `utilizationPct` | number | filledUsdc divided by demandUsdc, as a percent. |
+| `status` | string | Opportunity status, for example open. |
+| `expectedMarginUsdc` | number \| null | Expected margin. Unit: USDC. Null when not published. |
+| `realizedMarginUsdc` | number \| null | Realised margin. Unit: USDC. Null when not yet known. |
+| `shortfallZar` | number \| null | Rand shortfall. Unit: ZAR. Null when none is published. |
+| `usdZar` | number \| null | USD/ZAR rate used for the quote. Null when missing. |
 
 ##### `opportunities`
 
-| Field | Type |
-|---|---|
-| `atMs` | number |
-| `cycleDay` | string |
-| `corridor` | string |
-| `cycleReturnPct` | number |
-| `lockHours` | number |
-| `cutoff` | string |
-| `returnAt` | string |
-| `demandUsdc` | number |
-| `openOfferUsdc` | number |
-| `filledUsdc` | number |
-| `utilizationPct` | number |
-| `status` | string |
-| `expectedMarginUsdc` | number \| null |
-| `realizedMarginUsdc` | number \| null |
-| `shortfallZar` | number \| null |
-| `usdZar` | number \| null |
+| Field | Type | Description |
+|---|---|---|
+| `atMs` | number | Planned or event time, as Unix milliseconds. |
+| `cycleDay` | string | Cycle date, YYYY-MM-DD. |
+| `corridor` | string | Corridor code. MZN_ZAR is Mozambique to South Africa. |
+| `cycleReturnPct` | number | Quoted cycle return. Unit: percent. This is an opportunity quote, not realised margin. |
+| `lockHours` | number | Hours capital stays locked in this cycle. |
+| `cutoff` | string | Vault cycle cut-off time. |
+| `returnAt` | string | Vault return reference time. |
+| `demandUsdc` | number | USDC demand for the cycle. Unit: USDC. |
+| `openOfferUsdc` | number | USDC still offered and unfilled. Unit: USDC. |
+| `filledUsdc` | number | USDC already filled. Unit: USDC. |
+| `utilizationPct` | number | filledUsdc divided by demandUsdc, as a percent. |
+| `status` | string | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `expectedMarginUsdc` | number \| null | Expected margin. Unit: USDC. Null when not published. |
+| `realizedMarginUsdc` | number \| null | Realised margin. Unit: USDC. Null when not yet known. |
+| `shortfallZar` | number \| null | Rand shortfall. Unit: ZAR. Null when none is published. |
+| `usdZar` | number \| null | USD/ZAR rate used for the quote. Null when missing. |
 
 ##### `history`
 
-| Field | Type |
-|---|---|
-| `atMs` | number |
-| `cycleDay` | string |
-| `corridor` | string |
-| `cycleReturnPct` | number |
-| `lockHours` | number |
-| `cutoff` | string |
-| `returnAt` | string |
-| `demandUsdc` | number |
-| `openOfferUsdc` | number |
-| `filledUsdc` | number |
-| `utilizationPct` | number |
-| `status` | string |
-| `expectedMarginUsdc` | number \| null |
-| `realizedMarginUsdc` | number \| null |
-| `shortfallZar` | number \| null |
-| `usdZar` | number \| null |
+| Field | Type | Description |
+|---|---|---|
+| `atMs` | number | Planned or event time, as Unix milliseconds. |
+| `cycleDay` | string | Cycle date, YYYY-MM-DD. |
+| `corridor` | string | Corridor code. MZN_ZAR is Mozambique to South Africa. |
+| `cycleReturnPct` | number | Quoted cycle return. Unit: percent. This is an opportunity quote, not realised margin. |
+| `lockHours` | number | Hours capital stays locked in this cycle. |
+| `cutoff` | string | Vault cycle cut-off time. |
+| `returnAt` | string | Vault return reference time. |
+| `demandUsdc` | number | USDC demand for the cycle. Unit: USDC. |
+| `openOfferUsdc` | number | USDC still offered and unfilled. Unit: USDC. |
+| `filledUsdc` | number | USDC already filled. Unit: USDC. |
+| `utilizationPct` | number | filledUsdc divided by demandUsdc, as a percent. |
+| `status` | string | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `expectedMarginUsdc` | number \| null | Expected margin. Unit: USDC. Null when not published. |
+| `realizedMarginUsdc` | number \| null | Realised margin. Unit: USDC. Null when not yet known. |
+| `shortfallZar` | number \| null | Rand shortfall. Unit: ZAR. Null when none is published. |
+| `usdZar` | number \| null | USD/ZAR rate used for the quote. Null when missing. |
 
 #### Errors
 
@@ -1138,12 +1138,12 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `spec` | string | optional |
-| `riskConfigVersion` | string \| number | optional |
-| `rows` | array | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `spec` | string | optional | Data-spec path named by the catalog. |
+| `riskConfigVersion` | string \| number | optional | Version of the published risk config. |
+| `rows` | array | optional | Catalog rows. |
 
 #### Errors
 
@@ -1216,12 +1216,12 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `latest` | object \| null | optional |
-| `series` | array | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `latest` | object \| null | optional | Latest sample, or null. |
+| `series` | array | optional | Past samples. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -1288,14 +1288,14 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `latest` | object \| null | optional |
-| `eurobond` | object \| null | optional |
-| `usdcPeg` | object \| null | optional |
-| `riskConfig` | object | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `latest` | object \| null | optional | Latest sample, or null. |
+| `eurobond` | object \| null | optional | Latest eurobond quote, or null. |
+| `usdcPeg` | object \| null | optional | Latest USDC peg quote, or null. |
+| `riskConfig` | object | optional | Published risk thresholds. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -1382,12 +1382,12 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `agentWallet` | string | optional |
-| `scopes` | array | optional |
-| `agent` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `agentWallet` | string | optional | Registered agent Solana wallet. Null until register_agent_wallet succeeds. |
+| `scopes` | array | optional | Access granted to this key. corridor.read is always present after pairing. vault.allocate appears after wallet approval and an active mandate. |
+| `agent` | object | optional | Agent record after wallet registration. |
 
 #### Owner signature required
 
@@ -1496,16 +1496,16 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `supplyId` | string | optional |
-| `reference` | string | optional |
-| `treasury` | string | optional |
-| `mint` | string | optional |
-| `amountUsdc` | number \| null | optional |
-| `solanaPayUrl` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `supplyId` | string | optional | Deposit instruction id. |
+| `reference` | string | optional | Solana Pay reference. |
+| `treasury` | string | optional | Solana address that receives USDC deposits. |
+| `mint` | string | optional | Native USDC mint on Solana. |
+| `amountUsdc` | number \| null | optional | USDC amount. Unit: USDC. |
+| `solanaPayUrl` | string | optional | Solana Pay URL for the deposit. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -1604,13 +1604,13 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `action` | string | optional |
-| `offerId` | string | optional |
-| `amountUsdc` | number | optional |
-| `mandate` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `action` | string | optional | Write action that ran. |
+| `offerId` | string | optional | Offer id. |
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
+| `mandate` | object | optional | Permissions or limits on this key. |
 
 #### Owner signature required
 
@@ -1741,13 +1741,13 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `action` | string | optional |
-| `cancelledUsdc` | number | optional |
-| `offerIds` | array | optional |
-| `mandate` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `action` | string | optional | Write action that ran. |
+| `cancelledUsdc` | number | optional | USDC released by cancelling offers. Unit: USDC. |
+| `offerIds` | array | optional | Offer ids affected. |
+| `mandate` | object | optional | Permissions or limits on this key. |
 
 #### Owner signature required
 
@@ -1869,40 +1869,40 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `pending` | object \| null | optional |
-| `recent` | array | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `pending` | object \| null | optional | Open withdrawal, or null. |
+| `recent` | array | optional | Recent withdrawals. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ##### `pending`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `amountUsdc` | number |
-| `status` | string |
-| `expectedByMs` | number |
-| `expectedByLabel` | string |
-| `toWallet` | string |
-| `createdAtMs` | number |
-| `paidAtMs` | number \| null |
-| `txHash` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Withdrawal id. |
+| `amountUsdc` | number | USDC amount. Unit: USDC. |
+| `status` | string | Withdrawal status. processing, scheduled or paid. |
+| `expectedByMs` | number | Expected completion time, as Unix milliseconds. |
+| `expectedByLabel` | string | Expected completion time, as a label. |
+| `toWallet` | string | Destination wallet. Withdrawals return only to the registered wallet. |
+| `createdAtMs` | number | When the row was created, as Unix milliseconds. |
+| `paidAtMs` | number \| null | When this part was paid, as Unix milliseconds. Null if unpaid. |
+| `txHash` | string \| null | Solana transaction hash. Null until the withdrawal is paid. |
 
 ##### `recent`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `amountUsdc` | number |
-| `status` | string |
-| `expectedByMs` | number |
-| `expectedByLabel` | string |
-| `toWallet` | string |
-| `createdAtMs` | number |
-| `paidAtMs` | number \| null |
-| `txHash` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Withdrawal id. |
+| `amountUsdc` | number | USDC amount. Unit: USDC. |
+| `status` | string | Withdrawal status. processing, scheduled or paid. |
+| `expectedByMs` | number | Expected completion time, as Unix milliseconds. |
+| `expectedByLabel` | string | Expected completion time, as a label. |
+| `toWallet` | string | Destination wallet. Withdrawals return only to the registered wallet. |
+| `createdAtMs` | number | When the row was created, as Unix milliseconds. |
+| `paidAtMs` | number \| null | When this part was paid, as Unix milliseconds. Null if unpaid. |
+| `txHash` | string \| null | Solana transaction hash. Null until the withdrawal is paid. |
 
 #### Errors
 
@@ -1999,17 +1999,17 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `action` | string | optional |
-| `withdrawalId` | string | optional |
-| `amountUsdc` | number | optional |
-| `status` | string | optional |
-| `expectedByMs` | number | optional |
-| `toWallet` | string | optional |
-| `expectedByLabel` | string | optional |
-| `mandate` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `action` | string | optional | Write action that ran. |
+| `withdrawalId` | string | optional | Withdrawal id. |
+| `amountUsdc` | number | optional | USDC amount. Unit: USDC. |
+| `status` | string | optional | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `expectedByMs` | number | optional | Expected completion time, as Unix milliseconds. |
+| `toWallet` | string | optional | Destination wallet. Withdrawals return only to the registered wallet. |
+| `expectedByLabel` | string | optional | Expected completion time, as a label. |
+| `mandate` | object | optional | Permissions or limits on this key. |
 
 #### Owner signature required
 
@@ -2123,24 +2123,24 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `withdrawal` | object | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `withdrawal` | object | optional | Withdrawal rules, or the withdrawal record. |
 
 ##### `withdrawal`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `amountUsdc` | number |
-| `status` | string |
-| `expectedByMs` | number |
-| `expectedByLabel` | string |
-| `toWallet` | string |
-| `createdAtMs` | number |
-| `paidAtMs` | number \| null |
-| `txHash` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Withdrawal id. |
+| `amountUsdc` | number | USDC amount. Unit: USDC. |
+| `status` | string | Withdrawal status. processing, scheduled or paid. |
+| `expectedByMs` | number | Expected completion time, as Unix milliseconds. |
+| `expectedByLabel` | string | Expected completion time, as a label. |
+| `toWallet` | string | Destination wallet. Withdrawals return only to the registered wallet. |
+| `createdAtMs` | number | When the row was created, as Unix milliseconds. |
+| `paidAtMs` | number \| null | When this part was paid, as Unix milliseconds. Null if unpaid. |
+| `txHash` | string \| null | Solana transaction hash. Null until the withdrawal is paid. |
 
 #### Errors
 

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { isDocsSurface } from '@/lib/docs/docsSurface'
 import SplashScreenOverlay from '@/components/SplashScreenOverlay'
 import { useHomeArrivalStore } from '@/store/homeArrival'
 import { useAuthStore } from '@/store/auth'
@@ -75,10 +76,21 @@ function HomeArrivalController() {
   return null
 }
 
-export default function SplashOnceProvider({ children }: { children: React.ReactNode }) {
+export default function SplashOnceProvider({
+  children,
+  docsHost = false,
+}: {
+  children: React.ReactNode
+  docsHost?: boolean
+}) {
   const pathname = usePathname()
   const phase = useHomeArrivalStore((s) => s.phase)
-  const hideSplash = pathname === '/status' || pathname.startsWith('/status/')
+  const host = typeof window === 'undefined' ? '' : window.location.hostname
+  const hideSplash =
+    docsHost ||
+    pathname === '/status' ||
+    pathname.startsWith('/status/') ||
+    isDocsSurface(pathname, host)
   const showSplash = !hideSplash && (phase === 'cover' || phase === 'pulse' || phase === 'arrive')
 
   return (

@@ -1,9 +1,10 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { DocsPackNavGroup } from '@/lib/docs/packNav'
 import { docsPackHref } from '@/lib/docs/packPages'
+import { searchDocsPack, type DocsPackSearchDoc } from '@/lib/docs/packSearch'
 
 function Lamp() {
   return (
@@ -25,13 +26,20 @@ function focusable(root: HTMLElement): HTMLElement[] {
   )
 }
 
+function resultHref(href: string, hash: string, docsHost: boolean): string {
+  const base = docsPackHref(href, docsHost)
+  return hash ? `${base}#${hash}` : base
+}
+
 export function DocsPackChrome({
   groups,
   docsHost,
+  searchDocs,
   children,
 }: {
   groups: DocsPackNavGroup[]
   docsHost: boolean
+  searchDocs: DocsPackSearchDoc[]
   children: React.ReactNode
 }) {
   const pathname = usePathname() || '/'
@@ -92,13 +100,9 @@ export function DocsPackChrome({
     document.body.style.overflow = ''
   }, [pathname])
 
-  const q = query.trim().toLowerCase()
-  const visible = groups.map((group) => {
-    const items = group.items.filter((item) => item.title.toLowerCase().includes(q))
-    const hidden = group.endpoints && !q ? true : items.length === 0
-    return { ...group, items, hidden }
-  })
-  const any = visible.some((group) => !group.hidden)
+  const q = query.trim()
+  const hits = useMemo(() => (q ? searchDocsPack(q, searchDocs) : []), [q, searchDocs])
+  const searching = q.length > 0
 
   return (
     <div className="docsPack">
@@ -162,24 +166,41 @@ export function DocsPackChrome({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <p className="none" hidden={any}>
-            No page matches.
-          </p>
-          <div className="cols">
-            {visible.map((group) => (
-              <div key={group.title} hidden={group.hidden} {...(group.endpoints ? { 'data-ep': '' } : {})}>
-                <h6>{group.title}</h6>
-                {group.items.map((item) => (
+          {searching ? (
+            hits.length ? (
+              <div className="hits">
+                {hits.map((hit) => (
                   <a
-                    key={`${group.title}-${item.href}-${item.title}`}
-                    href={item.external ? item.href : docsPackHref(item.href, docsHost)}
+                    key={`${hit.href}-${hit.hash}-${hit.section}`}
+                    href={resultHref(hit.href, hit.hash, docsHost)}
+                    onClick={hide}
                   >
-                    {item.title}
+                    <b>{hit.title}</b>
+                    <span>{hit.section}</span>
+                    <small>{hit.snippet}</small>
                   </a>
                 ))}
               </div>
-            ))}
-          </div>
+            ) : (
+              <p className="none">The docs do not cover “{q}”.</p>
+            )
+          ) : (
+            <div className="cols">
+              {groups.map((group) => (
+                <div key={group.title} hidden={Boolean(group.endpoints)} {...(group.endpoints ? { 'data-ep': '' } : {})}>
+                  <h6>{group.title}</h6>
+                  {group.items.map((item) => (
+                    <a
+                      key={`${group.title}-${item.href}-${item.title}`}
+                      href={item.external ? item.href : docsPackHref(item.href, docsHost)}
+                    >
+                      {item.title}
+                    </a>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

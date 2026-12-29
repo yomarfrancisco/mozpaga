@@ -1,5 +1,6 @@
 import { buildDeskOpenApi } from '../desk/deskOpenApi'
 import { buildOpenApiDocument, VAULT_REST_PUBLIC } from '../vault/vaultAgentTransport'
+import { describeDocsField } from './fieldDescriptions'
 import { assertValidJsonSchema } from './validateJsonSchema'
 
 type Schema = Record<string, unknown>
@@ -57,7 +58,7 @@ function flattenSchema(schema: Schema | null): Schema | null {
   return schema
 }
 
-function fieldRows(schema: Schema | null, requiredHint?: string[]): string[] {
+function fieldRows(schema: Schema | null, requiredHint?: string[], withDescription = false): string[] {
   const flat = flattenSchema(schema)
   const properties = asSchema(flat?.properties)
   if (!properties) return []
@@ -67,7 +68,9 @@ function fieldRows(schema: Schema | null, requiredHint?: string[]): string[] {
   return Object.entries(properties).map(([name, raw]) => {
     const field = asSchema(raw) || {}
     const req = required.has(name) ? 'required' : 'optional'
-    return `| \`${name}\` | ${schemaType(field)} | ${req} |`
+    if (!withDescription) return `| \`${name}\` | ${schemaType(field)} | ${req} |`
+    const description = escapeMarkdownTableCell(describeDocsField(name, name) || '—')
+    return `| \`${name}\` | ${schemaType(field)} | ${req} | ${description} |`
   })
 }
 
@@ -80,9 +83,10 @@ function nestedFieldSections(schema: Schema | null): string[] {
     const field = flattenSchema(asSchema(raw))
     const nested = asSchema(field?.properties) || asSchema(asSchema(field?.items)?.properties)
     if (!nested) continue
-    lines.push('', `##### \`${name}\``, '', '| Field | Type |', '|---|---|')
+    lines.push('', `##### \`${name}\``, '', '| Field | Type | Description |', '|---|---|---|')
     for (const [child, childRaw] of Object.entries(nested)) {
-      lines.push(`| \`${child}\` | ${schemaType(asSchema(childRaw))} |`)
+      const description = escapeMarkdownTableCell(describeDocsField(child, `${name}.${child}`) || '—')
+      lines.push(`| \`${child}\` | ${schemaType(asSchema(childRaw))} | ${description} |`)
     }
   }
   return lines
@@ -225,12 +229,12 @@ function renderOperation(params: {
       jsonBlock(ok.example),
     )
   } else if (ok.schema) {
-    const rows = fieldRows(ok.schema)
+    const rows = fieldRows(ok.schema, undefined, true)
     if (rows.length) {
-      lines.push('| Field | Type |', '|---|---|')
+      lines.push('| Field | Type | Description |', '|---|---|---|')
       for (const row of rows) {
         const cells = splitMarkdownTableRow(row)
-        lines.push(`| ${cells[0]} | ${cells[1]} |`)
+        lines.push(`| ${cells[0]} | ${cells[1]} | ${cells[3] || '—'} |`)
       }
     } else {
       lines.push('JSON object. See the OpenAPI schema for this route.')
@@ -238,9 +242,9 @@ function renderOperation(params: {
   }
 
   if (ok.schema) {
-    const rows = fieldRows(ok.schema)
+    const rows = fieldRows(ok.schema, undefined, true)
     if (rows.length) {
-      lines.push('', '#### Response fields', '', '| Field | Type | Required |', '|---|---|---|', ...rows)
+      lines.push('', '#### Response fields', '', '| Field | Type | Required | Description |', '|---|---|---|---|', ...rows)
       lines.push(...nestedFieldSections(ok.schema))
     }
   }

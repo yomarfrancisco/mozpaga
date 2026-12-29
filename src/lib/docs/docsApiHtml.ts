@@ -5,6 +5,7 @@ import {
   type DocsApiField,
   type DocsApiOperation,
 } from './apiCatalog'
+import { applyFieldDescriptions } from './fieldDescriptions'
 
 type Schema = Record<string, unknown>
 
@@ -50,7 +51,7 @@ function mergeFields(base: DocsApiField[], extra: DocsApiField[]): DocsApiField[
 
 export function fillFieldsFromExample(fields: DocsApiField[], example: unknown): DocsApiField[] {
   const root = objectSample(example)
-  return fields.map((field) => fillField(field, root ? root[field.name] : undefined))
+  return applyFieldDescriptions(fields.map((field) => fillField(field, root ? root[field.name] : undefined)))
 }
 
 function fillField(field: DocsApiField, value: unknown): DocsApiField {

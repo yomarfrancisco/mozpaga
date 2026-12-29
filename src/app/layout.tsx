@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 import './globals.css'
 import IosKeyboardShim from '@/components/IosKeyboardShim'
 import TopNotifications from '@/components/notifications/TopNotifications'
@@ -35,6 +36,7 @@ import WhatsAppClaimBootstrap from '@/components/WhatsAppClaimBootstrap'
 import ProfilePreviewSheetWrapper from '@/components/ProfilePreviewSheetWrapper'
 import FirebaseAuthListener from '@/components/FirebaseAuthListener'
 import LanguageSync from '@/components/LanguageSync'
+import { isDocsHostName } from '@/lib/docs/packPages'
 
 export const metadata: Metadata = {
   title: 'PAGA · AI-native settlement infrastructure',
@@ -171,22 +173,24 @@ export default function RootLayout({
           type="image/jpeg"
           media="(min-width: 1200px)"
         />
-        {/* Structured data (JSON-LD) */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'FinancialService',
-              name: 'PAGA',
-              description:
-                'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
-              slogan: 'AI-native settlement infrastructure',
-              url: 'https://www.mozpaga.xyz',
-              logo: 'https://www.mozpaga.xyz/assets/core/favicon_io_G/android-chrome-512x512.png',
-            }),
-          }}
-        />
+        {/* Structured data (JSON-LD). Docs pages publish their own PAGA mark. */}
+        {isDocsHostName(headers().get('host') || '') ? null : (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'FinancialService',
+                name: 'PAGA',
+                description:
+                  'AI-native settlement infrastructure for licensed FX operators. Dollars delivered where banks and stablecoins can\'t reach.',
+                slogan: 'AI-native settlement infrastructure',
+                url: 'https://www.mozpaga.xyz',
+                logo: 'https://www.mozpaga.xyz/assets/core/favicon_io_G/android-chrome-512x512.png',
+              }),
+            }}
+          />
+        )}
       </head>
       <body className="app-font-root">
         <script
@@ -206,7 +210,7 @@ export default function RootLayout({
         <FirebaseAuthListener />
         <LanguageSync />
         <TileStillPrefetch />
-        <SplashOnceProvider>
+        <SplashOnceProvider docsHost={isDocsHostName(headers().get('host') || '')}>
             <WalletModeProvider>
               <WalletAllocProvider>
               <TopNotifications />

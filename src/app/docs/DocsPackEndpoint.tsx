@@ -434,7 +434,7 @@ export function DocsPackEndpoint({
         {pack?.noteHtml ? <div dangerouslySetInnerHTML={{ __html: pack.noteHtml }} /> : null}
         {showRequest ? (
           <>
-            <h2>Request</h2>
+            <h2 id="request">Request</h2>
             {requestFields.length ? <FieldTable fields={requestFields} /> : <p>No request fields.</p>}
             {pack?.afterRequestHtml ? (
               <div dangerouslySetInnerHTML={{ __html: pack.afterRequestHtml }} />
@@ -443,12 +443,12 @@ export function DocsPackEndpoint({
         ) : null}
         {showResponse ? (
           <>
-            <h2>Response</h2>
+            <h2 id="response">Response</h2>
             {responseFields.length ? <FieldTable fields={responseFields} /> : <p>JSON object from the handler.</p>}
             <NestedFields fields={responseFields} />
           </>
         ) : null}
-        <h2>Errors</h2>
+        <h2 id="errors">Errors</h2>
         <table className="tbl t3">
           <tbody>
             <tr>

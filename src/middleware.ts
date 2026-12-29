@@ -58,11 +58,15 @@ export function middleware(request: NextRequest) {
       pathname.startsWith('/api') ||
       pathname.startsWith('/assets') ||
       pathname.startsWith('/docs-pack') ||
-      pathname === '/favicon.ico' ||
       pathname.startsWith('/docs') ||
       isCrawlFile(pathname)
     ) {
       return NextResponse.next()
+    }
+    if (pathname === '/favicon.ico') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/docs-pack/icons/favicon.ico'
+      return NextResponse.rewrite(url)
     }
     const accept = request.headers.get('accept') || ''
     const wantsMarkdown =
@@ -108,5 +112,8 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)',
+    '/favicon.ico',
+  ],
 }

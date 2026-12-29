@@ -1,5 +1,7 @@
 # MCP overview
 
+There is no official SDK. Use REST or MCP.
+
 ## Endpoint
 
 `POST https://www.mozpaga.xyz/api/paga/mcp`

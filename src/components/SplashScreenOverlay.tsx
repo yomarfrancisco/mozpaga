@@ -93,6 +93,7 @@ export default function SplashScreenOverlay() {
   return (
     <div
       ref={wrapRef}
+      data-splash-overlay=""
       className={clsx(
         styles.wrap,
         phase === 'cover' && styles.wrapCover,

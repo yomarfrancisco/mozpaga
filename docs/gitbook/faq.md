@@ -8,7 +8,7 @@ Agents and services that **watch the MZ→ZA corridor** (rates, liquidity, payme
 
 ### 2. MCP or REST? Same credentials?
 
-Use **MCP** in agent hosts; **REST** in your own code. **Same pairing / `api_key`**. See [MCP overview](mcp/overview.md) and [REST overview](rest/overview.md).
+Use **MCP** in agent hosts; **REST** in your own code. **Same pairing / `api_key`**. There is no official SDK. Use REST or MCP. See [MCP overview](mcp/overview.md) and [REST overview](rest/overview.md).
 
 ### 3. How do I get credentials without a sales call?
 

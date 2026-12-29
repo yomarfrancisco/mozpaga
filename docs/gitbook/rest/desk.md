@@ -90,20 +90,20 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `api_key` | string | optional |
-| `agent_name` | string | optional |
-| `scopes` | array | optional |
-| `desk_mandate` | object | optional |
-| `vault_mandate` | object \| null | optional |
-| `mcp_server` | string | optional |
-| `desk_rest` | string | optional |
-| `vault_rest` | string | optional |
-| `openapi_desk` | string | optional |
-| `openapi_vault` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `api_key` | string | optional | Bearer key for later REST and MCP calls. Store it. It is shown once. |
+| `agent_name` | string | optional | Name sent with the pairing code. |
+| `scopes` | array | optional | Access granted to this key. corridor.read is always present after pairing. vault.allocate appears after wallet approval and an active mandate. |
+| `desk_mandate` | object | optional | Desk permissions on this key. |
+| `vault_mandate` | object \| null | optional | Vault limits set by the owner. Null until a mandate is active. |
+| `mcp_server` | string | optional | MCP URL for this environment. |
+| `desk_rest` | string | optional | Desk REST base URL. |
+| `vault_rest` | string | optional | Vault REST base URL. |
+| `openapi_desk` | string | optional | Desk OpenAPI document. |
+| `openapi_vault` | string | optional | Vault OpenAPI document. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -203,40 +203,40 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `corridor` | string | optional |
-| `sellRateMZNperZAR` | number | optional |
-| `sellRateDisplay` | string | optional |
-| `payoutRules` | object | optional |
-| `payByBanks` | string | optional |
-| `payInAccounts` | array | optional |
-| `convert` | object | optional |
-| `howToAnswerLanding` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `corridor` | string | optional | Corridor code. MZN_ZAR is Mozambique to South Africa. |
+| `sellRateMZNperZAR` | number | optional | Sell rate in meticais per rand. |
+| `sellRateDisplay` | string | optional | Same sell rate, formatted for display, for example 4.25 Mt/R. |
+| `payoutRules` | object | optional | Published payout rules for this desk. |
+| `payByBanks` | string | optional | Banks the customer can pay into. The payment reference stays the same. |
+| `payInAccounts` | array | optional | Pay-in accounts to quote to the customer. |
+| `convert` | object | optional | Worked conversions at the current sell rate. |
+| `howToAnswerLanding` | string | optional | Instruction for quoting when money lands. Use the payment journey, not a 15:00 cut-off. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ##### `payoutRules`
 
-| Field | Type |
-|---|---|
-| `immediateCapZar` | number |
-| `immediateRule` | string |
-| `releaseTimesSast` | array |
-| `dailyBudgetZar` | number |
-| `cycle` | string |
-| `budgetRule` | string |
-| `landingRule` | string |
+| Field | Type | Description |
+|---|---|---|
+| `immediateCapZar` | number | Rand amount paid immediately. Amounts at or below this are paid in one payout. Unit: ZAR. |
+| `immediateRule` | string | Plain-language rule for the immediate payout. |
+| `releaseTimesSast` | array | Clock times in South African Standard Time when later payout parts are released. |
+| `dailyBudgetZar` | number | Desk payout budget for one 09:00–09:00 SAST cycle. Unit: ZAR. |
+| `cycle` | string | Desk cycle window, 09:00–09:00 SAST. |
+| `budgetRule` | string | How the cycle budget is committed and how overflow rolls forward. |
+| `landingRule` | string | Landing times live on each payment journey, not on a desk-wide cut-off. |
 
 ##### `payInAccounts`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `bankShort` | string |
-| `bankFull` | string |
-| `recipient` | string |
-| `accountNumber` | string |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Pay-in account id. |
+| `bankShort` | string | Short bank code. |
+| `bankFull` | string | Full bank name. |
+| `recipient` | string | Pay-in recipient name. |
+| `accountNumber` | string | Pay-in account number. |
 
 #### Errors
 
@@ -426,16 +426,16 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `timezone` | string | optional |
-| `cycle` | string | optional |
-| `releaseTimesSast` | array | optional |
-| `years` | array | optional |
-| `holidays` | object | optional |
-| `landingRule` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `timezone` | string | optional | Timezone used for calendar times. Africa/Johannesburg. |
+| `cycle` | string | optional | Cycle window. |
+| `releaseTimesSast` | array | optional | Clock times in South African Standard Time when later payout parts are released. |
+| `years` | array | optional | Years covered by the holiday lists. |
+| `holidays` | object | optional | Committed holiday lists by year, then by country. |
+| `landingRule` | string | optional | Landing times live on each payment journey, not on a desk-wide cut-off. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -677,150 +677,150 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `paymentReference` | string \| null | optional |
-| `fundAccountNumber` | string \| null | optional |
-| `fundBankShort` | string \| null | optional |
-| `payInAccounts` | array | optional |
-| `yourWallet` | object | optional |
-| `payoutRules` | object | optional |
-| `payoutBudget` | object | optional |
-| `journeys` | array | optional |
-| `thisPayment` | object \| null | optional |
-| `mznBalance` | number | optional |
-| `zarBalance` | number | optional |
-| `liquidZar` | number | optional |
-| `firstPayoutStatus` | string \| null | optional |
-| `lastPayIn` | object \| null | optional |
-| `lastPayout` | object \| null | optional |
-| `payments` | array | optional |
-| `howToAnswerLanding` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `paymentReference` | string \| null | optional | Customer payment reference used to match a pay-in to a journey. |
+| `fundAccountNumber` | string \| null | optional | Pay-in account number for this pairing, when one is set. |
+| `fundBankShort` | string \| null | optional | Short bank code for that pay-in account. |
+| `payInAccounts` | array | optional | Pay-in accounts to quote to the customer. |
+| `yourWallet` | object | optional | This operator’s balances in PAGA. |
+| `payoutRules` | object | optional | Published payout rules for this desk. |
+| `payoutBudget` | object | optional | Current 09:00–09:00 SAST payout budget. |
+| `journeys` | array | optional | Payout journeys for this pairing. This is the settlement record for each payment. |
+| `thisPayment` | object \| null | optional | The open journey, or the first journey if none is open. Null when there is no journey. |
+| `mznBalance` | number | optional | Metical balance. Unit: MZN. |
+| `zarBalance` | number | optional | Rand balance. Unit: ZAR. |
+| `liquidZar` | number | optional | Liquid rand balance on the rand wallet. Unit: ZAR. |
+| `firstPayoutStatus` | string \| null | optional | First-payout hold on the rand wallet. awaiting_details: payout details are still needed. awaiting_payout: details are in and the payout is waiting. done: the first payout finished. Null when this hold is not in use. |
+| `lastPayIn` | object \| null | optional | Most recent pay-in activity. This is account activity, not proof that a named payment was recognised. |
+| `lastPayout` | object \| null | optional | Most recent payout activity. |
+| `payments` | array | optional | Recent account activity. A wallet change here does not confirm a named payment. |
+| `howToAnswerLanding` | string | optional | Instruction for quoting when money lands. Use the payment journey, not a 15:00 cut-off. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ##### `payInAccounts`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `bankShort` | string |
-| `bankFull` | string |
-| `recipient` | string |
-| `accountNumber` | string |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Pay-in account id. |
+| `bankShort` | string | Short bank code. |
+| `bankFull` | string | Full bank name. |
+| `recipient` | string | Pay-in recipient name. |
+| `accountNumber` | string | Pay-in account number. |
 
 ##### `yourWallet`
 
-| Field | Type |
-|---|---|
-| `mznBalance` | number |
-| `zarBalance` | number |
-| `liquidZar` | number |
-| `meaning` | string |
+| Field | Type | Description |
+|---|---|---|
+| `mznBalance` | number | Metical balance. Unit: MZN. |
+| `zarBalance` | number | Rand balance. Unit: ZAR. |
+| `liquidZar` | number | Liquid rand balance on the rand wallet. Unit: ZAR. |
+| `meaning` | string | Plain-language meaning of this object. |
 
 ##### `payoutRules`
 
-| Field | Type |
-|---|---|
-| `immediateCapZar` | number |
-| `immediateRule` | string |
-| `releaseTimesSast` | array |
-| `dailyBudgetZar` | number |
-| `cycle` | string |
-| `budgetRule` | string |
-| `landingRule` | string |
+| Field | Type | Description |
+|---|---|---|
+| `immediateCapZar` | number | Rand amount paid immediately. Amounts at or below this are paid in one payout. Unit: ZAR. |
+| `immediateRule` | string | Plain-language rule for the immediate payout. |
+| `releaseTimesSast` | array | Clock times in South African Standard Time when later payout parts are released. |
+| `dailyBudgetZar` | number | Desk payout budget for one 09:00–09:00 SAST cycle. Unit: ZAR. |
+| `cycle` | string | Desk cycle window, 09:00–09:00 SAST. |
+| `budgetRule` | string | How the cycle budget is committed and how overflow rolls forward. |
+| `landingRule` | string | Landing times live on each payment journey, not on a desk-wide cut-off. |
 
 ##### `payoutBudget`
 
-| Field | Type |
-|---|---|
-| `cycleKey` | string |
-| `cycleStartAtMs` | number |
-| `cycleEndAtMs` | number |
-| `cycleStartLabel` | string \| null |
-| `cycleEndLabel` | string \| null |
-| `budgetZar` | number |
-| `committedZar` | number |
-| `remainingZar` | number |
-| `meaning` | string |
+| Field | Type | Description |
+|---|---|---|
+| `cycleKey` | string | Cycle identifier, usually the cycle start date. |
+| `cycleStartAtMs` | number | Cycle start as Unix milliseconds. |
+| `cycleEndAtMs` | number | Cycle end as Unix milliseconds. |
+| `cycleStartLabel` | string \| null | Cycle start as a SAST label. |
+| `cycleEndLabel` | string \| null | Cycle end as a SAST label. |
+| `budgetZar` | number | Budget for this cycle. Unit: ZAR. |
+| `committedZar` | number | Amount already committed in this cycle. Unit: ZAR. |
+| `remainingZar` | number | Budget still unused in this cycle. Unit: ZAR. |
+| `meaning` | string | Plain-language meaning of this object. |
 
 ##### `journeys`
 
-| Field | Type |
-|---|---|
-| `journeyId` | string |
-| `paymentReference` | string \| null |
-| `acceptedAtMs` | number |
-| `acceptedAtLabel` | string \| null |
-| `mznAccepted` | number |
-| `sellRate` | number |
-| `totalZar` | number |
-| `immediateZar` | number |
-| `paidZar` | number |
-| `remainingZar` | number |
-| `complete` | boolean |
-| `nextLandingAtMs` | number \| null |
-| `nextLandingLabel` | string \| null |
-| `payoutBankTag` | string \| null |
-| `slots` | array |
+| Field | Type | Description |
+|---|---|---|
+| `journeyId` | string | Stable id for one journey. Use it when more than one journey shares a payment reference. |
+| `paymentReference` | string \| null | Customer payment reference used to match a pay-in to a journey. |
+| `acceptedAtMs` | number | When the pay-in was accepted, as Unix milliseconds. |
+| `acceptedAtLabel` | string \| null | When the pay-in was accepted, as a SAST label. |
+| `mznAccepted` | number | Meticais accepted for this journey. Unit: MZN. |
+| `sellRate` | number | Sell rate used for this journey, in meticais per rand. |
+| `totalZar` | number | Rand amount of the journey. Unit: ZAR. |
+| `immediateZar` | number | Rand amount planned as the immediate part. Unit: ZAR. |
+| `paidZar` | number | Rand amount already paid. Unit: ZAR. |
+| `remainingZar` | number | Rand still unpaid on this journey. Unit: ZAR. |
+| `complete` | boolean | True when every part of the journey is paid and remainingZar is 0. |
+| `nextLandingAtMs` | number \| null | Next unpaid part time, as Unix milliseconds. Null when nothing is waiting. |
+| `nextLandingLabel` | string \| null | Next unpaid part time, as a SAST label. Null when nothing is waiting. |
+| `payoutBankTag` | string \| null | Payout bank tag, when the record has one. |
+| `slots` | array | Payout parts on this journey, in order. |
 
 ##### `thisPayment`
 
-| Field | Type |
-|---|---|
-| `journeyId` | string |
-| `paymentReference` | string \| null |
-| `acceptedAtMs` | number |
-| `acceptedAtLabel` | string \| null |
-| `mznAccepted` | number |
-| `sellRate` | number |
-| `totalZar` | number |
-| `immediateZar` | number |
-| `paidZar` | number |
-| `remainingZar` | number |
-| `complete` | boolean |
-| `nextLandingAtMs` | number \| null |
-| `nextLandingLabel` | string \| null |
-| `payoutBankTag` | string \| null |
-| `slots` | array |
+| Field | Type | Description |
+|---|---|---|
+| `journeyId` | string | Stable id for one journey. Use it when more than one journey shares a payment reference. |
+| `paymentReference` | string \| null | Customer payment reference used to match a pay-in to a journey. |
+| `acceptedAtMs` | number | When the pay-in was accepted, as Unix milliseconds. |
+| `acceptedAtLabel` | string \| null | When the pay-in was accepted, as a SAST label. |
+| `mznAccepted` | number | Meticais accepted for this journey. Unit: MZN. |
+| `sellRate` | number | Sell rate used for this journey, in meticais per rand. |
+| `totalZar` | number | Rand amount of the journey. Unit: ZAR. |
+| `immediateZar` | number | Rand amount planned as the immediate part. Unit: ZAR. |
+| `paidZar` | number | Rand amount already paid. Unit: ZAR. |
+| `remainingZar` | number | Rand still unpaid on this journey. Unit: ZAR. |
+| `complete` | boolean | True when every part of the journey is paid and remainingZar is 0. |
+| `nextLandingAtMs` | number \| null | Next unpaid part time, as Unix milliseconds. Null when nothing is waiting. |
+| `nextLandingLabel` | string \| null | Next unpaid part time, as a SAST label. Null when nothing is waiting. |
+| `payoutBankTag` | string \| null | Payout bank tag, when the record has one. |
+| `slots` | array | Payout parts on this journey, in order. |
 
 ##### `lastPayIn`
 
-| Field | Type |
-|---|---|
-| `routingAction` | string \| null |
-| `amountValue` | number \| null |
-| `amountCurrency` | string \| null |
-| `createdAtMs` | number \| null |
-| `title` | string \| null |
-| `body` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `routingAction` | string \| null | Activity action recorded on the account. |
+| `amountValue` | number \| null | Activity amount in amountCurrency. |
+| `amountCurrency` | string \| null | Currency of amountValue, for example MZN or ZAR. |
+| `createdAtMs` | number \| null | When the row was created, as Unix milliseconds. |
+| `title` | string \| null | Short activity title. |
+| `body` | string \| null | Activity body, when one was stored. |
 
 ##### `lastPayout`
 
-| Field | Type |
-|---|---|
-| `routingAction` | string \| null |
-| `amountValue` | number \| null |
-| `amountCurrency` | string \| null |
-| `createdAtMs` | number \| null |
-| `title` | string \| null |
-| `body` | string \| null |
-| `payoutBankTag` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `routingAction` | string \| null | Activity action recorded on the account. |
+| `amountValue` | number \| null | Activity amount in amountCurrency. |
+| `amountCurrency` | string \| null | Currency of amountValue, for example MZN or ZAR. |
+| `createdAtMs` | number \| null | When the row was created, as Unix milliseconds. |
+| `title` | string \| null | Short activity title. |
+| `body` | string \| null | Activity body, when one was stored. |
+| `payoutBankTag` | string \| null | Payout bank tag, when the record has one. |
 
 ##### `payments`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `kind` | string \| null |
-| `routingAction` | string \| null |
-| `title` | string \| null |
-| `body` | string \| null |
-| `amountValue` | number \| null |
-| `amountCurrency` | string \| null |
-| `paymentReference` | string \| null |
-| `payoutBankTag` | string \| null |
-| `createdAtMs` | number \| null |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Activity event id. |
+| `kind` | string \| null | Row kind. On a slot: immediate or slot. On an indicator: observed, configured or unavailable. |
+| `routingAction` | string \| null | Activity action recorded on the account. |
+| `title` | string \| null | Short activity title. |
+| `body` | string \| null | Activity body, when one was stored. |
+| `amountValue` | number \| null | Activity amount in amountCurrency. |
+| `amountCurrency` | string \| null | Currency of amountValue, for example MZN or ZAR. |
+| `paymentReference` | string \| null | Customer payment reference used to match a pay-in to a journey. |
+| `payoutBankTag` | string \| null | Payout bank tag, when the record has one. |
+| `createdAtMs` | number \| null | When the row was created, as Unix milliseconds. |
 
 #### Errors
 
@@ -942,34 +942,34 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `events` | array | optional |
-| `nextCursor` | string \| null | optional |
-| `latestCursor` | string \| null | optional |
-| `hasMore` | boolean | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `events` | array | optional | Settlement events, oldest first. |
+| `nextCursor` | string \| null | optional | Cursor to send on the next get_events call. Null when there is no later page. |
+| `latestCursor` | string \| null | optional | Cursor for the newest event in this response. Save it and send it as cursor next time. |
+| `hasMore` | boolean | optional | True when more events remain after this page. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 ##### `events`
 
-| Field | Type |
-|---|---|
-| `id` | string |
-| `type` | string |
-| `atMs` | number |
-| `atLabel` | string \| null |
-| `journeyId` | string |
-| `paymentReference` | string \| null |
-| `partNo` | integer \| null |
-| `slotId` | string \| null |
-| `amountZar` | number \| null |
-| `paidZar` | number \| null |
-| `status` | string \| null |
-| `fromMs` | number \| null |
-| `toMs` | number \| null |
-| `fromLabel` | string \| null |
-| `toLabel` | string \| null |
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Event id. |
+| `type` | string | Event type. journey.accepted: the pay-in was accepted. slot.paid: a part was paid. slot.moved: a part moved to another time. journey.completed: every part is paid. |
+| `atMs` | number | Planned or event time, as Unix milliseconds. |
+| `atLabel` | string \| null | Planned or event time, as a SAST label. |
+| `journeyId` | string | Stable id for one journey. Use it when more than one journey shares a payment reference. |
+| `paymentReference` | string \| null | Customer payment reference used to match a pay-in to a journey. |
+| `partNo` | integer \| null | Part number, starting at 1. |
+| `slotId` | string \| null | Slot id for this event. |
+| `amountZar` | number \| null | Rand amount of this part or event. Unit: ZAR. |
+| `paidZar` | number \| null | Rand amount already paid. Unit: ZAR. |
+| `status` | string \| null | Slot status recorded on the event, when the event has one. |
+| `fromMs` | number \| null | Previous planned time, as Unix milliseconds, when a part moved. |
+| `toMs` | number \| null | New planned time, as Unix milliseconds, when a part moved. |
+| `fromLabel` | string \| null | Previous planned time, as a SAST label. |
+| `toLabel` | string \| null | New planned time, as a SAST label. |
 
 #### Errors
 
@@ -1136,16 +1136,16 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `paymentReference` | string | optional |
-| `partNo` | integer \| null | optional |
-| `status` | string | optional |
-| `journeyCount` | integer | optional |
-| `parts` | array | optional |
-| `journeys` | array | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `paymentReference` | string | optional | Customer payment reference used to match a pay-in to a journey. |
+| `partNo` | integer \| null | optional | Part number, starting at 1. |
+| `status` | string | optional | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `journeyCount` | integer | optional | Number of journeys that share this payment reference. |
+| `parts` | array | optional | Proof status for each payout part. |
+| `journeys` | array | optional | Payout journeys for this pairing. This is the settlement record for each payment. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -1232,21 +1232,21 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `banks` | array | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `banks` | array | optional | Linked payout banks. |
 
 ##### `banks`
 
-| Field | Type |
-|---|---|
-| `linkedBankId` | string |
-| `country` | string \| null |
-| `bankName` | string \| null |
-| `accountHolderName` | string \| null |
-| `accountMasked` | string |
-| `isDefault` | boolean |
+| Field | Type | Description |
+|---|---|---|
+| `linkedBankId` | string | Id to use when referring to this linked bank. |
+| `country` | string \| null | Country code of the linked bank. |
+| `bankName` | string \| null | Bank name. |
+| `accountHolderName` | string \| null | Account holder name. |
+| `accountMasked` | string | Masked account number. |
+| `isDefault` | boolean | True when this is the default linked bank. |
 
 #### Errors
 
@@ -1349,19 +1349,19 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `ok` | boolean | optional |
-| `mandate` | object | optional |
-| `desk_mandate` | object | optional |
-| `vault_mandate` | object \| null | optional |
-| `scopes` | array | optional |
-| `status` | string | optional |
-| `name` | string \| null | optional |
-| `authMode` | string | optional |
-| `holdConvertEnabled` | boolean | optional |
-| `mcp_server` | string | optional |
-| `note` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `mandate` | object | optional | Permissions or limits on this key. |
+| `desk_mandate` | object | optional | Desk permissions on this key. |
+| `vault_mandate` | object \| null | optional | Vault limits set by the owner. Null until a mandate is active. |
+| `scopes` | array | optional | Access granted to this key. corridor.read is always present after pairing. vault.allocate appears after wallet approval and an active mandate. |
+| `status` | string | optional | Status value. Meaning depends on the object: pairing active; proof published, unpublished, not_paid, delayed, partial or not_found; vault cycle open or settled; withdrawal processing, scheduled or paid; indicator observed, configured, unavailable or stale; assessment unassessed, empirical or unavailable. |
+| `name` | string \| null | optional | Display name. |
+| `authMode` | string | optional | How this key authenticated. pair: pairing code. oauth: directory OAuth. |
+| `holdConvertEnabled` | boolean | optional | True when desk hold and convert tools are enabled. |
+| `mcp_server` | string | optional | MCP URL for this environment. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors
 
@@ -1449,9 +1449,9 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 
 #### Response fields
 
-| Field | Type | Required |
-|---|---|---|
-| `error` | string | optional |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `error` | string | optional | — |
 
 #### Errors
 

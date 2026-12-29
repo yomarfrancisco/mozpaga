@@ -17,6 +17,16 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/pair \
   -d '{"code":"SANDBOX","name":"Cursor"}'
 ```
 
+Expected response:
+
+```json
+{
+  "ok": true,
+  "api_key": "sandbox_demo",
+  "scopes": ["corridor.read", "vault.allocate"]
+}
+```
+
 The response includes `api_key: sandbox_demo`. Sandbox pairing includes `vault.allocate` so capital reads work without a wallet signature.
 
 ### 2. Inspect the funded invoice
@@ -28,6 +38,21 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_payments \
   -H 'content-type: application/json' \
   -H "authorization: Bearer $PAGA_SANDBOX_KEY" \
   -d '{}'
+```
+
+Expected response:
+
+```json
+{
+  "ok": true,
+  "journeys": [{
+    "paymentReference": "SANDBOX-REF",
+    "totalZar": 22000,
+    "paidZar": 10000,
+    "remainingZar": 12000,
+    "complete": false
+  }]
+}
 ```
 
 Read `journeys[]`. `SANDBOX-REF` is the open invoice. `SANDBOX-DONE` is complete.
@@ -71,6 +96,21 @@ curl -sS -X POST https://www.mozpaga.xyz/api/sandbox/desk/get_proof \
   -d '{"paymentReference":"SANDBOX-REF"}'
 ```
 
+Expected response:
+
+```json
+{
+  "ok": true,
+  "paymentReference": "SANDBOX-REF",
+  "status": "partial",
+  "parts": [
+    {"partNo": 1, "proofStatus": "published", "proof": {"id": "SANDBOX-PROOF-1"}},
+    {"partNo": 2, "proofStatus": "delayed"},
+    {"partNo": 3, "proofStatus": "not_paid"}
+  ]
+}
+```
+
 The lookup `status` is `partial`. Part 1 is `published` with `partTotal: 3`. Part 2 is `delayed` because the slot is `moved`. Part 3 is `not_paid`.
 
 ```bash
@@ -86,6 +126,17 @@ A `partNo: 2` query returns `status: delayed`. A `partNo: 3` query returns `stat
 ```bash
 curl -sS https://www.mozpaga.xyz/api/sandbox/scenario
 curl -sS "https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE"
+```
+
+Expected response for `SANDBOX-REF`:
+
+```json
+{
+  "ok": true,
+  "paymentReference": "SANDBOX-REF",
+  "liveExecution": false,
+  "stages": ["accepted", "initial_allocation", "partial_settlement", "new_evidence", "reallocation", "completed"]
+}
 ```
 
 <!-- routing-replay -->
@@ -145,7 +196,24 @@ These reads are synthetic. They do not require a wallet signature or live capita
 ```bash
 curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/capacity \
   -H "authorization: Bearer $PAGA_SANDBOX_KEY"
+```
 
+Expected response:
+
+```json
+{
+  "ok": true,
+  "sandbox": true,
+  "current": {
+    "status": "open",
+    "demandUsdc": 2000,
+    "filledUsdc": 1500,
+    "remainingDemandUsdc": 500
+  }
+}
+```
+
+```bash
 curl -sS https://www.mozpaga.xyz/api/sandbox/vault/rest/v1/opportunity \
   -H "authorization: Bearer $PAGA_SANDBOX_KEY"
 

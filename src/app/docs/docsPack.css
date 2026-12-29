@@ -11,6 +11,7 @@ html:has(.docsPack), body:has(.docsPack) {
   overflow-y: auto;
 }
 body:has(.docsPack) .notifications-container { display: none; }
+body:has(.docsPack) [data-splash-overlay] { display: none !important; }
 .docsPack { min-height: 100dvh; width: 100%; overflow-x: hidden; overflow-y: visible; }
 @media (prefers-reduced-motion:reduce) {
   .docsPack, .docsPack *, .docsPack *::before, .docsPack *::after { animation:none!important;transition:none!important }
@@ -160,6 +161,11 @@ body:has(.docsPack) .notifications-container { display: none; }
 .docsPack .menu .cols a { display:block;padding:6px 0;font-size:16px;font-weight:500;line-height:1.35 }
 .docsPack .menu [hidden] { display:none!important }
 .docsPack .menu .none { margin-top:36px;color:var(--mut) }
+.docsPack .menu .hits { margin-top:28px;display:flex;flex-direction:column;gap:8px }
+.docsPack .menu .hits a { display:block;padding:14px 0;border-bottom:1px solid var(--line) }
+.docsPack .menu .hits b { display:block;font-size:18px;font-weight:600;letter-spacing:-.3px }
+.docsPack .menu .hits span { display:block;margin-top:4px;font-size:13px;color:var(--deep) }
+.docsPack .menu .hits small { display:block;margin-top:6px;font-size:14px;line-height:1.45;color:var(--mut) }
 @media(max-width:760px) {
   .docsPack .head { height:76px }
   .docsPack .pill { height:40px;padding:0 15px }

@@ -1,5 +1,7 @@
 # REST overview
 
+There is no official SDK. Use REST or MCP.
+
 ## API base URLs
 
 | API | Base |

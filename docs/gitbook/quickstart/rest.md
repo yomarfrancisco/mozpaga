@@ -10,6 +10,16 @@ curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \
   -d '{"code":"ABCD-EFGH","name":"Cursor"}'
 ```
 
+Expected response:
+
+```json
+{
+  "ok": true,
+  "api_key": "paga_…",
+  "scopes": ["corridor.read"]
+}
+```
+
 Aliases: `POST /api/desk/pair` (same backend family).
 
 ## Desk
@@ -23,7 +33,20 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -H 'content-type: application/json' \
   -H "authorization: Bearer $PAGA_API_KEY" \
   -d '{}'
+```
 
+Expected response, using the sandbox quote. A live call returns the current sell rate in the same fields:
+
+```json
+{
+  "ok": true,
+  "corridor": "MZN_ZAR",
+  "sellRateMZNperZAR": 4.25,
+  "sellRateDisplay": "4.25 Mt/R"
+}
+```
+
+```bash
 curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_calendar \
   -H 'content-type: application/json' \
   -H "authorization: Bearer $PAGA_API_KEY" \
@@ -62,3 +85,23 @@ curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/deposit-instructions 
 OpenAPI: `https://www.mozpaga.xyz/api/vault/rest/v1/openapi.json`
 
 > Vault allocate routes require the `vault.allocate` scope. See [Pairing and scopes](../pairing-and-scopes.md).
+
+## Revoke
+
+Keys last until you revoke them. Disconnect in the app, or revoke from your backend. The old key then returns `401`.
+
+```bash
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/revoke \
+  -H "authorization: Bearer $PAGA_API_KEY"
+```
+
+Expected response:
+
+```json
+{
+  "ok": true,
+  "revoked": true
+}
+```
+
+To replace a key, the owner rotates it while signed in. A key cannot rotate itself.

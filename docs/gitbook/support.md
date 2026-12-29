@@ -10,3 +10,5 @@
 | GitHub | [yomarfrancisco/mozpaga](https://github.com/yomarfrancisco/mozpaga) |
 
 There is no published response-time SLA. Email the addresses above.
+
+The status page publishes no uptime percentage, SLA or recovery commitment.

@@ -26,6 +26,16 @@ curl -sS -X POST https://www.mozpaga.xyz/api/paga/pair \
   -d '{"code":"YOUR-CODE","name":"Cursor"}'
 ```
 
+Expected response:
+
+```json
+{
+  "ok": true,
+  "api_key": "paga_…",
+  "scopes": ["corridor.read"]
+}
+```
+
 Save `api_key` from the response. Scopes include `corridor.read`. `vault.allocate` appears only after wallet + mandate unlock.
 
 ## 4. First calls
@@ -38,6 +48,17 @@ curl -sS -X POST https://www.mozpaga.xyz/api/desk/get_rates \
   -H 'content-type: application/json' \
   -H "authorization: Bearer $PAGA_API_KEY" \
   -d '{}'
+```
+
+Expected response, using the sandbox quote. A live call returns the current sell rate in the same fields:
+
+```json
+{
+  "ok": true,
+  "corridor": "MZN_ZAR",
+  "sellRateMZNperZAR": 4.25,
+  "sellRateDisplay": "4.25 Mt/R"
+}
 ```
 
 Or MCP `tools/call` → `get_rates`.
