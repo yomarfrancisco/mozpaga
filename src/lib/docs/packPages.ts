@@ -1,4 +1,5 @@
 import pages from './packPages.json'
+import { routingReplayHtml } from './routingReplayPage'
 
 export type DocsPackPage = {
   href: string
@@ -26,7 +27,15 @@ export function listDocsPackPages(): DocsPackPage[] {
 }
 
 export function docsPackPage(href: string): DocsPackPage | null {
-  return PACK_PAGES.find((page) => page.href === href) || null
+  const page = PACK_PAGES.find((item) => item.href === href) || null
+  if (!page || href !== 'guides/routing-replay') return page
+  return {
+    ...page,
+    title: 'Routing replay',
+    description: 'Watch the router choose. Two synthetic payments, with the odds behind every decision.',
+    lead: 'Watch the router choose. Two synthetic payments, with the odds behind every decision.',
+    html: routingReplayHtml(),
+  }
 }
 
 export function docsPackAddresses(): string[] {

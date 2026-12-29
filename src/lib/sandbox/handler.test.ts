@@ -17,6 +17,7 @@ import {
   sandboxProofLookup,
 } from './fixtures'
 import { sandboxRoutingScenario } from './scenario'
+import { sandboxWideScenario } from './wideScenario'
 import { resetSandboxRateLimitForTests, SANDBOX_RATE_LIMIT_PER_MINUTE } from './rateLimit'
 
 describe('sandbox handler', () => {
@@ -162,6 +163,12 @@ describe('sandbox handler', () => {
       (stage) => stage.id === 'reallocation',
     )
     assert.deepEqual(reallocation?.allocationWithoutNewEvidence, [{ route: 'ROUTE_NORTH', amountZar: 12000 }])
+    const wide = handleSandboxScenario('test-ip', 'SANDBOX-WIDE')
+    assert.equal(wide.status, 200)
+    assert.deepEqual(wide.json, sandboxWideScenario)
+    const unknown = handleSandboxScenario('test-ip', 'NOT-A-PAYMENT')
+    assert.equal(unknown.status, 400)
+    assert.equal(unknown.json.error, 'unknown payment')
   })
 
   it('lists sandbox MCP tools by scope and keeps REST and MCP payment payloads aligned', () => {

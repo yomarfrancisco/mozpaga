@@ -98,6 +98,38 @@ describe('live settlement engine', () => {
     for (const key of pairs) {
       assert.ok(['1:1', '2:2', '3:3', '4:4'].includes(key))
     }
+    assert.equal(decision.pathShortlist.scored, SCORED_PATH_FLOOR)
+    assert.equal(decision.pathShortlist.unknownRoom, true)
+    assert.equal(decision.pathShortlist.unknownRecord, true)
+    assert.equal(decision.pathShortlist.short.length, 0)
+  })
+
+  it('keeps the same live assignments when the shortlist is recorded beside the decision', () => {
+    const input = {
+      obligation: 20_000,
+      availableCapital: 25_000,
+      legalPairs: [
+        { cardId: 1, machineId: 1 },
+        { cardId: 2, machineId: 2 },
+        { cardId: 3, machineId: 3 },
+        { cardId: 4, machineId: 4 },
+      ],
+      evidence: [
+        row({ kind: 'authorised', eventAt: '2026-12-01T10:00:00.000Z' }),
+        row({
+          kind: 'zar_available',
+          eventAt: '2026-12-01T16:00:00.000Z',
+          settledZar: 8000,
+        }),
+      ],
+      nowIso: '2026-12-02T09:00:00.000Z',
+      rng: () => 0.3,
+    }
+    const first = runLiveDeskEngine(input)
+    const second = runLiveDeskEngine(input)
+    assert.deepEqual(first.assignments, second.assignments)
+    assert.equal(first.deployedAmount, second.deployedAmount)
+    assert.ok(first.assignments.length > 0)
   })
 
   it('caps paths that share an issuer, card, acquirer or POS', () => {

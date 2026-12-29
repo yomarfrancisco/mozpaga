@@ -33,6 +33,7 @@ export function renderLlmsTxt(): string {
     '- [Production MCP](https://www.mozpaga.xyz/api/paga/mcp)',
     '- [Sandbox MCP](https://www.mozpaga.xyz/api/sandbox/mcp)',
     '- [Sandbox scenario](https://www.mozpaga.xyz/api/sandbox/scenario)',
+    '- [Sandbox wide scenario](https://www.mozpaga.xyz/api/sandbox/scenario?payment=SANDBOX-WIDE)',
     '- [Sandbox pair](https://www.mozpaga.xyz/api/sandbox/pair)',
     '',
     '## Operations',

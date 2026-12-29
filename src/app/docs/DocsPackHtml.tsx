@@ -35,7 +35,7 @@ export function DocsPackHtml({ html }: { html: string }) {
     const host = node
     function onClick(event: MouseEvent) {
       const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-        '[data-copy], [data-more], [data-ev]',
+        '[data-copy], [data-more], [data-ev], [data-show]',
       )
       if (!target || !host.contains(target)) return
       if ('copy' in target.dataset) {
@@ -83,6 +83,16 @@ export function DocsPackHtml({ html }: { html: string }) {
             ? 'R7 000 moves to the second route. 58.3% of the outstanding payment.'
             : 'All R12 000 stays on one route. Nothing moves.'
         }
+      }
+      if ('show' in target.dataset) {
+        const card = target.closest('.card')
+        if (!card) return
+        card.querySelectorAll('[data-show]').forEach((button) => {
+          button.setAttribute('aria-pressed', button === target ? 'true' : 'false')
+        })
+        card.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== target.dataset.show
+        })
       }
     }
 

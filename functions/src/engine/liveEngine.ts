@@ -28,6 +28,7 @@ import {
   scorePotentialPaths,
   splitObligationAcrossUniverse,
 } from './allocation/pathUniverse'
+import { scoreCandidatePath, shortlistScoredPaths, type KnownNumber, type ScoredPath } from './allocation/pathShortlist'
 import { AMOUNT_SCALE, controllerAction, type SacWeights } from './control/sac'
 import { LIVE_SAC_WEIGHTS } from './control/sacLiveWeights'
 import { CONTROLLER_SWITCH } from './control/shadowLog'
@@ -64,10 +65,73 @@ export type LiveEngineDecision = {
   assignments: Array<{ cardId: number; machineId: number; amount: number }>
   deployedAmount: number
   amounts: PathAmount[]
+  pathShortlist: {
+    scored: number
+    distinct: number
+    unknownRoom: boolean
+    unknownRecord: boolean
+    unknownZaBank: boolean
+    short: Array<{
+      pathId: string
+      mzBankId: string
+      zaBankId: string | 'unknown'
+      rail: string
+      room: KnownNumber
+      score: number | 'unknown'
+    }>
+  }
 }
 
 function pathIdForPair(cardId: number, machineId: number): string {
   return `card${cardId}__pos${machineId}`
+}
+
+function emptyPathShortlist(): LiveEngineDecision['pathShortlist'] {
+  return {
+    scored: 0,
+    distinct: 0,
+    unknownRoom: true,
+    unknownRecord: true,
+    unknownZaBank: true,
+    short: [],
+  }
+}
+
+/** Record the sandbox shortlist beside a live decision. Unknown desk fields stay unknown. */
+function recordLivePathShortlist(
+  universe: ReturnType<typeof enumeratePotentialPaths>,
+  probe: number,
+): LiveEngineDecision['pathShortlist'] {
+  try {
+    const scored: ScoredPath[] = universe.map((path) =>
+      scoreCandidatePath({
+        path,
+        routeChance: 'unknown',
+        room: 'unknown',
+        fromRecord: 'unknown',
+        toRecord: 'unknown',
+        probe,
+      }),
+    )
+    const short = shortlistScoredPaths(scored)
+    return {
+      scored: scored.length,
+      distinct: new Set(scored.map((row) => String(row.score))).size,
+      unknownRoom: true,
+      unknownRecord: true,
+      unknownZaBank: false,
+      short: short.map((row) => ({
+        pathId: row.path.id,
+        mzBankId: row.mzBankId,
+        zaBankId: row.zaBankId,
+        rail: row.rail,
+        room: row.room,
+        score: row.score,
+      })),
+    }
+  } catch {
+    return emptyPathShortlist()
+  }
 }
 
 function issuerSlug(cardId: number): string {
@@ -221,6 +285,7 @@ export function runLiveDeskEngine(input: {
     assignments: [],
     deployedAmount: 0,
     amounts: [],
+    pathShortlist: emptyPathShortlist(),
   }
   if (!liveEngineEnabled() || !(input.obligation > 0) || !input.legalPairs.length) return empty
 
@@ -350,6 +415,7 @@ export function runLiveDeskEngine(input: {
     .filter((row): row is { cardId: number; machineId: number; amount: number } => Boolean(row))
   const deployedAmount = assignments.reduce((sum, row) => sum + row.amount, 0)
   const universeSplit = splitObligationAcrossUniverse({ obligation: deployable || input.obligation })
+  const pathShortlist = recordLivePathShortlist(universe, probe)
 
   return {
     modelVersion: LIVE_ENGINE_VERSION,
@@ -376,5 +442,6 @@ export function runLiveDeskEngine(input: {
     assignments,
     deployedAmount,
     amounts: allocated.amounts,
+    pathShortlist,
   }
 }
