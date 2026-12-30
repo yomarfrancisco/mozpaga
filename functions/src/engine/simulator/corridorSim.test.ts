@@ -7,6 +7,7 @@ import {
   isBankingDay,
   runEpisode,
 } from './corridorSim'
+import { policyB } from '../control/policies'
 
 describe('corridor simulator', () => {
   it('treats weekends and the listed holidays as closed banking days', () => {
@@ -75,6 +76,43 @@ describe('corridor simulator', () => {
       choose: () => ({ replenish: [], reserve: {}, budgets: {}, vaultUse: 0 }),
     })
     assert.ok(episode.settledOnTime > 0)
+    assert.ok(episode.cycles.every((cycle) => cycle.conserved))
+  })
+
+  it('lets the engine pay today with the cash on hand, without first subtracting today\'s demand', () => {
+    let seen = false
+    runEpisode({
+      seed: 1000,
+      startDate: '2026-12-13',
+      cycles: 3,
+      choose: (view) => {
+        if (!view.bankingDay || seen) return fixedPolicy()(view)
+        const liquid = view.books.assets
+          .filter((asset) => asset.accountId === 'zar' && asset.stage === 'liquid')
+          .reduce((sum, asset) => sum + asset.amount, 0)
+        assert.equal(view.freeZar, liquid)
+        assert.ok(view.demand > 0)
+        assert.ok(view.freeZar > liquid - view.demand)
+        seen = true
+        return { replenish: [], reserve: {}, budgets: {}, vaultUse: 0 }
+      },
+    })
+    assert.equal(seen, true)
+  })
+
+  it('keeps every cycle balanced when policy B tops float up', () => {
+    let toppedUp = 0
+    const episode = runEpisode({
+      seed: 11,
+      startDate: '2026-12-01',
+      cycles: 8,
+      choose: policyB,
+      onCycle: (_view, action, result) => {
+        if ((action.replenish || []).some((row) => row.amount > 0)) toppedUp += 1
+        assert.equal(result.conserved, true)
+      },
+    })
+    assert.ok(toppedUp > 0)
     assert.ok(episode.cycles.every((cycle) => cycle.conserved))
   })
 })

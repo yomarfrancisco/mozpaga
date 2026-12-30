@@ -14,7 +14,6 @@ import { allocateObligation, type RouterPath } from '../allocation/correlatedRou
 import {
   assetTotals,
   cloneBooks,
-  freeFloatFor,
   type LedgerBooks,
   type LedgerCurrency,
 } from '../control/ledgers'
@@ -187,6 +186,17 @@ function liquidAmount(books: LedgerBooks, accountId: string): number {
     .reduce((sum, asset) => sum + asset.amount, 0)
 }
 
+function reservedAmount(books: LedgerBooks, accountId: string, currency: LedgerCurrency): number {
+  return books.restrictions
+    .filter((row) => row.accountId === accountId && row.currency === currency)
+    .reduce((sum, row) => sum + row.amount, 0)
+}
+
+/** Cash that can still be spent. Today's unpaid demand is not subtracted from the cash used to pay it. */
+export function payableFloat(books: LedgerBooks, accountId: string, currency: LedgerCurrency): number {
+  return Math.max(0, liquidAmount(books, accountId) - reservedAmount(books, accountId, currency))
+}
+
 function setLiquid(books: LedgerBooks, accountId: string, currency: LedgerCurrency, amount: number): void {
   const others = books.assets.filter((asset) => !(asset.accountId === accountId && asset.stage === 'liquid'))
   books.assets = [
@@ -244,7 +254,7 @@ export function runEpisode(input: {
   let regime = input.forceRegime ?? 0
   const observations: CapacityObservation[] = []
   const pending: PendingMessage[] = []
-  const replenishQueue: Array<{ arriveCycle: number; to: string; amount: number; currency: LedgerCurrency }> = []
+  const replenishQueue: Array<{ arriveCycle: number; to: string; amount: number; currency: LedgerCurrency; assetId: string }> = []
   const results: CycleResult[] = []
   const opening = assetTotals(books)
   const deliveredOut: Record<LedgerCurrency, number> = { MZN: 0, ZAR: 0, USD: 0, USDC: 0 }
@@ -268,8 +278,11 @@ export function runEpisode(input: {
       xi[i] = path.mu + path.rho * (xi[i] - path.mu) + path.zeta[regime] + path.sigma * normal(rng)
     }
 
+    books.restrictions = books.restrictions.filter((row) => row.kind !== 'reserve')
+
     for (const item of replenishQueue.filter((row) => row.arriveCycle === cycle)) {
       setLiquid(books, item.to, item.currency, liquidAmount(books, item.to) + item.amount)
+      books.assets = books.assets.filter((asset) => asset.id !== item.assetId)
     }
 
     for (const message of pending.filter((row) => row.arriveCycle <= cycle)) {
@@ -313,11 +326,10 @@ export function runEpisode(input: {
       observationsKnown: known,
       demand,
       obligationsDue: books.obligations.reduce((sum, row) => sum + row.amount, 0),
-      freeZar: freeFloatFor(books, 'zar', 'ZAR'),
+      freeZar: payableFloat(books, 'zar', 'ZAR'),
     }
     const action = input.choose(view)
 
-    books.restrictions = books.restrictions.filter((row) => row.kind !== 'reserve')
     for (const [accountId, amount] of Object.entries(action.reserve || {})) {
       const account = accounts.find((row) => row.id === accountId)
       if (!account || !(amount > 0)) continue
@@ -336,31 +348,28 @@ export function runEpisode(input: {
         const to = accounts.find((account) => account.id === transfer.to)
         if (!from || !to || from.paused || to.paused) continue
         if (from.currency !== to.currency) continue
-        const free = freeFloatFor(books, from.id, from.currency)
+        const free = payableFloat(books, from.id, from.currency)
         const amount = Math.max(0, Math.min(transfer.amount, free))
         if (!(amount > 0)) continue
         setLiquid(books, from.id, from.currency, liquidAmount(books, from.id) - amount)
         const landed = amount * (1 - guesses.replenishCost)
         costs[from.currency] += amount - landed
+        const assetId = `replenish-${cycle}-${from.id}-${to.id}`
         replenishQueue.push({
           arriveCycle: cycle + guesses.replenishDelayCycles,
           to: to.id,
           amount: landed,
           currency: to.currency,
+          assetId,
         })
         books.assets.push({
-          id: `replenish-${cycle}-${from.id}-${to.id}`,
+          id: assetId,
           accountId: from.id,
           currency: from.currency,
           amount: landed,
           stage: 'in_flight',
         })
       }
-    }
-
-    for (const item of replenishQueue.filter((row) => row.arriveCycle === cycle + guesses.replenishDelayCycles)) {
-      books.assets = books.assets.filter((asset) => asset.stage !== 'in_flight' || !asset.id.startsWith(`replenish-${cycle}-`))
-      void item
     }
 
     let settledOnTime = 0
@@ -376,7 +385,7 @@ export function runEpisode(input: {
         capGroup: path.capGroup,
         fee: 0,
       }))
-      const free = Math.max(0, freeFloatFor(books, 'zar', 'ZAR'))
+      const free = payableFloat(books, 'zar', 'ZAR')
       const budgetCap = Object.keys(action.budgets || {}).length
         ? Object.values(action.budgets).reduce((sum, value) => sum + Math.max(0, value), 0)
         : free
@@ -399,7 +408,7 @@ export function runEpisode(input: {
         if (!(amount > 0)) continue
         const account = accounts.find((item) => item.id === 'zar')
         if (!account || account.paused) continue
-        if (freeFloatFor(books, 'zar', 'ZAR') + 1e-9 < amount) continue
+        if (payableFloat(books, 'zar', 'ZAR') + 1e-9 < amount) continue
         setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') - amount)
         const capacity = Math.exp(xi[pathIndex])
         const authorised = amount <= capacity
@@ -459,13 +468,10 @@ export function runEpisode(input: {
     }
 
     const now = assetTotals(books)
-    const inFlight = books.assets
-      .filter((asset) => asset.stage === 'in_flight')
-      .reduce((sum, asset) => sum + asset.amount, 0)
     const conserved = (['MZN', 'ZAR', 'USD', 'USDC'] as LedgerCurrency[]).every((currency) => {
       const expected = opening[currency] - deliveredOut[currency] - costs[currency]
       const held = now[currency]
-      return Math.abs(held - expected) <= 0.05 + inFlight
+      return Math.abs(held - expected) <= 0.05
     })
 
     const cycleResult = { cycle, settledOnTime, failedAttempts, refunds, missedDeadlines, conserved }
