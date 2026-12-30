@@ -41,11 +41,6 @@
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-}
-
-.tileVideoActive {
   opacity: 1;
 }
 
@@ -372,10 +367,6 @@
     transition: none;
   }
 
-  .tileVideo {
-    transition: none;
-  }
-
   .tileTint {
     transition: none;
   }
@@ -404,7 +395,6 @@
 }
 
 .root[data-reduced] .tile,
-.root[data-reduced] .tileVideo,
 .root[data-reduced] .tileContent,
 .root[data-reduced] .tileTint,
 .root[data-reduced] .strip,
