@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         '/debug/',
         '/oauth/',
         '/yzi',
+        '/landing2',
         '/tsdeck',
         '/techstars',
         '/activity',

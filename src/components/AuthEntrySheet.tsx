@@ -8,6 +8,7 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import clsx from 'clsx'
 import { ArrowUp, BookOpen, Check, ChevronDown, Github, Mail } from 'lucide-react'
@@ -45,6 +46,7 @@ import SignupCodeStep from './SignupCodeStep'
 import LandingSignupCopy from './LandingSignupCopy'
 import VideoTileMedia from './VideoTileMedia'
 import SignupTiles from './SignupTiles'
+import { Landing2Signup } from './Landing2Signup'
 import {
   SIGNUP_DESIGN,
   resolveInitialSignupSide,
@@ -268,6 +270,9 @@ export default function AuthEntrySheet() {
     authSheetCloseHeld,
   } = useAuthStore()
   const { signInWithGoogle } = useFirebaseAuth()
+  const pathname = usePathname()
+  const landing2 = pathname === '/landing2'
+  const sidedSignup = landing2 || SIGNUP_DESIGN === 'two-tile'
   const { pushNotification } = useNotificationStore()
   const phoneSignals = usePhoneSignals()
   const [identifier, setIdentifier] = useState('')
@@ -347,7 +352,7 @@ export default function AuthEntrySheet() {
     setIsResolving(true)
     setPhoneSignupPhone(e164)
     setPhoneConfirmationResult(null)
-    if (phoneSignals) {
+    if (phoneSignals || landing2) {
       setPhoneResolutionMetadata({
         phoneRaw: `${landingPhone.dial} ${phoneNumber}`,
         phoneE164: e164,
@@ -356,10 +361,11 @@ export default function AuthEntrySheet() {
         phoneCountryCandidates: [
           { iso2: phoneCountry, score: 1, reasons: ['landing_country_picker'] },
         ],
-        signupTimezone: phoneSignals.timezone || null,
-        signupLocale: phoneSignals.locale || null,
-        geoAtSignup: phoneSignals.geo || null,
-        signupSide: SIGNUP_DESIGN === 'two-tile' ? signupSide : undefined,
+        signupTimezone: phoneSignals?.timezone || null,
+        signupLocale: phoneSignals?.locale || null,
+        geoAtSignup: phoneSignals?.geo || null,
+        signupSide: sidedSignup ? signupSide : undefined,
+        signupEntry: landing2 ? 'landing2' : undefined,
       })
     }
 
@@ -370,7 +376,7 @@ export default function AuthEntrySheet() {
     armKeypadAfterSnap()
 
     // Set home side on submit (ensures it's set even if user never switched tiles)
-    if (SIGNUP_DESIGN === 'two-tile') {
+    if (sidedSignup) {
       useDeskChromeStore.getState().setHomeSide(signupSide === 'settle' ? 'send' : 'fund')
     }
 
@@ -875,7 +881,92 @@ export default function AuthEntrySheet() {
           ref={deskSignupRef}
           className={clsx(styles.deskSignup, desktopCountryMenu && countrySheetOpen && styles.deskSignupCountryOpen)}
         >
-          {SIGNUP_DESIGN === 'two-tile' && signupStep === 'phone' ? (
+          {landing2 && signupStep === 'phone' ? (
+            <Landing2Signup
+              side={signupSide}
+              onSideChange={(side) => {
+                setSignupSide(side)
+                useDeskChromeStore.getState().setHomeSide(side === 'settle' ? 'send' : 'fund')
+              }}
+              phoneCountryFlag={
+                <LandingPhoneFlag iso2={phoneCountry} src={landingPhone.flag} />
+              }
+              phoneCountryDial={landingPhone.dial}
+              phoneCountryLabel={landingPhone.label}
+              phoneNumber={phoneNumber}
+              phoneNumberFormatted={formatLandingNationalDigits(phoneCountry, phoneNumber)}
+              phonePlaceholder={landingPhone.placeholder}
+              phoneInputWide={phoneCountry === 'US'}
+              onPhoneChange={handlePhoneDigitsChange}
+              onPhonePaste={handlePhonePaste}
+              onPhoneSubmit={handleLandingPhoneSubmit}
+              onCountryClick={openCountrySheet}
+              countryOpen={countrySheetOpen}
+              countryMenu={
+                desktopCountryMenu && countrySheetOpen ? (
+                  <div
+                    ref={countryMenuRef}
+                    className={styles.countryMenu}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="choose-country-title"
+                    style={{
+                      maxHeight: countryMenuMaxHeight,
+                    }}
+                  >
+                    <h2 id="choose-country-title" className={styles.countrySheetTitle}>
+                      Choose your country
+                    </h2>
+                    <input
+                      type="text"
+                      inputMode="search"
+                      enterKeyHint="search"
+                      value={countryQuery}
+                      onChange={(e) => setCountryQuery(e.target.value)}
+                      placeholder="Search countries"
+                      className={styles.countrySearch}
+                      aria-label="Search countries"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                    />
+                    <div className={styles.countryList}>
+                      {corridorCountries.map(renderCountryRow)}
+                      {corridorCountries.length > 0 && restCountries.length > 0 ? (
+                        <div className={styles.countryListDivider} role="separator" />
+                      ) : null}
+                      {restCountries.map(renderCountryRow)}
+                    </div>
+                  </div>
+                ) : null
+              }
+              showSubmit={phoneNumber.length >= landingPhone.minDigits}
+              canSubmit={canSendLandingOtp}
+              isSubmitting={isResolving}
+              phoneInputRef={phoneInputRef}
+              headlineId={headlineId}
+            />
+          ) : landing2 && signupStep === 'code' ? (
+            <div className={styles.signupStage} ref={signupStageRef}>
+              <div className={styles.signupStageMedia} aria-hidden>
+                <SignupSideVideo side={signupSide} rootRef={signupStageRef} />
+                <div className={styles.signupTint} aria-hidden />
+              </div>
+              <div className={clsx(styles.signupSnapTile, styles.signupSnapTilePhone)}>
+                <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
+                  <SignupCodeStep
+                    active={true}
+                    keypadReady={keypadReady}
+                    phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
+                    phoneE164={buildLandingE164()}
+                    onChangeNumber={handleChangeNumber}
+                    onResend={handleResendCode}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : SIGNUP_DESIGN === 'two-tile' && signupStep === 'phone' ? (
             <SignupTiles
               initialSide={signupSide}
               phoneCountryFlag={

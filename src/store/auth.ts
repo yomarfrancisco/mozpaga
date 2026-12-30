@@ -36,6 +36,8 @@ interface AuthState {
     geoAtSignup: { lat: number; lng: number; accuracyM?: number } | null
     /** Which side of the two-tile signup was open at sign-up (settle or supply) */
     signupSide?: 'settle' | 'supply'
+    /** Present when the visitor signed up through /landing2 */
+    signupEntry?: 'landing2'
   } | null
   openAuth: () => void // Opens entry sheet
   closeAuth: () => void // Closes entry sheet
