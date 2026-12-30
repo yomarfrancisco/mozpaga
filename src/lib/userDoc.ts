@@ -36,6 +36,7 @@ export interface UserDocument {
   signupTimezone?: string | null
   signupLocale?: string | null
   geoAtSignup?: { lat: number; lng: number; accuracyM?: number } | null
+  signupSide?: 'settle' | 'supply' | null
   // Trust scoring
   trustLevel: number // 0-100
   trustFlags?: string[] | null
@@ -151,6 +152,7 @@ export async function ensureUserDocument(user: User): Promise<void> {
     signupTimezone: string | null
     signupLocale: string | null
     geoAtSignup: { lat: number; lng: number; accuracyM?: number } | null
+    signupSide?: 'settle' | 'supply'
   } | null = null
 
   if (typeof window !== 'undefined') {
@@ -452,6 +454,7 @@ export async function ensureUserDocument(user: User): Promise<void> {
       signupTimezone: phoneMetadata?.signupTimezone || null,
       signupLocale: phoneMetadata?.signupLocale || null,
       geoAtSignup: phoneMetadata?.geoAtSignup || null,
+      signupSide: phoneMetadata?.signupSide || null,
       // Trust scoring
       trustLevel,
       trustFlags: trustFlags.length > 0 ? trustFlags : null,

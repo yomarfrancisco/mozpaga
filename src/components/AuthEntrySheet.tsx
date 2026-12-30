@@ -87,6 +87,38 @@ const TEAR_FOOTER_LINKS = [
 
 const SIGNUP_STILL = videoTileStill('signup')
 
+/** Video stills for the two-tile signup design */
+const SIGNUP_SIDE_STILLS = {
+  settle: {
+    phone: {
+      video: '/assets/tsdeck/videos/tile-money-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-money-tall-poster.jpg',
+      tone: '#1c1a17',
+      blur: '',
+    },
+    desktop: {
+      video: '/assets/tsdeck/videos/tile-money-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-money-tall-poster.jpg',
+      tone: '#1c1a17',
+      blur: '',
+    },
+  },
+  supply: {
+    phone: {
+      video: '/assets/tsdeck/videos/tile-skyline-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-skyline-tall-poster.jpg',
+      tone: '#1c1a17',
+      blur: '',
+    },
+    desktop: {
+      video: '/assets/tsdeck/videos/tile-skyline-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-skyline-tall-poster.jpg',
+      tone: '#1c1a17',
+      blur: '',
+    },
+  },
+} as const
+
 /**
  * One shared still for phone + OTP snap: blur + poster, then video.
  * Playback is owned by the desk motion director — no play() retry timers.
@@ -112,6 +144,40 @@ function SignupTileVideo({
   return (
     <VideoTileMedia
       still={SIGNUP_STILL}
+      videoRef={videoRef}
+      showVideo={enabled}
+      videoVisible={hasFrames}
+      onPosterReady={() => setPosterReady(true)}
+    />
+  )
+}
+
+/**
+ * Video for the code step in two-tile design - shows the video of the side that was open.
+ */
+function SignupSideVideo({
+  side,
+  rootRef,
+}: {
+  side: SignupSide
+  rootRef: { current: HTMLElement | null }
+}) {
+  const online = useConnectivityStore((s) => s.online)
+  const wantVideo = useAllowDeskMotionVideo(online)
+  const desktopTile = useVideoTileDesktop()
+  const [posterReady, setPosterReady] = useState(false)
+  const still = SIGNUP_SIDE_STILLS[side]
+  const videoSrc = desktopTile === true ? still.desktop.video : still.phone.video
+  const enabled = wantVideo && posterReady && desktopTile !== null
+  const { videoRef, hasFrames } = useDeskMotionVideo({
+    src: videoSrc,
+    enabled,
+    rootRef,
+  })
+
+  return (
+    <VideoTileMedia
+      still={still}
       videoRef={videoRef}
       showVideo={enabled}
       videoVisible={hasFrames}
@@ -302,6 +368,11 @@ export default function AuthEntrySheet() {
     phoneInputRef.current?.blur()
     setSignupStep('code')
     armKeypadAfterSnap()
+
+    // Set home side on submit (ensures it's set even if user never switched tiles)
+    if (SIGNUP_DESIGN === 'two-tile') {
+      useDeskChromeStore.getState().setHomeSide(signupSide === 'settle' ? 'send' : 'fund')
+    }
 
     try {
       await twilioSendOtp(e164)
@@ -831,7 +902,7 @@ export default function AuthEntrySheet() {
           ) : SIGNUP_DESIGN === 'two-tile' && signupStep === 'code' ? (
             <div className={styles.signupStage} ref={signupStageRef}>
               <div className={styles.signupStageMedia} aria-hidden>
-                <SignupTileVideo rootRef={signupStageRef} />
+                <SignupSideVideo side={signupSide} rootRef={signupStageRef} />
                 <div className={styles.signupTint} aria-hidden />
               </div>
               <div className={clsx(styles.signupSnapTile, styles.signupSnapTilePhone)}>
