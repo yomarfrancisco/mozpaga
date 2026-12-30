@@ -101,14 +101,17 @@ export function SignupTiles({
   const settleOpen = openSide === 'settle'
   const supplyOpen = openSide === 'supply'
 
-  const copy = SIGNUP_TILE_COPY[openSide]
-
   const tileStyle = (open: boolean): CSSProperties => ({
     flexGrow: open ? 1 : 0,
-    flexBasis: open ? 'auto' : (phoneSubmitted ? '0px' : '104px'),
+    flexBasis: open ? 'auto' : undefined,
     opacity: phoneSubmitted && !open ? 0 : 1,
     pointerEvents: phoneSubmitted && !open ? 'none' : 'auto',
   })
+
+  const settleTileRef = useRef<HTMLDivElement>(null)
+  const supplyTileRef = useRef<HTMLDivElement>(null)
+  const internalPhoneRef = useRef<HTMLInputElement | null>(null)
+  const actualPhoneRef = (phoneInputRef || internalPhoneRef) as React.RefObject<HTMLInputElement>
 
   return (
     <div
@@ -118,6 +121,7 @@ export function SignupTiles({
     >
       {/* Settle tile (always on top) */}
       <div
+        ref={settleTileRef}
         className={clsx(styles.tile, settleOpen && styles.tileOpen)}
         style={tileStyle(settleOpen)}
       >
@@ -152,44 +156,6 @@ export function SignupTiles({
           <p className={styles.copy}>
             <strong>{SIGNUP_TILE_COPY.settle.lead}</strong> {SIGNUP_TILE_COPY.settle.rest}
           </p>
-          {settleOpen && (
-            <form className={styles.phoneField} onSubmit={onPhoneSubmit}>
-              <button
-                type="button"
-                className={styles.phonePrefix}
-                onClick={onCountryClick}
-                aria-label="Choose your country"
-              >
-                {phoneCountryFlag}
-                <span className={styles.phoneCode}>{phoneCountryDial}</span>
-                <ChevronDown className={styles.phoneChevron} strokeWidth={2.4} aria-hidden />
-              </button>
-              <span className={styles.phoneDivider} aria-hidden />
-              <input
-                ref={phoneInputRef}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                className={styles.phoneInput}
-                value={phoneNumberFormatted}
-                onChange={(e) => onPhoneChange(e.target.value)}
-                onPaste={onPhonePaste}
-                placeholder={phonePlaceholder}
-                aria-label="Mobile number"
-              />
-              {phoneNumber.length >= 7 && (
-                <button
-                  type="submit"
-                  className={styles.phoneSubmit}
-                  disabled={!canSubmit}
-                  aria-label={isSubmitting ? 'Sending code' : 'Continue'}
-                  aria-busy={isSubmitting}
-                >
-                  <ArrowUp className={styles.phoneSubmitIcon} />
-                </button>
-              )}
-            </form>
-          )}
         </div>
 
         {/* Strip content */}
@@ -202,22 +168,23 @@ export function SignupTiles({
           tabIndex={settleOpen ? -1 : 0}
         >
           <span className={styles.stripHeadline}>
-            {SIGNUP_TILE_COPY.settle.headline[0]}
-            <br />
-            {SIGNUP_TILE_COPY.settle.headline[1]}
+            <span>{SIGNUP_TILE_COPY.settle.headline[0]}</span>
+            <span className={styles.stripBreak}> </span>
+            <span>{SIGNUP_TILE_COPY.settle.headline[1]}</span>
           </span>
         </button>
 
-        {/* Mark */}
+        {/* Mark - fixed size circle, only color changes */}
         <div className={clsx(styles.mark, settleOpen && styles.markActive)}>
           <span className={clsx(styles.markCircle, settleOpen && styles.markCircleActive)}>
-            <DeskMark size={settleOpen ? 50 : 40} eye={settleOpen ? '#AB9FF2' : 'rgba(255,255,255,0.22)'} />
+            <DeskMark size={28} eye={settleOpen ? '#AB9FF2' : 'rgba(255,255,255,0.22)'} />
           </span>
         </div>
       </div>
 
       {/* Supply tile (always below) */}
       <div
+        ref={supplyTileRef}
         className={clsx(styles.tile, supplyOpen && styles.tileOpen)}
         style={tileStyle(supplyOpen)}
       >
@@ -252,44 +219,6 @@ export function SignupTiles({
           <p className={styles.copy}>
             <strong>{SIGNUP_TILE_COPY.supply.lead}</strong> {SIGNUP_TILE_COPY.supply.rest}
           </p>
-          {supplyOpen && (
-            <form className={styles.phoneField} onSubmit={onPhoneSubmit}>
-              <button
-                type="button"
-                className={styles.phonePrefix}
-                onClick={onCountryClick}
-                aria-label="Choose your country"
-              >
-                {phoneCountryFlag}
-                <span className={styles.phoneCode}>{phoneCountryDial}</span>
-                <ChevronDown className={styles.phoneChevron} strokeWidth={2.4} aria-hidden />
-              </button>
-              <span className={styles.phoneDivider} aria-hidden />
-              <input
-                ref={phoneInputRef}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                className={styles.phoneInput}
-                value={phoneNumberFormatted}
-                onChange={(e) => onPhoneChange(e.target.value)}
-                onPaste={onPhonePaste}
-                placeholder={phonePlaceholder}
-                aria-label="Mobile number"
-              />
-              {phoneNumber.length >= 7 && (
-                <button
-                  type="submit"
-                  className={styles.phoneSubmit}
-                  disabled={!canSubmit}
-                  aria-label={isSubmitting ? 'Sending code' : 'Continue'}
-                  aria-busy={isSubmitting}
-                >
-                  <ArrowUp className={styles.phoneSubmitIcon} />
-                </button>
-              )}
-            </form>
-          )}
         </div>
 
         {/* Strip content */}
@@ -302,18 +231,64 @@ export function SignupTiles({
           tabIndex={supplyOpen ? -1 : 0}
         >
           <span className={styles.stripHeadline}>
-            {SIGNUP_TILE_COPY.supply.headline[0]}
-            <br />
-            {SIGNUP_TILE_COPY.supply.headline[1]}
+            <span>{SIGNUP_TILE_COPY.supply.headline[0]}</span>
+            <span className={styles.stripBreak}> </span>
+            <span>{SIGNUP_TILE_COPY.supply.headline[1]}</span>
           </span>
         </button>
 
-        {/* Mark */}
+        {/* Mark - fixed size circle, only color changes */}
         <div className={clsx(styles.mark, supplyOpen && styles.markActive)}>
           <span className={clsx(styles.markCircle, supplyOpen && styles.markCircleActive)}>
-            <PhantomGhostIcon width={supplyOpen ? 40 : 32} />
+            <PhantomGhostIcon width={24} />
           </span>
         </div>
+      </div>
+
+      {/* Single phone field - moves between tiles, keeps value and focus */}
+      <div
+        className={clsx(
+          styles.phoneFieldWrapper,
+          settleOpen && styles.phoneFieldInSettle,
+          supplyOpen && styles.phoneFieldInSupply
+        )}
+      >
+        <form className={styles.phoneField} onSubmit={onPhoneSubmit}>
+          <button
+            type="button"
+            className={styles.phonePrefix}
+            onClick={onCountryClick}
+            aria-label="Choose your country"
+          >
+            {phoneCountryFlag}
+            <span className={styles.phoneCode}>{phoneCountryDial}</span>
+            <ChevronDown className={styles.phoneChevron} strokeWidth={2.4} aria-hidden />
+          </button>
+          <span className={styles.phoneDivider} aria-hidden />
+          <input
+            ref={actualPhoneRef}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            className={styles.phoneInput}
+            value={phoneNumberFormatted}
+            onChange={(e) => onPhoneChange(e.target.value)}
+            onPaste={onPhonePaste}
+            placeholder={phonePlaceholder}
+            aria-label="Mobile number"
+          />
+          {phoneNumber.length >= 7 && (
+            <button
+              type="submit"
+              className={styles.phoneSubmit}
+              disabled={!canSubmit}
+              aria-label={isSubmitting ? 'Sending code' : 'Continue'}
+              aria-busy={isSubmitting}
+            >
+              <ArrowUp className={styles.phoneSubmitIcon} />
+            </button>
+          )}
+        </form>
       </div>
     </div>
   )
