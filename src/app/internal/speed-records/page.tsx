@@ -58,17 +58,24 @@ export default function SpeedRecordsPage() {
 
   useEffect(() => {
     const auth = getFirebaseAuth()
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (!user) {
+    let cancelled = false
+    void auth.authStateReady().then(() => {
+      if (cancelled) return
+      if (!auth.currentUser) {
         setError('Sign in as ops to load bank-transfer payments.')
         return
       }
+      void refresh()
+    })
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) return
       void refresh()
     })
     const id = window.setInterval(() => {
       if (auth.currentUser) void refresh()
     }, 20_000)
     return () => {
+      cancelled = true
       unsub()
       window.clearInterval(id)
     }
