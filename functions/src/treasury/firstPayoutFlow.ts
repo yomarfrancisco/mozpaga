@@ -1262,20 +1262,33 @@ async function processCashMznCredit(params: CreditParams): Promise<CreditResult>
     })
     const capSkip = journeyImmediateZar != null ? 'journey_waits_for_slot' : 'daily_cap'
     try {
-      const { recordTurnawayThenSkip } = await import('../belief/recordProduction')
-      return await recordTurnawayThenSkip({
-        userId: params.userId,
-        creditKey: params.creditKey,
-        amount: roundMajor(params.deltaMzn),
-        currency: 'MZN',
-        reason: capSkip,
-        skipped: capSkip,
-        atMs,
-        mode: 'none',
-      })
+      if (capSkip === 'journey_waits_for_slot') {
+        const { recordPayoutSlotWait } = await import('../belief/recordProduction')
+        await recordPayoutSlotWait({
+          userId: params.userId,
+          creditKey: params.creditKey,
+          amount: roundMajor(params.deltaMzn),
+          currency: 'MZN',
+          atMs,
+          promisedAtMs: liveJourney?.nextPlannedAtMs ?? liveJourney?.nextSlotAtMs ?? null,
+        })
+      } else {
+        const { recordTurnawayThenSkip } = await import('../belief/recordProduction')
+        return await recordTurnawayThenSkip({
+          userId: params.userId,
+          creditKey: params.creditKey,
+          amount: roundMajor(params.deltaMzn),
+          currency: 'MZN',
+          reason: capSkip,
+          skipped: capSkip,
+          atMs,
+          mode: 'none',
+        })
+      }
     } catch {
       return { converted: false, zarAmount: 0, skipped: capSkip, mode: 'none' }
     }
+    return { converted: false, zarAmount: 0, skipped: capSkip, mode: 'none' }
   }
 
   // Honour the daily liquid promise: refill reserve up to this slice (≤ R100k).
@@ -1760,6 +1773,18 @@ export async function confirmFirstPayout(params: {
         eventId: `payout-confirmed-${paidId}`.slice(0, 180),
       })
     )
+    await safely('record customer paid clock', async () => {
+      const { recordCustomerPaidFromPayout } = await import('../belief/recordProduction')
+      const { resolveUserPaymentReference } = await import('./orderPayInRef')
+      const paymentReference = await resolveUserPaymentReference(params.userId)
+      await recordCustomerPaidFromPayout({
+        userId: params.userId,
+        eventId: `payout-confirmed-${paidId}`.slice(0, 180),
+        amountZar: result.amountZar,
+        paidAtMs: Date.now(),
+        paymentReference,
+      })
+    })
   }
 
   // SMS with the proof link. After the journey match so it can say "part n of N".

@@ -209,6 +209,7 @@ export function observationsFromEvidence(
     if (row.attemptEligibility !== 'eligible_submitted') continue
     if (row.trainEligible === false) continue
     if (row.recordOrigin === 'hand_edit' || row.recordOrigin === 'simulation' || row.recordOrigin === 'planned') continue
+    if (row.matchStatus === 'unmatched' || row.kind === 'mzn_moved') continue
     const pathId = pathIdFor(row)
     if (!pathId) continue
     const executionCycle = cycleIndex(row.eventAt, originIso)

@@ -88,7 +88,6 @@ export async function persistRouteEvidence(input: RouteEvidence): Promise<Persis
         .collection(ROUTE_EVIDENCE_QUARANTINE_COLLECTION)
         .doc(row.observationId)
         .create({ ...row, quarantineReason: ambiguous, quarantinedAt: new Date().toISOString() })
-        .catch(() => undefined)
       return { wrote: false, status: 'quarantined', reason: ambiguous } as PersistEvidenceResult
     }
 

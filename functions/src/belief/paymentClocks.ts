@@ -14,6 +14,10 @@ import type {
 
 export const FUNCTIONS_WRITER = 'paga-functions'
 export const CUSTOMER_TURNAWAYS_COLLECTION = 'customerTurnaways'
+export const CUSTOMER_PAYOUT_WAITS_COLLECTION = 'customerPayoutWaits'
+export const CUSTOMER_PAYOUT_CLOCKS_COLLECTION = 'customerPayoutClocks'
+export const RECORD_SAVE_STATS_COLLECTION = 'recordSaveStats'
+export const RECORD_SAVE_STATS_DOC = 'failures'
 
 export function missingClock(): ClockStamp {
   return { at: null, source: 'missing' }
@@ -57,6 +61,19 @@ export function defaultClockStatus(kind: RouteEvidenceKind): ClockStatus {
   if (kind === 'declined' || kind === 'reversed') return 'declined'
   if (kind === 'zar_available' || kind === 'settlement_credited') return 'complete'
   return 'waiting'
+}
+
+export function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalValue)
+  if (value && typeof value === 'object') {
+    const input = value as Record<string, unknown>
+    const out: Record<string, unknown> = {}
+    for (const key of Object.keys(input).sort()) {
+      out[key] = canonicalValue(input[key])
+    }
+    return out
+  }
+  return value ?? null
 }
 
 export function defaultClocks(input: {
@@ -108,18 +125,48 @@ export function evidenceFingerprint(row: {
   eventAt: string
   settledAt: string | null
   clocks?: PaymentClocks
+  cardIssuerBankId?: string | null
+  acquirerBankId?: string | null
+  eftCorridorId?: string | null
+  channel?: string | null
+  cardId?: string | null
+  posTerminalId?: string | null
+  issuerAcquirerPairId?: string | null
+  attemptEligibility?: string | null
+  causeClass?: string | null
+  notes?: string[] | null
+  amountMzn?: number | null
+  matchStatus?: string | null
+  deskPaymentId?: string | null
+  promisedAt?: string | null
 }): string {
   return createHash('sha256')
     .update(
-      JSON.stringify({
-        kind: row.kind,
-        economicPaymentId: row.economicPaymentId,
-        requestedZar: row.requestedZar,
-        settledZar: row.settledZar,
-        eventAt: row.eventAt,
-        settledAt: row.settledAt,
-        clocks: row.clocks || null,
-      })
+      JSON.stringify(
+        canonicalValue({
+          kind: row.kind,
+          economicPaymentId: row.economicPaymentId,
+          requestedZar: row.requestedZar,
+          settledZar: row.settledZar,
+          eventAt: row.eventAt,
+          settledAt: row.settledAt,
+          clocks: row.clocks || null,
+          cardIssuerBankId: row.cardIssuerBankId ?? null,
+          acquirerBankId: row.acquirerBankId ?? null,
+          eftCorridorId: row.eftCorridorId ?? null,
+          channel: row.channel ?? null,
+          cardId: row.cardId ?? null,
+          posTerminalId: row.posTerminalId ?? null,
+          issuerAcquirerPairId: row.issuerAcquirerPairId ?? null,
+          attemptEligibility: row.attemptEligibility ?? null,
+          causeClass: row.causeClass ?? null,
+          notes: row.notes ?? null,
+          amountMzn: row.amountMzn ?? null,
+          matchStatus: row.matchStatus ?? null,
+          deskPaymentId: row.deskPaymentId ?? null,
+          promisedAt: row.promisedAt ?? null,
+        })
+      )
     )
     .digest('hex')
     .slice(0, 24)
@@ -146,12 +193,45 @@ export function chooserRecord(input: { engineUsed: boolean; engineVersion: strin
     : { kind: 'fallback', version: input.fallbackVersion }
 }
 
+let recordSaveFailureCount = 0
+
+export function readRecordSaveFailureCount(): number {
+  return recordSaveFailureCount
+}
+
+export function resetRecordSaveFailureCount(): void {
+  recordSaveFailureCount = 0
+}
+
+export async function countRecordSaveFailure(label: string): Promise<void> {
+  recordSaveFailureCount += 1
+  try {
+    const admin = await import('firebase-admin')
+    if (!admin.apps.length) return
+    await admin
+      .firestore()
+      .collection(RECORD_SAVE_STATS_COLLECTION)
+      .doc(RECORD_SAVE_STATS_DOC)
+      .set(
+        {
+          count: admin.firestore.FieldValue.increment(1),
+          lastLabel: label,
+          lastFailedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      )
+  } catch {
+    // Counting must never throw into the payment path.
+  }
+}
+
 /** Record writes must never change the payment result. */
 export async function saveRecordFailOpen<T>(label: string, save: () => Promise<T>): Promise<T | null> {
   try {
     return await save()
   } catch (error) {
     console.warn(`[records] ${label} skipped`, error)
+    await countRecordSaveFailure(label)
     return null
   }
 }

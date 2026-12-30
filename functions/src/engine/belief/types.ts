@@ -14,6 +14,7 @@ export type RouteEvidenceKind =
   | 'captured'
   | 'settlement_credited'
   | 'zar_available'
+  | 'mzn_moved'
   | 'under_review'
   | 'delayed'
   | 'reversed'
@@ -114,7 +115,9 @@ export type PaymentClocks = {
   floatFree: ClockStamp
 }
 
-export type ClockStatus = 'waiting' | 'complete' | 'declined' | 'turned_away'
+export type ClockStatus = 'waiting' | 'complete' | 'declined' | 'turned_away' | 'waiting_for_slot'
+
+export type MatchStatus = 'matched' | 'unmatched'
 
 export type RecordOrigin = 'system' | 'hand_edit' | 'simulation' | 'planned'
 
@@ -154,6 +157,11 @@ export type RouteEvidence = RouteKeys & {
   writtenBy?: string | null
   evidenceFingerprint?: string | null
   chooser?: RouteChooser | null
+  amountMzn?: number | null
+  matchStatus?: MatchStatus | null
+  deskPaymentId?: string | null
+  promisedAt?: string | null
+  promisedAtSource?: ClockSource | null
 }
 
 export type RouteBeliefSnapshot = {

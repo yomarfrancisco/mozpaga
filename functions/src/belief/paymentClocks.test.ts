@@ -9,6 +9,8 @@ import {
   deskPaymentId,
   evidenceFingerprint,
   payoutSkipAfterTurnaway,
+  readRecordSaveFailureCount,
+  resetRecordSaveFailureCount,
   saveRecordFailOpen,
   trainsModel,
 } from './paymentClocks'
@@ -106,6 +108,45 @@ describe('payment clocks', () => {
     const row = base({ kind: 'authorised', eventAt: '2026-12-30T08:00:00.000Z' })
     const edited = { ...row, requestedZar: 9000 }
     assert.notEqual(evidenceFingerprint(row), evidenceFingerprint(edited))
+  })
+
+  it('keeps the same fingerprint when Firestore returns the fields in another order', () => {
+    const row = base({ kind: 'authorised', eventAt: '2026-12-30T08:00:00.000Z' })
+    const reordered = {
+      ...row,
+      clocks: {
+        floatFree: row.clocks!.floatFree,
+        customerPaid: row.clocks!.customerPaid,
+        bankEvidenceReceived: row.clocks!.bankEvidenceReceived,
+        bankInstructed: row.clocks!.bankInstructed,
+        floatCommitted: row.clocks!.floatCommitted,
+        accepted: row.clocks!.accepted,
+      },
+    }
+    assert.equal(evidenceFingerprint(row), evidenceFingerprint(reordered))
+  })
+
+  it('notices edits to the bank, route, eligibility or decline reason', () => {
+    const row = base({
+      kind: 'declined',
+      eventAt: '2026-12-30T08:00:00.000Z',
+      notes: ['Reason: insufficient funds'],
+    })
+    assert.notEqual(evidenceFingerprint(row), evidenceFingerprint({ ...row, acquirerBankId: 'capitec' }))
+    assert.notEqual(evidenceFingerprint(row), evidenceFingerprint({ ...row, cardId: '9', posTerminalId: '2' }))
+    assert.notEqual(evidenceFingerprint(row), evidenceFingerprint({ ...row, attemptEligibility: 'ineligible' }))
+    assert.notEqual(
+      evidenceFingerprint(row),
+      evidenceFingerprint({ ...row, notes: ['Reason: card limit'], causeClass: 'card_limit' })
+    )
+  })
+
+  it('counts a failed record save', async () => {
+    resetRecordSaveFailureCount()
+    await saveRecordFailOpen('demo', async () => {
+      throw new Error('save failed')
+    })
+    assert.equal(readRecordSaveFailureCount(), 1)
   })
 
   it('keeps the same skip when a turnaway record fails to save', async () => {

@@ -422,6 +422,18 @@ export async function payoutLiquidZarForUser(params: {
       await safely('reconcile daily payout', () =>
         reconcilePayoutEvent({ userId: result.userId, eventId: txId })
       )
+      await safely('record customer paid clock', async () => {
+        const { recordCustomerPaidFromPayout } = await import('../belief/recordProduction')
+        const { resolveUserPaymentReference } = await import('./orderPayInRef')
+        const paymentReference = await resolveUserPaymentReference(result.userId)
+        await recordCustomerPaidFromPayout({
+          userId: result.userId,
+          eventId: txId,
+          amountZar: result.amountZar,
+          paidAtMs: Date.now(),
+          paymentReference,
+        })
+      })
     }
     // SMS with the proof link (once per payout event; never affects the payout).
     if (result.txId) {

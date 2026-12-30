@@ -8,6 +8,7 @@ import {
   evidenceFromAuthorisation,
   evidenceFromBankDecline,
   evidenceFromEftBankTransfer,
+  evidenceFromEftMznMoved,
   evidenceFromZarAvailable,
 } from './emitters'
 import { defaultEftCorridorId } from '../routing/channelSplit'
@@ -21,6 +22,8 @@ import { BELIEF_SCHEMA_VERSION } from '../engine/belief/types'
 import { refreshCapacityBelief } from '../liquidity/liveBelief'
 import { recentEvidenceByDay } from '../engine/belief/capacityBelief'
 import {
+  CUSTOMER_PAYOUT_CLOCKS_COLLECTION,
+  CUSTOMER_PAYOUT_WAITS_COLLECTION,
   CUSTOMER_TURNAWAYS_COLLECTION,
   bankClock,
   deskPaymentId,
@@ -41,7 +44,14 @@ async function refreshBeliefSnapshots(hintKeys?: string[]): Promise<void> {
     const evidence = recentEvidenceByDay(
       snap.docs
         .map((doc) => doc.data() as RouteEvidence)
-        .filter((row) => row.trainEligible !== false && row.recordOrigin !== 'hand_edit'),
+        .filter(
+          (row) =>
+            row.trainEligible !== false &&
+            row.recordOrigin !== 'hand_edit' &&
+            row.recordOrigin !== 'planned' &&
+            row.matchStatus !== 'unmatched' &&
+            row.kind !== 'mzn_moved'
+        ),
       400
     )
     const asOf = new Date().toISOString()
@@ -234,37 +244,153 @@ export async function recordDeclineFromBankReceipt(input: {
   }
 }
 
+async function loadRouteEvidenceRows(): Promise<RouteEvidence[]> {
+  const snap = await db().collection(ROUTE_EVIDENCE_COLLECTION).limit(400).get()
+  return snap.docs.map((doc) => doc.data() as RouteEvidence)
+}
+
+function uniquePaymentIds(rows: RouteEvidence[]): string[] {
+  return [...new Set(rows.map((row) => row.economicPaymentId).filter((id): id is string => Boolean(id)))]
+}
+
+async function matchOpenEftPayment(input: {
+  bankReference?: string | null
+  economicPaymentId?: string | null
+}): Promise<{ economicPaymentId: string; requestedZar: number; matched: boolean }> {
+  try {
+    const rows = await loadRouteEvidenceRows()
+    const starts = rows.filter(
+      (row) =>
+        (row.channel || 'card') === 'eft' &&
+        row.kind === 'authorised' &&
+        Boolean(row.economicPaymentId)
+    )
+    const wanted = [input.economicPaymentId, input.bankReference, input.bankReference ? `eft-${input.bankReference}` : null]
+      .map((value) => String(value || '').trim())
+      .filter(Boolean)
+    if (wanted.length) {
+      const hits = starts.filter(
+        (row) =>
+          wanted.includes(String(row.economicPaymentId)) ||
+          wanted.includes(String(row.evidenceRef || ''))
+      )
+      const ids = uniquePaymentIds(hits)
+      if (ids.length === 1) {
+        const start = hits.find((row) => row.economicPaymentId === ids[0])
+        return {
+          economicPaymentId: ids[0]!,
+          requestedZar: start?.requestedZar || 0,
+          matched: true,
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('[belief] EFT payment match skipped', error)
+  }
+  const fallback = input.economicPaymentId || (input.bankReference ? `eft-${input.bankReference}` : null)
+  return { economicPaymentId: fallback || 'eft-unmatched', requestedZar: 0, matched: false }
+}
+
+async function matchDeskPaymentId(input: {
+  deskPaymentId?: string | null
+  paymentReference?: string | null
+}): Promise<{ deskPaymentId: string | null; matchStatus: 'matched' | 'unmatched' }> {
+  const wanted = [input.deskPaymentId, input.paymentReference]
+    .map((value) => String(value || '').trim())
+    .filter(Boolean)
+  if (!wanted.length) return { deskPaymentId: null, matchStatus: 'unmatched' }
+  try {
+    const rows = await loadRouteEvidenceRows()
+    const hits = rows.filter((row) => row.economicPaymentId && wanted.includes(row.economicPaymentId))
+    const ids = uniquePaymentIds(hits)
+    if (ids.length === 1) return { deskPaymentId: ids[0]!, matchStatus: 'matched' }
+    const invoices = await db().collection(INVOICE_COLLECTION).limit(200).get()
+    const invoiceIds = [
+      ...new Set(
+        invoices.docs
+          .map((doc) => String((doc.data() as { economicPaymentId?: string | null }).economicPaymentId || '').trim())
+          .filter((id) => id && wanted.includes(id))
+      ),
+    ]
+    if (invoiceIds.length === 1) return { deskPaymentId: invoiceIds[0]!, matchStatus: 'matched' }
+  } catch (error) {
+    console.warn('[belief] desk payment match skipped', error)
+  }
+  return { deskPaymentId: input.deskPaymentId || null, matchStatus: 'unmatched' }
+}
+
 /**
- * FNB MZ bank_transfer / funding credit → EFT corridor zar_available (never card×POS).
- * amountZar is the ZAR-equivalent of the transfer when known; else pass MZN/cost approx.
+ * FNB MZ transfer mail proves meticais moved. It does not prove rand arrived.
  */
 export async function recordEftFromBankTransfer(input: {
   evidenceId: string
-  amountZar: number
+  amountMzn: number
   destinationNib?: string | null
   bankReference?: string | null
   eventAt?: string
   bankStatedAt?: string | null
   economicPaymentId?: string | null
 }): Promise<void> {
-  if (!(input.amountZar > 0)) return
-  const eventAt = input.eventAt || new Date().toISOString()
+  if (!(input.amountMzn > 0)) return
+  const recordedAt = new Date().toISOString()
+  const eventAt = input.bankStatedAt || input.eventAt || recordedAt
   const corridor = defaultEftCorridorId(
     'fnb_mozambique',
     input.destinationNib ? `nib_${input.destinationNib.slice(-6)}` : 'sa_corridor'
   )
+  const match = await matchOpenEftPayment({
+    bankReference: input.bankReference,
+    economicPaymentId: input.economicPaymentId,
+  })
+  const row = evidenceFromEftMznMoved({
+    eftCorridorId: corridor,
+    cardIssuerBankId: 'fnb_mozambique',
+    economicPaymentId: match.economicPaymentId,
+    amountMzn: input.amountMzn,
+    eventAt,
+    evidenceRef: input.evidenceId,
+    matchStatus: match.matched ? 'matched' : 'unmatched',
+  })
+  row.clocks = {
+    accepted: missingClock(),
+    floatCommitted: missingClock(),
+    bankInstructed: input.bankStatedAt ? bankClock(input.bankStatedAt) : recordedClock(eventAt),
+    customerPaid: missingClock(),
+    bankEvidenceReceived: recordedClock(recordedAt),
+    floatFree: missingClock(),
+  }
+  row.clockStatus = 'waiting'
+  row.trainEligible = match.matched
+  row.matchStatus = match.matched ? 'matched' : 'unmatched'
+  if (!match.matched) row.trainEligible = false
+  await persistRouteEvidence(row)
+}
+
+/** Rand available only when a bank record states the rand amount that arrived. */
+export async function recordEftZarAvailable(input: {
+  evidenceId: string
+  amountZar: number
+  economicPaymentId: string
+  destinationNib?: string | null
+  eventAt?: string
+  bankStatedAt?: string | null
+}): Promise<void> {
+  if (!(input.amountZar > 0) || !input.economicPaymentId) return
   const recordedAt = new Date().toISOString()
+  const eventAt = input.bankStatedAt || input.eventAt || recordedAt
+  const corridor = defaultEftCorridorId(
+    'fnb_mozambique',
+    input.destinationNib ? `nib_${input.destinationNib.slice(-6)}` : 'sa_corridor'
+  )
   const row = evidenceFromEftBankTransfer({
     eftCorridorId: corridor,
     cardIssuerBankId: 'fnb_mozambique',
-    economicPaymentId:
-      input.economicPaymentId ||
-      (input.bankReference ? `eft-${input.bankReference}` : `eft-${input.evidenceId}`),
+    economicPaymentId: input.economicPaymentId,
     requestedZar: input.amountZar,
     settledZar: input.amountZar,
     eventAt,
     evidenceRef: input.evidenceId,
-    notes: ['Funding/conversion EFT bank_transfer matched to corridor'],
+    notes: ['Rand arrived on the EFT corridor'],
   })
   row.clocks = {
     accepted: missingClock(),
@@ -275,8 +401,12 @@ export async function recordEftFromBankTransfer(input: {
     floatFree: input.bankStatedAt ? bankClock(input.bankStatedAt) : recordedClock(eventAt),
   }
   row.clockStatus = 'complete'
+  const match = await matchOpenEftPayment({ economicPaymentId: input.economicPaymentId })
+  row.matchStatus = match.matched ? 'matched' : 'unmatched'
+  row.trainEligible = match.matched
+  if (!match.matched) row.trainEligible = false
   const result = await persistRouteEvidence(row)
-  if (result.wrote) {
+  if (result.wrote && match.matched) {
     await refreshBeliefSnapshots([`eft:${corridor}`, 'fnb_mozambique'])
   }
 }
@@ -338,4 +468,105 @@ export async function recordTurnawayThenSkip(
   return input.mode
     ? { converted: false, zarAmount: 0, skipped: input.skipped, mode: input.mode }
     : { converted: false, zarAmount: 0, skipped: input.skipped }
+}
+
+export async function recordPayoutSlotWait(input: {
+  userId: string
+  creditKey: string
+  amount: number
+  currency: 'MZN' | 'ZAR'
+  atMs?: number
+  promisedAtMs?: number | null
+}): Promise<void> {
+  if (!(input.amount > 0)) return
+  const atMs = input.atMs ?? Date.now()
+  const id = `${input.userId}_${input.creditKey}_waiting_for_slot`.replace(/[^\w.-]+/g, '_').slice(0, 700)
+  await saveRecordFailOpen('customerPayoutWait', async () => {
+    await db()
+      .collection(CUSTOMER_PAYOUT_WAITS_COLLECTION)
+      .doc(id)
+      .create({
+        userId: input.userId,
+        creditKey: input.creditKey,
+        amount: input.amount,
+        currency: input.currency,
+        reason: 'waiting_for_slot',
+        recordedAtMs: atMs,
+        recordedAt: new Date(atMs).toISOString(),
+        promisedAt: input.promisedAtMs ? new Date(input.promisedAtMs).toISOString() : null,
+        clockStatus: 'waiting_for_slot',
+        trainEligible: false,
+        recordOrigin: 'system',
+        writtenBy: 'paga-functions',
+      })
+  })
+}
+
+export async function recordCustomerPaidFromPayout(input: {
+  userId: string
+  eventId: string
+  amountZar: number
+  paidAtMs: number
+  bankStatedAtMs?: number | null
+  paymentReference?: string | null
+  deskPaymentId?: string | null
+  promisedAtMs?: number | null
+}): Promise<void> {
+  if (!(input.amountZar > 0) || !input.eventId) return
+  const paidAt = input.bankStatedAtMs
+    ? { at: new Date(input.bankStatedAtMs).toISOString(), source: 'bank_stated' as const }
+    : { at: new Date(input.paidAtMs).toISOString(), source: 'recorded_by_us' as const }
+  const deskMatch = await matchDeskPaymentId({
+    deskPaymentId: input.deskPaymentId,
+    paymentReference: input.paymentReference,
+  })
+  const deskPaymentId = deskMatch.deskPaymentId
+  const matchStatus = deskMatch.matchStatus
+  let promisedAtMs = input.promisedAtMs ?? null
+  if (promisedAtMs == null) {
+    try {
+      const journeys = await db().collection('payoutJourneys').where('userId', '==', input.userId).limit(20).get()
+      for (const doc of journeys.docs) {
+        const slots = Array.isArray(doc.data()?.slots) ? doc.data().slots : []
+        const paid = slots.find(
+          (slot: { payments?: Array<{ eventId?: string }>; originalPlannedAtMs?: number; plannedAtMs?: number }) =>
+            Array.isArray(slot.payments) && slot.payments.some((payment) => payment.eventId === input.eventId)
+        )
+        if (paid) {
+          promisedAtMs = Number(paid.originalPlannedAtMs || paid.plannedAtMs || 0) || null
+          break
+        }
+      }
+    } catch (error) {
+      console.warn('[belief] promised time lookup skipped', error)
+    }
+  }
+  await saveRecordFailOpen('customerPayoutClock', async () => {
+    await db()
+      .collection(CUSTOMER_PAYOUT_CLOCKS_COLLECTION)
+      .doc(input.eventId.replace(/[^\w.-]+/g, '_').slice(0, 700))
+      .create({
+        userId: input.userId,
+        eventId: input.eventId,
+        amountZar: input.amountZar,
+        paymentReference: input.paymentReference || null,
+        deskPaymentId,
+        matchStatus,
+        promisedAt: promisedAtMs ? new Date(promisedAtMs).toISOString() : null,
+        promisedAtSource: promisedAtMs ? 'recorded_by_us' : 'missing',
+        clocks: {
+          accepted: missingClock(),
+          floatCommitted: missingClock(),
+          bankInstructed: missingClock(),
+          customerPaid: paidAt,
+          bankEvidenceReceived: missingClock(),
+          floatFree: missingClock(),
+        },
+        clockStatus: 'complete',
+        trainEligible: false,
+        recordOrigin: 'system',
+        writtenBy: 'paga-functions',
+        recordedAt: new Date().toISOString(),
+      })
+  })
 }

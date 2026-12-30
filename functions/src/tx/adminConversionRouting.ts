@@ -1209,7 +1209,14 @@ async function loadRecentRouteEvidence(limit = 80): Promise<RouteEvidence[]> {
       recentEvidenceByDay(
         snap.docs
           .map((doc) => doc.data() as RouteEvidence)
-          .filter((row) => row.trainEligible !== false && row.recordOrigin !== 'hand_edit'),
+          .filter(
+            (row) =>
+              row.trainEligible !== false &&
+              row.recordOrigin !== 'hand_edit' &&
+              row.recordOrigin !== 'planned' &&
+              row.matchStatus !== 'unmatched' &&
+              row.kind !== 'mzn_moved'
+          ),
         limit
       )
     )
@@ -3814,6 +3821,8 @@ async function recordEftInstructedEvidence(
         })
       )
     } catch (error) {
+      const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+      await countRecordSaveFailure('eftInstructedEvidence')
       console.warn('[eft] instructed evidence skipped', error)
     }
   }
@@ -4593,6 +4602,8 @@ export async function confirmOpenCycle(adminUid: string, data: Record<string, un
           })
         }
       } catch (error) {
+        const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+        await countRecordSaveFailure('authorisationEvidence')
         console.warn('[belief] authorisation evidence skipped', error)
       }
     }
