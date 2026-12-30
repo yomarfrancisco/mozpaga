@@ -34,6 +34,8 @@ interface AuthState {
     signupTimezone: string | null
     signupLocale: string | null
     geoAtSignup: { lat: number; lng: number; accuracyM?: number } | null
+    /** Which side of the two-tile signup was open at sign-up (settle or supply) */
+    signupSide?: 'settle' | 'supply'
   } | null
   openAuth: () => void // Opens entry sheet
   closeAuth: () => void // Closes entry sheet
