@@ -111,34 +111,50 @@ export async function openInvoiceRequest(input: {
   }
 }
 
-export async function loadLiveLink(token: string, kind: 'open' | 'upload'): Promise<{
+export async function loadLiveLink(token: string, kind: 'open' | 'read' | 'upload'): Promise<{
   ok: boolean
   reason?: string
   link?: FirebaseFirestore.DocumentData
   request?: FirebaseFirestore.DocumentData
 }> {
   const clean = String(token || '').trim()
-  if (clean.length < 20) return { ok: false, reason: 'ended' }
+  if (clean.length < 16) return { ok: false, reason: 'ended' }
   const linkRef = db().collection(INVOICE_LINKS).doc(clean)
   const linkSnap = await linkRef.get()
   if (!linkSnap.exists) return { ok: false, reason: 'ended' }
   const link = linkSnap.data() as LinkState & { requestId: string }
+  const requestSnap = await db().collection(INVOICE_REQUESTS).doc(link.requestId).get()
+  if (!requestSnap.exists) return { ok: false, reason: 'ended' }
+  const request = requestSnap.data() || {}
+  const createdAtMs = Number(request.createdAtMs || link.windowStartedAtMs || 0)
+  const wantedExpiry = createdAtMs > 0 ? createdAtMs + INVOICE_LINK_TTL_MS : Number(link.expiresAtMs || 0)
+  if (!link.cancelled && wantedExpiry > Number(link.expiresAtMs || 0)) {
+    await linkRef.set({ expiresAtMs: wantedExpiry }, { merge: true })
+    await requestSnap.ref.set({ expiresAtMs: wantedExpiry }, { merge: true })
+    link.expiresAtMs = wantedExpiry
+  }
   const live = linkIsLive(link, Date.now())
   if (!live.ok) return { ok: false, reason: 'ended' }
   const limit = kind === 'open' ? INVOICE_OPEN_LIMIT : INVOICE_UPLOAD_LIMIT
-  const count = kind === 'open' ? Number(link.openCount || 0) : Number(link.uploadCount || 0)
+  const count =
+    kind === 'open'
+      ? Number(link.openCount || 0)
+      : kind === 'read'
+        ? Number((link as { readCount?: number }).readCount || 0)
+        : Number(link.uploadCount || 0)
   const rate = rateLimitHit(count, Number(link.windowStartedAtMs || 0), Date.now(), limit)
   if (!rate.allowed) return { ok: false, reason: 'limited' }
   await linkRef.set(
     {
-      ...(kind === 'open' ? { openCount: rate.nextCount } : { uploadCount: rate.nextCount }),
+      ...(kind === 'open'
+        ? { openCount: rate.nextCount }
+        : kind === 'read'
+          ? { readCount: rate.nextCount }
+          : { uploadCount: rate.nextCount }),
       windowStartedAtMs: rate.nextWindowStartedAtMs,
     },
     { merge: true }
   )
-  const requestSnap = await db().collection(INVOICE_REQUESTS).doc(link.requestId).get()
-  if (!requestSnap.exists) return { ok: false, reason: 'ended' }
-  const request = requestSnap.data() || {}
   if (request.userId !== link.userId || request.creditKey !== link.creditKey) {
     return { ok: false, reason: 'ended' }
   }
@@ -160,6 +176,7 @@ export async function publicLinkView(token: string) {
       supplierName: data.read?.supplierName || null,
       totalZar: data.read?.totalZar || null,
       invoiceNumber: data.read?.invoiceNumber || null,
+      createdAtMs: data.createdAtMs || null,
     })
   }
   return {
@@ -188,6 +205,34 @@ async function readBytes(bytes: Buffer, contentType: string): Promise<string> {
   }
 }
 
+function fileLooksValid(bytes: Buffer, contentType: string): string | null {
+  if (bytes.length <= 0 || bytes.length >= 10 * 1024 * 1024) return 'size'
+  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/i.test(contentType)) return 'type'
+  return null
+}
+
+export async function readUploadedInvoice(input: {
+  token: string
+  contentType: string
+  bytes: Buffer
+}): Promise<{
+  ok: boolean
+  reason?: string
+  read?: InvoiceRead
+  unclear?: boolean
+}> {
+  const loaded = await loadLiveLink(input.token, 'read')
+  if (!loaded.ok || !loaded.request || !loaded.link) return { ok: false, reason: loaded.reason || 'ended' }
+  const invalid = fileLooksValid(input.bytes, input.contentType)
+  if (invalid) return { ok: false, reason: invalid }
+  const text = await readBytes(input.bytes, input.contentType)
+  if (refuseSystemWrittenInvoice({ text })) {
+    return { ok: false, reason: 'system_invoice' }
+  }
+  const parsed = parseInvoiceText(text)
+  return { ok: true, unclear: parsed.unclear, read: parsed }
+}
+
 export async function storeUploadedInvoice(input: {
   token: string
   fileName: string
@@ -204,12 +249,8 @@ export async function storeUploadedInvoice(input: {
 }> {
   const loaded = await loadLiveLink(input.token, 'upload')
   if (!loaded.ok || !loaded.request || !loaded.link) return { ok: false, reason: loaded.reason || 'ended' }
-  if (input.bytes.length <= 0 || input.bytes.length >= 10 * 1024 * 1024) {
-    return { ok: false, reason: 'size' }
-  }
-  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/i.test(input.contentType)) {
-    return { ok: false, reason: 'type' }
-  }
+  const invalid = fileLooksValid(input.bytes, input.contentType)
+  if (invalid) return { ok: false, reason: invalid }
 
   const text = await readBytes(input.bytes, input.contentType)
   if (refuseSystemWrittenInvoice({ text, invoiceNumber: input.edited?.invoiceNumber })) {
@@ -238,6 +279,18 @@ export async function storeUploadedInvoice(input: {
     read.invoiceNumber,
     seenSnap.docs.map((doc) => String(doc.data().invoiceNumber || ''))
   )
+  const supplierKey = String(read.supplierName || '').trim().toLowerCase()
+  let newSupplier = Boolean(supplierKey)
+  if (supplierKey) {
+    const prior = await db()
+      .collection(DEPOSIT_INVOICES)
+      .where('userId', '==', request.userId)
+      .limit(40)
+      .get()
+    newSupplier = !prior.docs.some(
+      (doc) => String(doc.data().read?.supplierName || '').trim().toLowerCase() === supplierKey
+    )
+  }
 
   await db()
     .collection(DEPOSIT_INVOICES)
@@ -262,6 +315,7 @@ export async function storeUploadedInvoice(input: {
         unclearTotal: Boolean(parsed.unclear),
         wrongCurrency: Boolean(parsed.currency && parsed.currency !== 'ZAR'),
         invoiceNumberUsedBefore: usedBefore,
+        newSupplier,
       },
       createdAtMs: Date.now(),
     })

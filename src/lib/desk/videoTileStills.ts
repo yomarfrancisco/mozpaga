@@ -113,12 +113,26 @@ export const VIDEO_TILE_STILLS = {
       blur: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAOABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAQCAwUG/8QAIxAAAQMCBgMBAAAAAAAAAAAAAQACAwQFERITITFBFEJRYv/EABcBAAMBAAAAAAAAAAAAAAAAAAABAgP/xAAaEQEAAgMBAAAAAAAAAAAAAAABAAIDERMh/9oADAMBAAIRAxEAPwDRr59KI5d3dBIwxSOoDVyStad9sMVbOdWscw+gJTNEAbM7EDg9JNTLttLLc0qTmLa7z71GakGRoPH1ClYDlvDD+ihFA15Ncw1Sf//Z',
     },
   },
+  market: {
+    phone: {
+      video: '/assets/tsdeck/videos/tile-market-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-market-tall-poster.jpg',
+      tone: '#382421',
+      blur: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAlABgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAQFAwEC/8QAIhAAAgICAgICAwAAAAAAAAAAAQIAAwQREiExQQVRExQy/8QAGAEBAQADAAAAAAAAAAAAAAAABAIAAQP/xAAcEQACAgMBAQAAAAAAAAAAAAAAAQIRAyExBBL/2gAMAwEAAhEDEQA/ANrLqcxNVMUsHgxfFS2jLIawNzGtyVRZw702/RnXzXsYBTrR7M5xdPgl4vpaZRGFZ+xwdQV3/UI78XkLlMeukGtH2YSGaoj0q73FGAXuK5mOtFxSpi58nqUbaWwF5sN7Pn3F0WxrvzOCqse9y6LUuGvxHLHRnYEN419wmWQd3AVO3AehCQzH0ofIk2mpGPXKebFCUsut6+4QiMyqQbyNvHbEMZ9WuNDowhCDmtjIcP/Z',
+    },
+    desktop: {
+      video: '/assets/tsdeck/videos/tile-market-tall.mp4',
+      poster: '/assets/tsdeck/videos/tile-market-tall-poster.jpg',
+      tone: '#382421',
+      blur: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAlABgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAQFAwEC/8QAIhAAAgICAgICAwAAAAAAAAAAAQIAAwQREiExQQVRExQy/8QAGAEBAQADAAAAAAAAAAAAAAAABAIAAQP/xAAcEQACAgMBAQAAAAAAAAAAAAAAAQIRAyExBBL/2gAMAwEAAhEDEQA/ANrLqcxNVMUsHgxfFS2jLIawNzGtyVRZw702/RnXzXsYBTrR7M5xdPgl4vpaZRGFZ+xwdQV3/UI78XkLlMeukGtH2YSGaoj0q73FGAXuK5mOtFxSpi58nqUbaWwF5sN7Pn3F0WxrvzOCqse9y6LUuGvxHLHRnYEN419wmWQd3AVO3AehCQzH0ofIk2mpGPXKebFCUsut6+4QiMyqQbyNvHbEMZ9WuNDowhCDmtjIcP/Z',
+    },
+  },
 } as const satisfies Record<string, VideoTileStill>
 
 export type VideoTileStillName = keyof typeof VIDEO_TILE_STILLS
 
 export function videoTileStill(
-  name: 'signup' | 'vault' | 'route' | 'fund' | 'received' | 'paid'
+  name: 'signup' | 'vault' | 'route' | 'fund' | 'received' | 'paid' | 'market'
 ): VideoTileStill {
   if (name === 'paid') {
     return DESK_PAID_TILE === 'rollercoaster'
@@ -129,7 +143,7 @@ export function videoTileStill(
 }
 
 export function videoTilePosterHrefs(desktop: boolean): string[] {
-  const names = ['signup', 'vault', 'route', 'fund', 'received', 'paid'] as const
+  const names = ['signup', 'vault', 'route', 'fund', 'received', 'paid', 'market'] as const
   return names.map((name) => {
     const still = videoTileStill(name)
     return desktop ? still.desktop.poster : still.phone.poster

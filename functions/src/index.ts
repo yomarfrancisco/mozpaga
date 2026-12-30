@@ -65,9 +65,8 @@ export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmai
 export { ops_attachClientSupplierInvoice, ops_listSpeedPayments } from './belief/attachSupplierInvoice'
 export {
   invoice_openLink,
+  invoice_read,
   invoice_upload,
-  desk_invoiceRequestState,
-  desk_resendInvoiceSms,
   ops_listInvoiceChecks,
   ops_approveDepositInvoice,
   ops_askAgainInvoice,

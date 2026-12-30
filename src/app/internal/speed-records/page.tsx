@@ -69,11 +69,10 @@ export default function SpeedRecordsPage() {
         accountHolderName?: string | null
       } | null
       flags?: Record<string, boolean>
+      requestId?: string | null
     }>
   >([])
   const [selected, setSelected] = useState<string | null>(null)
-  const [phoneConfirmed, setPhoneConfirmed] = useState(false)
-  const [linkingOnFile, setLinkingOnFile] = useState(false)
   const [askReason, setAskReason] = useState('')
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
@@ -205,6 +204,7 @@ export default function SpeedRecordsPage() {
                     {row.flags?.noReply ? ' · no reply' : ''}
                     {row.flags?.wrongCurrency ? ' · wrong currency' : ''}
                     {row.flags?.unclearTotal ? ' · unclear total' : ''}
+                    {row.flags?.newSupplier ? ' · new supplier' : ''}
                   </div>
                 </button>
               ))}
@@ -228,45 +228,34 @@ export default function SpeedRecordsPage() {
                 return (
                   <>
                     <h2 style={{ marginTop: 0 }}>
-                      {row.read?.totalZar ? `R ${Math.round(row.read.totalZar).toLocaleString('en-US')}` : 'Unread'}
+                      {row.read?.totalZar
+                        ? `R ${Math.round(row.read.totalZar).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`
+                        : 'Unread'}
                     </h2>
                     <p>Supplier {row.read?.supplierName || '—'}</p>
                     <p>Importer {row.read?.importerName || '—'}</p>
                     <p>Invoice {row.read?.invoiceNumber || '—'}</p>
                     <p>Payment {row.paymentReference || '—'}</p>
-                    <p>
-                      Pay to {row.read?.accountHolderName || row.read?.supplierName || '—'}{' '}
-                      {row.read?.bankName || ''} {row.read?.accountNumber || ''}
-                    </p>
-                    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <input type="checkbox" checked={phoneConfirmed} onChange={(e) => setPhoneConfirmed(e.target.checked)} />
-                      Account confirmed by phone
-                    </label>
-                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
-                      <input type="checkbox" checked={linkingOnFile} onChange={(e) => setLinkingOnFile(e.target.checked)} />
-                      Linking document on file
-                    </label>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                      {row.kind === 'invoice' ? (
                       <button
                         style={btn}
                         onClick={() =>
                           void call('ops_approveDepositInvoice', {
                             invoiceId: row.id,
-                            phoneConfirmed,
-                            linkingDocumentOnFile: linkingOnFile,
-                            firstTimePaid: true,
-                            notOnInvoice: false,
                           }).then(() => refresh())
                         }
                       >
                         Approve
                       </button>
+                      ) : null}
                       <button
                         style={{ ...btn, background: '#fff', color: '#111' }}
                         onClick={() =>
-                          void call('ops_askAgainInvoice', { requestId: row.id, reason: askReason || 'Please send the invoice again.' }).then(
-                            () => refresh()
-                          )
+                          void call('ops_askAgainInvoice', {
+                            requestId: row.requestId || row.id,
+                            reason: askReason || 'Please send the invoice again.',
+                          }).then(() => refresh())
                         }
                       >
                         Ask again

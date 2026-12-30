@@ -93,16 +93,12 @@ export function DeskPayoutStepsMessage({
   onReady,
   liveArrival = false,
   interactive = true,
-  invoicePrefill = null,
-  invoiceCopy = false,
 }: {
   item: ActivityItem
   onReady?: () => void
   liveArrival?: boolean
   /** When false (account already saved), show the reply bubble only. */
   interactive?: boolean
-  invoicePrefill?: { bankName: string; accountNumber: string; accountHolderName: string } | null
-  invoiceCopy?: boolean
 }) {
   const online = useConnectivityStore((s) => s.online)
   const agent = DESK_TEAM.sam
@@ -112,14 +108,12 @@ export function DeskPayoutStepsMessage({
 
   const [bankName, setBankName] = useState(
     () =>
-      invoicePrefill?.bankName ||
       saBanks.find((b) => /^absa$/i.test(b.name))?.name ||
       saBanks[0]?.name ||
       'Absa'
   )
-  const [accountNumber, setAccountNumber] = useState(invoicePrefill?.accountNumber || '')
-  const [accountHolderName, setAccountHolderName] = useState(invoicePrefill?.accountHolderName || '')
-  const [held, setHeld] = useState(false)
+  const [accountNumber, setAccountNumber] = useState('')
+  const [accountHolderName, setAccountHolderName] = useState('')
   const [step, setStep] = useState<1 | 2>(1)
   const [phase, setPhase] = useState<'hidden' | 'typing' | 'card'>(() =>
     liveArrival && interactive ? 'typing' : 'card'
@@ -223,7 +217,7 @@ export function DeskPayoutStepsMessage({
     setError(null)
     setHolderError(null)
     if (!looksLikeCompanyName(accountHolderName)) {
-      setHolderError(invoiceCopy ? 'Must be a company name.' : 'Must be in your company’s name.')
+      setHolderError('Must be in your company’s name.')
       return
     }
     setSaving(true)
@@ -235,10 +229,6 @@ export function DeskPayoutStepsMessage({
         accountType: 'Business current',
         autoPayout: true,
       })
-      if (result.held) {
-        setHeld(true)
-        return
-      }
       if (!result.ok) {
         setError(
           result.skipped === 'invalid_fields'
@@ -265,10 +255,9 @@ export function DeskPayoutStepsMessage({
     saving,
     step1Valid,
     step2Valid,
-    invoiceCopy,
   ])
 
-  const showStep1Card = !saved && !held && phase === 'card' && step === 1
+  const showStep1Card = !saved && phase === 'card' && step === 1
   const showStep2Typing = !saved && step === 2 && step2Phase === 'typing'
   const showStep2Card = !saved && step === 2 && step2Phase === 'card'
   const showUserBubble = !saved && step === 2
@@ -404,11 +393,6 @@ export function DeskPayoutStepsMessage({
       {showStep1Card ? (
         <div className={[styles.card, styles.cardVisible].join(' ')}>
           <h2 className={styles.question}>Where should we send your {zarLabel}?</h2>
-          {invoiceCopy ? (
-            <p className={styles.fieldLabel}>
-              {invoicePrefill ? 'From your invoice. Change it if it’s different.' : 'We’ll check it before we pay.'}
-            </p>
-          ) : null}
 
           <div className={styles.field}>
             <span className={styles.fieldLabel}>Bank</span>
@@ -499,11 +483,6 @@ export function DeskPayoutStepsMessage({
         </div>
       ) : null}
 
-      {held ? (
-        <div className={styles.card}>
-          <h2 className={styles.question}>Got it. We’re checking the account first.</h2>
-        </div>
-      ) : null}
     </article>
   )
 }

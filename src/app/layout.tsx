@@ -207,12 +207,10 @@ export default function RootLayout({
 })();`,
           }}
         />
-        <InvoiceLinkChrome>
         <IosKeyboardShim />
         <FirebaseAuthListener />
         <LanguageSync />
         <TileStillPrefetch />
-        </InvoiceLinkChrome>
         <SplashOnceProvider docsHost={isDocsHostName(headers().get('host') || '')}>
             <WalletModeProvider>
               <WalletAllocProvider>

@@ -1960,40 +1960,8 @@ export async function savePayoutAccountAndPay(params: {
       rawMessage: `${bankName} · ${accountHolderName} · ${maskAccount(accountNumber)}`,
       payoutBankTag: bankTag,
     })
-    try {
-      const { isInvoiceSmsUser } = await import('../invoice/invoiceSmsSwitch')
-      if (await isInvoiceSmsUser(params.userId)) {
-        const events = db().collection('users').doc(params.userId).collection('activityEvents')
-        const liquidSnap = await events.where('routingAction', '==', 'liquid_now').limit(10).get()
-        const newest = liquidSnap.docs
-          .slice()
-          .sort((a, b) => (b.data()?.createdAt?.toMillis?.() || 0) - (a.data()?.createdAt?.toMillis?.() || 0))[0]
-        if (newest) await newest.ref.set({ payoutAccountHolder: accountHolderName }, { merge: true })
-      }
-    } catch (error) {
-      console.error('[savePayoutAccountAndPay] invoice holder stamp failed', {
-        userId: params.userId,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
   } catch (error) {
     console.error('[savePayoutAccountAndPay] desk reply attach failed (continuing payout)', {
-      userId: params.userId,
-      error: error instanceof Error ? error.message : String(error),
-    })
-  }
-
-  try {
-    const { maybeHoldInvoicePayout } = await import('../invoice/invoiceCallables')
-    const held = await maybeHoldInvoicePayout({
-      userId: params.userId,
-      account: { bankName, accountHolderName, accountNumber },
-    })
-    if (held.hold) {
-      return { ok: true, amountZar: 0, skipped: 'invoice_hold' }
-    }
-  } catch (error) {
-    console.error('[savePayoutAccountAndPay] invoice hold check failed (continuing payout)', {
       userId: params.userId,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -2044,7 +2012,7 @@ export const desk_savePayoutAccountAndPay = functions
               : `Could not pay out (${result.skipped || 'retry'}).`
         )
       }
-      return { ok: true, amountZar: result.amountZar, held: result.skipped === 'invoice_hold' }
+      return { ok: true, amountZar: result.amountZar }
     } catch (error) {
       if (isHttpsError(error)) throw error
       console.error('[desk_savePayoutAccountAndPay] failed', {

@@ -4,17 +4,23 @@
  */
 import * as crypto from 'crypto'
 
-export const INVOICE_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export const INVOICE_LINK_TTL_MS = 90 * 24 * 60 * 60 * 1000
 export const INVOICE_OPEN_LIMIT = 40
 export const INVOICE_UPLOAD_LIMIT = 20
 export const INVOICE_RATE_WINDOW_MS = 60 * 60 * 1000
 
 export function newInvoiceToken(): string {
-  return crypto.randomBytes(24).toString('base64url')
+  return crypto.randomBytes(16).toString('base64url')
 }
 
 export function invoiceLinkUrl(token: string): string {
   return `https://www.mozpaga.xyz/i/${token}`
+}
+
+export function formatInvoiceSpaces(amount: number): string {
+  return Math.round(Math.abs(Number(amount) || 0))
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 }
 
 export function invoiceSmsBody(input: {
@@ -22,17 +28,13 @@ export function invoiceSmsBody(input: {
   paymentReference: string
   token: string
 }): string {
-  const amount = Math.round(input.amountMzn).toLocaleString('en-US')
+  const amount = formatInvoiceSpaces(input.amountMzn)
   return (
     `PAGA: we received Mt ${amount}, reference ${input.paymentReference}.\n\n` +
-    `Please photograph the supplier invoice for this payment:\n` +
+    `Please photograph the supplier invoice when you can:\n` +
     `mozpaga.xyz/i/${input.token}\n\n` +
     `We never ask for a PIN or password.`
   )
-}
-
-export function invoiceReminderBody(paymentReference: string, token: string): string {
-  return `PAGA: we still need the supplier invoice for ${paymentReference}:\nmozpaga.xyz/i/${token}`
 }
 
 export function invoiceAskAgainBody(paymentReference: string, reason: string, token: string): string {
@@ -74,40 +76,4 @@ export function rateLimitHit(
     nextCount: current + 1,
     nextWindowStartedAtMs: inWindow ? windowStartedAtMs : nowMs,
   }
-}
-
-export function maputoHour(nowMs: number): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Maputo',
-    hour: '2-digit',
-    hour12: false,
-  }).formatToParts(new Date(nowMs))
-  return Number(parts.find((part) => part.type === 'hour')?.value || '0')
-}
-
-export function reminderDue(input: {
-  createdAtMs: number
-  nowMs: number
-  invoiceArrived: boolean
-  reminder1Sent?: boolean
-  reminder3Sent?: boolean
-  handedToOps?: boolean
-}): 'reminder1' | 'reminder3' | 'ops' | null {
-  if (input.invoiceArrived) return null
-  const hour = maputoHour(input.nowMs)
-  if (hour < 8 || hour >= 18) return null
-  const age = input.nowMs - input.createdAtMs
-  if (!input.reminder1Sent && age >= 60 * 60 * 1000) return 'reminder1'
-  if (input.reminder1Sent && !input.reminder3Sent && age >= 3 * 60 * 60 * 1000) return 'reminder3'
-  if (input.reminder3Sent && !input.handedToOps) return 'ops'
-  return null
-}
-
-export function payoutFormUnlocked(input: {
-  invoiceArrived: boolean
-  createdAtMs: number
-  nowMs: number
-}): boolean {
-  if (input.invoiceArrived) return true
-  return input.nowMs - input.createdAtMs >= 60 * 60 * 1000
 }
