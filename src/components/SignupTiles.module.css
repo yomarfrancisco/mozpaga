@@ -199,7 +199,39 @@
   opacity: 1;
 }
 
-/* Phone field - inside tile content */
+/* Phone field wrapper - single instance positioned over open tile */
+.phoneFieldWrapper {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  transition: top 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phoneFieldWrapper .phoneField {
+  pointer-events: auto;
+}
+
+/* When Settle is open - position in Settle tile content area */
+.phoneFieldInSettle {
+  top: 0;
+  bottom: calc(var(--strip-height) + 10px);
+  padding-top: calc(44px * 1.04 + 28px + 15px * 1.4 * 2 + 24px);
+}
+
+/* When Supply is open - position in Supply tile content area */
+.phoneFieldInSupply {
+  top: calc(var(--strip-height) + 10px);
+  bottom: 0;
+  padding-top: calc(44px * 1.04 + 28px + 15px * 1.4 * 2 + 24px);
+}
+
 .phoneField {
   display: flex;
   align-items: center;
@@ -345,6 +377,10 @@
   .markCircle {
     transition: none;
   }
+
+  .phoneFieldWrapper {
+    transition: none;
+  }
 }
 
 .root[data-reduced] .tile,
@@ -353,7 +389,8 @@
 .root[data-reduced] .tileTint,
 .root[data-reduced] .strip,
 .root[data-reduced] .mark,
-.root[data-reduced] .markCircle {
+.root[data-reduced] .markCircle,
+.root[data-reduced] .phoneFieldWrapper {
   transition: none;
 }
 
@@ -419,6 +456,21 @@
   .markCircle {
     width: 55px;
     height: 55px;
+  }
+
+  .phoneFieldWrapper {
+    left: 48px;
+    right: 48px;
+  }
+
+  .phoneFieldInSettle {
+    bottom: calc(var(--strip-height) + 12px);
+    padding-top: calc(80px + 28px + 21px * 1.4 * 2 + 32px);
+  }
+
+  .phoneFieldInSupply {
+    top: calc(var(--strip-height) + 12px);
+    padding-top: calc(80px + 28px + 21px * 1.4 * 2 + 32px);
   }
 
   .phoneField {
