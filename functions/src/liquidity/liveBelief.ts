@@ -42,7 +42,7 @@ export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<
     console.warn('[belief] masked rail load skipped', error)
   }
   const usable = (await attachStatedDeclineReasons(evidence)).filter(
-    (row) => row.attemptEligibility === 'eligible_submitted'
+    (row) => row.attemptEligibility === 'eligible_submitted' && row.trainEligible !== false && row.recordOrigin !== 'hand_edit'
   )
   const origin =
     usable

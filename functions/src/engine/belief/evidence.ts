@@ -2,6 +2,13 @@ import { createHash } from 'crypto'
 import { evidenceDay } from './capacityBelief'
 import type { NewRouteEvidenceInput, RouteEvidence } from './types'
 import { BELIEF_SCHEMA_VERSION } from './types'
+import {
+  FUNCTIONS_WRITER,
+  defaultClockStatus,
+  defaultClocks,
+  defaultRecordOrigin,
+  evidenceFingerprint,
+} from '../../belief/paymentClocks'
 
 function stable(value: unknown): string {
   if (value == null) return ''
@@ -69,7 +76,17 @@ export function buildRouteEvidence(
             : 'verified_match')
   const channel = input.channel || 'card'
   const eftCorridorId = channel === 'eft' ? input.eftCorridorId ?? null : input.eftCorridorId ?? null
-  return {
+  const clocks =
+    input.clocks ||
+    defaultClocks({
+      kind: input.kind,
+      eventAt: input.eventAt,
+      settledAt: input.settledAt,
+      ingestedAt,
+      provenance: input.provenance,
+    })
+  const recordOrigin = input.recordOrigin || defaultRecordOrigin(input.source)
+  const row: RouteEvidence = {
     ...input,
     channel,
     eftCorridorId,
@@ -82,7 +99,15 @@ export function buildRouteEvidence(
     schemaVersion: BELIEF_SCHEMA_VERSION,
     ingestedAt,
     latencyMs: latencyMs(input.eventAt, input.settledAt),
+    clocks,
+    clockStatus: input.clockStatus || defaultClockStatus(input.kind),
+    trainEligible: input.trainEligible ?? (input.source !== 'simulation' && recordOrigin === 'system'),
+    recordOrigin,
+    writtenBy: FUNCTIONS_WRITER,
+    chooser: input.chooser ?? null,
   }
+  row.evidenceFingerprint = evidenceFingerprint(row)
+  return row
 }
 
 /** Canonical order for fold replay: event time (settledAt for terminal settles), ingestion, id. */

@@ -6,6 +6,14 @@
  */
 import * as admin from 'firebase-admin'
 import type { RouteEvidence } from '../engine/belief/types'
+import {
+  FUNCTIONS_WRITER,
+  defaultClockStatus,
+  defaultClocks,
+  defaultRecordOrigin,
+  evidenceFingerprint,
+  saveRecordFailOpen,
+} from './paymentClocks'
 import { evidencePayloadEquals } from '../engine/belief/appendOnly'
 import {
   DECISION_RECORDS_COLLECTION,
@@ -31,6 +39,7 @@ export type PersistEvidenceResult =
   | { wrote: false; status: 'duplicate' }
   | { wrote: false; status: 'conflict'; reason: string }
   | { wrote: false; status: 'quarantined'; reason: string }
+  | { wrote: false; status: 'skipped'; reason: string }
 
 function isAmbiguous(row: RouteEvidence): string | null {
   if (!row.merchantPrincipalId && !row.economicPaymentId && !row.invoiceId) {
@@ -46,39 +55,69 @@ function isAmbiguous(row: RouteEvidence): string | null {
  * Append-only write. Duplicate webhook → original observation (wrote: false, duplicate).
  * Conflicting reuse of observationId → rejected (conflict). Never update/delete.
  */
-export async function persistRouteEvidence(row: RouteEvidence): Promise<PersistEvidenceResult> {
-  const ambiguous = isAmbiguous(row)
-  if (ambiguous) {
-    await db()
-      .collection(ROUTE_EVIDENCE_QUARANTINE_COLLECTION)
-      .doc(row.observationId)
-      .create({ ...row, quarantineReason: ambiguous, quarantinedAt: new Date().toISOString() })
-      .catch(() => undefined)
-    return { wrote: false, status: 'quarantined', reason: ambiguous }
+function stampSystemRecord(row: RouteEvidence): RouteEvidence {
+  const ingestedAt = row.ingestedAt || new Date().toISOString()
+  const recordOrigin = row.recordOrigin || defaultRecordOrigin(row.source)
+  const stamped: RouteEvidence = {
+    ...row,
+    ingestedAt,
+    clocks:
+      row.clocks ||
+      defaultClocks({
+        kind: row.kind,
+        eventAt: row.eventAt,
+        settledAt: row.settledAt,
+        ingestedAt,
+        provenance: row.provenance,
+      }),
+    clockStatus: row.clockStatus || defaultClockStatus(row.kind),
+    recordOrigin,
+    trainEligible: row.trainEligible ?? (row.source !== 'simulation' && recordOrigin === 'system'),
+    writtenBy: FUNCTIONS_WRITER,
   }
-
-  const collection =
-    row.source === 'simulation' ? ROUTE_EVIDENCE_SIM_COLLECTION : ROUTE_EVIDENCE_COLLECTION
-  const ref = db().collection(collection).doc(row.observationId)
-  const existing = await ref.get()
-  if (existing.exists) {
-    const prev = existing.data() as RouteEvidence
-    if (evidencePayloadEquals(prev, row)) {
-      return { wrote: false, status: 'duplicate' }
-    }
-    return {
-      wrote: false,
-      status: 'conflict',
-      reason: 'observationId already used with a different payload',
-    }
-  }
-  await ref.create(row)
-  return { wrote: true, status: 'written' }
+  stamped.evidenceFingerprint = evidenceFingerprint(stamped)
+  return stamped
 }
 
-/** Decision records are create-once; never overwrite. */
+export async function persistRouteEvidence(input: RouteEvidence): Promise<PersistEvidenceResult> {
+  const saved = await saveRecordFailOpen('routeEvidence', async () => {
+    const row = stampSystemRecord(input)
+    const ambiguous = isAmbiguous(row)
+    if (ambiguous) {
+      await db()
+        .collection(ROUTE_EVIDENCE_QUARANTINE_COLLECTION)
+        .doc(row.observationId)
+        .create({ ...row, quarantineReason: ambiguous, quarantinedAt: new Date().toISOString() })
+        .catch(() => undefined)
+      return { wrote: false, status: 'quarantined', reason: ambiguous } as PersistEvidenceResult
+    }
+
+    const collection =
+      row.source === 'simulation' ? ROUTE_EVIDENCE_SIM_COLLECTION : ROUTE_EVIDENCE_COLLECTION
+    const ref = db().collection(collection).doc(row.observationId)
+    const existing = await ref.get()
+    if (existing.exists) {
+      const prev = existing.data() as RouteEvidence
+      if (evidencePayloadEquals(prev, row)) {
+        return { wrote: false, status: 'duplicate' } as PersistEvidenceResult
+      }
+      return {
+        wrote: false,
+        status: 'conflict',
+        reason: 'observationId already used with a different payload',
+      } as PersistEvidenceResult
+    }
+    await ref.create(row)
+    return { wrote: true, status: 'written' } as PersistEvidenceResult
+  })
+  return saved || { wrote: false, status: 'skipped', reason: 'save_failed' }
+}
+
+/** Decision records are create-once; never overwrite. Save failure must not block the cycle. */
 export async function persistDecisionRecord(record: Record<string, unknown>): Promise<void> {
   const id = String(record.decisionId || '')
   if (!id) throw new Error('decisionId required')
-  await db().collection(DECISION_RECORDS_COLLECTION).doc(id).create(record)
+  await saveRecordFailOpen('decisionRecord', async () => {
+    await db().collection(DECISION_RECORDS_COLLECTION).doc(id).create(record)
+  })
 }

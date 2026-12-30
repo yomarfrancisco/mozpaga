@@ -1039,7 +1039,20 @@ async function processCashMznCredit(params: CreditParams): Promise<CreditResult>
   const costRate = await fetchQuotedMznPerZar(MZN_ZAR_MARKUP_RECEIVE_MZN)
   const sellRate = await fetchQuotedMznPerZar(MZN_ZAR_MARKUP)
   if (!(sellRate > 0) || !(costRate > 0)) {
-    return { converted: false, zarAmount: 0, skipped: 'no_rate' }
+    try {
+      const { recordTurnawayThenSkip } = await import('../belief/recordProduction')
+      return await recordTurnawayThenSkip({
+        userId: params.userId,
+        creditKey: params.creditKey,
+        amount: roundMajor(params.deltaMzn),
+        currency: 'MZN',
+        reason: 'no_rate',
+        skipped: 'no_rate',
+        atMs,
+      })
+    } catch {
+      return { converted: false, zarAmount: 0, skipped: 'no_rate' }
+    }
   }
 
   const mznBalance = roundMajor(params.afterBalanceMzn)
@@ -1247,11 +1260,21 @@ async function processCashMznCredit(params: CreditParams): Promise<CreditResult>
       mode: 'none',
       suppressQueueCard: waitingForSlot,
     })
-    return {
-      converted: false,
-      zarAmount: 0,
-      skipped: journeyImmediateZar != null ? 'journey_waits_for_slot' : 'daily_cap',
-      mode: 'none',
+    const capSkip = journeyImmediateZar != null ? 'journey_waits_for_slot' : 'daily_cap'
+    try {
+      const { recordTurnawayThenSkip } = await import('../belief/recordProduction')
+      return await recordTurnawayThenSkip({
+        userId: params.userId,
+        creditKey: params.creditKey,
+        amount: roundMajor(params.deltaMzn),
+        currency: 'MZN',
+        reason: capSkip,
+        skipped: capSkip,
+        atMs,
+        mode: 'none',
+      })
+    } catch {
+      return { converted: false, zarAmount: 0, skipped: capSkip, mode: 'none' }
     }
   }
 
@@ -1290,7 +1313,21 @@ async function processCashMznCredit(params: CreditParams): Promise<CreditResult>
       mznResidual: mznBalance,
       mode: 'none',
     })
-    return { converted: false, zarAmount: 0, skipped: 'reserve_short', mode: 'none' }
+    try {
+      const { recordTurnawayThenSkip } = await import('../belief/recordProduction')
+      return await recordTurnawayThenSkip({
+        userId: params.userId,
+        creditKey: params.creditKey,
+        amount: roundMajor(params.deltaMzn),
+        currency: 'MZN',
+        reason: 'reserve_short',
+        skipped: 'reserve_short',
+        atMs,
+        mode: 'none',
+      })
+    } catch {
+      return { converted: false, zarAmount: 0, skipped: 'reserve_short', mode: 'none' }
+    }
   }
 
   const instant = await payInstantFromReserve({

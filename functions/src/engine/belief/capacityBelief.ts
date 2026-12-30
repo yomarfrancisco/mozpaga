@@ -207,6 +207,8 @@ export function observationsFromEvidence(
   const out: CapacityObservation[] = []
   for (const row of evidence) {
     if (row.attemptEligibility !== 'eligible_submitted') continue
+    if (row.trainEligible === false) continue
+    if (row.recordOrigin === 'hand_edit' || row.recordOrigin === 'simulation' || row.recordOrigin === 'planned') continue
     const pathId = pathIdFor(row)
     if (!pathId) continue
     const executionCycle = cycleIndex(row.eventAt, originIso)

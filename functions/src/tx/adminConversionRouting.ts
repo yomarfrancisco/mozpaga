@@ -1207,7 +1207,9 @@ async function loadRecentRouteEvidence(limit = 80): Promise<RouteEvidence[]> {
     const snap = await db.collection(ROUTE_EVIDENCE_COLLECTION).limit(1000).get()
     return attachStatedDeclineReasons(
       recentEvidenceByDay(
-        snap.docs.map((doc) => doc.data() as RouteEvidence),
+        snap.docs
+          .map((doc) => doc.data() as RouteEvidence)
+          .filter((row) => row.trainEligible !== false && row.recordOrigin !== 'hand_edit'),
         limit
       )
     )
@@ -1584,8 +1586,36 @@ function writeIssuedCycle(
           budgets: engine.budgets,
           budgetGroups: engine.budgetGroups,
           pathGroups: engine.pathGroups,
+          pathShortlist: engine.pathShortlist,
         }
       : null,
+    routeChoice: {
+      kind: engine && engine.assignments.length > 0 ? 'engine' : 'fallback',
+      version:
+        engine && engine.assignments.length > 0
+          ? engine.modelVersion
+          : OPERATING_POLICY_VERSION,
+    },
+    notAttemptedRoutes: (() => {
+      try {
+        return legalPairs(state, overlay, liveBook.notes)
+          .filter(
+            (pair) =>
+              !plan.cardAssignments.some(
+                (row) => row.cardId === pair.cardId && row.machineId === pair.machineId
+              )
+          )
+          .map((pair) => ({
+            cardId: String(pair.cardId),
+            posTerminalId: String(pair.machineId),
+            issuerAcquirerPairId: null,
+            reason: 'not_chosen',
+          }))
+      } catch (error) {
+        console.warn('[records] unchosen routes skipped', error)
+        return []
+      }
+    })(),
     status: 'awaiting_execution' as CycleStatus,
     createdAt: now,
     completedAt: null,
@@ -2861,6 +2891,48 @@ async function issueCycle(
             { merge: true }
           )
         }
+      }
+      try {
+        const cycleSnap = await db
+          .collection(TESTS)
+          .doc(testRunId)
+          .collection('cycles')
+          .doc(String(issued.plan.cycleNumber))
+          .get()
+        const cycle = cycleSnap.data() || {}
+        const { persistDecisionRecord } = await import('../belief/persist')
+        const { assembleDecisionState, buildDecisionRecord } = await import('../belief/decision')
+        const stateForDecision = assembleDecisionState({
+          evidence,
+          usableZar: issued.plan.availableCapital,
+        })
+        const first = issued.plan.cardAssignments[0]
+        await persistDecisionRecord(
+          buildDecisionRecord({
+            policyId: String(cycle.routeChoice?.kind || 'fallback'),
+            policyVersion: String(cycle.routeChoice?.version || OPERATING_POLICY_VERSION),
+            state: stateForDecision,
+            action: {
+              kind: issued.plan.deployedAmount > 0 ? 'execute' : 'wait',
+              amountZar: issued.plan.deployedAmount || null,
+              cardId: first ? String(first.cardId) : null,
+              posTerminalId: first ? String(first.machineId) : null,
+              issuerAcquirerPairId: null,
+              invoiceId: null,
+              economicPaymentId: null,
+              legalCheckPass: true,
+            },
+            explanationFacts: [
+              {
+                kind: 'observation',
+                text: `Route chosen by ${cycle.routeChoice?.kind || 'fallback'} ${cycle.routeChoice?.version || OPERATING_POLICY_VERSION}`,
+              },
+            ],
+            notAttemptedRoutes: Array.isArray(cycle.notAttemptedRoutes) ? cycle.notAttemptedRoutes : [],
+          }) as unknown as Record<string, unknown>
+        )
+      } catch (error) {
+        console.warn('[issueCycle] decision record skipped', error)
       }
       void skipInvoices
       return issued
@@ -4508,10 +4580,16 @@ export async function confirmOpenCycle(adminUid: string, data: Record<string, un
           : []
         if (assignments.length) {
           const { recordAuthorisationsFromAssignments } = await import('../belief/recordProduction')
+          const chooser = cycleSnap.data()?.routeChoice as
+            | { kind: 'engine' | 'fallback'; version: string }
+            | undefined
+          const modeDoc = (await testRef.get()).data() || {}
           await recordAuthorisationsFromAssignments({
             assignments,
             testRunId,
             cycleNumber: result.cycleNumber,
+            chooser: chooser || { kind: 'fallback', version: 'unrecorded' },
+            planned: modeDoc.deskMode === 'planned',
           })
         }
       } catch (error) {

@@ -153,6 +153,7 @@ export {
   desk_expireAgentPairings,
 } from './desk/routingAgent'
 export { desk_chatgptActions } from './desk/chatgptActions'
+export { belief_labelHandEditedEvidence } from './belief/handEditLabel'
 export {
   vault_goalProofs,
   vault_writeGoalSnapshot,

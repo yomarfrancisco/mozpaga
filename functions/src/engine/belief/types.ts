@@ -98,6 +98,31 @@ export type RouteKeys = {
   eftCorridorId?: string | null
 }
 
+export type ClockSource = 'bank_stated' | 'recorded_by_us' | 'inferred' | 'missing'
+
+export type ClockStamp = {
+  at: string | null
+  source: ClockSource
+}
+
+export type PaymentClocks = {
+  accepted: ClockStamp
+  floatCommitted: ClockStamp
+  bankInstructed: ClockStamp
+  customerPaid: ClockStamp
+  bankEvidenceReceived: ClockStamp
+  floatFree: ClockStamp
+}
+
+export type ClockStatus = 'waiting' | 'complete' | 'declined' | 'turned_away'
+
+export type RecordOrigin = 'system' | 'hand_edit' | 'simulation' | 'planned'
+
+export type RouteChooser = {
+  kind: 'engine' | 'fallback'
+  version: string
+}
+
 export type RouteEvidence = RouteKeys & {
   observationId: string
   kind: RouteEvidenceKind
@@ -122,6 +147,13 @@ export type RouteEvidence = RouteKeys & {
   operatorUid: string | null
   evidenceRef: string | null
   notes: string[]
+  clocks?: PaymentClocks
+  clockStatus?: ClockStatus
+  trainEligible?: boolean
+  recordOrigin?: RecordOrigin
+  writtenBy?: string | null
+  evidenceFingerprint?: string | null
+  chooser?: RouteChooser | null
 }
 
 export type RouteBeliefSnapshot = {

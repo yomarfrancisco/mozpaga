@@ -599,6 +599,7 @@ async function recordFnbMzTransfer(
       destinationNib: event.destinationNib,
       bankReference: event.bankReference,
       eventAt: new Date().toISOString(),
+      bankStatedAt: event.occurredAt,
     })
   } catch (error) {
     safeLog.info('fnb_mz_eft_belief_skipped', {
