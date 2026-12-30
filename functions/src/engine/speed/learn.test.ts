@@ -12,9 +12,11 @@ import {
   WIDE_SPEED_PRIOR,
   PROMISE_PROBABILITY,
 } from './learn'
-import { classifySupplierInvoiceOnFile } from '../../belief/supplierInvoice'
+import { classifySupplierInvoiceOnFile, checkedSupplierInvoiceOnFile } from '../../belief/supplierInvoice'
 import { markClientSupplierInvoice } from '../../belief/attachSupplierInvoice'
 import { runMadeUpPaymentProof } from './madeUpPaymentProof'
+
+const checkedInvoice = { 'pay-1': 'yes' as const }
 
 function eft(partial: Partial<NewRouteEvidenceInput> & Pick<NewRouteEvidenceInput, 'kind' | 'eventAt'>) {
   return buildRouteEvidence({
@@ -68,6 +70,21 @@ describe('speed learning', () => {
       generatedBySystem: true,
       attachedBy: 'ops',
     }).onFile, 'no')
+    assert.equal(markClientSupplierInvoice({
+      economicPaymentId: 'pay-1',
+      invoiceRef: 'anything typed here',
+      attachedBy: 'ops',
+    }).onFile, 'no')
+    assert.equal(checkedSupplierInvoiceOnFile({ onFile: 'yes' }), 'unknown')
+    assert.equal(checkedSupplierInvoiceOnFile({
+      onFile: 'yes',
+      checkedByPerson: true,
+      documentPath: 'clientSupplierInvoices/ops/pay-1/v1/invoice.pdf',
+      documentMd5: 'abc',
+      documentGeneration: '1',
+      reviewedBy: 'ops',
+      reviewedAt: '2026-12-30T08:05:00.000Z',
+    }), 'yes')
   })
 
   it('joins the start and finish of one payment before deciding whether it qualifies', () => {
@@ -87,10 +104,21 @@ describe('speed learning', () => {
       },
     })
     const finish = eft({ kind: 'zar_available', eventAt: '2026-12-30T16:00:00.000Z' })
-    const finishOnly = joinPaymentRecords([finish])[0]!
-    const joined = joinPaymentRecords([start, finish])[0]!
+    const finishOnly = joinPaymentRecords([finish], checkedInvoice)[0]!
+    const joined = joinPaymentRecords([start, finish], checkedInvoice)[0]!
     assert.equal(qualifiesJoinedPayment(finishOnly), false)
     assert.equal(qualifiesJoinedPayment(joined), true)
+    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([start, finish])[0]!), false)
+    assert.equal(
+      qualifiesJoinedPayment(joinPaymentRecords([start, finish], { 'pay-1': 'yes' })[0]!),
+      true
+    )
+    const generatedStart = eft({
+      kind: 'authorised',
+      eventAt: '2026-12-30T08:00:00.000Z',
+      invoiceId: 'ECM-EFT-20261230-012000',
+    })
+    assert.equal(joinPaymentRecords([generatedStart, finish], checkedInvoice)[0]!.invoiceOnFile, 'no')
     const cardStart = eft({
       kind: 'authorised',
       eventAt: '2026-12-30T08:00:00.000Z',
@@ -98,11 +126,11 @@ describe('speed learning', () => {
       cardId: '1',
       posTerminalId: '1',
     })
-    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([cardStart])[0]!), false)
-    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([{ ...start, recordOrigin: 'hand_edit' }])[0]!), false)
-    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([{ ...start, matchStatus: 'unmatched' }])[0]!), false)
+    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([cardStart], checkedInvoice)[0]!), false)
+    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([{ ...start, recordOrigin: 'hand_edit' }], checkedInvoice)[0]!), false)
+    assert.equal(qualifiesJoinedPayment(joinPaymentRecords([{ ...start, matchStatus: 'unmatched' }], checkedInvoice)[0]!), false)
     assert.equal(
-      qualifiesJoinedPayment(joinPaymentRecords([{ ...start, source: 'simulation', recordOrigin: 'simulation' }])[0]!),
+      qualifiesJoinedPayment(joinPaymentRecords([{ ...start, source: 'simulation', recordOrigin: 'simulation' }], checkedInvoice)[0]!),
       false
     )
   })
@@ -151,9 +179,9 @@ describe('speed learning', () => {
         floatFree: { at: '2026-12-30T12:40:00.000Z', source: 'bank_stated' },
       },
     })
-    const inferredOnly = joinPaymentRecords([start, finish])[0]!
+    const inferredOnly = joinPaymentRecords([start, finish], checkedInvoice)[0]!
     assert.equal(qualifiesJoinedPayment(inferredOnly), false)
-    const joined = joinPaymentRecords([start, bankStart, finish])[0]!
+    const joined = joinPaymentRecords([start, bankStart, finish], checkedInvoice)[0]!
     assert.equal(qualifiesJoinedPayment(joined), true)
     const sample = speedSampleFromJoined(joined, '2026-12-30T13:00:00.000Z')
     assert.equal(sample?.censored, false)
@@ -176,11 +204,11 @@ describe('speed learning', () => {
         floatFree: { at: null, source: 'missing' },
       },
     })
-    const joined = joinPaymentRecords([waiting])[0]!
+    const joined = joinPaymentRecords([waiting], checkedInvoice)[0]!
     const sample = speedSampleFromJoined(joined, '2026-12-30T14:00:00.000Z')
     assert.equal(sample?.censored, true)
     assert.equal(sample?.hours, 6)
-    const learned = learnRouteSpeeds([waiting], '2026-12-30T20:00:00.000Z')
+    const learned = learnRouteSpeeds([waiting], '2026-12-30T20:00:00.000Z', checkedInvoice)
     assert.equal(learned[0]?.waitingCount, 1)
     assert.equal(learned[0]?.sampleCount, 0)
     assert.ok((learned[0]?.meanHours || 0) >= 12)

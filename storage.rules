@@ -12,6 +12,17 @@ service firebase.storage {
       allow update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    match /clientSupplierInvoices/{uid}/{paymentId}/{documentVersion}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.uid == 'jL7u8ZYZJweR05AYJutSSL7m3fp1'
+        && request.resource.size > 0
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png|image/webp');
+      allow update, delete: if false;
+    }
+
     match /bankEvidence/{allPaths=**} {
       allow read, write: if false;
     }

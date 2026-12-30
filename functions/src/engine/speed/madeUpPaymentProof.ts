@@ -61,12 +61,26 @@ export function runMadeUpPaymentProof() {
     generatedBySystem: false,
     attachedBy: 'made-up-ops',
     attachedAt: '2026-12-30T08:05:00.000Z',
+    documentPath: 'clientSupplierInvoices/made-up-ops/made-up-pay-1/v1/invoice.pdf',
+    documentName: 'invoice.pdf',
+    documentVersion: 'v1',
+    documentMd5: 'made-up-md5',
+    documentGeneration: '1',
+    checkedByPerson: true,
+    reviewedBy: 'made-up-ops',
+    reviewedAt: '2026-12-30T08:05:00.000Z',
   })
   const generatedAttempt = markClientSupplierInvoice({
     economicPaymentId: 'made-up-generated',
     invoiceRef: 'ECM-EFT-99',
     generatedBySystem: true,
     attachedBy: 'made-up-ops',
+    documentPath: 'clientSupplierInvoices/made-up-ops/made-up-generated/v1/invoice.pdf',
+    documentMd5: 'made-up-md5',
+    documentGeneration: '1',
+    checkedByPerson: true,
+    reviewedBy: 'made-up-ops',
+    reviewedAt: '2026-12-30T08:05:00.000Z',
   })
   const invoices = { [paymentId]: attached.onFile }
   const waiting = joinPaymentRecords([start], invoices)[0]!

@@ -256,6 +256,14 @@ describe('payment records emulator', () => {
         invoiceRef: 'CLIENT-SUPPLIER-INV-30',
         generatedBySystem: false,
         attachedBy: 'ops-demo',
+        documentPath: 'clientSupplierInvoices/ops-demo/residual-eft-demo-invoice/v1/invoice.pdf',
+        documentName: 'invoice.pdf',
+        documentVersion: 'v1',
+        documentMd5: 'demo-md5',
+        documentGeneration: '1',
+        checkedByPerson: true,
+        reviewedBy: 'ops-demo',
+        reviewedAt: '2026-12-30T07:05:00.000Z',
       })
     )
     await recordEftFromBankTransfer({

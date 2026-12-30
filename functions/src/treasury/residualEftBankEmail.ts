@@ -554,6 +554,21 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
       error: error instanceof Error ? error.message : String(error),
     })
   }
+  try {
+    const { recordSpeedPolicyShadow } = await import('../engine/speed/shadowCompare')
+    await recordSpeedPolicyShadow({
+      paymentId: docId,
+      clockMs,
+      amountZar,
+      livePathId: route.key,
+      startedAt: new Date(clockMs).toISOString(),
+    })
+  } catch (error) {
+    functions.logger.warn('[ResidualEftEmail] speed policy shadow skipped', {
+      docId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
 }
 
 export async function resumeHeldResidualEft(docId: string): Promise<void> {

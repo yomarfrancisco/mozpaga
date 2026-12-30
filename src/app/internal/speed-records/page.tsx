@@ -6,8 +6,9 @@
  * Bank instruction wording stays on the invoice number.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { getFirebaseApp } from '@/lib/firebase'
+import { getFirebaseApp, getFirebaseAuth, getFirebaseStorage } from '@/lib/firebase'
 import { getFunctions, httpsCallable } from 'firebase/functions'
+import { ref, uploadBytes } from 'firebase/storage'
 
 type SpeedRow = {
   paymentId: string
@@ -30,11 +31,27 @@ const btn: React.CSSProperties = {
   fontSize: 14,
 }
 
+const MAX_BYTES = 10 * 1024 * 1024
+
+function safePathPart(value: string, fallback: string, max = 120): string {
+  return value.replace(/[^\w.-]+/g, '_').slice(0, max) || fallback
+}
+
+function invoiceContentType(file: File): string {
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) return 'application/pdf'
+  if (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)) return 'image/jpeg'
+  if (file.type === 'image/png' || file.name.toLowerCase().endsWith('.png')) return 'image/png'
+  if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) return 'image/webp'
+  throw new Error('Attach a PDF or photo of the supplier invoice.')
+}
+
 export default function SpeedRecordsPage() {
   const [rows, setRows] = useState<SpeedRow[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [invoiceRef, setInvoiceRef] = useState<Record<string, string>>({})
+  const [invoiceFile, setInvoiceFile] = useState<Record<string, File | null>>({})
+  const [checked, setChecked] = useState<Record<string, boolean>>({})
   const [loaded, setLoaded] = useState(false)
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
@@ -72,20 +89,42 @@ export default function SpeedRecordsPage() {
   }, [refresh])
 
   const attach = async (row: SpeedRow) => {
-    const ref = String(invoiceRef[row.paymentId] || '').trim()
-    if (!ref) {
+    const refText = String(invoiceRef[row.paymentId] || '').trim()
+    const file = invoiceFile[row.paymentId]
+    if (!refText) {
       setError('Enter the client supplier invoice reference.')
+      return
+    }
+    if (!file) {
+      setError('Attach the supplier invoice document.')
+      return
+    }
+    if (!checked[row.paymentId]) {
+      setError('Confirm that a person checked the supplier invoice.')
       return
     }
     setBusy(row.paymentId)
     try {
+      const contentType = invoiceContentType(file)
+      if (file.size <= 0 || file.size >= MAX_BYTES) {
+        throw new Error('The supplier invoice must be smaller than 10 MB.')
+      }
+      const user = getFirebaseAuth().currentUser
+      if (!user) throw new Error('Sign in as ops to attach the invoice.')
+      const documentVersion = `${Date.now()}`
+      const documentName = file.name
+      const storagePath = `clientSupplierInvoices/${user.uid}/${safePathPart(row.paymentId, 'payment', 180)}/${safePathPart(documentVersion, 'v1', 80)}/${safePathPart(documentName, 'invoice.pdf', 120)}`
+      await uploadBytes(ref(getFirebaseStorage(), storagePath), file, { contentType })
       await call('ops_attachClientSupplierInvoice', {
         economicPaymentId: row.paymentId,
-        invoiceRef: ref,
+        invoiceRef: refText,
+        documentName,
+        documentVersion,
+        checkedByPerson: true,
       })
       await refresh()
-    } catch {
-      setError('Could not attach that invoice. A system-generated invoice cannot be marked on file.')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not attach that invoice.')
     } finally {
       setBusy(null)
     }
@@ -113,8 +152,8 @@ export default function SpeedRecordsPage() {
       >
         <h1 style={{ fontSize: 20, marginBottom: 4 }}>Bank-transfer records</h1>
         <p style={{ color: '#666', marginTop: 0 }}>
-          Attach the client’s real supplier invoice before or while the payment is open. The PAGA
-          code is for matching bank mail. The bank instruction still uses the invoice number.
+          Attach the client’s real supplier invoice and confirm a person checked the document. The
+          PAGA code is for matching bank mail. The bank instruction still uses the invoice number.
         </p>
         {error ? <p style={{ color: '#a40000' }}>{error}</p> : null}
         {!error && !loaded ? <p>Loading bank-transfer payments.</p> : null}
@@ -136,15 +175,35 @@ export default function SpeedRecordsPage() {
               Promise: {row.promisedHours} hours
             </p>
             {row.invoiceOnFile !== 'yes' ? (
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
                 <input
                   value={invoiceRef[row.paymentId] || ''}
                   onChange={(event) =>
                     setInvoiceRef((current) => ({ ...current, [row.paymentId]: event.target.value }))
                   }
                   placeholder="Client supplier invoice"
-                  style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid #ccc' }}
+                  style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #ccc' }}
                 />
+                <input
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  onChange={(event) =>
+                    setInvoiceFile((current) => ({
+                      ...current,
+                      [row.paymentId]: event.target.files?.[0] || null,
+                    }))
+                  }
+                />
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checked[row.paymentId])}
+                    onChange={(event) =>
+                      setChecked((current) => ({ ...current, [row.paymentId]: event.target.checked }))
+                    }
+                  />
+                  A person checked this supplier invoice document
+                </label>
                 <button style={btn} onClick={() => void attach(row)} disabled={busy !== null}>
                   {busy === row.paymentId ? 'Saving…' : 'Mark on file'}
                 </button>

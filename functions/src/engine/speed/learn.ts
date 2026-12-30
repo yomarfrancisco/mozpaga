@@ -3,7 +3,7 @@
  * records whose client supplier invoice is on file.
  */
 import type { RouteEvidence } from '../belief/types'
-import { isSystemGeneratedInvoice, supplierInvoiceOnFileOf } from '../../belief/supplierInvoice'
+import { isSystemGeneratedInvoice } from '../../belief/supplierInvoice'
 
 export type SpeedSample = {
   pathId: string
@@ -107,19 +107,7 @@ export function joinPaymentRecords(
     const finish = rows.find((row) => row.kind === 'zar_available' && (row.channel || 'card') === 'eft') || null
     const attached = attachedInvoices[paymentId]
     const generated = [start, finish, ...rows].some((row) => row && isSystemGeneratedInvoice(row))
-    const invoiceOnFile =
-      attached === 'yes'
-        ? 'yes'
-        : attached === 'no' || generated
-          ? 'no'
-          : [start, finish, ...rows]
-                .filter((row): row is RouteEvidence => Boolean(row))
-                .map((row) => supplierInvoiceOnFileOf(row))
-                .includes('yes')
-            ? 'yes'
-            : [start, finish].some((row) => row && supplierInvoiceOnFileOf(row) === 'no')
-              ? 'no'
-              : 'unknown'
+    const invoiceOnFile = generated ? 'no' : attached === 'yes' ? 'yes' : attached === 'no' ? 'no' : 'unknown'
     return {
       paymentId,
       pathId: pathIdOf(start || bankStart || finish || rows[0]!),
@@ -152,7 +140,7 @@ export function qualifiesForSpeedLearning(row: RouteEvidence): boolean {
     start: row.kind === 'authorised' ? row : null,
     bankStart: row.kind === 'mzn_moved' || row.kind === 'authorised' ? row : null,
     finish: row.kind === 'zar_available' ? row : null,
-    invoiceOnFile: supplierInvoiceOnFileOf(row),
+    invoiceOnFile: 'unknown',
   })
 }
 
@@ -191,7 +179,7 @@ export function speedSampleFromEvidence(row: RouteEvidence, nowIso: string): Spe
       start: row.kind === 'zar_available' ? { ...row, kind: 'authorised' } : row,
       bankStart: row.kind === 'mzn_moved' || row.kind === 'authorised' ? row : null,
       finish: row.kind === 'zar_available' ? row : null,
-      invoiceOnFile: supplierInvoiceOnFileOf(row),
+      invoiceOnFile: 'unknown',
     },
     nowIso
   )

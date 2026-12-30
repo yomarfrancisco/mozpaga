@@ -5,7 +5,7 @@
  */
 import * as admin from 'firebase-admin'
 import type { RouteEvidence } from '../belief/types'
-import { CLIENT_SUPPLIER_INVOICE_COLLECTION, SPEED_SHADOW_COLLECTION, SPEED_SHADOW_OUTCOME_COLLECTION } from '../belief/collections'
+import { SPEED_SHADOW_COLLECTION, SPEED_SHADOW_OUTCOME_COLLECTION } from '../belief/collections'
 import {
   chooseWithinPromise,
   joinPaymentRecords,
@@ -39,17 +39,16 @@ export type SpeedShadowOutcome = {
   observationId: string
   happenedHours: number | null
   happenedStatus: string | null
+  capitalRecoveryHours: number | null
+  customerSettlementHours: number | null
+  clocksJoined: boolean
+  clocksCoincide: boolean | null
   recordedAt: string
 }
 
 async function attachedInvoices(): Promise<Record<string, 'yes' | 'no' | 'unknown'>> {
-  const snap = await admin.firestore().collection(CLIENT_SUPPLIER_INVOICE_COLLECTION).get()
-  const out: Record<string, 'yes' | 'no' | 'unknown'> = {}
-  for (const doc of snap.docs) {
-    const data = doc.data() as { onFile?: 'yes' | 'no' | 'unknown'; generatedBySystem?: boolean }
-    out[doc.id] = data.generatedBySystem ? 'no' : data.onFile || 'unknown'
-  }
-  return out
+  const { loadCheckedSupplierInvoices } = await import('../../belief/attachSupplierInvoice')
+  return loadCheckedSupplierInvoices()
 }
 
 export async function recordSpeedShadow(row: RouteEvidence): Promise<void> {
@@ -115,11 +114,30 @@ export async function recordSpeedShadow(row: RouteEvidence): Promise<void> {
     start && finish && Number.isFinite(Date.parse(start)) && Number.isFinite(Date.parse(finish))
       ? (Date.parse(finish) - Date.parse(start)) / 3_600_000
       : null
+  let payouts: Array<{
+    eventId?: string | null
+    deskPaymentId?: string | null
+    paymentReference?: string | null
+    clocks?: { customerPaid?: { at?: string | null; source?: string | null } }
+  }> = []
+  try {
+    const { CUSTOMER_PAYOUT_CLOCKS_COLLECTION } = await import('../../belief/paymentClocks')
+    const snap = await admin.firestore().collection(CUSTOMER_PAYOUT_CLOCKS_COLLECTION).get()
+    payouts = snap.docs.map((doc) => doc.data() as (typeof payouts)[number])
+  } catch {
+    payouts = []
+  }
+  const { joinPaymentClocks } = await import('./clockJoin')
+  const clocks = joinPaymentClocks(payment, payouts)
   const outcome: SpeedShadowOutcome = {
     economicPaymentId: paymentId,
     observationId: payment.finish.observationId,
     happenedHours,
     happenedStatus: payment.finish.clockStatus ?? null,
+    capitalRecoveryHours: clocks.capitalRecoveryHours,
+    customerSettlementHours: clocks.customerSettlementHours,
+    clocksJoined: clocks.clocksJoined,
+    clocksCoincide: clocks.clocksCoincide,
     recordedAt: new Date().toISOString(),
   }
   try {

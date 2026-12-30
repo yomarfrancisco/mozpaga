@@ -4,7 +4,6 @@
  */
 import { EFT_ROUTES, selectEftRoute, type EftRoute } from '../../treasury/eftRouteCatalog'
 import { loadAllRouteEvidence } from '../../belief/evidenceLoad'
-import { CLIENT_SUPPLIER_INVOICE_COLLECTION } from '../belief/collections'
 import {
   chooseWithinPromise,
   learnRouteSpeeds,
@@ -13,7 +12,6 @@ import {
   type RouteSpeedBelief,
 } from './learn'
 import { DEADLINE_HOURS } from '../simulator/corridorSim'
-import * as admin from 'firebase-admin'
 
 export const LIVE_SPEED_VERSION = 'speed-live-1'
 
@@ -27,13 +25,8 @@ export function liveSpeedEnabled(): boolean {
 }
 
 async function attachedInvoices(): Promise<Record<string, 'yes' | 'no' | 'unknown'>> {
-  const snap = await admin.firestore().collection(CLIENT_SUPPLIER_INVOICE_COLLECTION).get()
-  const out: Record<string, 'yes' | 'no' | 'unknown'> = {}
-  for (const doc of snap.docs) {
-    const data = doc.data() as { onFile?: 'yes' | 'no' | 'unknown'; generatedBySystem?: boolean }
-    out[doc.id] = data.generatedBySystem ? 'no' : data.onFile || 'unknown'
-  }
-  return out
+  const { loadCheckedSupplierInvoices } = await import('../../belief/attachSupplierInvoice')
+  return loadCheckedSupplierInvoices()
 }
 
 export function chooseEftRouteBySpeed(input: {
