@@ -41,11 +41,6 @@
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-}
-
-.tileVideoActive {
   opacity: 1;
 }
 
@@ -201,6 +196,17 @@
 
 /* Phone field wrapper - single instance positioned over open tile */
 .phoneFieldWrapper {
+  /* Match tile content padding */
+  --content-padding: 28px;
+
+  /* Content height variables - headline is 2 lines on mobile */
+  --headline-height: calc(44px * 1.04 * 2);
+  --headline-margin: 28px;
+  /* Copy can be 2-3 lines depending on viewport */
+  --copy-height: calc(15px * 1.4 * 3);
+  --copy-margin: 24px;
+  --phone-height: 48px;
+
   position: absolute;
   left: 24px;
   right: 24px;
@@ -209,9 +215,20 @@
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
+  padding: var(--content-padding) 0;
   pointer-events: none;
   transition: top 500ms cubic-bezier(0.22, 1, 0.36, 1),
     bottom 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Spacer to represent headline + copy height - ensures phone field appears below */
+.phoneFieldWrapper::before {
+  content: '';
+  flex-shrink: 0;
+  height: calc(
+    var(--headline-height) + var(--headline-margin) + var(--copy-height) +
+      var(--copy-margin)
+  );
 }
 
 .phoneFieldWrapper .phoneField {
@@ -222,14 +239,12 @@
 .phoneFieldInSettle {
   top: 0;
   bottom: calc(var(--strip-height) + 10px);
-  padding-top: calc(44px * 1.04 + 28px + 15px * 1.4 * 2 + 24px);
 }
 
 /* When Supply is open - position in Supply tile content area */
 .phoneFieldInSupply {
   top: calc(var(--strip-height) + 10px);
   bottom: 0;
-  padding-top: calc(44px * 1.04 + 28px + 15px * 1.4 * 2 + 24px);
 }
 
 .phoneField {
@@ -352,10 +367,6 @@
     transition: none;
   }
 
-  .tileVideo {
-    transition: none;
-  }
-
   .tileTint {
     transition: none;
   }
@@ -384,7 +395,6 @@
 }
 
 .root[data-reduced] .tile,
-.root[data-reduced] .tileVideo,
 .root[data-reduced] .tileContent,
 .root[data-reduced] .tileTint,
 .root[data-reduced] .strip,
@@ -459,18 +469,24 @@
   }
 
   .phoneFieldWrapper {
+    /* Desktop headline is 2 lines */
+    --headline-height: calc(80px * 2);
+    --headline-margin: 28px;
+    /* Desktop copy can be 2-3 lines */
+    --copy-height: calc(21px * 1.4 * 3);
+    --copy-margin: 32px;
+    --phone-height: 60px;
+    --content-padding: 0;
     left: 48px;
     right: 48px;
   }
 
   .phoneFieldInSettle {
     bottom: calc(var(--strip-height) + 12px);
-    padding-top: calc(80px + 28px + 21px * 1.4 * 2 + 32px);
   }
 
   .phoneFieldInSupply {
     top: calc(var(--strip-height) + 12px);
-    padding-top: calc(80px + 28px + 21px * 1.4 * 2 + 32px);
   }
 
   .phoneField {

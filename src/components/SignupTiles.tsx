@@ -87,16 +87,16 @@ export function SignupTiles({
   }, [openSide, isAnimating, phoneSubmitted, onSideChange, reducedMotion])
 
   useEffect(() => {
-    const openVideo = openSide === 'settle' ? settleVideoRef.current : supplyVideoRef.current
-    const closedVideo = openSide === 'settle' ? supplyVideoRef.current : settleVideoRef.current
-
-    if (openVideo) {
-      openVideo.play().catch(() => {})
+    // Play both videos - even the closed tile's video should keep playing (dimmed)
+    // Respect reduced motion: if enabled, pause both videos
+    if (reducedMotion) {
+      settleVideoRef.current?.pause()
+      supplyVideoRef.current?.pause()
+    } else {
+      settleVideoRef.current?.play().catch(() => {})
+      supplyVideoRef.current?.play().catch(() => {})
     }
-    if (closedVideo) {
-      closedVideo.pause()
-    }
-  }, [openSide])
+  }, [openSide, reducedMotion])
 
   const settleOpen = openSide === 'settle'
   const supplyOpen = openSide === 'supply'
@@ -135,7 +135,7 @@ export function SignupTiles({
           ref={settleVideoRef}
           src={TILE_STILLS.settle.video}
           poster={TILE_STILLS.settle.poster}
-          className={clsx(styles.tileVideo, settleOpen && styles.tileVideoActive)}
+          className={styles.tileVideo}
           muted
           loop
           playsInline
@@ -198,7 +198,7 @@ export function SignupTiles({
           ref={supplyVideoRef}
           src={TILE_STILLS.supply.video}
           poster={TILE_STILLS.supply.poster}
-          className={clsx(styles.tileVideo, supplyOpen && styles.tileVideoActive)}
+          className={styles.tileVideo}
           muted
           loop
           playsInline
