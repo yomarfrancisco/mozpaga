@@ -62,19 +62,16 @@
   background: rgba(14, 12, 10, 0.8);
 }
 
-/* Open tile content - position from top to prevent drift during height animation */
+/* Open tile content - centered vertically, fills tile height */
 .tileContent {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  position: relative;
+  height: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: flex-start;
   padding: 28px 24px;
-  padding-top: calc(var(--strip-height) + 28px);
   color: #fff;
   opacity: 0;
   transform: translateY(8px);
@@ -202,23 +199,7 @@
   opacity: 1;
 }
 
-/* Phone field - single instance that persists across tile swap */
-.phoneFieldAnchor {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  z-index: 10;
-  transition: bottom 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.phoneFieldInSettle {
-  bottom: calc(var(--strip-height) + 10px + 28px);
-}
-
-.phoneFieldInSupply {
-  bottom: 28px;
-}
-
+/* Phone field - inside tile content */
 .phoneField {
   display: flex;
   align-items: center;
@@ -364,10 +345,6 @@
   .markCircle {
     transition: none;
   }
-
-  .phoneFieldAnchor {
-    transition: none;
-  }
 }
 
 .root[data-reduced] .tile,
@@ -376,8 +353,7 @@
 .root[data-reduced] .tileTint,
 .root[data-reduced] .strip,
 .root[data-reduced] .mark,
-.root[data-reduced] .markCircle,
-.root[data-reduced] .phoneFieldAnchor {
+.root[data-reduced] .markCircle {
   transition: none;
 }
 
@@ -390,20 +366,19 @@
 
   .tileContent {
     padding: 0 48px;
-    padding-top: calc(var(--strip-height) + 32px);
   }
 
   .headline {
-    margin: 0 0 20px;
-    font-size: clamp(48px, 8vh, 80px);
+    margin: 0 0 28px;
+    font-size: 80px;
     line-height: 1;
-    letter-spacing: -2.4px;
+    letter-spacing: -2.8px;
   }
 
   .copy {
-    margin: 0 0 24px;
+    margin: 0 0 32px;
     max-width: 520px;
-    font-size: clamp(16px, 2.2vh, 21px);
+    font-size: 21px;
     line-height: 1.4;
     letter-spacing: -0.3px;
   }
@@ -446,19 +421,6 @@
     height: 55px;
   }
 
-  .phoneFieldAnchor {
-    left: 48px;
-    right: 48px;
-  }
-
-  .phoneFieldInSettle {
-    bottom: calc(var(--strip-height) + 12px + 32px);
-  }
-
-  .phoneFieldInSupply {
-    bottom: 32px;
-  }
-
   .phoneField {
     width: 440px;
     max-width: 100%;
@@ -471,57 +433,5 @@
   .phoneCode,
   .phoneInput {
     font-size: 18px;
-  }
-}
-
-/* Short screens on desktop - scale content to fit */
-@media (min-width: 1200px) and (max-height: 900px) {
-  .tileContent {
-    padding-top: calc(var(--strip-height) + 24px);
-  }
-
-  .headline {
-    margin-bottom: 12px;
-    font-size: clamp(36px, 6.5vh, 56px);
-    letter-spacing: -1.8px;
-  }
-
-  .copy {
-    margin-bottom: 16px;
-    font-size: clamp(14px, 2vh, 18px);
-  }
-
-  .phoneFieldInSettle {
-    bottom: calc(var(--strip-height) + 12px + 24px);
-  }
-
-  .phoneFieldInSupply {
-    bottom: 24px;
-  }
-}
-
-/* Very short screens on desktop */
-@media (min-width: 1200px) and (max-height: 700px) {
-  .tileContent {
-    padding-top: calc(var(--strip-height) + 16px);
-  }
-
-  .headline {
-    margin-bottom: 8px;
-    font-size: clamp(28px, 6vh, 44px);
-    letter-spacing: -1.4px;
-  }
-
-  .copy {
-    margin-bottom: 12px;
-    font-size: clamp(13px, 1.8vh, 16px);
-  }
-
-  .phoneFieldInSettle {
-    bottom: calc(var(--strip-height) + 12px + 16px);
-  }
-
-  .phoneFieldInSupply {
-    bottom: 16px;
   }
 }
