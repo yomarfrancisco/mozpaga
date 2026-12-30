@@ -140,6 +140,7 @@ export function evidenceFingerprint(row: {
   matchStatus?: string | null
   deskPaymentId?: string | null
   promisedAt?: string | null
+  supplierInvoiceOnFile?: string | null
 }): string {
   return createHash('sha256')
     .update(
@@ -167,6 +168,7 @@ export function evidenceFingerprint(row: {
           matchStatus: row.matchStatus ?? null,
           deskPaymentId: row.deskPaymentId ?? null,
           promisedAt: row.promisedAt ?? null,
+          supplierInvoiceOnFile: row.supplierInvoiceOnFile ?? null,
         })
       )
     )

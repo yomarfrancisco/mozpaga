@@ -9,6 +9,7 @@ import {
   defaultRecordOrigin,
   evidenceFingerprint,
 } from '../../belief/paymentClocks'
+import { classifySupplierInvoiceOnFile } from '../../belief/supplierInvoice'
 
 function stable(value: unknown): string {
   if (value == null) return ''
@@ -105,6 +106,7 @@ export function buildRouteEvidence(
     recordOrigin,
     writtenBy: FUNCTIONS_WRITER,
     chooser: input.chooser ?? null,
+    supplierInvoiceOnFile: classifySupplierInvoiceOnFile(input),
   }
   row.evidenceFingerprint = evidenceFingerprint(row)
   return row

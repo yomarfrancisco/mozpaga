@@ -21,7 +21,9 @@ import {
 
 export const HOLD_OUT_FROM = '2026-12-13'
 export const DEADLINE_HOURS = 18
+/** Previous simulator used a fixed 12-hour delivery. Speed learning varies this. */
 export const DELIVERY_HOURS = 12
+export const DELIVERY_HOUR_CHOICES = [4, 8, 12, 18, 30]
 
 export type SimGuesses = {
   regimeTransition: number[][]
@@ -114,6 +116,10 @@ export type EpisodeResult = {
   failedAttempts: number
   refunds: number
   missedDeadlines: number
+  deliveredZar: number
+  floatRanOutDays: number
+  onTimeShare: number
+  valuePerFloatPerDay: number
 }
 
 const HOLIDAYS = new Set([
@@ -232,6 +238,7 @@ export function runEpisode(input: {
   accounts?: SimAccount[]
   guesses?: SimGuesses
   forceRegime?: number
+  deliveryHours?: number | 'varied'
   choose: (view: ObservableCycle) => SimAction
   onCycle?: (view: ObservableCycle, action: SimAction, result: CycleResult) => void
 }): EpisodeResult {
@@ -245,7 +252,10 @@ export function runEpisode(input: {
   const observations: CapacityObservation[] = []
   const pending: PendingMessage[] = []
   const replenishQueue: Array<{ arriveCycle: number; to: string; amount: number; currency: LedgerCurrency }> = []
+  const floatReturns: Array<{ arriveCycle: number; arriveHour: number; amount: number }> = []
   const results: CycleResult[] = []
+  let floatRanOutDays = 0
+  let attemptedDays = 0
   const opening = assetTotals(books)
   const deliveredOut: Record<LedgerCurrency, number> = { MZN: 0, ZAR: 0, USD: 0, USDC: 0 }
   const costs: Record<LedgerCurrency, number> = { MZN: 0, ZAR: 0, USD: 0, USDC: 0 }
@@ -270,6 +280,13 @@ export function runEpisode(input: {
 
     for (const item of replenishQueue.filter((row) => row.arriveCycle === cycle)) {
       setLiquid(books, item.to, item.currency, liquidAmount(books, item.to) + item.amount)
+    }
+    for (const item of floatReturns) {
+      if (!(item.amount > 0)) continue
+      if (item.arriveCycle < cycle || (item.arriveCycle === cycle && item.arriveHour <= 0)) {
+        setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + item.amount)
+        item.amount = 0
+      }
     }
 
     for (const message of pending.filter((row) => row.arriveCycle <= cycle)) {
@@ -369,6 +386,7 @@ export function runEpisode(input: {
     let missedDeadlines = 0
 
     if (bankingDay && demand > 0) {
+      attemptedDays += 1
       const routerPaths: RouterPath[] = paths.map((path) => ({
         id: path.id,
         accountId: path.accountId,
@@ -376,77 +394,127 @@ export function runEpisode(input: {
         capGroup: path.capGroup,
         fee: 0,
       }))
-      const free = Math.max(0, freeFloatFor(books, 'zar', 'ZAR'))
-      const budgetCap = Object.keys(action.budgets || {}).length
-        ? Object.values(action.budgets).reduce((sum, value) => sum + Math.max(0, value), 0)
-        : free
-      const allocation = allocateObligation({
-        obligation: Math.min(demand, free, budgetCap),
-        paths: routerPaths,
-        freeByAccount: { zar: Math.min(free, budgetCap) },
-        caps: { 'bank-b': action.budgets['bank-b'] ?? 60 },
-        belief: belief as CapacityBelief & { particles: Array<{ regime: number; xi: number[]; weight: number }> },
-        pathSpecs: paths,
-        grid: 5,
-        rng,
-      })
-
       const obligation = books.obligations.find((item) => item.id === `due-${cycle}`)
-      for (const row of allocation.amounts) {
-        const pathIndex = paths.findIndex((path) => path.id === row.pathId)
-        const budget = action.budgets[row.pathId]
-        const amount = budget == null ? row.amount : Math.min(row.amount, Math.max(0, budget))
-        if (!(amount > 0)) continue
-        const account = accounts.find((item) => item.id === 'zar')
-        if (!account || account.paused) continue
-        if (freeFloatFor(books, 'zar', 'ZAR') + 1e-9 < amount) continue
-        setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') - amount)
-        const capacity = Math.exp(xi[pathIndex])
-        const authorised = amount <= capacity
-        const delivered = authorised && rng() < guesses.theta && DELIVERY_HOURS <= DEADLINE_HOURS
-        if (!authorised) {
-          failedAttempts += 1
-          setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + amount)
+      let remaining = demand
+      let hour = 0
+      let ranOut = false
+      while (remaining > 1e-9 && hour <= DEADLINE_HOURS) {
+        for (const item of floatReturns.filter((row) => row.arriveCycle === cycle && row.arriveHour <= hour && row.arriveHour > 0)) {
+          if (item.amount <= 0) continue
+          setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + item.amount)
+          item.amount = 0
+        }
+        const free = Math.max(0, freeFloatFor(books, 'zar', 'ZAR'))
+        if (!(free > 0)) {
+          const nextReturn = floatReturns
+            .filter((row) => row.arriveCycle === cycle && row.arriveHour > hour && row.amount > 0)
+            .sort((a, b) => a.arriveHour - b.arriveHour)[0]
+          if (!nextReturn || nextReturn.arriveHour > DEADLINE_HOURS) {
+            ranOut = true
+            break
+          }
+          hour = nextReturn.arriveHour
+          continue
+        }
+        const budgetCap = Object.keys(action.budgets || {}).length
+          ? Object.values(action.budgets).reduce((sum, value) => sum + Math.max(0, value), 0)
+          : free
+        const allocation = allocateObligation({
+          obligation: Math.min(remaining, free, budgetCap),
+          paths: routerPaths,
+          freeByAccount: { zar: Math.min(free, budgetCap) },
+          caps: { 'bank-b': action.budgets['bank-b'] ?? 60 },
+          belief: belief as CapacityBelief & { particles: Array<{ regime: number; xi: number[]; weight: number }> },
+          pathSpecs: paths,
+          grid: 5,
+          rng,
+        })
+
+        let sent = 0
+        for (const row of allocation.amounts) {
+          const pathIndex = paths.findIndex((path) => path.id === row.pathId)
+          const budget = action.budgets[row.pathId]
+          const amount = budget == null ? row.amount : Math.min(row.amount, Math.max(0, budget))
+          if (!(amount > 0)) continue
+          const account = accounts.find((item) => item.id === 'zar')
+          if (!account || account.paused) continue
+          if (freeFloatFor(books, 'zar', 'ZAR') + 1e-9 < amount) continue
+          setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') - amount)
+          const capacity = Math.exp(xi[pathIndex])
+          const authorised = amount <= capacity
+          const sampledHours =
+            input.deliveryHours === 'varied' || input.deliveryHours == null
+              ? DELIVERY_HOUR_CHOICES[Math.floor(rng() * DELIVERY_HOUR_CHOICES.length)]!
+              : input.deliveryHours
+          const delivered = authorised && rng() < guesses.theta && sampledHours <= DEADLINE_HOURS - hour
+          if (!authorised) {
+            failedAttempts += 1
+            setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + amount)
+            publish(cycle, {
+              kind: 'declined',
+              pathId: row.pathId,
+              amount,
+              cause: 'unexplained',
+              executionCycle: cycle,
+              arrivedCycle: cycle,
+            })
+            continue
+          }
           publish(cycle, {
-            kind: 'declined',
+            kind: 'authorised',
             pathId: row.pathId,
             amount,
-            cause: 'unexplained',
             executionCycle: cycle,
             arrivedCycle: cycle,
           })
-          continue
-        }
-        publish(cycle, {
-          kind: 'authorised',
-          pathId: row.pathId,
-          amount,
-          executionCycle: cycle,
-          arrivedCycle: cycle,
-        })
-        if (!delivered) {
-          failedAttempts += 1
-          setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + amount)
+          if (!delivered) {
+            failedAttempts += 1
+            const returnHour = hour + sampledHours
+            floatReturns.push({
+              arriveCycle: cycle + Math.floor(returnHour / 24),
+              arriveHour: returnHour % 24,
+              amount,
+            })
+            publish(cycle, {
+              kind: 'authorised_undelivered',
+              pathId: row.pathId,
+              amount,
+              executionCycle: cycle,
+              arrivedCycle: cycle,
+            })
+            continue
+          }
+          deliveredOut.ZAR += amount
+          settledOnTime += amount
+          remaining -= amount
+          sent += amount
+          if (obligation) obligation.amount = Math.max(0, obligation.amount - amount)
+          const returnHour = hour + sampledHours
+          floatReturns.push({
+            arriveCycle: cycle + Math.floor(returnHour / 24),
+            arriveHour: returnHour % 24,
+            amount,
+          })
           publish(cycle, {
-            kind: 'authorised_undelivered',
+            kind: 'delivered',
             pathId: row.pathId,
             amount,
             executionCycle: cycle,
             arrivedCycle: cycle,
           })
-          continue
         }
-        deliveredOut.ZAR += amount
-        settledOnTime += amount
-        if (obligation) obligation.amount = Math.max(0, obligation.amount - amount)
-        publish(cycle, {
-          kind: 'delivered',
-          pathId: row.pathId,
-          amount,
-          executionCycle: cycle,
-          arrivedCycle: cycle,
-        })
+        if (!(sent > 0)) {
+          const nextReturn = floatReturns
+            .filter((row) => row.arriveCycle === cycle && row.arriveHour > hour && row.amount > 0)
+            .sort((a, b) => a.arriveHour - b.arriveHour)[0]
+          if (!nextReturn || nextReturn.arriveHour > DEADLINE_HOURS) {
+            ranOut = freeFloatFor(books, 'zar', 'ZAR') <= 1e-9
+            break
+          }
+          hour = nextReturn.arriveHour
+        }
       }
+      if (ranOut) floatRanOutDays += 1
     }
 
     for (const obligation of [...books.obligations]) {
@@ -458,13 +526,23 @@ export function runEpisode(input: {
       books.obligations = books.obligations.filter((row) => row.id !== obligation.id)
     }
 
+    for (const item of floatReturns) {
+      if (!(item.amount > 0)) continue
+      if (item.arriveCycle < cycle || (item.arriveCycle === cycle && item.arriveHour <= 24)) {
+        setLiquid(books, 'zar', 'ZAR', liquidAmount(books, 'zar') + item.amount)
+        item.amount = 0
+      }
+    }
+
     const now = assetTotals(books)
     const inFlight = books.assets
       .filter((asset) => asset.stage === 'in_flight')
       .reduce((sum, asset) => sum + asset.amount, 0)
+    const pendingFloat = floatReturns.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0)
     const conserved = (['MZN', 'ZAR', 'USD', 'USDC'] as LedgerCurrency[]).every((currency) => {
-      const expected = opening[currency] - deliveredOut[currency] - costs[currency]
-      const held = now[currency]
+      const recycled = currency === 'ZAR' ? deliveredOut.ZAR : 0
+      const expected = opening[currency] - deliveredOut[currency] - costs[currency] + recycled
+      const held = now[currency] + (currency === 'ZAR' ? pendingFloat : 0)
       return Math.abs(held - expected) <= 0.05 + inFlight
     })
 
@@ -480,6 +558,17 @@ export function runEpisode(input: {
     failedAttempts: results.reduce((sum, row) => sum + row.failedAttempts, 0),
     refunds: results.reduce((sum, row) => sum + row.refunds, 0),
     missedDeadlines: results.reduce((sum, row) => sum + row.missedDeadlines, 0),
+    deliveredZar: results.reduce((sum, row) => sum + row.settledOnTime, 0),
+    floatRanOutDays,
+    onTimeShare:
+      results.reduce((sum, row) => sum + row.settledOnTime + row.refunds, 0) > 0
+        ? results.reduce((sum, row) => sum + row.settledOnTime, 0) /
+          results.reduce((sum, row) => sum + row.settledOnTime + row.refunds, 0)
+        : 0,
+    valuePerFloatPerDay:
+      results.reduce((sum, row) => sum + row.settledOnTime, 0) /
+      Math.max(1, accounts.find((account) => account.id === 'zar')?.opening || 1) /
+      Math.max(1, attemptedDays),
   }
 }
 

@@ -52,6 +52,33 @@ describe('corridor simulator', () => {
     assert.ok(episode.cycles.every((cycle) => cycle.conserved))
   })
 
+  it('reuses returned float on the same day when delivery is faster than the promise', () => {
+    const episode = runEpisode({
+      seed: 2,
+      startDate: '2026-12-01',
+      cycles: 2,
+      deliveryHours: 4,
+      guesses: {
+        regimeTransition: [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+        replenishDelayCycles: 2,
+        replenishCost: 0,
+        missingMessageRate: 0,
+        lateMessageRate: 0,
+        demandBurst: 1,
+        mznCarryLoss: 0,
+        theta: 1,
+      },
+      forceRegime: 0,
+      choose: () => ({ replenish: [], reserve: {}, budgets: {}, vaultUse: 0 }),
+    })
+    assert.ok(episode.deliveredZar > 0)
+    assert.ok(episode.cycles.every((cycle) => cycle.conserved))
+  })
+
   it('can settle on a banking day inside the 18-hour deadline', () => {
     const episode = runEpisode({
       seed: 2,

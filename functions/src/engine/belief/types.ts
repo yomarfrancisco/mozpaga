@@ -119,6 +119,9 @@ export type ClockStatus = 'waiting' | 'complete' | 'declined' | 'turned_away' | 
 
 export type MatchStatus = 'matched' | 'unmatched'
 
+/** Client's real supplier invoice. A system-generated invoice counts as no. */
+export type SupplierInvoiceOnFile = 'yes' | 'no' | 'unknown'
+
 export type RecordOrigin = 'system' | 'hand_edit' | 'simulation' | 'planned'
 
 export type RouteChooser = {
@@ -163,6 +166,7 @@ export type RouteEvidence = RouteKeys & {
   deskPaymentId?: string | null
   promisedAt?: string | null
   promisedAtSource?: ClockSource | null
+  supplierInvoiceOnFile?: SupplierInvoiceOnFile | null
 }
 
 export type RouteBeliefSnapshot = {

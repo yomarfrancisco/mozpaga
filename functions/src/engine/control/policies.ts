@@ -57,6 +57,26 @@ export function policyC(weights: SacWeights, rng: () => number): (view: Observab
   return (view) => controllerAction(weights, view, rng, true).action
 }
 
+/** Simple rule: pay today only after keeping enough float for tomorrow, using the delivery promise first. */
+export function simpleSpeedRule(view: ObservableCycle): SimAction {
+  const reserve = Math.min(view.freeZar, Math.max(8, view.demand * 0.35))
+  const payable = Math.max(0, view.freeZar - reserve)
+  const budgets: Record<string, number> = {}
+  const ranked = [...view.belief.paths].sort((a, b) => b.meanCapacity - a.meanCapacity)
+  let left = payable
+  for (const path of ranked) {
+    const amount = Math.max(0, Math.min(left, path.meanCapacity))
+    budgets[path.pathId] = amount
+    left -= amount
+  }
+  return {
+    replenish: view.freeZar < view.demand ? [{ from: 'zar-hold', to: 'zar', amount: Math.min(15, Math.max(0, view.demand - view.freeZar)) }] : [],
+    reserve: { zar: reserve },
+    budgets,
+    vaultUse: 0,
+  }
+}
+
 export function plannedDelivery(view: ObservableCycle): number {
   const plan = allocateObligation({
     obligation: view.demand,

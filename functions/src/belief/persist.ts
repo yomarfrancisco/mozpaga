@@ -16,6 +16,7 @@ import {
   saveRecordFailOpen,
 } from './paymentClocks'
 import { evidencePayloadEquals } from '../engine/belief/appendOnly'
+import { classifySupplierInvoiceOnFile } from './supplierInvoice'
 import {
   DECISION_RECORDS_COLLECTION,
   ROUTE_EVIDENCE_COLLECTION,
@@ -75,6 +76,7 @@ function stampSystemRecord(row: RouteEvidence): RouteEvidence {
     recordOrigin,
     trainEligible: row.trainEligible ?? (row.source !== 'simulation' && recordOrigin === 'system'),
     writtenBy: FUNCTIONS_WRITER,
+    supplierInvoiceOnFile: classifySupplierInvoiceOnFile(row),
   }
   stamped.evidenceFingerprint = evidenceFingerprint(stamped)
   return stamped
@@ -125,6 +127,12 @@ export async function persistRouteEvidence(input: RouteEvidence): Promise<Persis
         status: 'conflict',
         reason: 'observationId already used with a different payload',
       } as PersistEvidenceResult
+    }
+    try {
+      const { recordSpeedShadow } = await import('../engine/speed/shadow')
+      await recordSpeedShadow(row)
+    } catch (error) {
+      console.warn('[speed] shadow skipped', error)
     }
     return { wrote: true, status: 'written' } as PersistEvidenceResult
   })
