@@ -5,9 +5,8 @@
  * Open /internal/speed-records while logged in as ops.
  * Bank instruction wording stays on the invoice number.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { onAuthStateChanged } from 'firebase/auth'
-import { getFirebaseApp, getFirebaseAuth } from '@/lib/firebase'
+import { useCallback, useEffect, useState } from 'react'
+import { getFirebaseApp } from '@/lib/firebase'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 
 type SpeedRow = {
@@ -36,7 +35,7 @@ export default function SpeedRecordsPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [invoiceRef, setInvoiceRef] = useState<Record<string, string>>({})
-  const loadSeq = useRef(0)
+  const [loaded, setLoaded] = useState(false)
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
     const fn = httpsCallable(getFunctions(getFirebaseApp(), 'us-central1'), name)
@@ -44,39 +43,30 @@ export default function SpeedRecordsPage() {
   }, [])
 
   const refresh = useCallback(async () => {
-    const seq = ++loadSeq.current
     try {
       const res = (await call('ops_listSpeedPayments')) as { rows: SpeedRow[] }
-      if (seq !== loadSeq.current) return
       setRows(res.rows || [])
       setError('')
+      setLoaded(true)
     } catch {
-      if (seq !== loadSeq.current) return
       setError('Could not load bank-transfer payments.')
     }
   }, [call])
 
   useEffect(() => {
-    const auth = getFirebaseAuth()
-    let cancelled = false
-    void auth.authStateReady().then(() => {
-      if (cancelled) return
-      if (!auth.currentUser) {
-        setError('Sign in as ops to load bank-transfer payments.')
-        return
-      }
+    void refresh()
+    const retrySoon = window.setTimeout(() => {
       void refresh()
-    })
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (!user) return
+    }, 1500)
+    const retryAgain = window.setTimeout(() => {
       void refresh()
-    })
+    }, 4000)
     const id = window.setInterval(() => {
-      if (auth.currentUser) void refresh()
+      void refresh()
     }, 20_000)
     return () => {
-      cancelled = true
-      unsub()
+      window.clearTimeout(retrySoon)
+      window.clearTimeout(retryAgain)
       window.clearInterval(id)
     }
   }, [refresh])
@@ -127,7 +117,8 @@ export default function SpeedRecordsPage() {
           code is for matching bank mail. The bank instruction still uses the invoice number.
         </p>
         {error ? <p style={{ color: '#a40000' }}>{error}</p> : null}
-        {!error && rows.length === 0 ? <p>No bank-transfer payments are recorded yet.</p> : null}
+        {!error && !loaded ? <p>Loading bank-transfer payments.</p> : null}
+        {!error && loaded && rows.length === 0 ? <p>No bank-transfer payments are recorded yet.</p> : null}
         {rows.map((row) => (
           <div
             key={row.paymentId}
