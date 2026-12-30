@@ -25,7 +25,7 @@ export default function TopGlassBar({
 }: TopGlassBarProps = {}) {
   const pathname = usePathname()
   const isActivityPage = pathname === '/activity'
-  const isHome = pathname === '/'
+  const isHome = pathname === '/' || pathname === '/landing2'
   const isAuthed = useAuthStore((s) => s.isAuthed)
   const authReady = useAuthStore((s) => s.authReady)
   const openAuthEntrySignup = useAuthStore((s) => s.openAuthEntrySignup)
