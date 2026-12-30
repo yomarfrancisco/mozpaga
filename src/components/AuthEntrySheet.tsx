@@ -39,10 +39,17 @@ import { videoTileStill } from '@/lib/desk/videoTileStills'
 import { MozambiqueFlag, SouthAfricaFlag } from './LandingPhoneFlags'
 import { useConnectivityStore } from '@/store/connectivity'
 import { useHomeArrivalStore } from '@/store/homeArrival'
+import { useDeskChromeStore } from '@/store/deskChrome'
 import ActionSheet from './ActionSheet'
 import SignupCodeStep from './SignupCodeStep'
 import LandingSignupCopy from './LandingSignupCopy'
 import VideoTileMedia from './VideoTileMedia'
+import SignupTiles from './SignupTiles'
+import {
+  SIGNUP_DESIGN,
+  resolveInitialSignupSide,
+  type SignupSide,
+} from '@/lib/signup/signupDesignConfig'
 import styles from './AuthModal.module.css'
 
 type AuthMode = 'loginEntry' | 'signup'
@@ -210,6 +217,7 @@ export default function AuthEntrySheet() {
   const [signupStep, setSignupStep] = useState<'phone' | 'code'>('phone')
   const [keypadReady, setKeypadReady] = useState(false)
   const [sheetAlive, setSheetAlive] = useState(false)
+  const [signupSide, setSignupSide] = useState<SignupSide>('settle')
   const phoneInputRef = useRef<HTMLInputElement>(null)
   const phoneAnchorRef = useRef<HTMLDivElement>(null)
   const countryMenuRef = useRef<HTMLDivElement>(null)
@@ -285,6 +293,7 @@ export default function AuthEntrySheet() {
         signupTimezone: phoneSignals.timezone || null,
         signupLocale: phoneSignals.locale || null,
         geoAtSignup: phoneSignals.geo || null,
+        signupSide: SIGNUP_DESIGN === 'two-tile' ? signupSide : undefined,
       })
     }
 
@@ -342,6 +351,8 @@ export default function AuthEntrySheet() {
       setKeypadReady(false)
       clearKeypadTimer()
       otpRequestGen.current += 1
+      // Set initial side based on IP country (Settle for MZ, Supply for others)
+      setSignupSide(resolveInitialSignupSide(phoneSignals?.ipCountry))
     }
     // ipCountry is applied by the effect below if it arrives after open.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when the sheet opens
@@ -793,49 +804,94 @@ export default function AuthEntrySheet() {
           ref={deskSignupRef}
           className={clsx(styles.deskSignup, desktopCountryMenu && countrySheetOpen && styles.deskSignupCountryOpen)}
         >
-          <div className={styles.signupStage} ref={signupStageRef}>
-            <div className={styles.signupStageMedia} aria-hidden>
-              <SignupTileVideo rootRef={signupStageRef} />
-              <div className={styles.signupTint} aria-hidden />
-            </div>
-            <div
-              className={clsx(
-                styles.signupSnapTile,
-                styles.signupSnapTilePhone,
-                signupStep === 'code' && styles.signupSnapTileUp
-              )}
-              aria-hidden={signupStep !== 'phone'}
-            >
-              <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
-                <h1 id={headlineId} className={styles.landingHeadline}>
-                  {landingPhone.headlineIn} in.
-                  <br />
-                  {landingPhone.headlineOut ?? 'Dollars'} out.
-                </h1>
-                <LandingSignupCopy />
-                {phoneField}
+          {SIGNUP_DESIGN === 'two-tile' && signupStep === 'phone' ? (
+            <SignupTiles
+              initialSide={signupSide}
+              phoneCountryFlag={
+                <LandingPhoneFlag iso2={phoneCountry} src={landingPhone.flag} />
+              }
+              phoneCountryDial={landingPhone.dial}
+              phoneNumber={phoneNumber}
+              phoneNumberFormatted={formatLandingNationalDigits(phoneCountry, phoneNumber)}
+              phonePlaceholder={landingPhone.placeholder}
+              onPhoneChange={handlePhoneDigitsChange}
+              onPhonePaste={handlePhonePaste}
+              onPhoneSubmit={handleLandingPhoneSubmit}
+              onCountryClick={openCountrySheet}
+              canSubmit={canSendLandingOtp}
+              isSubmitting={isResolving}
+              phoneSubmitted={false}
+              onSideChange={(side) => {
+                setSignupSide(side)
+                // Set home side for post-signup navigation (settle → send/desk, supply → fund/earn)
+                useDeskChromeStore.getState().setHomeSide(side === 'settle' ? 'send' : 'fund')
+              }}
+              phoneInputRef={phoneInputRef}
+            />
+          ) : SIGNUP_DESIGN === 'two-tile' && signupStep === 'code' ? (
+            <div className={styles.signupStage} ref={signupStageRef}>
+              <div className={styles.signupStageMedia} aria-hidden>
+                <SignupTileVideo rootRef={signupStageRef} />
+                <div className={styles.signupTint} aria-hidden />
+              </div>
+              <div className={clsx(styles.signupSnapTile, styles.signupSnapTilePhone)}>
+                <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
+                  <SignupCodeStep
+                    active={true}
+                    keypadReady={keypadReady}
+                    phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
+                    phoneE164={buildLandingE164()}
+                    onChangeNumber={handleChangeNumber}
+                    onResend={handleResendCode}
+                  />
+                </div>
               </div>
             </div>
-            <div
-              className={clsx(
-                styles.signupSnapTile,
-                styles.signupSnapTileCode,
-                signupStep !== 'code' && styles.signupSnapTileDown
-              )}
-              aria-hidden={signupStep !== 'code'}
-            >
-              <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
-                <SignupCodeStep
-                  active={signupStep === 'code'}
-                  keypadReady={keypadReady}
-                  phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
-                  phoneE164={buildLandingE164()}
-                  onChangeNumber={handleChangeNumber}
-                  onResend={handleResendCode}
-                />
+          ) : (
+            <div className={styles.signupStage} ref={signupStageRef}>
+              <div className={styles.signupStageMedia} aria-hidden>
+                <SignupTileVideo rootRef={signupStageRef} />
+                <div className={styles.signupTint} aria-hidden />
+              </div>
+              <div
+                className={clsx(
+                  styles.signupSnapTile,
+                  styles.signupSnapTilePhone,
+                  signupStep === 'code' && styles.signupSnapTileUp
+                )}
+                aria-hidden={signupStep !== 'phone'}
+              >
+                <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
+                  <h1 id={headlineId} className={styles.landingHeadline}>
+                    {landingPhone.headlineIn} in.
+                    <br />
+                    {landingPhone.headlineOut ?? 'Dollars'} out.
+                  </h1>
+                  <LandingSignupCopy />
+                  {phoneField}
+                </div>
+              </div>
+              <div
+                className={clsx(
+                  styles.signupSnapTile,
+                  styles.signupSnapTileCode,
+                  signupStep !== 'code' && styles.signupSnapTileDown
+                )}
+                aria-hidden={signupStep !== 'code'}
+              >
+                <div className={clsx(styles.signupSnapContent, styles.signupTileContent)}>
+                  <SignupCodeStep
+                    active={signupStep === 'code'}
+                    keypadReady={keypadReady}
+                    phoneDisplay={`${landingPhone.dial} ${formatLandingNationalDigits(phoneCountry, phoneNumber).trim()}`}
+                    phoneE164={buildLandingE164()}
+                    onChangeNumber={handleChangeNumber}
+                    onResend={handleResendCode}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
           <div className={styles.landingTearFooter}>
             <p className={clsx(styles.landingTerms, styles.landingTearFooterCopy)}>
               Licensed Financial Services Provider (FSP{'\u00A0'}52815).{' '}

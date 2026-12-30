@@ -1,0 +1,418 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tile {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #1c1a17;
+  color: #fff;
+  flex-shrink: 0;
+  min-height: 0;
+  transition: flex-grow 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    flex-basis 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+.tilePoster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.tileVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.tileVideoActive {
+  opacity: 1;
+}
+
+.tileTint {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 12, 10, 0.6);
+  pointer-events: none;
+}
+
+/* Open tile content */
+.tileContent {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px 24px;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
+  pointer-events: none;
+}
+
+.tileContentVisible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1) 200ms,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1) 200ms;
+  pointer-events: auto;
+}
+
+.headline {
+  margin: 0 0 28px;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -1.2px;
+  color: #fff;
+}
+
+.copy {
+  margin: 0 0 24px;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.2px;
+  color: #fff;
+}
+
+.copy strong {
+  font-weight: 700;
+}
+
+/* Strip (collapsed tile) */
+.strip {
+  position: absolute;
+  left: 24px;
+  right: 70px;
+  top: 0;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+  text-align: left;
+  font-family: inherit;
+}
+
+.stripVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 250ms ease 200ms;
+}
+
+.stripHeadline {
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.7px;
+  color: #fff;
+}
+
+/* Mark (lamp/ghost) */
+.mark {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  transition: top 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.markActive {
+  top: 18px;
+}
+
+.tile:not(.tileOpen) .mark {
+  top: 30px;
+}
+
+.markCircle {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.58);
+  transform-origin: 0 0;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background-color 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #fff;
+}
+
+.markCircleActive {
+  background: #ab9ff2;
+}
+
+/* Phone field */
+.phoneField {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  border-radius: 24px;
+  background: #fff;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: none;
+  margin: 0;
+}
+
+.phonePrefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.phonePrefix:hover {
+  opacity: 0.85;
+}
+
+.phoneCode {
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #1f1f1f;
+  letter-spacing: -0.2px;
+}
+
+.phoneChevron {
+  width: 14px;
+  height: 14px;
+  color: #1f1f1f;
+  flex-shrink: 0;
+  margin-left: -2px;
+  opacity: 0.72;
+}
+
+.phoneDivider {
+  width: 1px;
+  height: 20px;
+  margin: 0 8px;
+  background: #c6c6c6;
+  flex-shrink: 0;
+}
+
+.phoneInput {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 48px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  color: #1f1f1f;
+}
+
+.phoneInput::placeholder {
+  color: #8e8e93;
+  font-weight: 500;
+}
+
+.phoneSubmit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 6px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: #1f1f1f;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.phoneSubmit:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.phoneSubmit:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.phoneSubmit:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.phoneSubmitIcon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tileVideo {
+    transition: none;
+  }
+
+  .tileContent {
+    transition: none;
+  }
+
+  .tileContentVisible {
+    transition: none;
+  }
+
+  .strip,
+  .stripVisible {
+    transition: none;
+  }
+
+  .mark,
+  .markCircle {
+    transition: none;
+  }
+}
+
+.root[data-reduced] .tile,
+.root[data-reduced] .tileVideo,
+.root[data-reduced] .tileContent,
+.root[data-reduced] .strip,
+.root[data-reduced] .mark,
+.root[data-reduced] .markCircle {
+  transition: none;
+}
+
+/* Desktop layout */
+@media (min-width: 1200px) {
+  .root {
+    gap: 12px;
+  }
+
+  .tile:not(.tileOpen) {
+    flex-basis: 116px;
+  }
+
+  .tileContent {
+    padding: 0 48px;
+  }
+
+  .headline {
+    margin: 0 0 28px;
+    font-size: 80px;
+    line-height: 1;
+    letter-spacing: -2.8px;
+  }
+
+  .copy {
+    margin: 0 0 32px;
+    max-width: 520px;
+    font-size: 21px;
+    line-height: 1.4;
+    letter-spacing: -0.3px;
+  }
+
+  .strip {
+    left: 48px;
+    right: 90px;
+    height: 116px;
+  }
+
+  .stripHeadline {
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .mark {
+    right: 24px;
+    top: 24px;
+    width: 55px;
+    height: 55px;
+  }
+
+  .markActive {
+    top: 24px;
+  }
+
+  .tile:not(.tileOpen) .mark {
+    top: 30.5px;
+  }
+
+  .markCircle {
+    transform: scale(0.72);
+  }
+
+  .phoneField {
+    width: 440px;
+    max-width: 100%;
+    height: 60px;
+    min-height: 60px;
+    padding: 0 18px;
+    border-radius: 30px;
+  }
+
+  .phoneCode,
+  .phoneInput {
+    font-size: 18px;
+  }
+}
+
+/* Short screens on desktop */
+@media (min-width: 1200px) and (max-height: 760px) {
+  .headline {
+    margin-bottom: 16px;
+    font-size: clamp(40px, 7.2vh, 64px);
+    letter-spacing: -1.8px;
+  }
+
+  .copy {
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+}
