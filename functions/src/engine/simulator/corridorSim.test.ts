@@ -3,10 +3,12 @@ import { describe, it } from 'node:test'
 import {
   CALIBRATION_NOTES,
   DEFAULT_GUESSES,
+  defaultPaths,
   fixedPolicy,
   isBankingDay,
   runEpisode,
 } from './corridorSim'
+import type { CapacityObservation } from '../belief/capacityBelief'
 
 describe('corridor simulator', () => {
   it('treats weekends and the listed holidays as closed banking days', () => {
@@ -103,5 +105,75 @@ describe('corridor simulator', () => {
     })
     assert.ok(episode.settledOnTime > 0)
     assert.ok(episode.cycles.every((cycle) => cycle.conserved))
+  })
+
+  it('gives each bank its own hidden speed and does not show true speeds to the engine', () => {
+    const paths = defaultPaths()
+    assert.notEqual(paths[0]?.typicalHours, paths[1]?.typicalHours)
+    assert.ok((paths[0]?.spreadHours || 0) > 0)
+    const seen: CapacityObservation[] = []
+    runEpisode({
+      seed: 3,
+      startDate: '2026-12-01',
+      cycles: 2,
+      guesses: {
+        regimeTransition: [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+        replenishDelayCycles: 2,
+        replenishCost: 0,
+        missingMessageRate: 0,
+        lateMessageRate: 0,
+        demandBurst: 1,
+        mznCarryLoss: 0,
+        theta: 1,
+      },
+      forceRegime: 0,
+      choose: (view) => {
+        assert.equal('typicalHours' in view, false)
+        assert.equal('trueSpeeds' in view, false)
+        assert.ok((view.speedBeliefs || []).every((row) => row.sampleCount < 99))
+        return { replenish: [], reserve: {}, budgets: {}, vaultUse: 0 }
+      },
+      onObservation: (observation) => seen.push(observation),
+    })
+    const authorisedAt = seen.findIndex((row) => row.kind === 'authorised')
+    const deliveredAt = seen.findIndex((row) => row.kind === 'delivered')
+    assert.ok(authorisedAt >= 0)
+    assert.ok(deliveredAt > authorisedAt)
+  })
+
+  it('uses up a bank daily capacity as payments go through it', () => {
+    const seen: CapacityObservation[] = []
+    runEpisode({
+      seed: 5,
+      startDate: '2026-12-01',
+      cycles: 1,
+      paths: defaultPaths().map((path) => ({ ...path, mu: Math.log(5), sigma: 0.001 })),
+      guesses: {
+        regimeTransition: [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+        replenishDelayCycles: 2,
+        replenishCost: 0,
+        missingMessageRate: 0,
+        lateMessageRate: 0,
+        demandBurst: 1,
+        mznCarryLoss: 0,
+        theta: 1,
+      },
+      forceRegime: 0,
+      deliveryHours: 4,
+      choose: () => ({ replenish: [], reserve: {}, budgets: { 'bank-a': 4, 'bank-b': 4, rail: 4 }, vaultUse: 0 }),
+      onObservation: (observation) => seen.push(observation),
+    })
+    const declined = seen.filter((row) => row.kind === 'declined')
+    const authorised = seen.filter((row) => row.kind === 'authorised')
+    assert.ok(authorised.length > 0)
+    assert.ok(declined.length > 0)
   })
 })

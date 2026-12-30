@@ -1,13 +1,14 @@
 /**
- * Shadow speed learning. Learns only from bank transfers whose client supplier
- * invoice is on file and whose times are bank-confirmed.
+ * Shadow speed learning. Learns only from joined bank-transfer start and finish
+ * records whose client supplier invoice is on file.
  * Live routing does not read this.
  */
 import type { RouteEvidence } from '../belief/types'
-import { supplierInvoiceOnFileOf } from '../../belief/supplierInvoice'
+import { isSystemGeneratedInvoice, supplierInvoiceOnFileOf } from '../../belief/supplierInvoice'
 
 export type SpeedSample = {
   pathId: string
+  paymentId: string
   amountZar: number
   hours: number
   censored: boolean
@@ -23,14 +24,25 @@ export type RouteSpeedBelief = {
   waitingCount: number
 }
 
+export type JoinedPayment = {
+  paymentId: string
+  pathId: string | null
+  start: RouteEvidence | null
+  finish: RouteEvidence | null
+  invoiceOnFile: 'yes' | 'no' | 'unknown'
+}
+
 export const WIDE_SPEED_PRIOR: Omit<RouteSpeedBelief, 'pathId'> = {
-  meanHours: 18,
-  sdHours: 18,
+  meanHours: 12,
+  sdHours: 6,
   meanCapacityZar: 50_000,
   sdCapacityZar: 50_000,
   sampleCount: 0,
   waitingCount: 0,
 }
+
+/** Proposed promise level: use a bank only if it is at least this likely to beat the time left. */
+export const PROMISE_PROBABILITY = 0.8
 
 function pathIdOf(row: RouteEvidence): string | null {
   if ((row.channel || 'card') === 'eft') return row.eftCorridorId || row.issuerAcquirerPairId
@@ -45,42 +57,141 @@ function hoursBetween(start: string | null | undefined, end: string | null | und
   return (b - a) / 3_600_000
 }
 
+function normalCdf(z: number): number {
+  return 0.5 * (1 + erf(z / Math.SQRT2))
+}
+
+function erf(x: number): number {
+  const sign = x < 0 ? -1 : 1
+  const a = Math.abs(x)
+  const t = 1 / (1 + 0.3275911 * a)
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)
+  return sign * y
+}
+
 export function isLearningTest(row: RouteEvidence): boolean {
   return row.source === 'simulation' || row.recordOrigin === 'simulation' || row.recordOrigin === 'planned'
 }
 
-export function qualifiesForSpeedLearning(row: RouteEvidence): boolean {
-  if ((row.channel || 'card') !== 'eft') return false
-  if (supplierInvoiceOnFileOf(row) !== 'yes') return false
-  if (isLearningTest(row)) return false
-  if (row.recordOrigin === 'hand_edit') return false
-  if (row.matchStatus === 'unmatched') return false
-  if (row.kind === 'mzn_moved') return false
-  const start = row.clocks?.bankInstructed?.source === 'bank_stated' ? row.clocks.bankInstructed.at : null
-  const finish = row.clocks?.floatFree?.source === 'bank_stated' ? row.clocks.floatFree.at : null
-  if (!start) return false
-  if (row.clockStatus === 'waiting' || !finish) return Boolean(start)
-  return Boolean(finish)
+export function joinPaymentRecords(
+  evidence: RouteEvidence[],
+  attachedInvoices: Record<string, 'yes' | 'no' | 'unknown'> = {}
+): JoinedPayment[] {
+  const byId = new Map<string, RouteEvidence[]>()
+  for (const row of evidence) {
+    const id = String(row.economicPaymentId || '').trim()
+    if (!id) continue
+    const list = byId.get(id) || []
+    list.push(row)
+    byId.set(id, list)
+  }
+  return [...byId.entries()].map(([paymentId, rows]) => {
+    const start = rows.find((row) => row.kind === 'authorised' && (row.channel || 'card') === 'eft') || null
+    const finish = rows.find((row) => row.kind === 'zar_available' && (row.channel || 'card') === 'eft') || null
+    const attached = attachedInvoices[paymentId]
+    const generated = [start, finish, ...rows].some((row) => row && isSystemGeneratedInvoice(row))
+    const invoiceOnFile =
+      attached === 'yes'
+        ? 'yes'
+        : attached === 'no' || generated
+          ? 'no'
+          : [start, finish, ...rows]
+                .filter((row): row is RouteEvidence => Boolean(row))
+                .map((row) => supplierInvoiceOnFileOf(row))
+                .includes('yes')
+            ? 'yes'
+            : [start, finish].some((row) => row && supplierInvoiceOnFileOf(row) === 'no')
+              ? 'no'
+              : 'unknown'
+    return {
+      paymentId,
+      pathId: pathIdOf(start || finish || rows[0]!),
+      start,
+      finish,
+      invoiceOnFile,
+    }
+  })
 }
 
-export function speedSampleFromEvidence(row: RouteEvidence, nowIso: string): SpeedSample | null {
-  if (!qualifiesForSpeedLearning(row)) return null
-  const pathId = pathIdOf(row)
-  if (!pathId) return null
-  const start = row.clocks?.bankInstructed?.at
-  const finish = row.clocks?.floatFree?.source === 'bank_stated' ? row.clocks.floatFree.at : null
+export function qualifiesJoinedPayment(payment: JoinedPayment): boolean {
+  const row = payment.start || payment.finish
+  if (!row) return false
+  if ((row.channel || 'card') !== 'eft') return false
+  if (payment.invoiceOnFile !== 'yes') return false
+  if (isLearningTest(row) || (payment.finish && isLearningTest(payment.finish))) return false
+  if (row.recordOrigin === 'hand_edit' || payment.finish?.recordOrigin === 'hand_edit') return false
+  if (row.matchStatus === 'unmatched' || payment.finish?.matchStatus === 'unmatched') return false
+  const startAt =
+    payment.start?.clocks?.bankInstructed?.source === 'bank_stated'
+      ? payment.start.clocks.bankInstructed.at
+      : payment.start?.clocks?.accepted?.source === 'bank_stated'
+        ? payment.start.clocks.accepted.at
+        : null
+  if (!startAt) return false
+  if (!payment.finish) return true
+  return payment.finish.clocks?.floatFree?.source === 'bank_stated'
+}
+
+export function qualifiesForSpeedLearning(row: RouteEvidence): boolean {
+  return qualifiesJoinedPayment({
+    paymentId: row.economicPaymentId || row.observationId,
+    pathId: pathIdOf(row),
+    start: row.kind === 'authorised' ? row : null,
+    finish: row.kind === 'zar_available' ? row : null,
+    invoiceOnFile: supplierInvoiceOnFileOf(row),
+  })
+}
+
+export function speedSampleFromJoined(payment: JoinedPayment, nowIso: string): SpeedSample | null {
+  if (!qualifiesJoinedPayment(payment) || !payment.pathId || !payment.start) return null
+  const start =
+    payment.start.clocks?.bankInstructed?.source === 'bank_stated'
+      ? payment.start.clocks.bankInstructed.at
+      : payment.start.clocks?.accepted?.at
+  const finish = payment.finish?.clocks?.floatFree?.source === 'bank_stated' ? payment.finish.clocks.floatFree.at : null
   if (finish) {
     const hours = hoursBetween(start, finish)
     if (hours == null) return null
-    return { pathId, amountZar: row.settledZar ?? row.requestedZar, hours, censored: false }
+    return {
+      pathId: payment.pathId,
+      paymentId: payment.paymentId,
+      amountZar: payment.finish?.settledZar ?? payment.start.requestedZar,
+      hours,
+      censored: false,
+    }
   }
   const waited = hoursBetween(start, nowIso)
   if (waited == null) return null
-  return { pathId, amountZar: row.requestedZar, hours: waited, censored: true }
+  return {
+    pathId: payment.pathId,
+    paymentId: payment.paymentId,
+    amountZar: payment.start.requestedZar,
+    hours: waited,
+    censored: true,
+  }
 }
 
-export function learnRouteSpeeds(evidence: RouteEvidence[], nowIso: string): RouteSpeedBelief[] {
-  const samples = evidence.map((row) => speedSampleFromEvidence(row, nowIso)).filter((row): row is SpeedSample => Boolean(row))
+export function speedSampleFromEvidence(row: RouteEvidence, nowIso: string): SpeedSample | null {
+  return speedSampleFromJoined(
+    {
+      paymentId: row.economicPaymentId || row.observationId,
+      pathId: pathIdOf(row),
+      start: row.kind === 'zar_available' ? { ...row, kind: 'authorised' } : row,
+      finish: row.kind === 'zar_available' ? row : null,
+      invoiceOnFile: supplierInvoiceOnFileOf(row),
+    },
+    nowIso
+  )
+}
+
+export function learnRouteSpeeds(
+  evidence: RouteEvidence[],
+  nowIso: string,
+  attachedInvoices: Record<string, 'yes' | 'no' | 'unknown'> = {}
+): RouteSpeedBelief[] {
+  const samples = joinPaymentRecords(evidence, attachedInvoices)
+    .map((payment) => speedSampleFromJoined(payment, nowIso))
+    .filter((row): row is SpeedSample => Boolean(row))
   const byPath = new Map<string, SpeedSample[]>()
   for (const sample of samples) {
     const list = byPath.get(sample.pathId) || []
@@ -90,17 +201,19 @@ export function learnRouteSpeeds(evidence: RouteEvidence[], nowIso: string): Rou
   return [...byPath.entries()].map(([pathId, rows]) => {
     const finished = rows.filter((row) => !row.censored)
     const waiting = rows.filter((row) => row.censored)
-    const hours = [
-      ...finished.map((row) => row.hours),
-      ...waiting.map((row) => row.hours),
-    ]
-    const amounts = rows.map((row) => row.amountZar).filter((amount) => amount > 0)
-    const meanHours = hours.length ? hours.reduce((sum, value) => sum + value, 0) / hours.length : WIDE_SPEED_PRIOR.meanHours
+    const finishedHours = finished.map((row) => row.hours)
+    const amounts = finished.map((row) => row.amountZar).filter((amount) => amount > 0)
+    let meanHours = finishedHours.length
+      ? finishedHours.reduce((sum, value) => sum + value, 0) / finishedHours.length
+      : WIDE_SPEED_PRIOR.meanHours
+    for (const wait of waiting) {
+      if (wait.hours > meanHours) meanHours = wait.hours
+    }
     const meanCapacityZar = amounts.length
       ? amounts.reduce((sum, value) => sum + value, 0) / amounts.length
       : WIDE_SPEED_PRIOR.meanCapacityZar
-    const sdHours = hours.length > 1
-      ? Math.sqrt(hours.reduce((sum, value) => sum + (value - meanHours) ** 2, 0) / (hours.length - 1))
+    const sdHours = finishedHours.length > 1
+      ? Math.sqrt(finishedHours.reduce((sum, value) => sum + (value - meanHours) ** 2, 0) / (finishedHours.length - 1))
       : WIDE_SPEED_PRIOR.sdHours
     const sdCapacityZar = amounts.length > 1
       ? Math.sqrt(amounts.reduce((sum, value) => sum + (value - meanCapacityZar) ** 2, 0) / (amounts.length - 1))
@@ -108,7 +221,7 @@ export function learnRouteSpeeds(evidence: RouteEvidence[], nowIso: string): Rou
     return {
       pathId,
       meanHours,
-      sdHours: Math.max(sdHours, waiting.length ? WIDE_SPEED_PRIOR.sdHours / 2 : 1),
+      sdHours: Math.max(sdHours, waiting.length ? WIDE_SPEED_PRIOR.sdHours : 1),
       meanCapacityZar,
       sdCapacityZar: Math.max(sdCapacityZar, WIDE_SPEED_PRIOR.sdCapacityZar / Math.max(1, amounts.length + 1)),
       sampleCount: finished.length,
@@ -121,15 +234,63 @@ export function priorForPath(pathId: string, learned: RouteSpeedBelief[]): Route
   return learned.find((row) => row.pathId === pathId) || { pathId, ...WIDE_SPEED_PRIOR }
 }
 
-/** Delivery promise comes first. Speed is chosen only among routes that can still meet it. */
+export function onTimeProbability(route: RouteSpeedBelief, hoursLeft: number): number {
+  const sd = Math.max(1, route.sdHours)
+  return normalCdf((hoursLeft - route.meanHours) / sd)
+}
+
 export function chooseWithinPromise(input: {
   promiseHours: number
   amountZar: number
   routes: RouteSpeedBelief[]
+  minProbability?: number
 }): RouteSpeedBelief | null {
+  const minProbability = input.minProbability ?? PROMISE_PROBABILITY
   const eligible = input.routes.filter(
-    (route) => route.meanHours <= input.promiseHours && route.meanCapacityZar + route.sdCapacityZar >= input.amountZar
+    (route) =>
+      onTimeProbability(route, input.promiseHours) >= minProbability &&
+      route.meanCapacityZar + route.sdCapacityZar >= input.amountZar
   )
   if (!eligible.length) return null
   return [...eligible].sort((a, b) => a.meanHours - b.meanHours || b.meanCapacityZar - a.meanCapacityZar)[0] || null
+}
+
+export function learnSpeedsFromObservations(
+  observations: Array<{ kind: string; pathId: string; amount: number; deliveryHours?: number; censoredHours?: number }>
+): RouteSpeedBelief[] {
+  const byPath = new Map<string, { finished: number[]; waiting: number[]; amounts: number[] }>()
+  for (const row of observations) {
+    const slot = byPath.get(row.pathId) || { finished: [], waiting: [], amounts: [] }
+    if (row.kind === 'delivered' && row.deliveryHours != null) {
+      slot.finished.push(row.deliveryHours)
+      slot.amounts.push(row.amount)
+    } else if (row.censoredHours != null) {
+      slot.waiting.push(row.censoredHours)
+    }
+    byPath.set(row.pathId, slot)
+  }
+  return [...byPath.entries()].map(([pathId, slot]) => {
+    let meanHours = slot.finished.length
+      ? slot.finished.reduce((sum, value) => sum + value, 0) / slot.finished.length
+      : WIDE_SPEED_PRIOR.meanHours
+    for (const waited of slot.waiting) {
+      if (waited > meanHours) meanHours = waited
+    }
+    const sdHours =
+      slot.finished.length > 1
+        ? Math.sqrt(slot.finished.reduce((sum, value) => sum + (value - meanHours) ** 2, 0) / (slot.finished.length - 1))
+        : WIDE_SPEED_PRIOR.sdHours
+    const meanCapacityZar = slot.amounts.length
+      ? slot.amounts.reduce((sum, value) => sum + value, 0) / slot.amounts.length
+      : WIDE_SPEED_PRIOR.meanCapacityZar
+    return {
+      pathId,
+      meanHours,
+      sdHours: Math.max(sdHours, slot.waiting.length ? WIDE_SPEED_PRIOR.sdHours : 1),
+      meanCapacityZar,
+      sdCapacityZar: WIDE_SPEED_PRIOR.sdCapacityZar / Math.max(1, slot.amounts.length + 1),
+      sampleCount: slot.finished.length,
+      waitingCount: slot.waiting.length,
+    }
+  })
 }

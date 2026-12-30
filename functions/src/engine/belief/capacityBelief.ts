@@ -44,6 +44,7 @@ export type CapacityObservation =
       amount: number
       executionCycle: number
       arrivedCycle: number
+      deliveryHours?: number
     }
   | {
       kind: 'authorised_undelivered'
@@ -51,6 +52,7 @@ export type CapacityObservation =
       amount: number
       executionCycle: number
       arrivedCycle: number
+      deliveryHours?: number
     }
 
 export type PathSpec = {

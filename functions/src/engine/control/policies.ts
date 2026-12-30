@@ -1,6 +1,7 @@
 import { allocateObligation, concentrateOnBestPath, type RouterPath } from '../allocation/correlatedRouter'
 import { defaultPaths, type ObservableCycle, type SimAction } from '../simulator/corridorSim'
 import { controllerAction, type SacWeights } from './sac'
+import { onTimeProbability, PROMISE_PROBABILITY } from '../speed/learn'
 
 const paths: RouterPath[] = defaultPaths().map((path) => ({
   id: path.id,
@@ -57,16 +58,19 @@ export function policyC(weights: SacWeights, rng: () => number): (view: Observab
   return (view) => controllerAction(weights, view, rng, true).action
 }
 
-/** Simple rule: pay today only after keeping enough float for tomorrow, using the delivery promise first. */
+/** Simple rule: send to the fastest reliable bank that still has room. */
 export function simpleSpeedRule(view: ObservableCycle): SimAction {
   const reserve = Math.min(view.freeZar, Math.max(8, view.demand * 0.35))
   const payable = Math.max(0, view.freeZar - reserve)
   const budgets: Record<string, number> = {}
-  const ranked = [...view.belief.paths].sort((a, b) => b.meanCapacity - a.meanCapacity)
+  const ranked = [...(view.speedBeliefs || [])]
+    .filter((route) => onTimeProbability(route, view.hoursLeft ?? 18) >= PROMISE_PROBABILITY)
+    .sort((a, b) => a.meanHours - b.meanHours || b.meanCapacityZar - a.meanCapacityZar)
   let left = payable
-  for (const path of ranked) {
-    const amount = Math.max(0, Math.min(left, path.meanCapacity))
-    budgets[path.pathId] = amount
+  for (const route of ranked) {
+    const room = view.belief.paths.find((path) => path.pathId === route.pathId)?.meanCapacity ?? route.meanCapacityZar
+    const amount = Math.max(0, Math.min(left, room))
+    budgets[route.pathId] = amount
     left -= amount
   }
   return {
