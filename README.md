@@ -111,17 +111,9 @@ The Bayesian routing engine determines how payments can be delivered. The capita
 
 ## Research and evaluation
 
-Held-out simulator comparison: [paper record](https://zenodo.org/records/24773733).
+Controller results are being re-measured. The production engine uses frozen policy weights. Production does not train on live money.
 
-| Policy | On-time settlement value per unit of capital |
-|---|---:|
-| Policy B | 0.386 |
-| Trained Soft Actor-Critic | 0.449 |
-| **Relative improvement** | **16.3%** |
-
-Policy B is a two-cycle look-ahead controller that sets reserves, replenishment and route budgets from the current capacity belief. In held-out simulations, the trained SAC controller improved on-time settlement value per unit of capital by 16.3% over Policy B. The production engine uses the same frozen policy weights. Production does not train on live money.
-
-Reproduce the comparison with `pnpm compare`.
+Reproduce a synthetic comparison with `pnpm compare`.
 
 Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
 
