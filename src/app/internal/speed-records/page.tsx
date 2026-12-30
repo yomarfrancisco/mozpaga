@@ -5,8 +5,9 @@
  * Open /internal/speed-records while logged in as ops.
  * Bank instruction wording stays on the invoice number.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { getFirebaseApp } from '@/lib/firebase'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
+import { getFirebaseApp, getFirebaseAuth } from '@/lib/firebase'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 
 type SpeedRow = {
@@ -35,6 +36,7 @@ export default function SpeedRecordsPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [invoiceRef, setInvoiceRef] = useState<Record<string, string>>({})
+  const loadSeq = useRef(0)
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
     const fn = httpsCallable(getFunctions(getFirebaseApp(), 'us-central1'), name)
@@ -42,17 +44,34 @@ export default function SpeedRecordsPage() {
   }, [])
 
   const refresh = useCallback(async () => {
+    const seq = ++loadSeq.current
     try {
       const res = (await call('ops_listSpeedPayments')) as { rows: SpeedRow[] }
+      if (seq !== loadSeq.current) return
       setRows(res.rows || [])
       setError('')
     } catch {
+      if (seq !== loadSeq.current) return
       setError('Could not load bank-transfer payments.')
     }
   }, [call])
 
   useEffect(() => {
-    void refresh()
+    const auth = getFirebaseAuth()
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        setError('Sign in as ops to load bank-transfer payments.')
+        return
+      }
+      void refresh()
+    })
+    const id = window.setInterval(() => {
+      if (auth.currentUser) void refresh()
+    }, 20_000)
+    return () => {
+      unsub()
+      window.clearInterval(id)
+    }
   }, [refresh])
 
   const attach = async (row: SpeedRow) => {

@@ -76,7 +76,7 @@ export const ops_listSpeedPayments = functions
         pathId: payment.pathId,
         amountZar: payment.start?.requestedZar ?? payment.finish?.settledZar ?? null,
         invoiceOnFile: payment.invoiceOnFile,
-        pagaCode: payment.start?.pagaCode || payment.finish?.pagaCode || null,
+        pagaCode: payment.start?.pagaCode || payment.finish?.pagaCode || payment.bankStart?.pagaCode || null,
         bankStartedAt: payment.bankStart?.clocks?.bankInstructed?.at || null,
         floatFreeAt: payment.finish?.clocks?.floatFree?.at || null,
         promisedHours: 18,
