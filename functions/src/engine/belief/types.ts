@@ -14,6 +14,7 @@ export type RouteEvidenceKind =
   | 'captured'
   | 'settlement_credited'
   | 'zar_available'
+  | 'mzn_moved'
   | 'under_review'
   | 'delayed'
   | 'reversed'
@@ -98,6 +99,36 @@ export type RouteKeys = {
   eftCorridorId?: string | null
 }
 
+export type ClockSource = 'bank_stated' | 'recorded_by_us' | 'inferred' | 'missing'
+
+export type ClockStamp = {
+  at: string | null
+  source: ClockSource
+}
+
+export type PaymentClocks = {
+  accepted: ClockStamp
+  floatCommitted: ClockStamp
+  bankInstructed: ClockStamp
+  customerPaid: ClockStamp
+  bankEvidenceReceived: ClockStamp
+  floatFree: ClockStamp
+}
+
+export type ClockStatus = 'waiting' | 'complete' | 'declined' | 'turned_away' | 'waiting_for_slot'
+
+export type MatchStatus = 'matched' | 'unmatched'
+
+/** Client's real supplier invoice. A system-generated invoice counts as no. */
+export type SupplierInvoiceOnFile = 'yes' | 'no' | 'unknown'
+
+export type RecordOrigin = 'system' | 'hand_edit' | 'simulation' | 'planned'
+
+export type RouteChooser = {
+  kind: 'engine' | 'fallback'
+  version: string
+}
+
 export type RouteEvidence = RouteKeys & {
   observationId: string
   kind: RouteEvidenceKind
@@ -122,6 +153,21 @@ export type RouteEvidence = RouteKeys & {
   operatorUid: string | null
   evidenceRef: string | null
   notes: string[]
+  clocks?: PaymentClocks
+  clockStatus?: ClockStatus
+  trainEligible?: boolean
+  recordOrigin?: RecordOrigin
+  writtenBy?: string | null
+  evidenceFingerprint?: string | null
+  chooser?: RouteChooser | null
+  amountMzn?: number | null
+  pagaCode?: string | null
+  invoiceNumber?: string | null
+  matchStatus?: MatchStatus | null
+  deskPaymentId?: string | null
+  promisedAt?: string | null
+  promisedAtSource?: ClockSource | null
+  supplierInvoiceOnFile?: SupplierInvoiceOnFile | null
 }
 
 export type RouteBeliefSnapshot = {

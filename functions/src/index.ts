@@ -62,6 +62,7 @@ export {
 export { onPayoutSmsQueued } from './notifications/payoutPaidSms'
 export { ops_listPayoutSms, ops_revokeProofLinks, ops_resendPayoutSms } from './notifications/payoutSmsOps'
 export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmail'
+export { ops_attachClientSupplierInvoice, ops_listSpeedPayments } from './belief/attachSupplierInvoice'
 export { ops_approveResidualEft, ops_listHeldResidualEft } from './liquidity/complianceApproval'
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'
@@ -153,6 +154,7 @@ export {
   desk_expireAgentPairings,
 } from './desk/routingAgent'
 export { desk_chatgptActions } from './desk/chatgptActions'
+export { belief_labelHandEditedEvidence } from './belief/handEditLabel'
 export {
   vault_goalProofs,
   vault_writeGoalSnapshot,

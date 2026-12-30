@@ -1,6 +1,7 @@
 import { allocateObligation, concentrateOnBestPath, type RouterPath } from '../allocation/correlatedRouter'
 import { defaultPaths, type ObservableCycle, type SimAction } from '../simulator/corridorSim'
 import { controllerAction, type SacWeights } from './sac'
+import { onTimeProbability, PROMISE_PROBABILITY } from '../speed/learn'
 
 const paths: RouterPath[] = defaultPaths().map((path) => ({
   id: path.id,
@@ -55,6 +56,29 @@ export function policyB(view: ObservableCycle): SimAction {
 
 export function policyC(weights: SacWeights, rng: () => number): (view: ObservableCycle) => SimAction {
   return (view) => controllerAction(weights, view, rng, true).action
+}
+
+/** Simple rule: send to the fastest reliable bank that still has room. */
+export function simpleSpeedRule(view: ObservableCycle): SimAction {
+  const reserve = Math.min(view.freeZar, Math.max(8, view.demand * 0.35))
+  const payable = Math.max(0, view.freeZar - reserve)
+  const budgets: Record<string, number> = {}
+  const ranked = [...(view.speedBeliefs || [])]
+    .filter((route) => onTimeProbability(route, view.hoursLeft ?? 18) >= PROMISE_PROBABILITY)
+    .sort((a, b) => a.meanHours - b.meanHours || b.meanCapacityZar - a.meanCapacityZar)
+  let left = payable
+  for (const route of ranked) {
+    const room = view.belief.paths.find((path) => path.pathId === route.pathId)?.meanCapacity ?? route.meanCapacityZar
+    const amount = Math.max(0, Math.min(left, room))
+    budgets[route.pathId] = amount
+    left -= amount
+  }
+  return {
+    replenish: view.freeZar < view.demand ? [{ from: 'zar-hold', to: 'zar', amount: Math.min(15, Math.max(0, view.demand - view.freeZar)) }] : [],
+    reserve: { zar: reserve },
+    budgets,
+    vaultUse: 0,
+  }
 }
 
 export function plannedDelivery(view: ObservableCycle): number {

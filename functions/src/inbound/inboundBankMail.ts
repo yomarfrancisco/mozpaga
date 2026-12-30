@@ -19,6 +19,7 @@ import {
   looksLikeMerchantPosMail,
   parseFnbCardSpend,
   parseFnbPosCredit,
+  isFnbIncomingTransferCredit,
   parseFnbReceipt,
   parseMerchantPosReceipt,
   type FnbEvent,
@@ -589,18 +590,21 @@ async function recordFnbMzTransfer(
   if (!written.exists || written.data()?.resendEmailId !== emailId) return
   safeLog.info('fnb_mz_recorded', { emailId, reason: event.kind })
   await publishFnbMzTransferNotice(docId, event)
-  // EFT corridor belief — never card×POS. Approximate ZAR as MZN/4.1 COST band.
+  // EFT corridor belief — meticais moved. Rand available waits for rand proof.
   try {
     const { recordEftFromBankTransfer } = await import('../belief/recordProduction')
-    const amountZar = Math.round((event.amountMzn / 4.1) * 100) / 100
     await recordEftFromBankTransfer({
       evidenceId: docId,
-      amountZar,
+      amountMzn: event.amountMzn,
       destinationNib: event.destinationNib,
       bankReference: event.bankReference,
+      description: event.description,
       eventAt: new Date().toISOString(),
+      bankStatedAt: event.occurredAt,
     })
   } catch (error) {
+    const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+    await countRecordSaveFailure('fnbMzEftBelief')
     safeLog.info('fnb_mz_eft_belief_skipped', {
       emailId,
       reason: error instanceof Error ? error.message : 'failed',
@@ -761,6 +765,26 @@ async function recordFnbNotice(
     event.kind === 'pos_credit'
   ) {
     await tryAutoConfirmOpenRestock()
+  }
+  if (event.kind === 'pos_credit' && isFnbIncomingTransferCredit(event)) {
+    try {
+      const { recordEftZarAvailable } = await import('../belief/recordProduction')
+      await recordEftZarAvailable({
+        evidenceId: eventDocId,
+        amountZar: event.amountZar,
+        economicPaymentId: event.reference,
+        bankReference: event.reference,
+        description: event.reference,
+        bankStatedAt: event.paidOn,
+      })
+    } catch (error) {
+      const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+      await countRecordSaveFailure('fnbSaEftZar')
+      safeLog.info('fnb_eft_zar_skipped', {
+        emailId,
+        reason: error instanceof Error ? error.message : 'failed',
+      })
+    }
   }
 }
 

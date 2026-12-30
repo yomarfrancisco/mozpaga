@@ -53,7 +53,7 @@ export function replayEvidence(evidence: RouteEvidence[], originIso: string): {
   markedSettled: false
 } {
   const usable = evidence.filter((row) => row.attemptEligibility === 'eligible_submitted')
-  const observations = observationsFromEvidence(usable, pathIdFor, originIso)
+  const observations = observationsFromEvidence(usable, pathIdFor, originIso, 'simulation')
   const pathIds = [...new Set(observations.map((row) => row.pathId))].sort()
   const paths = specsFor(pathIds.length ? pathIds : ['unseen'])
   const decisions: ReplayDecision[] = []

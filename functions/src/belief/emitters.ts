@@ -298,6 +298,50 @@ export function evidenceFromEftInstructed(
   })
 }
 
+/** FNB Mozambique transfer mail: meticais moved. This is not rand available. */
+export function evidenceFromEftMznMoved(
+  input: EftCorridorIdentity & {
+    amountMzn: number
+    eventAt: string
+    evidenceRef?: string | null
+    source?: EvidenceSource
+    matchStatus?: 'matched' | 'unmatched'
+    notes?: string[]
+  }
+): RouteEvidence {
+  return buildRouteEvidence({
+    kind: 'mzn_moved',
+    source: input.source || 'production',
+    provenance: 'bank_mail',
+    trustClass: 'verified_bank',
+    attemptEligibility: input.matchStatus === 'unmatched' ? 'unknown' : 'eligible_submitted',
+    causeClass: 'unknown',
+    channel: 'eft',
+    eftCorridorId: input.eftCorridorId,
+    merchantPrincipalId: input.merchantPrincipalId || 'desk_eft',
+    invoiceIssuerEntityId: input.merchantPrincipalId || 'desk_eft',
+    mozambiqueBuyerId: null,
+    cardId: null,
+    cardIssuerBankId: input.cardIssuerBankId ?? null,
+    posTerminalId: null,
+    acquirerBankId: input.acquirerBankId ?? null,
+    invoiceId: input.invoiceId ?? null,
+    economicPaymentId: input.economicPaymentId ?? null,
+    testRunId: input.testRunId ?? null,
+    cycleNumber: input.cycleNumber ?? null,
+    requestedZar: 0,
+    settledZar: null,
+    eventAt: input.eventAt,
+    settledAt: null,
+    evidenceRef: input.evidenceRef ?? null,
+    notes: input.notes || ['FNB Mozambique transfer mail — meticais moved, rand not yet proven'],
+    amountMzn: input.amountMzn,
+    matchStatus: input.matchStatus || 'unmatched',
+    trainEligible: input.matchStatus === 'matched',
+    clockStatus: 'waiting',
+  })
+}
+
 /** Moz bank_transfer / SA credit notice matched to an open EFT ticket. */
 export function evidenceFromEftBankTransfer(
   input: EftCorridorIdentity & {

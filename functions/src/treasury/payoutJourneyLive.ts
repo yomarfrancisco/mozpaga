@@ -791,6 +791,24 @@ export async function confirmJourneySlotSent(params: {
   // here can never undo or delay the payout).
   if (result.ok) {
     await enqueuePayoutPaidSms({ userId: preJ.userId, eventId: result.eventId })
+    try {
+      const { recordCustomerPaidFromPayout } = await import('../belief/recordProduction')
+      const paidSlot = preJ.slots.find((slot) => slot.id === result.slotId)
+      await recordCustomerPaidFromPayout({
+        userId: preJ.userId,
+        eventId: result.eventId,
+        amountZar: result.amountZar,
+        paidAtMs: Date.now(),
+        paymentReference: preJ.paymentReference,
+        promisedAtMs: paidSlot?.originalPlannedAtMs ?? paidSlot?.plannedAtMs ?? null,
+      })
+    } catch (error) {
+      const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+      await countRecordSaveFailure('customerPayoutClock')
+      functions.logger.warn('[payoutJourneyLive] customer paid clock skipped', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
   }
   return result
 }

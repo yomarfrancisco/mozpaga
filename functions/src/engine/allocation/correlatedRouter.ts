@@ -49,6 +49,14 @@ type BeliefView = CapacityBelief & {
 
 type Edge = { to: number; rev: number; cap: number }
 
+function erfApprox(x: number): number {
+  const sign = x < 0 ? -1 : 1
+  const a = Math.abs(x)
+  const t = 1 / (1 + 0.3275911 * a)
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)
+  return sign * y
+}
+
 function addEdge(graph: Edge[][], from: number, to: number, cap: number): void {
   graph[from].push({ to, rev: graph[to].length, cap })
   graph[to].push({ to: from, rev: graph[from].length - 1, cap: 0 })
@@ -366,9 +374,24 @@ export function allocateObligation(input: {
   grid: number
   probeAmount?: number
   rng?: () => number
+  /** Shadow only. Live routing does not pass this. */
+  speedGate?: {
+    hoursLeft: number
+    minProbability: number
+    routes: Array<{ pathId: string; meanHours: number; sdHours: number }>
+  }
 }): AllocationResult {
   const residual = smallestResidual(input.obligation, input.paths, input.freeByAccount, input.caps)
   const placed = Math.max(0, input.obligation - residual)
+  const onTime = (pathId: string): number => {
+    if (!input.speedGate) return 1
+    const route = input.speedGate.routes.find((row) => row.pathId === pathId)
+    if (!route) return 0
+    const sd = Math.max(1, route.sdHours)
+    const z = (input.speedGate.hoursLeft - route.meanHours) / sd
+    const p = 0.5 * (1 + erfApprox(z / Math.SQRT2))
+    return p >= input.speedGate.minProbability ? p : 0
+  }
   const splits = enumerateSplits(input.paths.length, placed, input.grid).filter((split) =>
     feasible(split, input.paths, input.freeByAccount, input.caps)
   )
@@ -379,19 +402,28 @@ export function allocateObligation(input: {
     input.paths.forEach((path, index) => {
       amounts[path.id] = split[index]
     })
-    const value = deliveryOf(input.belief, input.pathSpecs, amounts)
+    if (input.paths.some((path, index) => split[index] > 0 && onTime(path.id) <= 0)) continue
+    const speedWeight = input.paths.reduce((product, path, index) => (split[index] > 0 ? product * onTime(path.id) : product), 1)
+    const value = deliveryOf(input.belief, input.pathSpecs, amounts) * speedWeight
     if (value > bestValue) {
       bestValue = value
       bestSplit = split
     }
   }
-  if (!splits.length && placed > 0) {
-    const filled = capAwareFill(placed, input.paths, input.freeByAccount, input.caps)
+  if (bestValue < 0 && placed > 0) {
+    const allowed = input.paths.map((path) => (onTime(path.id) > 0 ? path : { ...path, capGroup: path.capGroup }))
+    const filled = capAwareFill(
+      placed,
+      input.paths.map((path, index) => (onTime(path.id) > 0 ? path : { ...path, id: `${path.id}-blocked-${index}` })),
+      input.freeByAccount,
+      input.caps
+    )
+    void allowed
     const amounts: Record<string, number> = {}
     input.paths.forEach((path, index) => {
-      amounts[path.id] = filled[index]
+      amounts[path.id] = onTime(path.id) > 0 ? filled[index] : 0
     })
-    bestSplit = filled
+    bestSplit = input.paths.map((path, index) => amounts[path.id] || 0)
     bestValue = deliveryOf(input.belief, input.pathSpecs, amounts)
   }
   const amounts = input.paths
