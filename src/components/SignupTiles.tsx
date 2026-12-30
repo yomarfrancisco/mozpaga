@@ -168,9 +168,9 @@ export function SignupTiles({
           tabIndex={settleOpen ? -1 : 0}
         >
           <span className={styles.stripHeadline}>
-            {SIGNUP_TILE_COPY.settle.headline[0]}
-            <br />
-            {SIGNUP_TILE_COPY.settle.headline[1]}
+            <span>{SIGNUP_TILE_COPY.settle.headline[0]}</span>
+            <span className={styles.stripBreak}> </span>
+            <span>{SIGNUP_TILE_COPY.settle.headline[1]}</span>
           </span>
         </button>
 
@@ -231,9 +231,9 @@ export function SignupTiles({
           tabIndex={supplyOpen ? -1 : 0}
         >
           <span className={styles.stripHeadline}>
-            {SIGNUP_TILE_COPY.supply.headline[0]}
-            <br />
-            {SIGNUP_TILE_COPY.supply.headline[1]}
+            <span>{SIGNUP_TILE_COPY.supply.headline[0]}</span>
+            <span className={styles.stripBreak}> </span>
+            <span>{SIGNUP_TILE_COPY.supply.headline[1]}</span>
           </span>
         </button>
 

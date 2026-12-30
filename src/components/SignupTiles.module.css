@@ -48,11 +48,17 @@
   opacity: 1;
 }
 
+/* Tint - open tile ~60%, closed tile ~80% dark */
 .tileTint {
   position: absolute;
   inset: 0;
   background: rgba(14, 12, 10, 0.6);
   pointer-events: none;
+  transition: background-color 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tile:not(.tileOpen) .tileTint {
+  background: rgba(14, 12, 10, 0.8);
 }
 
 /* Open tile content - position from top to prevent drift during height animation */
@@ -140,7 +146,18 @@
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.7px;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Line break between headline parts - shown on mobile, space on desktop */
+.stripBreak {
+  display: block;
+  height: 0;
+  overflow: hidden;
+}
+
+.stripBreak::before {
+  content: '';
 }
 
 /* Mark (lamp/ghost) - true 46px circle that stays in place, only color changes */
@@ -172,13 +189,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.22);
-  transition: background-color 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(255, 255, 255, 0.12);
+  transition: background-color 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1);
   color: #fff;
+  opacity: 0.5;
 }
 
 .markCircleActive {
   background: #ab9ff2;
+  opacity: 1;
 }
 
 /* Phone field - single instance that persists across tile swap */
@@ -322,6 +342,10 @@
     transition: none;
   }
 
+  .tileTint {
+    transition: none;
+  }
+
   .tileContent {
     transition: none;
   }
@@ -339,14 +363,20 @@
   .markCircle {
     transition: none;
   }
+
+  .phoneFieldAnchor {
+    transition: none;
+  }
 }
 
 .root[data-reduced] .tile,
 .root[data-reduced] .tileVideo,
 .root[data-reduced] .tileContent,
+.root[data-reduced] .tileTint,
 .root[data-reduced] .strip,
 .root[data-reduced] .mark,
-.root[data-reduced] .markCircle {
+.root[data-reduced] .markCircle,
+.root[data-reduced] .phoneFieldAnchor {
   transition: none;
 }
 
@@ -359,20 +389,20 @@
 
   .tileContent {
     padding: 0 48px;
-    padding-top: calc(var(--strip-height) + 48px);
+    padding-top: calc(var(--strip-height) + 32px);
   }
 
   .headline {
-    margin: 0 0 28px;
-    font-size: 80px;
+    margin: 0 0 20px;
+    font-size: clamp(48px, 8vh, 80px);
     line-height: 1;
-    letter-spacing: -2.8px;
+    letter-spacing: -2.4px;
   }
 
   .copy {
-    margin: 0 0 32px;
+    margin: 0 0 24px;
     max-width: 520px;
-    font-size: 21px;
+    font-size: clamp(16px, 2.2vh, 21px);
     line-height: 1.4;
     letter-spacing: -0.3px;
   }
@@ -382,10 +412,17 @@
     right: 90px;
   }
 
+  /* Desktop strip headline is one line */
   .stripHeadline {
     font-size: 34px;
     line-height: 1;
     letter-spacing: -1px;
+  }
+
+  .stripBreak {
+    display: inline;
+    height: auto;
+    overflow: visible;
   }
 
   .mark {
@@ -414,11 +451,11 @@
   }
 
   .phoneFieldInSettle {
-    bottom: calc(var(--strip-height) + 12px + 48px);
+    bottom: calc(var(--strip-height) + 12px + 32px);
   }
 
   .phoneFieldInSupply {
-    bottom: 48px;
+    bottom: 32px;
   }
 
   .phoneField {
@@ -436,16 +473,28 @@
   }
 }
 
-/* Short screens on desktop */
-@media (min-width: 1200px) and (max-height: 760px) {
+/* Short screens on desktop - scale content to fit */
+@media (min-width: 1200px) and (max-height: 800px) {
+  .tileContent {
+    padding-top: calc(var(--strip-height) + 24px);
+  }
+
   .headline {
-    margin-bottom: 16px;
-    font-size: clamp(40px, 7.2vh, 64px);
+    margin-bottom: 12px;
+    font-size: clamp(36px, 7vh, 56px);
     letter-spacing: -1.8px;
   }
 
   .copy {
     margin-bottom: 16px;
-    font-size: 18px;
+    font-size: clamp(14px, 2vh, 18px);
+  }
+
+  .phoneFieldInSettle {
+    bottom: calc(var(--strip-height) + 12px + 24px);
+  }
+
+  .phoneFieldInSupply {
+    bottom: 24px;
   }
 }
