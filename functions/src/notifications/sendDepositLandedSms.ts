@@ -134,9 +134,30 @@ export async function maybeSendDepositLandedSms(params: {
       Math.abs(deltaMzn) >= 1
         ? Math.round(deltaMzn).toLocaleString('en-US')
         : deltaMzn.toFixed(2)
-    const body =
+    let body =
       `PAGA: Your MZN deposit landed (+${amount} Mt). ` +
       `Open the desk to continue — we have your reference.`
+
+    try {
+      const { isInvoiceSmsUser } = await import('../invoice/invoiceSmsSwitch')
+      if (await isInvoiceSmsUser(userId)) {
+        const { resolveUserPaymentReference } = await import('../treasury/orderPayInRef')
+        const { openInvoiceRequest } = await import('../invoice/invoiceStore')
+        const paymentReference = (await resolveUserPaymentReference(userId)) || 'your payment'
+        const opened = await openInvoiceRequest({
+          userId,
+          creditKey,
+          amountMzn: deltaMzn,
+          paymentReference,
+        })
+        if (opened) body = opened.smsBody
+      }
+    } catch (error) {
+      console.error('[depositLandedSms] invoice request skipped', {
+        userId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
 
     const sid = await sendTwilioSms(phone, body)
     await claimRef.set(

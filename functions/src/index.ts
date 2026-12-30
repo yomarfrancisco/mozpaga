@@ -63,6 +63,17 @@ export { onPayoutSmsQueued } from './notifications/payoutPaidSms'
 export { ops_listPayoutSms, ops_revokeProofLinks, ops_resendPayoutSms } from './notifications/payoutSmsOps'
 export { ops_sendResidualEftBankEmailTest } from './treasury/residualEftBankEmail'
 export { ops_attachClientSupplierInvoice, ops_listSpeedPayments } from './belief/attachSupplierInvoice'
+export {
+  invoice_openLink,
+  invoice_upload,
+  desk_invoiceRequestState,
+  desk_resendInvoiceSms,
+  ops_listInvoiceChecks,
+  ops_approveDepositInvoice,
+  ops_askAgainInvoice,
+  ops_cancelInvoiceLink,
+  invoiceReminderTick,
+} from './invoice/invoiceCallables'
 export { ops_approveResidualEft, ops_listHeldResidualEft } from './liquidity/complianceApproval'
 export { admin_publishLiquidityStatus, admin_getLiquidityStrip } from './treasury/liquidityStatus'
 export { onTreasuryReserveWrite } from './treasury/onTreasuryReserveWrite'

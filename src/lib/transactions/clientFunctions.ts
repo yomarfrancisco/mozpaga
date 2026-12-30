@@ -1170,11 +1170,11 @@ export async function desk_savePayoutAccountAndPay(params: {
   accountNumber: string
   accountType?: string
   autoPayout?: boolean
-}): Promise<{ ok: boolean; amountZar: number; skipped?: string }> {
+}): Promise<{ ok: boolean; amountZar: number; skipped?: string; held?: boolean }> {
   const functions = getFunctionsInstance()
   const fn = httpsCallable(functions, 'desk_savePayoutAccountAndPay')
   const result = await fn(params)
-  return result.data as { ok: boolean; amountZar: number; skipped?: string }
+  return result.data as { ok: boolean; amountZar: number; skipped?: string; held?: boolean }
 }
 
 export async function ops_confirmFirstPayout(params: {

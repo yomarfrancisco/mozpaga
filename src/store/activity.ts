@@ -112,6 +112,7 @@ export type ActivityItem = {
   mznConverted?: number
   /** Linked payout destination tag, e.g. "Absa ··2319". */
   payoutBankTag?: string
+  payoutAccountHolder?: string
   /** Running total paid to payoutBankTag (You're set up card). */
   payoutCumulativeZar?: number
   payoutScheduled?: boolean

@@ -347,6 +347,18 @@ export async function sendResidualEftBankEmail(input: ResidualEftEmailInput): Pr
 }
 
 async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Promise<void> {
+  try {
+    const { bankTransferWaitsForInvoice } = await import('../invoice/invoiceCallables')
+    if (await bankTransferWaitsForInvoice(input.userId)) {
+      functions.logger.info('[ResidualEftEmail] waiting for supplier invoice', { userId: input.userId })
+      return
+    }
+  } catch (error) {
+    functions.logger.error('[ResidualEftEmail] invoice wait check failed', {
+      userId: input.userId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
   const residualMzn = roundMajor(input.residualMzn)
   if (!(residualMzn > 0.005)) return
   const sellRate = Number(input.sellRate)

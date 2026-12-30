@@ -137,7 +137,7 @@ import {
 import { FundIntroMessage } from '@/components/notifications/FundIntroMessage'
 import { MznReceivedMessage } from '@/components/notifications/MznReceivedMessage'
 import { PaidOutMessage } from '@/components/notifications/PaidOutMessage'
-import { DeskPayoutStepsMessage } from '@/components/notifications/DeskPayoutStepsMessage'
+import { DeskLiquidNowGate } from '@/components/notifications/DeskLiquidNowGate'
 import { isSinglePaymentPayout } from '@/lib/notifications/singlePaymentPayout'
 import { usePayoutJourneys } from '@/lib/payoutJourney/journeyStore'
 import { journeyRoleFor } from '@/lib/payoutJourney/journeyTypes'
@@ -1325,7 +1325,7 @@ function ActivityItemCard({
       !item.payoutBankTag &&
       !/^Payout account saved$/i.test(String(item.deskStatusChip || ''))
     return (
-      <DeskPayoutStepsMessage
+      <DeskLiquidNowGate
         item={item}
         onReady={() => onEntranceComplete?.(item.id)}
         liveArrival={animateEntrance === true}

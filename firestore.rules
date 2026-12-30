@@ -96,6 +96,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Per-user invoice-SMS switch. Off unless ops / Cloud Functions set enabled true.
+    match /invoiceSmsSwitch/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /supplierInvoiceRequests/{requestId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /depositSupplierInvoices/{invoiceId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /supplierInvoiceLinks/{token} {
+      allow read, write: if false;
+    }
+
     // Payout journeys: the desk stream of switched-on users reads its own journey.
     // Written only by Cloud Functions.
     match /payoutJourneys/{journeyId} {

@@ -37,6 +37,7 @@ import ProfilePreviewSheetWrapper from '@/components/ProfilePreviewSheetWrapper'
 import FirebaseAuthListener from '@/components/FirebaseAuthListener'
 import LanguageSync from '@/components/LanguageSync'
 import { isDocsHostName } from '@/lib/docs/packPages'
+import { InvoiceLinkChrome } from '@/components/InvoiceLinkChrome'
 
 export const metadata: Metadata = {
   title: 'PAGA · AI-native settlement infrastructure',
@@ -206,17 +207,22 @@ export default function RootLayout({
 })();`,
           }}
         />
+        <InvoiceLinkChrome>
         <IosKeyboardShim />
         <FirebaseAuthListener />
         <LanguageSync />
         <TileStillPrefetch />
+        </InvoiceLinkChrome>
         <SplashOnceProvider docsHost={isDocsHostName(headers().get('host') || '')}>
             <WalletModeProvider>
               <WalletAllocProvider>
+              <InvoiceLinkChrome>
               <TopNotifications />
               <ActivityEventsListener />
               <DevNotificationSetup />
+              </InvoiceLinkChrome>
               {children}
+              <InvoiceLinkChrome>
               {/* Global Transact Sheet */}
               <TransactionSheet />
               {/* Global Profile Edit Sheet */}
@@ -265,6 +271,7 @@ export default function RootLayout({
               <WhatsAppClaimBootstrap />
               {/* Global Profile Preview Sheet */}
               <ProfilePreviewSheetWrapper />
+              </InvoiceLinkChrome>
             </WalletAllocProvider>
           </WalletModeProvider>
         </SplashOnceProvider>

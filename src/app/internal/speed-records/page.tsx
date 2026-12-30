@@ -53,6 +53,28 @@ export default function SpeedRecordsPage() {
   const [invoiceFile, setInvoiceFile] = useState<Record<string, File | null>>({})
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const [loaded, setLoaded] = useState(false)
+  const [checks, setChecks] = useState<
+    Array<{
+      id: string
+      kind: string
+      paymentReference?: string
+      previewUrl?: string | null
+      read?: {
+        supplierName?: string | null
+        importerName?: string | null
+        invoiceNumber?: string | null
+        totalZar?: number | null
+        bankName?: string | null
+        accountNumber?: string | null
+        accountHolderName?: string | null
+      } | null
+      flags?: Record<string, boolean>
+    }>
+  >([])
+  const [selected, setSelected] = useState<string | null>(null)
+  const [phoneConfirmed, setPhoneConfirmed] = useState(false)
+  const [linkingOnFile, setLinkingOnFile] = useState(false)
+  const [askReason, setAskReason] = useState('')
 
   const call = useCallback(async (name: string, data: Record<string, unknown> = {}) => {
     const fn = httpsCallable(getFunctions(getFirebaseApp(), 'us-central1'), name)
@@ -63,6 +85,13 @@ export default function SpeedRecordsPage() {
     try {
       const res = (await call('ops_listSpeedPayments')) as { rows: SpeedRow[] }
       setRows(res.rows || [])
+      try {
+        const invoiceRes = (await call('ops_listInvoiceChecks')) as { rows: typeof checks }
+        setChecks(invoiceRes.rows || [])
+        setSelected((current) => current || invoiceRes.rows?.[0]?.id || null)
+      } catch {
+        setChecks([])
+      }
       setError('')
       setLoaded(true)
     } catch {
@@ -150,6 +179,111 @@ export default function SpeedRecordsPage() {
           lineHeight: 1.45,
         }}
       >
+        <h1 style={{ fontSize: 20, marginBottom: 4 }}>Invoices to check</h1>
+        {checks.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr 280px', gap: 16, marginBottom: 28 }}>
+            <div>
+              {checks.map((row) => (
+                <button
+                  key={row.id}
+                  onClick={() => setSelected(row.id)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    marginBottom: 8,
+                    padding: 10,
+                    borderRadius: 10,
+                    border: selected === row.id ? '1px solid #111' : '1px solid #ddd',
+                    background: '#fff',
+                  }}
+                >
+                  <strong>{row.read?.supplierName || row.paymentReference || row.id}</strong>
+                  <div style={{ color: '#666' }}>
+                    {row.paymentReference}
+                    {row.flags?.invoiceNumberUsedBefore ? ' · invoice used before' : ''}
+                    {row.flags?.noReply ? ' · no reply' : ''}
+                    {row.flags?.wrongCurrency ? ' · wrong currency' : ''}
+                    {row.flags?.unclearTotal ? ' · unclear total' : ''}
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div>
+              {checks.find((row) => row.id === selected)?.previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={checks.find((row) => row.id === selected)?.previewUrl || ''}
+                  alt=""
+                  style={{ width: '100%', borderRadius: 12, background: '#111' }}
+                />
+              ) : (
+                <p>No document preview.</p>
+              )}
+            </div>
+            <div>
+              {(() => {
+                const row = checks.find((item) => item.id === selected)
+                if (!row) return null
+                return (
+                  <>
+                    <h2 style={{ marginTop: 0 }}>
+                      {row.read?.totalZar ? `R ${Math.round(row.read.totalZar).toLocaleString('en-US')}` : 'Unread'}
+                    </h2>
+                    <p>Supplier {row.read?.supplierName || '—'}</p>
+                    <p>Importer {row.read?.importerName || '—'}</p>
+                    <p>Invoice {row.read?.invoiceNumber || '—'}</p>
+                    <p>Payment {row.paymentReference || '—'}</p>
+                    <p>
+                      Pay to {row.read?.accountHolderName || row.read?.supplierName || '—'}{' '}
+                      {row.read?.bankName || ''} {row.read?.accountNumber || ''}
+                    </p>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <input type="checkbox" checked={phoneConfirmed} onChange={(e) => setPhoneConfirmed(e.target.checked)} />
+                      Account confirmed by phone
+                    </label>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
+                      <input type="checkbox" checked={linkingOnFile} onChange={(e) => setLinkingOnFile(e.target.checked)} />
+                      Linking document on file
+                    </label>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                      <button
+                        style={btn}
+                        onClick={() =>
+                          void call('ops_approveDepositInvoice', {
+                            invoiceId: row.id,
+                            phoneConfirmed,
+                            linkingDocumentOnFile: linkingOnFile,
+                            firstTimePaid: true,
+                            notOnInvoice: false,
+                          }).then(() => refresh())
+                        }
+                      >
+                        Approve
+                      </button>
+                      <button
+                        style={{ ...btn, background: '#fff', color: '#111' }}
+                        onClick={() =>
+                          void call('ops_askAgainInvoice', { requestId: row.id, reason: askReason || 'Please send the invoice again.' }).then(
+                            () => refresh()
+                          )
+                        }
+                      >
+                        Ask again
+                      </button>
+                    </div>
+                    <input
+                      value={askReason}
+                      onChange={(e) => setAskReason(e.target.value)}
+                      placeholder="Short reason"
+                      style={{ marginTop: 8, width: '100%', padding: 8 }}
+                    />
+                  </>
+                )
+              })()}
+            </div>
+          </div>
+        ) : null}
         <h1 style={{ fontSize: 20, marginBottom: 4 }}>Bank-transfer records</h1>
         <p style={{ color: '#666', marginTop: 0 }}>
           Attach the client’s real supplier invoice and confirm a person checked the document. The

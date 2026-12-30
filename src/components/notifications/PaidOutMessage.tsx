@@ -144,7 +144,9 @@ export function PaidOutMessage({
     multiFigs?.elapsedLabel || singleFigs?.elapsedLabel || ''
   const headline =
     multiFigs?.headline ||
-    `Paid. ${zarLabel.replace(/ /g, '\u00a0')} is in your ${bankShort} account.`
+    item.payoutAccountHolder
+      ? `Paid. ${zarLabel.replace(/ /g, '\u00a0')} is in the ${item.payoutAccountHolder} account.`
+      : `Paid. ${zarLabel.replace(/ /g, '\u00a0')} is in your ${bankShort} account.`
   const metaLine =
     multiFigs?.metaLine ||
     (singleFigs?.elapsedLabel

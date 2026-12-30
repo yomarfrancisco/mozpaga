@@ -112,6 +112,7 @@ export type ActivityEventDoc = {
   liquidityReport?: unknown
   routingPlan?: unknown
   payoutBankTag?: string
+  payoutAccountHolder?: string
   payoutCumulativeZar?: number
   payoutScheduled?: boolean
   payoutPaidAtMs?: number
@@ -744,6 +745,10 @@ export function activityEventToItem(eventId: string, data: ActivityEventDoc): Ac
     payoutBankTag:
       typeof data.payoutBankTag === 'string' && data.payoutBankTag.trim()
         ? data.payoutBankTag.trim()
+        : undefined,
+    payoutAccountHolder:
+      typeof data.payoutAccountHolder === 'string' && data.payoutAccountHolder.trim()
+        ? data.payoutAccountHolder.trim()
         : undefined,
     payoutCumulativeZar:
       typeof data.payoutCumulativeZar === 'number' && Number.isFinite(data.payoutCumulativeZar)

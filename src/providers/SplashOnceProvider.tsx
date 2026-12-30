@@ -90,6 +90,9 @@ export default function SplashOnceProvider({
     docsHost ||
     pathname === '/status' ||
     pathname.startsWith('/status/') ||
+    pathname === '/i' ||
+    pathname.startsWith('/i/') ||
+    pathname.startsWith('/internal/invoice-screens') ||
     isDocsSurface(pathname, host)
   const showSplash = !hideSplash && (phase === 'cover' || phase === 'pulse' || phase === 'arrive')
 

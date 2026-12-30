@@ -12,6 +12,11 @@ service firebase.storage {
       allow update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    match /depositSupplierInvoices/{uid}/{requestId}/{invoiceId}/{page}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     match /clientSupplierInvoices/{uid}/{paymentId}/{documentVersion}/{fileName} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null
