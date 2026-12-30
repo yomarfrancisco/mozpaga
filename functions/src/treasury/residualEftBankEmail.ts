@@ -386,6 +386,17 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
   const route = selectEftRoute(clockMs, input.routeKey)
   const creditByMs = clockMs + 2 * 24 * 60 * 60 * 1000
   const invoiceNumber = shortInvoiceNumber(amountZar, clockMs, invoicePrefixForRoute(route))
+  // Live instruction wording stays on the invoice number until the PAGA-code text is approved.
+  let pagaCode: string | null = null
+  try {
+    const { allocatePagaTransferCode } = await import('../belief/pagaTransferCode')
+    pagaCode = await allocatePagaTransferCode({ economicPaymentId: docId, kind: 'residual_eft' })
+  } catch (error) {
+    functions.logger.warn('[ResidualEftEmail] PAGA transfer code skipped', {
+      docId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
   const bodyEn = buildBodyEn({
     route,
     amountZar,
@@ -422,6 +433,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
         sellRate,
         amountZar,
         amountUsd,
+        pagaCode,
         routeKey: input.routeKey || route.key,
         holdReason: liaison.reason || 'compliance approval required',
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -461,6 +473,7 @@ async function sendResidualEftBankEmailInner(input: ResidualEftEmailInput): Prom
       sellRate,
       amountZar,
       invoiceNumber,
+      pagaCode,
       routeKey: route.key,
       routeLabel: route.label,
       requestedTo: to,

@@ -5,6 +5,7 @@ import {
   bankNoticeCopy,
   classifyPosReceiptStatus,
   parseFnbCardSpend,
+  isFnbIncomingTransferCredit,
   parseFnbPosCredit,
   parseFnbReceipt,
   parseMerchantPosReceipt,
@@ -195,10 +196,28 @@ describe('FNB notices', () => {
     assert.match(credit!.counterparty, /Gts Cibffce1/i)
     assert.equal(credit?.reference, 'Speedpoint67390368fn')
     assert.equal(credit?.paidOn, '20Oct 04:31')
-    assert.equal(liquidityDeltaZar(credit!), 12000)
+  })
+
+  it('reads an incoming FNB credit that is not a Speedpoint payout', () => {
+    const credit = parseFnbPosCredit(
+      'FNB :-) R2500.00 paid to Current a/c..000111 @ Eft. Ref.PAGA7K2M9Q. 13Oct 10:15'
+    )
+    assert.equal(credit?.kind, 'pos_credit')
+    assert.equal(credit?.amountZar, 2500)
+    assert.equal(credit?.counterparty, 'Eft')
+    assert.equal(credit?.reference, 'PAGA7K2M9Q')
+    assert.equal(credit?.paidOn, '13Oct 10:15')
+    const spaced = parseFnbPosCredit(
+      'FNB :-) R800.00 paid to Current a/c..000111 @ Smartapp. Ref.Ai + Consulting Fees.  2Oct 10:00'
+    )
+    assert.equal(spaced?.reference, 'Ai + Consulting Fees')
+    assert.equal(spaced?.paidOn, '2Oct 10:00')
+    assert.equal(liquidityDeltaZar(credit!), 2500)
     const copy = bankNoticeCopy(credit!, false)
     assert.match(copy.title, /POS paid in/i)
-    assert.match(copy.body, /3559/)
-    assert.match(copy.body, /Speedpoint67390368fn/)
+    assert.match(copy.body, /0111/)
+    assert.match(copy.body, /PAGA7K2M9Q/)
+    assert.equal(isFnbIncomingTransferCredit(credit!), true)
+    assert.equal(isFnbIncomingTransferCredit(parseFnbPosCredit(POS_CREDIT)!), false)
   })
 })

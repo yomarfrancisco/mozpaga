@@ -198,17 +198,23 @@ export function cycleIndex(iso: string, originIso: string): number {
   return Math.max(0, Math.round((day - origin) / 86_400_000))
 }
 
+export type ObservationUse = 'live' | 'simulation'
+
 /** Map append-only route evidence onto the paper's outcome table. Arrival uses ingestedAt. */
 export function observationsFromEvidence(
   evidence: RouteEvidence[],
   pathIdFor: (row: RouteEvidence) => string | null,
-  originIso: string
+  originIso: string,
+  use: ObservationUse = 'live'
 ): CapacityObservation[] {
   const out: CapacityObservation[] = []
   for (const row of evidence) {
     if (row.attemptEligibility !== 'eligible_submitted') continue
-    if (row.trainEligible === false) continue
-    if (row.recordOrigin === 'hand_edit' || row.recordOrigin === 'simulation' || row.recordOrigin === 'planned') continue
+    if (row.recordOrigin === 'hand_edit' || row.recordOrigin === 'planned') continue
+    if (use === 'live') {
+      if (row.trainEligible === false) continue
+      if (row.recordOrigin === 'simulation' || row.source === 'simulation') continue
+    }
     if (row.matchStatus === 'unmatched' || row.kind === 'mzn_moved') continue
     const pathId = pathIdFor(row)
     if (!pathId) continue

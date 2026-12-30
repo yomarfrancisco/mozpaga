@@ -12,6 +12,7 @@ import {
   defaultClocks,
   defaultRecordOrigin,
   evidenceFingerprint,
+  isAlreadySavedError,
   saveRecordFailOpen,
 } from './paymentClocks'
 import { evidencePayloadEquals } from '../engine/belief/appendOnly'
@@ -84,10 +85,14 @@ export async function persistRouteEvidence(input: RouteEvidence): Promise<Persis
     const row = stampSystemRecord(input)
     const ambiguous = isAmbiguous(row)
     if (ambiguous) {
-      await db()
-        .collection(ROUTE_EVIDENCE_QUARANTINE_COLLECTION)
-        .doc(row.observationId)
-        .create({ ...row, quarantineReason: ambiguous, quarantinedAt: new Date().toISOString() })
+      try {
+        await db()
+          .collection(ROUTE_EVIDENCE_QUARANTINE_COLLECTION)
+          .doc(row.observationId)
+          .create({ ...row, quarantineReason: ambiguous, quarantinedAt: new Date().toISOString() })
+      } catch (error) {
+        if (!isAlreadySavedError(error)) throw error
+      }
       return { wrote: false, status: 'quarantined', reason: ambiguous } as PersistEvidenceResult
     }
 
@@ -106,7 +111,21 @@ export async function persistRouteEvidence(input: RouteEvidence): Promise<Persis
         reason: 'observationId already used with a different payload',
       } as PersistEvidenceResult
     }
-    await ref.create(row)
+    try {
+      await ref.create(row)
+    } catch (error) {
+      if (!isAlreadySavedError(error)) throw error
+      const raced = await ref.get()
+      const prev = raced.data() as RouteEvidence | undefined
+      if (prev && evidencePayloadEquals(prev, row)) {
+        return { wrote: false, status: 'duplicate' } as PersistEvidenceResult
+      }
+      return {
+        wrote: false,
+        status: 'conflict',
+        reason: 'observationId already used with a different payload',
+      } as PersistEvidenceResult
+    }
     return { wrote: true, status: 'written' } as PersistEvidenceResult
   })
   return saved || { wrote: false, status: 'skipped', reason: 'save_failed' }

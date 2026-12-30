@@ -52,10 +52,6 @@ import {
   type EftDeskBook,
 } from '../routing/channelSplit'
 import { openWindowAtCapitalWithBook } from '../routing/throughputPlan'
-import {
-  evidenceFromEftInstructed,
-} from '../belief/emitters'
-import { persistRouteEvidence } from '../belief/persist'
 import { formatDeskClock, scheduleTicketPath } from '../routing/attemptSchedule'
 import { beliefHintForAssignments, rankAssignmentsByBelief } from '../routing/beliefRank'
 import { liveEngineEnabled, runLiveDeskEngine } from '../engine/liveEngine'
@@ -66,7 +62,6 @@ import {
   shouldReplayDayAfterFlowRevision,
 } from '../routing/flowScore'
 import type { RouteEvidence } from '../engine/belief/types'
-import { ROUTE_EVIDENCE_COLLECTION } from '../engine/belief/collections'
 import { mznCoversRestock, receiptsCoverRestock } from '../inbound/restockMatch'
 import {
   applyWindowPathWrite,
@@ -1204,19 +1199,18 @@ function writeIssuedReplenish(
 
 async function loadRecentRouteEvidence(limit = 80): Promise<RouteEvidence[]> {
   try {
-    const snap = await db.collection(ROUTE_EVIDENCE_COLLECTION).limit(1000).get()
+    const { loadAllRouteEvidence } = await import('../belief/evidenceLoad')
     return attachStatedDeclineReasons(
       recentEvidenceByDay(
-        snap.docs
-          .map((doc) => doc.data() as RouteEvidence)
-          .filter(
-            (row) =>
-              row.trainEligible !== false &&
-              row.recordOrigin !== 'hand_edit' &&
-              row.recordOrigin !== 'planned' &&
-              row.matchStatus !== 'unmatched' &&
-              row.kind !== 'mzn_moved'
-          ),
+        (await loadAllRouteEvidence()).filter(
+          (row) =>
+            row.trainEligible !== false &&
+            row.recordOrigin !== 'hand_edit' &&
+            row.recordOrigin !== 'planned' &&
+            row.recordOrigin !== 'simulation' &&
+            row.matchStatus !== 'unmatched' &&
+            row.kind !== 'mzn_moved'
+        ),
         limit
       )
     )
@@ -3809,17 +3803,15 @@ async function recordEftInstructedEvidence(
   for (const ticket of eftBook.tickets) {
     if (ticket.channel !== 'eft' || ticket.status === 'settled') continue
     try {
-      await persistRouteEvidence(
-        evidenceFromEftInstructed({
-          eftCorridorId: corridor,
-          cardIssuerBankId: 'fnb_mozambique',
-          economicPaymentId: ticket.economicPaymentId,
-          testRunId,
-          cycleNumber,
-          requestedZar: ticket.amountZar,
-          eventAt: ticket.instructedAt,
-        })
-      )
+      const { recordEftInstructed } = await import('../belief/recordProduction')
+      await recordEftInstructed({
+        eftCorridorId: corridor,
+        economicPaymentId: ticket.economicPaymentId,
+        requestedZar: ticket.amountZar,
+        eventAt: ticket.instructedAt,
+        testRunId,
+        cycleNumber,
+      })
     } catch (error) {
       const { countRecordSaveFailure } = await import('../belief/paymentClocks')
       await countRecordSaveFailure('eftInstructedEvidence')

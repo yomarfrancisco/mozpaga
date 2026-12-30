@@ -141,6 +141,36 @@ describe('payment clocks', () => {
     )
   })
 
+  it('lets the simulator use simulated rows and keeps them out of live training', () => {
+    const simulated = base({
+      kind: 'authorised',
+      eventAt: '2026-12-30T08:00:00.000Z',
+      source: 'simulation',
+      provenance: 'simulation',
+    })
+    assert.equal(simulated.recordOrigin, 'simulation')
+    assert.equal(simulated.trainEligible, false)
+    assert.equal(
+      observationsFromEvidence([simulated], (row) => row.issuerAcquirerPairId, '2026-12-30').length,
+      0
+    )
+    assert.equal(
+      observationsFromEvidence([simulated], (row) => row.issuerAcquirerPairId, '2026-12-30', 'simulation').length,
+      1
+    )
+  })
+
+  it('does not count a repeated save of an existing record as a failure', async () => {
+    resetRecordSaveFailureCount()
+    const saved = await saveRecordFailOpen('demo', async () => {
+      const error = new Error('already exists') as Error & { code: string }
+      error.code = 'already-exists'
+      throw error
+    })
+    assert.equal(saved, null)
+    assert.equal(readRecordSaveFailureCount(), 0)
+  })
+
   it('counts a failed record save', async () => {
     resetRecordSaveFailureCount()
     await saveRecordFailOpen('demo', async () => {

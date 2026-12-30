@@ -19,6 +19,7 @@ import {
   looksLikeMerchantPosMail,
   parseFnbCardSpend,
   parseFnbPosCredit,
+  isFnbIncomingTransferCredit,
   parseFnbReceipt,
   parseMerchantPosReceipt,
   type FnbEvent,
@@ -597,6 +598,7 @@ async function recordFnbMzTransfer(
       amountMzn: event.amountMzn,
       destinationNib: event.destinationNib,
       bankReference: event.bankReference,
+      description: event.description,
       eventAt: new Date().toISOString(),
       bankStatedAt: event.occurredAt,
     })
@@ -763,6 +765,25 @@ async function recordFnbNotice(
     event.kind === 'pos_credit'
   ) {
     await tryAutoConfirmOpenRestock()
+  }
+  if (event.kind === 'pos_credit' && isFnbIncomingTransferCredit(event)) {
+    try {
+      const { recordEftZarAvailable } = await import('../belief/recordProduction')
+      await recordEftZarAvailable({
+        evidenceId: eventDocId,
+        amountZar: event.amountZar,
+        economicPaymentId: event.reference,
+        bankReference: event.reference,
+        bankStatedAt: event.paidOn,
+      })
+    } catch (error) {
+      const { countRecordSaveFailure } = await import('../belief/paymentClocks')
+      await countRecordSaveFailure('fnbSaEftZar')
+      safeLog.info('fnb_eft_zar_skipped', {
+        emailId,
+        reason: error instanceof Error ? error.message : 'failed',
+      })
+    }
   }
 }
 

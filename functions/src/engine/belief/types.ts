@@ -158,6 +158,7 @@ export type RouteEvidence = RouteKeys & {
   evidenceFingerprint?: string | null
   chooser?: RouteChooser | null
   amountMzn?: number | null
+  pagaCode?: string | null
   matchStatus?: MatchStatus | null
   deskPaymentId?: string | null
   promisedAt?: string | null

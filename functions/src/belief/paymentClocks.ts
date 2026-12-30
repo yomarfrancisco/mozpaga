@@ -136,6 +136,7 @@ export function evidenceFingerprint(row: {
   causeClass?: string | null
   notes?: string[] | null
   amountMzn?: number | null
+  pagaCode?: string | null
   matchStatus?: string | null
   deskPaymentId?: string | null
   promisedAt?: string | null
@@ -162,6 +163,7 @@ export function evidenceFingerprint(row: {
           causeClass: row.causeClass ?? null,
           notes: row.notes ?? null,
           amountMzn: row.amountMzn ?? null,
+          pagaCode: row.pagaCode ?? null,
           matchStatus: row.matchStatus ?? null,
           deskPaymentId: row.deskPaymentId ?? null,
           promisedAt: row.promisedAt ?? null,
@@ -225,11 +227,17 @@ export async function countRecordSaveFailure(label: string): Promise<void> {
   }
 }
 
+export function isAlreadySavedError(error: unknown): boolean {
+  const code = (error as { code?: number | string } | null)?.code
+  return code === 6 || code === 'already-exists' || code === 'ALREADY_EXISTS'
+}
+
 /** Record writes must never change the payment result. */
 export async function saveRecordFailOpen<T>(label: string, save: () => Promise<T>): Promise<T | null> {
   try {
     return await save()
   } catch (error) {
+    if (isAlreadySavedError(error)) return null
     console.warn(`[records] ${label} skipped`, error)
     await countRecordSaveFailure(label)
     return null

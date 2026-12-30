@@ -47,6 +47,7 @@ export async function refreshCapacityBelief(evidence: RouteEvidence[]): Promise<
       row.trainEligible !== false &&
       row.recordOrigin !== 'hand_edit' &&
       row.recordOrigin !== 'planned' &&
+      row.recordOrigin !== 'simulation' &&
       row.matchStatus !== 'unmatched' &&
       row.kind !== 'mzn_moved'
   )

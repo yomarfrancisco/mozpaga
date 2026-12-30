@@ -49,7 +49,7 @@ const SPEND =
 
 /** e.g. FNB :-) R12000.00 paid to Current a/c..043559 @ Gts … Ref.Speedpoint67390368fn. 20Oct 04:31 */
 const POS_CREDIT =
-  /FNB\s*:-\)\s*R\s*([\d\s,]+(?:\.\d{2})?)\s+paid to Current a\/c\.\.(\d+)\s+@\s*(.+?)\.\s*(?:Ref\.([^\s.]+)\.\s*)?(\d{1,2}[A-Za-z]{3}\s+\d{1,2}:\d{2})/i
+  /FNB\s*:-\)\s*R\s*([\d\s,]+(?:\.\d{2})?)\s+paid to Current a\/c\.\.(\d+)\s+@\s*(.+?)\.\s*(?:Ref\.(.+?)\.\s*)?(\d{1,2}[A-Za-z]{3}\s+\d{1,2}:\d{2})/i
 
 export function parseZar(raw: string): number | null {
   const n = Number(raw.replace(/[\s,]/g, ''))
@@ -92,6 +92,17 @@ export function parseFnbCardSpend(subject: string): FnbCardSpend | null {
     reservedOn: when ? when[1] : null,
     status: 'reserved',
   }
+}
+
+/** Incoming account credits such as EFT, Payshap, Smartapp, or Real Time. Speedpoint POS payouts are not these. */
+export function isFnbIncomingTransferCredit(event: {
+  counterparty?: string | null
+  reference?: string | null
+}): boolean {
+  const counterparty = String(event.counterparty || '')
+  const reference = String(event.reference || '')
+  if (/^speedpoint/i.test(reference) || /speedpoint/i.test(counterparty)) return false
+  return /^(eft|payshap|smartapp)\b/i.test(counterparty) || /real\s*time/i.test(counterparty) || /transfer/i.test(counterparty)
 }
 
 export function parseFnbPosCredit(subject: string): FnbPosCredit | null {

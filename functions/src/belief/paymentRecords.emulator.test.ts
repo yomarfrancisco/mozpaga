@@ -20,8 +20,10 @@ import {
 import {
   recordCustomerPaidFromPayout,
   recordEftFromBankTransfer,
+  recordEftInstructed,
   recordEftZarAvailable,
 } from './recordProduction'
+import { lookupPagaTransferCode } from './pagaTransferCode'
 import { persistRouteEvidence } from './persist'
 import type { RouteEvidence } from '../engine/belief/types'
 
@@ -137,23 +139,30 @@ describe('payment records emulator', () => {
 
   it('traces one made-up bank transfer from start to finish', async () => {
     const paymentId = 'eft-demo-pay-1'
-    const instructed = evidenceFromEftInstructed({
+    const pagaCode = await recordEftInstructed({
       eftCorridorId: 'fnb_mozambique__sa_corridor',
-      cardIssuerBankId: 'fnb_mozambique',
       economicPaymentId: paymentId,
       requestedZar: 12000,
       eventAt: '2026-12-30T07:00:00.000Z',
     })
-    instructed.clocks = {
-      accepted: { at: '2026-12-30T07:00:00.000Z', source: 'recorded_by_us' },
-      floatCommitted: { at: '2026-12-30T07:00:00.000Z', source: 'inferred' },
-      bankInstructed: { at: '2026-12-30T07:00:00.000Z', source: 'recorded_by_us' },
-      customerPaid: { at: null, source: 'missing' },
-      bankEvidenceReceived: { at: null, source: 'missing' },
-      floatFree: { at: null, source: 'missing' },
-    }
-    instructed.clockStatus = 'waiting'
-    await persistRouteEvidence(instructed)
+    assert.ok(pagaCode)
+    assert.equal((await lookupPagaTransferCode(pagaCode!))?.economicPaymentId, paymentId)
+    const instructed = (await db().collection('routeEvidence').where('economicPaymentId', '==', paymentId).get())
+      .docs.map((doc) => doc.data() as RouteEvidence)
+      .find((row) => row.kind === 'authorised')
+    assert.ok(instructed)
+    await db().collection('payoutJourneys').doc('journey-demo-1').set({
+      userId: 'demo-user',
+      paymentReference: paymentId,
+      acceptedAtMs: Date.parse('2026-12-30T06:50:00.000Z'),
+      slots: [
+        {
+          payments: [{ eventId: 'payout-demo-1' }],
+          originalPlannedAtMs: Date.parse('2026-12-30T15:00:00.000Z'),
+          plannedAtMs: Date.parse('2026-12-30T15:00:00.000Z'),
+        },
+      ],
+    })
 
     await recordEftFromBankTransfer({
       evidenceId: 'mzn-mail-1',
@@ -175,7 +184,6 @@ describe('payment records emulator', () => {
       paidAtMs: Date.parse('2026-12-30T15:05:00.000Z'),
       paymentReference: paymentId,
       deskPaymentId: paymentId,
-      promisedAtMs: Date.parse('2026-12-30T15:00:00.000Z'),
     })
 
     const evidence = (await db().collection('routeEvidence').get()).docs.map((doc) => doc.data() as RouteEvidence)
@@ -195,6 +203,8 @@ describe('payment records emulator', () => {
     assert.equal(paid?.clocks.customerPaid.source, 'recorded_by_us')
     assert.equal(paid?.deskPaymentId, paymentId)
     assert.equal(paid?.promisedAt, '2026-12-30T15:00:00.000Z')
+    assert.equal(paid?.clocks.accepted.at, '2026-12-30T06:50:00.000Z')
+    assert.equal(paid?.clocks.accepted.source, 'recorded_by_us')
 
     const trace = {
       paymentId,
