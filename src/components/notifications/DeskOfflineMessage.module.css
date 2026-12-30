@@ -6,7 +6,7 @@
   max-width: 100%;
   min-width: 0;
   padding: 0;
-  /* Inter-message 44px is owned by .activityList gap. */
+  /* Inter-message 44px is owned by the desk feed gap. */
   margin: 0;
   box-sizing: border-box;
   font-family: var(--desk-font, var(--font-dm-sans), 'DM Sans', system-ui, sans-serif);

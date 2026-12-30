@@ -40,6 +40,10 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  /* 44px between every post, including across day groups, Older, dots and offline. */
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
   /*
    * Not clipped here: .conversationList (the sheet's own edges, overflow-x hidden)
    * already stops sideways overflow. Clipping at the feed's padding box cut the routing

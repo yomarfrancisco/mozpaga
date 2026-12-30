@@ -37,3 +37,45 @@ export function keepLatestDeskMessageBelowClose(feed: HTMLElement): boolean {
   if (!last) return false
   return keepDeskMessageStartBelowClose(feed, last)
 }
+
+const NEAR_BOTTOM_PX = 120
+
+/**
+ * After a card above grows or shrinks, keep the post the client is reading still.
+ * Near the bottom the feed stays pinned, and the newest post still rests below close.
+ */
+export function holdDeskReadingAfterHeightChange(
+  feed: HTMLElement,
+  stream: HTMLElement,
+  belowTopBefore: number | null
+): number | null {
+  const distanceFromBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight
+  if (distanceFromBottom <= NEAR_BOTTOM_PX) {
+    feed.scrollTop = feed.scrollHeight
+    keepLatestDeskMessageBelowClose(feed)
+    return null
+  }
+  if (belowTopBefore == null) return readingPostBelowStreamTop(feed, stream)
+  const belowTopAfter = readingPostBelowStreamTop(feed, stream)
+  if (belowTopAfter == null) return null
+  const drift = belowTopAfter - belowTopBefore
+  if (Math.abs(drift) > 0.5) feed.scrollTop += drift
+  return readingPostBelowStreamTop(feed, stream)
+}
+
+/** Top of the first post below this stream that the client can still be reading. */
+export function readingPostBelowStreamTop(feed: HTMLElement, stream: HTMLElement): number | null {
+  const host = stream.closest('[data-desk-item-at]')
+  if (!(host instanceof HTMLElement)) return null
+  const posts = Array.from(
+    feed.querySelectorAll<HTMLElement>('[data-desk-item-at], [data-desk-offline]')
+  )
+  const idx = posts.indexOf(host)
+  const below = idx >= 0 ? posts[idx + 1] : null
+  if (!below) return null
+  const feedRect = feed.getBoundingClientRect()
+  const belowTop = below.getBoundingClientRect().top
+  if (belowTop >= feedRect.bottom) return null
+  if (host.getBoundingClientRect().bottom > belowTop + 1) return null
+  return belowTop
+}

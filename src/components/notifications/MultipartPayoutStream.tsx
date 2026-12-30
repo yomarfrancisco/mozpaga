@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Check, ChevronLeft, ChevronRight, Download, RotateCcw } from 'lucide-react'
 import { useDesktopLayout } from '@/lib/desk/useDesktopLayout'
 import type { ActivityItem } from '@/store/activity'
 import { DESK_TEAM } from '@/lib/desk/threadModel'
 import { prefersReducedMotion } from '@/lib/deskSnap'
+import { holdDeskReadingAfterHeightChange, readingPostBelowStreamTop } from '@/lib/desk/deskScrollClear'
 import { USER_PLACEHOLDER_AVATAR } from '@/lib/avatarAssets'
 import { downloadPayoutProofPdf } from '@/lib/notifications/payoutProofPdf'
 import { useUserProfileStore } from '@/store/userProfile'
@@ -29,6 +30,12 @@ import styles from './MultipartPayoutStream.module.css'
 
 /** A tapped row folds back after this long (also on another tap or a scroll). */
 const OPEN_ROW_MS = 3000
+/** Wait for the sideways swipe to stop before the row takes the new card's height. */
+const SWIPE_SETTLE_MS = 90
+
+function naturalCardHeight(card: HTMLElement): number {
+  return Math.ceil(Math.max(card.scrollHeight, card.getBoundingClientRect().height))
+}
 
 /** Closing proofs exchange on the all-paid card (board 87.22). */
 const PROOFS_SEEN_KEY = 'paga.multipartProofsSeen'
@@ -438,6 +445,7 @@ function AllPaidProofs({
 function StreamCardView({
   card,
   single,
+  clipToRow,
   part1,
   deskFeed,
   openKey,
@@ -445,6 +453,7 @@ function StreamCardView({
 }: {
   card: MultipartStreamCard
   single: boolean
+  clipToRow: boolean
   part1: ActivityItem
   deskFeed: ActivityItem[]
   openKey: string | null
@@ -460,7 +469,14 @@ function StreamCardView({
           : styles.cardAllPaid
   return (
     <article
-      className={[styles.card, tone, single ? styles.cardSingle : ''].filter(Boolean).join(' ')}
+      className={[
+        styles.card,
+        tone,
+        single ? styles.cardSingle : '',
+        clipToRow ? styles.cardClip : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-stream-card={card.kind}
       aria-label={card.title}
     >
@@ -546,11 +562,18 @@ export function MultipartPayoutStream({
   const [openKey, setOpenKey] = useState<string | null>(null)
   const onToggleRow = useCallback((key: string) => setOpenKey((cur) => (cur === key ? null : key)), [])
   const [active, setActive] = useState(() => Math.max(0, cards.length - 1))
+  const [rowHeight, setRowHeight] = useState<number | null>(null)
+  const [swipeSettled, setSwipeSettled] = useState(true)
   const userBrowsingRef = useRef(false)
   const lastCountRef = useRef(cards.length)
+  const swipeSettledRef = useRef(true)
+  const settleTimerRef = useRef(0)
+  const activeRef = useRef(active)
   const reduced = prefersReducedMotion()
   const single = cards.length <= 1
   const desktop = useDesktopLayout()
+  activeRef.current = active
+  swipeSettledRef.current = swipeSettled
 
   const scrollToIndex = useCallback(
     (index: number, smooth: boolean) => {
@@ -592,11 +615,83 @@ export function MultipartPayoutStream({
     }
   }, [active, cards.length, scrollToIndex])
 
+  const sizeRowToCard = useCallback(
+    (index: number, animate: boolean) => {
+      const el = scrollerRef.current
+      if (!el) return
+      const card = el.querySelectorAll<HTMLElement>('[data-stream-card]')[index]
+      if (!card) return
+      const next = naturalCardHeight(card)
+      if (next <= 0) return
+      if (!animate || reduced) el.style.transition = 'none'
+      setRowHeight(next)
+      el.style.height = `${next}px`
+      el.style.setProperty('--stream-row-h', `${next}px`)
+      if (!animate || reduced) {
+        requestAnimationFrame(() => {
+          el.style.transition = ''
+        })
+      }
+    },
+    [reduced]
+  )
+
+  const markSwipeMoving = useCallback(() => {
+    swipeSettledRef.current = false
+    setSwipeSettled(false)
+    if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current)
+    settleTimerRef.current = window.setTimeout(() => {
+      swipeSettledRef.current = true
+      setSwipeSettled(true)
+      sizeRowToCard(activeRef.current, true)
+    }, SWIPE_SETTLE_MS)
+  }, [sizeRowToCard])
+
+  useLayoutEffect(() => {
+    if (!cards.length) return
+    sizeRowToCard(activeRef.current, false)
+  }, [cards.length, part1.id, journeys.ready, sizeRowToCard])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || !cards.length) return
+    const observer = new ResizeObserver(() => {
+      if (!swipeSettledRef.current) return
+      sizeRowToCard(activeRef.current, true)
+    })
+    el.querySelectorAll<HTMLElement>('[data-stream-card]').forEach((card) => observer.observe(card))
+    return () => observer.disconnect()
+  }, [cards, sizeRowToCard])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    const stream = el?.closest('[data-multipart-stream]')
+    const feed = stream?.closest('[data-desk-feed]')
+    if (!(stream instanceof HTMLElement) || !(feed instanceof HTMLElement)) return
+    let lastH = stream.getBoundingClientRect().height
+    let belowTop = readingPostBelowStreamTop(feed, stream)
+    const observer = new ResizeObserver(() => {
+      const nextH = stream.getBoundingClientRect().height
+      if (Math.abs(nextH - lastH) < 0.5) return
+      lastH = nextH
+      belowTop = holdDeskReadingAfterHeightChange(feed, stream, belowTop)
+    })
+    observer.observe(stream)
+    return () => observer.disconnect()
+  }, [cards.length, part1.id])
+
+  useEffect(() => {
+    return () => {
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current)
+    }
+  }, [])
+
   useEffect(() => {
     const el = scrollerRef.current
     if (!el || single) return
     let ticking = false
     const onScroll = () => {
+      markSwipeMoving()
       if (ticking) return
       ticking = true
       requestAnimationFrame(() => {
@@ -606,9 +701,21 @@ export function MultipartPayoutStream({
         userBrowsingRef.current = next < cards.length - 1
       })
     }
+    const onScrollEnd = () => {
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current)
+      swipeSettledRef.current = true
+      setSwipeSettled(true)
+      const next = indexAtScroll(el.scrollLeft, cards.length, el.clientWidth)
+      setActive(next)
+      sizeRowToCard(next, true)
+    }
     el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [cards.length, single])
+    el.addEventListener('scrollend', onScrollEnd)
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('scrollend', onScrollEnd)
+    }
+  }, [cards.length, markSwipeMoving, single, sizeRowToCard])
 
   // The open row folds back after ~3 s, on another tap, or when the desk or the stream
   // is actually scrolled. Opening the route can nudge the pinned feed by a pixel; that
@@ -676,13 +783,25 @@ export function MultipartPayoutStream({
     <div className={styles.stream} data-multipart-stream>
       <div
         ref={scrollerRef}
-        className={[styles.scroller, single ? styles.scrollerSingle : ''].filter(Boolean).join(' ')}
+        className={[
+          styles.scroller,
+          single ? styles.scrollerSingle : '',
+          rowHeight != null ? styles.scrollerSized : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        style={
+          rowHeight != null
+            ? ({ height: rowHeight, ['--stream-row-h']: `${rowHeight}px` } as CSSProperties)
+            : undefined
+        }
       >
-        {cards.map((card) => (
+        {cards.map((card, i) => (
           <StreamCardView
             key={card.id}
             card={card}
             single={single}
+            clipToRow={!single && (!swipeSettled || i !== active)}
             part1={part1}
             deskFeed={deskFeed}
             openKey={openKey}
