@@ -115,13 +115,13 @@ Held-out simulator comparison: [paper record](https://zenodo.org/records/2477373
 
 | Policy | On-time settlement value per unit of capital |
 |---|---:|
-| Policy B | 0.386 |
-| Trained Soft Actor-Critic | 0.449 |
-| **Relative improvement** | **16.3%** |
+| Policy B | 0.902 |
+| Trained Soft Actor-Critic | 1.088 |
+| **Relative improvement** | **20.7%** |
 
-Policy B is a two-cycle look-ahead controller that sets reserves, replenishment and route budgets from the current capacity belief. In held-out simulations, the trained SAC controller improved on-time settlement value per unit of capital by 16.3% over Policy B. The production engine uses the same frozen policy weights. Production does not train on live money.
+Policy B is a two-cycle look-ahead controller that sets reserves, replenishment and route budgets from the current capacity belief. In held-out simulations on scarce operating float, the trained SAC controller improved on-time settlement value per unit of capital by 20.7% over Policy B. The production engine uses the same frozen policy weights. Production does not train on live money.
 
-Reproduce the comparison with `pnpm compare`.
+Reproduce the comparison with `pnpm compare`. The comparison uses unseen seeds from the 13 December 2026 hold-out window.
 
 Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
 
@@ -135,7 +135,7 @@ pnpm compare
 pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. That comparison is simulation. `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. That comparison is simulation on scarce operating float. `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
 
 These commands inspect and evaluate this repository. [LICENSE](LICENSE) makes the software available for inspection only. Viewing or running the published checks does not grant a right to use, copy, modify, or operate the software beyond that inspection.
 

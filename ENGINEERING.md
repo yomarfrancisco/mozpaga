@@ -67,7 +67,7 @@ pnpm compare
 pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. `pnpm compare` prints the held-out policy table. That comparison is simulation. `pnpm replay:cycle` replays one made-up capital cycle locally, with no Firebase project, keys, or network.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. `pnpm compare` prints the held-out policy table. That comparison is simulation on scarce operating float. `pnpm replay:cycle` replays one made-up capital cycle locally, with no Firebase project, keys, or network.
 
 ## Mainnet USDC transaction
 

@@ -9,6 +9,7 @@ import {
   runEpisode,
 } from './corridorSim'
 import type { CapacityObservation } from '../belief/capacityBelief'
+import { policyB } from '../control/policies'
 
 describe('corridor simulator', () => {
   it('treats weekends and the listed holidays as closed banking days', () => {
@@ -196,6 +197,20 @@ describe('corridor simulator', () => {
       },
     })
     assert.equal(seen, true)
+  })
+
+  it('keeps Policy B reserves inside cash on hand when operating float is scarce', () => {
+    runEpisode({
+      seed: 1000,
+      startDate: '2026-12-13',
+      cycles: 3,
+      floatRegime: 'tight',
+      choose: (view) => {
+        const action = policyB(view)
+        assert.ok((action.reserve.zar || 0) <= view.freeZar + 1e-9)
+        return action
+      },
+    })
   })
 
   it('keeps every cycle balanced when float is topped up and reused the same day', () => {

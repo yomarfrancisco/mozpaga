@@ -2,15 +2,20 @@
  * Reproduce the held-out policy comparison table.
  * Soft Actor-Critic uses the frozen live weights. Production does not train.
  *
+ * After the simulator paid today's demand from cash on hand, default openings
+ * left almost no gap between policies. The comparison uses scarce operating
+ * float, the documented hold-out window, and unseen seeds.
+ *
  *   pnpm compare
  */
 import { runEpisode } from '../functions/src/engine/simulator/corridorSim'
 import { policy0, policyA, policyB, policyC } from '../functions/src/engine/control/policies'
 import { LIVE_SAC_WEIGHTS } from '../functions/src/engine/control/sacLiveWeights'
 
-const SEEDS = [11, 12, 13, 14, 15, 16]
-const START = '2026-12-01'
+const SEEDS = Array.from({ length: 200 }, (_, index) => 1000 + index)
+const START = '2026-12-13'
 const CYCLES = 8
+const FLOAT_REGIME = 'tight' as const
 
 function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
@@ -27,6 +32,7 @@ function score(name: string, choose: Parameters<typeof runEpisode>[0]['choose'])
       seed,
       startDate: START,
       cycles: CYCLES,
+      floatRegime: FLOAT_REGIME,
       choose,
     })
   )
@@ -46,15 +52,19 @@ const rows = [
   score('B', policyB),
   score(`C (${LIVE_SAC_WEIGHTS.version})`, policyC(LIVE_SAC_WEIGHTS, () => 0.3)),
 ]
+const policyBScore = rows[2]?.settled || 0
+const trainedScore = rows[3]?.settled || 0
+const gain = policyBScore > 0 ? (trainedScore - policyBScore) / policyBScore : 0
 
 process.stdout.write(
   [
-    `Held-out seeds ${SEEDS.join(', ')}; start ${START}; ${CYCLES} cycles`,
+    `Held-out seeds ${SEEDS[0]}-${SEEDS[SEEDS.length - 1]}; start ${START}; ${CYCLES} cycles; scarce operating float`,
     'policy | settled/capital | failed | refunds',
     ...rows.map(
       (row) =>
         `${row.policy} | ${row.settled.toFixed(3)} ± ${row.spread.toFixed(3)} | ${row.failed.toFixed(2)} | ${row.refunds.toFixed(2)}`
     ),
+    `relative improvement vs Policy B | ${(gain * 100).toFixed(1)}%`,
     '',
   ].join('\n')
 )

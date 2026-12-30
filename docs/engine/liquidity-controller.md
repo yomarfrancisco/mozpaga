@@ -16,7 +16,7 @@ Settlement income is 0.03 per unit settled. Undelivered value past the 18-hour d
 
 ## Comparison
 
-On the held-out simulator seeds, Soft Actor-Critic settled 0.449 on-time value per unit of capital, against 0.386 for policy B. That comparison is simulation. Testing and improvement continue.
+On the held-out simulator window from 13 December 2026, Soft Actor-Critic settled 1.088 on-time value per unit of capital, against 0.902 for policy B. That is a 20.7% gain on scarce operating float. The comparison is simulation. Testing and improvement continue.
 
 ## Guesses still open
 

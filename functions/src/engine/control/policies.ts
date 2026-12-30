@@ -38,9 +38,10 @@ export function policyA(view: ObservableCycle): SimAction {
 export function policyB(view: ObservableCycle): SimAction {
   const beliefCapacity = view.belief.paths.reduce((sum, path) => sum + path.meanCapacity, 0)
   const squeeze = view.belief.regime[1] + view.belief.regime[2]
-  const reserve = squeeze > 0.45 ? 18 : 8
-  const needTomorrow = Math.max(0, view.demand)
-  const replenish = view.freeZar < needTomorrow + reserve ? Math.min(20, Math.max(0, needTomorrow)) : 0
+  const reserveTarget = squeeze > 0.45 ? 18 : 8
+  const reserve = Math.min(reserveTarget, Math.max(0, view.freeZar * (squeeze > 0.45 ? 0.25 : 0.12)))
+  const shortfall = Math.max(0, view.demand) + reserve - view.freeZar
+  const replenish = shortfall > 0 ? Math.min(20, shortfall) : 0
   const budgets: Record<string, number> = {}
   for (const path of view.belief.paths) {
     const holdBack = squeeze > 0.45 && path.groupId !== 'rail' ? 0.55 : 0.9
