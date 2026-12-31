@@ -112,6 +112,27 @@ export function pairedEquivalence(diffs: number[], margin: number): {
   return { ...interval, equivalent, significant }
 }
 
+/** Paired Student-t interval. Default uses 39 degrees of freedom for 40 development seeds. */
+export function pairedTInterval(values: number[], df = Math.max(1, values.length - 1)): { mean: number; lo: number; hi: number } {
+  const m = mean(values)
+  const se = sd(values) / Math.sqrt(Math.max(1, values.length))
+  const tCrit = studentTCritical(0.975, df)
+  return { mean: m, lo: m - tCrit * se, hi: m + tCrit * se }
+}
+
+export function pairedBootstrapInterval(values: number[], draws = 2000, seed = 17): { mean: number; lo: number; hi: number } {
+  return bootstrapInterval(values, draws, seed)
+}
+
+function studentTCritical(p: number, df: number): number {
+  // Cornish-Fisher expansion around the normal quantile, adequate for df >= 30.
+  const z = 1.959963984540054
+  const z2 = z * z
+  const z3 = z2 * z
+  const z5 = z3 * z2
+  return z + (z3 + z) / (4 * df) + (5 * z5 + 16 * z3 + 3 * z) / (96 * df * df)
+}
+
 export function formatInterval(interval: { mean: number; lo: number; hi: number }, digits = 2): string {
   return `${interval.mean.toFixed(digits)} [${interval.lo.toFixed(digits)}, ${interval.hi.toFixed(digits)}]`
 }

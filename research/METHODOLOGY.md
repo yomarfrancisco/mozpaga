@@ -10,6 +10,8 @@ The corridor simulator is the historical three-path world: bank-a, bank-b and ra
 
 The within-bank world uses two banks and two paths per bank by default. Bank liquidity is shared. Paths can differ in access, customer time, recovery time and queue treatment. Hidden capacities and clocks stay inside the episode runner.
 
+Manuscript specifications are `archived`, `manuscript-v2` and `manuscript-v2-ledger`. Version 3 recommends `manuscript-v2-ledger`. Definitions, estimators and source locations are in [PAPER_METHODOLOGY.md](PAPER_METHODOLOGY.md).
+
 ## Clocks
 
 Customer delivery time is the time from acceptance to beneficiary payment.

@@ -29,6 +29,7 @@ export type LedgerInvoice = {
   recoveredAt: number | null
   pathId: string | null
   bankDeclined: number
+  recoveredAmount?: number
 }
 
 export type PaymentEvent = {
@@ -88,7 +89,12 @@ export function classifyInvoice(invoice: LedgerInvoice, horizon: number): Invoic
   return 'failed'
 }
 
-export function scoreLedger(invoices: LedgerInvoice[], horizon: number, extras?: Partial<DemandScore>): DemandScore {
+export function scoreLedger(
+  invoices: LedgerInvoice[],
+  horizon: number,
+  extras?: Partial<DemandScore>,
+  options?: { fullInvoice?: boolean }
+): DemandScore {
   const score: DemandScore = {
     presented: 0,
     accepted: 0,
@@ -124,8 +130,10 @@ export function scoreLedger(invoices: LedgerInvoice[], horizon: number, extras?:
     score.unfunded += unfunded
     score.declinedCapacity += unfunded
     if (invoice.settled > 0 && invoice.customerPaidAt != null) {
-      if (invoice.customerPaidAt <= invoice.deadlineAt + 1e-9) score.onTime += invoice.settled
-      else score.late += invoice.settled
+      const complete = invoice.settled + 1e-9 >= invoice.amount && invoice.funded + 1e-9 >= invoice.amount
+      const credit = options?.fullInvoice ? (complete ? invoice.amount : 0) : invoice.settled
+      if (invoice.customerPaidAt <= invoice.deadlineAt + 1e-9) score.onTime += credit
+      else score.late += options?.fullInvoice ? (complete ? invoice.amount : 0) : invoice.settled
     }
     const unsettledFunded = Math.max(0, invoice.funded - invoice.settled)
     if (unsettledFunded > 1e-9) {
@@ -149,6 +157,8 @@ export function applyDueEvents(input: {
   payments: PaymentEvent[]
   recoveries: RecoveryEvent[]
   liquid: number
+  latestPayment?: boolean
+  partRecovery?: boolean
 }): { liquid: number; reuse: number } {
   let liquid = input.liquid
   let reuse = 0
@@ -157,7 +167,9 @@ export function applyDueEvents(input: {
     const invoice = input.invoices.get(payment.invoiceId)
     if (!invoice) continue
     invoice.settled += payment.amount
-    invoice.customerPaidAt = payment.at
+    invoice.customerPaidAt = input.latestPayment
+      ? Math.max(invoice.customerPaidAt ?? 0, payment.at)
+      : payment.at
     payment.amount = 0
   }
   for (const recovery of input.recoveries) {
@@ -165,7 +177,16 @@ export function applyDueEvents(input: {
     liquid += recovery.amount
     reuse += recovery.amount
     const invoice = input.invoices.get(recovery.invoiceId)
-    if (invoice) invoice.recoveredAt = recovery.at
+    if (invoice) {
+      if (input.partRecovery) {
+        invoice.recoveredAmount = (invoice.recoveredAmount ?? 0) + recovery.amount
+        if (invoice.recoveredAmount + 1e-9 >= invoice.funded && invoice.funded > 0) {
+          invoice.recoveredAt = recovery.at
+        }
+      } else {
+        invoice.recoveredAt = recovery.at
+      }
+    }
     recovery.amount = 0
   }
   return { liquid, reuse }

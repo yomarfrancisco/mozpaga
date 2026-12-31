@@ -485,6 +485,41 @@ export function worldFor(condition: WithinBankCondition): WorldSpec {
   }
 }
 
+export type ClockScheduleName = 'equal' | 'customer-only' | 'recovery-only' | 'aligned' | 'opposing'
+
+export const CLOCK_SCHEDULES: Record<ClockScheduleName, { customer: [number, number, number, number]; recovery: [number, number, number, number] }> = {
+  equal: { customer: [11, 11, 11, 11], recovery: [10, 10, 10, 10] },
+  'customer-only': { customer: [6, 16, 7, 15], recovery: [10, 10, 10, 10] },
+  'recovery-only': { customer: [11, 11, 11, 11], recovery: [14, 6, 13, 7] },
+  aligned: { customer: [6, 16, 7, 15], recovery: [6, 14, 7, 13] },
+  opposing: { customer: [6, 16, 7, 15], recovery: [14, 6, 13, 7] },
+}
+
+/** Matched-clock world: equal access, common queue response, declared base clocks. */
+export function matchedClockWorld(schedule: ClockScheduleName): WorldSpec {
+  const clocks = CLOCK_SCHEDULES[schedule]
+  const built = twoByTwo({
+    access: [50, 50, 50, 50],
+    customer: clocks.customer,
+    recovery: clocks.recovery,
+    queueCongested: [2, 2, 2, 2],
+  })
+  return {
+    condition: schedule === 'equal' ? 'homogeneous' : 'strong-heterogeneity',
+    banks: built.banks,
+    paths: built.paths,
+    resources: resourcesFor(built.paths, built.banks),
+    observationKeep: 1,
+    stochasticClocks: false,
+    contractionFromCycle: null,
+    contractionUntilCycle: null,
+    favouritismSwitchAt: null,
+    gradualFromCycle: null,
+    siblingSwitchAt: null,
+    bankShockAt: null,
+  }
+}
+
 export function applyCycleMutations(world: WorldSpec, cycle: number): WorldSpec {
   let paths = world.paths
   if (world.gradualFromCycle != null && cycle >= world.gradualFromCycle) {

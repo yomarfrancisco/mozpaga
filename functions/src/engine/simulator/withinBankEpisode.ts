@@ -13,7 +13,7 @@ import {
   type PaymentEvent,
   type RecoveryEvent,
 } from './demandLedger'
-import { estimatePaths, usesSharedConstraintEstimates, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
+import { estimatePaths, usesSharedConstraintEstimates, type DurationEstimator, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
 import {
   CUSTOMER_DEADLINE_HOURS,
   DRAIN_HOURS,
@@ -32,10 +32,15 @@ import {
   planOfflineDay,
   realisedClocks,
   worldFor,
+  matchedClockWorld,
+  type ClockScheduleName,
   type WithinBankCondition,
   type WithinBankPath,
   type WorldSpec,
 } from './withinBankWorld'
+
+export type ManuscriptSpec = 'archived' | 'manuscript-v2' | 'manuscript-v2-ledger'
+export type TieBreakRule = 'identifier' | 'priority' | 'episode-random' | 'decision-random'
 
 export type AdmissionRule =
   | 'accept-all'
@@ -207,6 +212,9 @@ function rankPaths(input: {
   paths: WithinBankPath[]
   liquid?: number
   openNeed?: number
+  tieBreak?: TieBreakRule
+  priorityOrder?: string[]
+  decisionRng?: () => number
 }): Array<{ path: WithinBankPath; access: number }> {
   const scarce = (input.liquid ?? 0) + 1e-9 < (input.openNeed ?? 0) + 8
   const recoveryFirst = input.allocator === 'recovery-aware' || (input.allocator === 'state-recovery' && scarce)
@@ -230,7 +238,14 @@ function rankPaths(input: {
       const time = recoveryFirst
         ? a.estimate.recoveryHours - b.estimate.recoveryHours || a.estimate.customerHours - b.estimate.customerHours
         : a.estimate.customerHours - b.estimate.customerHours || a.estimate.recoveryHours - b.estimate.recoveryHours
-      return Number(b.onTime) - Number(a.onTime) || explore || time || (a.path.id < b.path.id ? -1 : 1)
+      const tie = (() => {
+        if (input.tieBreak === 'decision-random' && input.decisionRng) return input.decisionRng() - 0.5
+        if ((input.tieBreak === 'priority' || input.tieBreak === 'episode-random') && input.priorityOrder?.length) {
+          return input.priorityOrder.indexOf(a.path.id) - input.priorityOrder.indexOf(b.path.id)
+        }
+        return a.path.id < b.path.id ? -1 : 1
+      })()
+      return Number(b.onTime) - Number(a.onTime) || explore || time || tie
     })
     .map((row) => ({ path: row.path, access: row.access }))
 }
@@ -264,14 +279,40 @@ export function runWithinBankEpisode(input: {
   oracleCustomer?: boolean
   oracleRecovery?: boolean
   oracleCapacity?: boolean
+  spec?: ManuscriptSpec
+  priorityOrder?: string[]
+  tieBreak?: TieBreakRule
+  tieSeed?: number
+  estimator?: DurationEstimator
+  clockSchedule?: ClockScheduleName
 }): WithinBankEpisode {
   if (input.seed >= 7000 && input.seed <= 7099) {
     throw new Error('evaluation seeds stay closed')
   }
+  const spec = input.spec ?? 'archived'
+  const manuscript = spec !== 'archived'
+  const partRecovery = spec === 'manuscript-v2-ledger'
   const admission = input.admission ?? 'accept-all'
   const allocator = input.allocator ?? 'customer-first'
-  const explore = input.explore ?? allocator === 'recovery-aware'
-  let world = worldFor(input.condition)
+  const explore = input.explore ?? (manuscript ? false : allocator === 'recovery-aware')
+  const estimator = input.estimator ?? 'completed-mean'
+  const tieBreak = input.tieBreak ?? (input.priorityOrder ? 'priority' : 'identifier')
+  let world = input.clockSchedule ? matchedClockWorld(input.clockSchedule) : worldFor(input.condition)
+  const pendingEvents = new Map<PathObservation, { customerAt: number; recoveryAt: number }>()
+  const tieRng = mulberry32(mixSeed(input.tieSeed ?? input.seed, 91, 17, 3))
+  const episodeOrder = (() => {
+    const ids = world.paths.map((path) => path.id)
+    if (tieBreak === 'priority' && input.priorityOrder?.length) return input.priorityOrder
+    if (tieBreak === 'episode-random' || tieBreak === 'decision-random') {
+      const order = [...ids]
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(tieRng() * (i + 1))
+        ;[order[i], order[j]] = [order[j]!, order[i]!]
+      }
+      return order
+    }
+    return ids
+  })()
   const cycles = input.cycles ?? WITHIN_BANK_CYCLES
   let liquid = input.openingZar ?? 30
   const observations: PathObservation[] = []
@@ -361,10 +402,28 @@ export function runWithinBankEpisode(input: {
     const hours = bankingDay ? Array.from({ length: 19 }, (_, hour) => hour) : [0]
     for (const hour of hours) {
       const now = cycle * 24 + hour
-      const due = applyDueEvents({ now, invoices: invoiceMap, payments, recoveries, liquid })
+      const due = applyDueEvents({
+        now,
+        invoices: invoiceMap,
+        payments,
+        recoveries,
+        liquid,
+        latestPayment: manuscript,
+        partRecovery,
+      })
       reuse += due.reuse
       capitalRecovered += Math.max(0, due.liquid - liquid)
       liquid = due.liquid
+      if (manuscript) {
+        for (const [observation, event] of pendingEvents) {
+          if (observation.customerHours == null && now + 1e-9 >= event.customerAt) {
+            observation.customerHours = event.customerAt - (observation.fundedAt ?? event.customerAt)
+          }
+          if (observation.recoveryHours == null && now + 1e-9 >= event.recoveryAt) {
+            observation.recoveryHours = event.recoveryAt - (observation.fundedAt ?? event.recoveryAt)
+          }
+        }
+      }
       if (!bankingDay) continue
       idleCapitalHours += Math.max(0, liquid)
 
@@ -381,7 +440,7 @@ export function runWithinBankEpisode(input: {
           .reduce((sum, row) => sum + Math.max(0, row.amount - row.funded), 0)
         let recoveryPredicateFalseNow = 0
         const recoveriesBeforeDeadline = invoices
-          .filter((row) => row.funded > 0 && row.recoveredAt == null && row.acceptedAt != null)
+          .filter((row) => unrecoveredCapital(row) > 1e-9 && row.acceptedAt != null)
           .reduce((sum, row) => {
             recoveryPredicateChecks += 1
             const timingOk = (row.acceptedAt ?? now) + 12 <= now + CUSTOMER_DEADLINE_HOURS
@@ -390,7 +449,7 @@ export function runWithinBankEpisode(input: {
               recoveryPredicateFalseNow += 1
             }
             if ((row.acceptedAt ?? now) + 12 < now) overdueRecoveryCounted += 1
-            return sum + (timingOk ? row.funded : 0)
+            return sum + (timingOk ? unrecoveredCapital(row) : 0)
           }, 0)
         unfundedCountedAsRecovery += invoices
           .filter((row) => row.acceptedAt != null && row.funded <= 1e-9 && row.recoveredAt == null)
@@ -407,6 +466,8 @@ export function runWithinBankEpisode(input: {
           observations,
           recentLimit: input.recentLimit,
           memory: input.memory,
+          estimator,
+          now,
           trueNow:
             input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
               ? {
@@ -455,16 +516,16 @@ export function runWithinBankEpisode(input: {
           oracleCapacity: input.oracleCapacity === true,
         })
         const estimatedRecoveries = invoices
-          .filter((row) => row.funded > 0 && row.recoveredAt == null && row.acceptedAt != null)
+          .filter((row) => unrecoveredCapital(row) > 1e-9 && row.acceptedAt != null)
           .reduce((sum, row) => {
             const started = fundedAt.get(row.id) ?? row.acceptedAt ?? now
             const pathRecovery = clockEstimates.find((estimate) => estimate.pathId === row.pathId)?.recoveryHours ?? 12
-            return started + pathRecovery <= now + CUSTOMER_DEADLINE_HOURS ? sum + row.funded : sum
+            return started + pathRecovery <= now + CUSTOMER_DEADLINE_HOURS ? sum + unrecoveredCapital(row) : sum
           }, 0)
         const capitalOk = liquid + recoveriesBeforeDeadline + 1e-9 >= openNeed + invoice.amount
         const recycleCapitalOk = liquid + estimatedRecoveries + 1e-9 >= openNeed + invoice.amount
         const clockNeed = admission === 'reliable-safe' ? clockBufferHours : clockMarginHours
-        const sharedAdmission = usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
+        const sharedAdmission = manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
         const rankedForAdmission = rankPaths({
           estimates: clockEstimates,
           remainingEst,
@@ -475,6 +536,9 @@ export function runWithinBankEpisode(input: {
           paths: world.paths,
           liquid,
           openNeed,
+          tieBreak,
+          priorityOrder: episodeOrder,
+          decisionRng: tieBreak === 'decision-random' ? tieRng : undefined,
         })
         const chosen = rankedForAdmission[0]
         const chosenEstimate = chosen ? clockEstimates.find((row) => row.pathId === chosen.path.id) : undefined
@@ -559,7 +623,7 @@ export function runWithinBankEpisode(input: {
             amount: invoice.amount,
             accepted: invoice.acceptedAt === now,
             liquid,
-            inFlight: invoices.reduce((sum, row) => sum + (row.recoveredAt == null ? row.funded : 0), 0),
+            inFlight: invoices.reduce((sum, row) => sum + Math.max(0, row.funded - (row.recoveredAmount ?? (row.recoveredAt == null ? 0 : row.funded))), 0),
             unfundedBook: openNeed,
             unsettledObligations: unsettled,
             recoveriesCounted: recoveriesBeforeDeadline,
@@ -634,6 +698,8 @@ export function runWithinBankEpisode(input: {
           observations,
           recentLimit: input.recentLimit,
           memory: input.memory,
+          estimator,
+          now,
           trueNow:
             input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
               ? {
@@ -677,18 +743,24 @@ export function runWithinBankEpisode(input: {
                   paths: world.paths,
                   liquid,
                   openNeed: openNeedNow(open),
+                  tieBreak,
+                  priorityOrder: episodeOrder,
+                  decisionRng: tieBreak === 'decision-random' ? tieRng : undefined,
                 }).filter((row) => row.path.id !== plannedPath.id),
               ]
             : rankPaths({
                 estimates,
                 remainingEst: input.mode === 'clairvoyant-current' || input.mode === 'offline-day' ? remaining : remainingEst,
                 hoursLeft,
-                shared: usesSharedConstraintEstimates(input.mode) || input.mode === 'bank',
+                shared: manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank',
                 allocator,
                 explore,
                 paths: world.paths,
                 liquid,
                 openNeed: openNeedNow(open),
+                tieBreak,
+                priorityOrder: episodeOrder,
+                decisionRng: tieBreak === 'decision-random' ? tieRng : undefined,
               })
         for (const candidate of ranked) {
           if (!candidate.path) continue
@@ -723,7 +795,7 @@ export function runWithinBankEpisode(input: {
           unsettledAtDeploy += invoices
             .filter((row) => row.acceptedAt != null && (row.customerPaidAt == null || row.settled + 1e-9 < row.amount))
             .reduce((sum, row) => sum + row.amount, 0)
-          inFlightAtDeploy += invoices.reduce((sum, row) => sum + (row.recoveredAt == null ? row.funded : 0), 0)
+          inFlightAtDeploy += invoices.reduce((sum, row) => sum + Math.max(0, row.funded - (row.recoveredAmount ?? (row.recoveredAt == null ? 0 : row.funded))), 0)
           invoice.pathId = path.id
           if (input.trace && traces.length < 80) {
             const learned = estimates.find((row) => row.pathId === path.id)
@@ -754,14 +826,29 @@ export function runWithinBankEpisode(input: {
           const keep =
             world.observationKeep >= 1 || mulberry32(mixSeed(input.seed, cycle, 21, invoice.id.length + hour))() < world.observationKeep
           if (keep) {
-            observations.push({
-              pathId: path.id,
-              bankId: path.bankId,
-              amount: take,
-              declined: false,
-              customerHours: clocks.customer,
-              recoveryHours: clocks.recovery,
-            })
+            if (manuscript) {
+              const observation: PathObservation = {
+                pathId: path.id,
+                bankId: path.bankId,
+                amount: take,
+                declined: false,
+                fundedAt: now,
+              }
+              observations.push(observation)
+              pendingEvents.set(observation, {
+                customerAt: now + clocks.customer,
+                recoveryAt: now + clocks.recovery,
+              })
+            } else {
+              observations.push({
+                pathId: path.id,
+                bankId: path.bankId,
+                amount: take,
+                declined: false,
+                customerHours: clocks.customer,
+                recoveryHours: clocks.recovery,
+              })
+            }
           }
           const learned = estimates.find((row) => row.pathId === path.id)
           if (learned) {
@@ -786,6 +873,8 @@ export function runWithinBankEpisode(input: {
       observations,
       recentLimit: input.recentLimit,
       memory: input.memory,
+      estimator,
+      now: cycle * 24 + 18,
     })
     cycleEstimates.push(
       Object.fromEntries(
@@ -796,7 +885,15 @@ export function runWithinBankEpisode(input: {
   }
 
   for (let now = 0; now <= horizon; now++) {
-    const due = applyDueEvents({ now, invoices: invoiceMap, payments, recoveries, liquid })
+    const due = applyDueEvents({
+      now,
+      invoices: invoiceMap,
+      payments,
+      recoveries,
+      liquid,
+      latestPayment: manuscript,
+      partRecovery,
+    })
     reuse += due.reuse
     liquid = due.liquid
   }
@@ -807,13 +904,14 @@ export function runWithinBankEpisode(input: {
         .filter((invoice) => Math.floor(invoice.arriveAt / 24) === cycle)
         .reduce((sum, invoice) => {
           if (invoice.acceptedAt == null || invoice.customerPaidAt == null) return sum
-          return invoice.customerPaidAt <= invoice.deadlineAt + 1e-9 ? sum + invoice.settled : sum
+          if (manuscript && (invoice.settled + 1e-9 < invoice.amount || invoice.funded + 1e-9 < invoice.amount)) return sum
+          return invoice.customerPaidAt <= invoice.deadlineAt + 1e-9 ? sum + (manuscript ? invoice.amount : invoice.settled) : sum
         }, 0)
     )
   }
 
   const scored = invoices.filter((invoice) => invoice.arriveAt + 1e-9 >= 0)
-  const score = scoreLedger(scored, horizon, { capitalHours })
+  const score = scoreLedger(scored, horizon, { capitalHours }, { fullInvoice: manuscript })
   const recon = reconcileDemand(score)
   let onTimeCount = 0
   let acceptedCount = 0
@@ -866,7 +964,7 @@ export function runWithinBankEpisode(input: {
     idleCapitalHours,
     carriedCapital,
     terminalLiquid: liquid,
-    inFlightEnd: scored.reduce((sum, invoice) => sum + (invoice.recoveredAt == null ? invoice.funded : 0), 0),
+    inFlightEnd: scored.reduce((sum, invoice) => sum + Math.max(0, invoice.funded - (invoice.recoveredAmount ?? (invoice.recoveredAt == null ? 0 : invoice.funded))), 0),
     outstandingAccepted: scored
       .filter((invoice) => invoice.acceptedAt != null && classifyInvoice(invoice, horizon) !== 'on-time')
       .reduce((sum, invoice) => sum + invoice.amount, 0),
@@ -976,11 +1074,11 @@ function jointBookFeasible(input: {
   )
   const need = open.reduce((sum, row) => sum + Math.max(0, row.amount - row.funded), 0) + input.invoice.amount
   const soon = input.invoices
-    .filter((row) => row.funded > 0 && row.recoveredAt == null && row.acceptedAt != null)
+    .filter((row) => unrecoveredCapital(row) > 1e-9 && row.acceptedAt != null)
     .reduce((sum, row) => {
       const pathEst = input.estimates.find((estimate) => estimate.pathId === row.pathId)
       const recoveryHours = pathEst?.recoveryHours ?? 12
-      return (row.acceptedAt ?? input.now) + recoveryHours <= input.now + CUSTOMER_DEADLINE_HOURS + 1e-9 ? sum + row.funded : sum
+      return (row.acceptedAt ?? input.now) + recoveryHours <= input.now + CUSTOMER_DEADLINE_HOURS + 1e-9 ? sum + unrecoveredCapital(row) : sum
     }, 0)
   if (input.liquid + soon + 1e-9 < need) return false
   const executable = input.estimates.reduce((sum, estimate) => sum + Math.max(0, Math.min(estimate.access, estimate.bankPool)), 0)
@@ -991,6 +1089,12 @@ function jointBookFeasible(input: {
 
 function openNeedNow(open: LedgerInvoice[]): number {
   return open.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - invoice.funded), 0)
+}
+
+/** Capital still outstanding on an invoice. Partial recovery reduces this remainder. */
+export function unrecoveredCapital(invoice: Pick<LedgerInvoice, 'funded' | 'recoveredAt' | 'recoveredAmount'>): number {
+  if (invoice.recoveredAmount != null) return Math.max(0, invoice.funded - invoice.recoveredAmount)
+  return invoice.recoveredAt == null ? Math.max(0, invoice.funded) : 0
 }
 
 export function dayPhysicalBoundForSeed(seed: number, condition: WithinBankCondition, openingZar = 30): number {

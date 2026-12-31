@@ -24,7 +24,13 @@ export type PathObservation = {
   declined: boolean
   customerHours?: number
   recoveryHours?: number
+  fundedAt?: number
 }
+
+export type DurationEstimator = 'completed-mean' | 'km-rmst'
+
+export const KM_HORIZON_HOURS = 24
+export const KM_SPARSE_COMPLETED = 3
 
 export type PathEstimate = {
   pathId: string
@@ -61,6 +67,61 @@ function variance(values: number[]): number {
   return values.reduce((sum, value) => sum + (value - m) ** 2, 0) / (values.length - 1)
 }
 
+/**
+ * Kaplan–Meier restricted mean duration.
+ * Horizon is 24 hours. Completed durations are events. Pending durations
+ * contribute only the elapsed lower bound now - fundedAt. Future event
+ * times are not used. If fewer than three completions exist, fall back to
+ * the larger of the 12-hour prior, the completed mean, and the mean lower
+ * bound. If the survival curve remains positive at the last support point
+ * before the horizon, hold that survival value through the horizon.
+ */
+export function kmRestrictedMean(input: {
+  completed: number[]
+  censored: number[]
+  horizon?: number
+  prior?: number
+}): number {
+  const horizon = input.horizon ?? KM_HORIZON_HOURS
+  const prior = input.prior ?? PRIOR_CUSTOMER
+  const completed = input.completed.filter((value) => Number.isFinite(value) && value >= 0)
+  const censored = input.censored.filter((value) => Number.isFinite(value) && value >= 0)
+  if (completed.length < KM_SPARSE_COMPLETED) {
+    const lower = [...completed, ...censored]
+    if (!lower.length) return prior
+    return Math.max(prior, mean(completed, 0) || 0, mean(lower, prior))
+  }
+  type Point = { time: number; event: boolean }
+  const points: Point[] = [
+    ...completed.map((time) => ({ time: Math.min(time, horizon), event: time <= horizon + 1e-12 })),
+    ...censored.map((time) => ({ time: Math.min(time, horizon), event: false })),
+  ].sort((a, b) => a.time - b.time || Number(b.event) - Number(a.event))
+  let atRisk = points.length
+  let survival = 1
+  let previous = 0
+  let area = 0
+  let index = 0
+  while (index < points.length) {
+    const time = points[index]!.time
+    if (time > previous) {
+      area += survival * (Math.min(time, horizon) - previous)
+      previous = time
+    }
+    let events = 0
+    let censoredHere = 0
+    while (index < points.length && Math.abs(points[index]!.time - time) <= 1e-12) {
+      if (points[index]!.event) events += 1
+      else censoredHere += 1
+      index += 1
+    }
+    if (atRisk > 0 && events > 0) survival *= 1 - events / atRisk
+    atRisk -= events + censoredHere
+    if (previous >= horizon - 1e-12) break
+  }
+  if (previous < horizon) area += survival * (horizon - previous)
+  return Math.max(1, area)
+}
+
 function adaptiveShrink(direct: number[], siblingMeans: number[], parent: number): number {
   if (!direct.length) return parent
   const pathMean = mean(direct, parent)
@@ -83,12 +144,23 @@ export function selectMemory(observations: PathObservation[], memory: MemoryMode
   return Math.abs(recentMean - olderMean) > 2.5 ? observations.slice(-6) : observations
 }
 
+function clockSample(rows: PathObservation[], clock: 'customerHours' | 'recoveryHours', now: number | undefined, estimator: DurationEstimator, prior: number): number {
+  const completed = rows.map((row) => row[clock]).filter((value): value is number => value != null)
+  if (estimator !== 'km-rmst' || now == null) return mean(completed, prior)
+  const censored = rows
+    .filter((row) => row[clock] == null && row.fundedAt != null)
+    .map((row) => Math.max(0, now - row.fundedAt!))
+  return kmRestrictedMean({ completed, censored, prior })
+}
+
 export function estimatePaths(input: {
   mode: InfoMode
   paths: WithinBankPath[]
   observations: PathObservation[]
   recentLimit?: number
   memory?: MemoryMode
+  estimator?: DurationEstimator
+  now?: number
   trueNow?: {
     customerHours: Record<string, number>
     recoveryHours: Record<string, number>
@@ -123,12 +195,17 @@ export function estimatePaths(input: {
     const bankRows = byBank.get(path.bankId) || []
     const directOk = direct.filter((row) => !row.declined)
     const bankOk = bankRows.filter((row) => !row.declined)
+    const estimator = input.estimator ?? 'completed-mean'
     const directCustomer = directOk.map((row) => row.customerHours).filter((value): value is number => value != null)
     const bankCustomer = bankOk.map((row) => row.customerHours).filter((value): value is number => value != null)
     const directRecovery = directOk.map((row) => row.recoveryHours).filter((value): value is number => value != null)
     const bankRecovery = bankOk.map((row) => row.recoveryHours).filter((value): value is number => value != null)
     const directAccess = directOk.map((row) => row.amount)
     const bankAccess = bankOk.map((row) => row.amount)
+    const pathCustomer = clockSample(directOk, 'customerHours', input.now, estimator, PRIOR_CUSTOMER)
+    const pathRecovery = clockSample(directOk, 'recoveryHours', input.now, estimator, PRIOR_RECOVERY)
+    const bankCustomerEst = clockSample(bankOk, 'customerHours', input.now, estimator, PRIOR_CUSTOMER)
+    const bankRecoveryEst = clockSample(bankOk, 'recoveryHours', input.now, estimator, PRIOR_RECOVERY)
 
     if (input.mode === 'none') {
       return {
@@ -148,8 +225,8 @@ export function estimatePaths(input: {
       return {
         pathId: path.id,
         bankId: path.bankId,
-        customerHours: mean(bankCustomer, PRIOR_CUSTOMER),
-        recoveryHours: mean(bankRecovery, PRIOR_RECOVERY),
+        customerHours: bankCustomerEst,
+        recoveryHours: bankRecoveryEst,
         access: Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS)),
         bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
         directCount: 0,
@@ -162,8 +239,8 @@ export function estimatePaths(input: {
       return {
         pathId: path.id,
         bankId: path.bankId,
-        customerHours: mean(directCustomer, PRIOR_CUSTOMER),
-        recoveryHours: mean(directRecovery, PRIOR_RECOVERY),
+        customerHours: pathCustomer,
+        recoveryHours: pathRecovery,
         access: Math.max(PRIOR_ACCESS, mean(directAccess, PRIOR_ACCESS)),
         bankPool: PRIOR_BANK,
         directCount: directCustomer.length,
@@ -172,24 +249,28 @@ export function estimatePaths(input: {
       }
     }
 
-    const bankCustomerMean = mean(bankCustomer, PRIOR_CUSTOMER)
-    const bankRecoveryMean = mean(bankRecovery, PRIOR_RECOVERY)
+    const bankCustomerMean = bankCustomerEst
+    const bankRecoveryMean = bankRecoveryEst
     const siblingCustomer = input.paths
       .filter((row) => row.bankId === path.bankId)
-      .map((row) => mean((byPath.get(row.id) || []).filter((obs) => !obs.declined).map((obs) => obs.customerHours).filter((value): value is number => value != null), Number.NaN))
+      .map((row) => clockSample((byPath.get(row.id) || []).filter((obs) => !obs.declined), 'customerHours', input.now, estimator, Number.NaN))
       .filter((value) => Number.isFinite(value))
     const siblingRecovery = input.paths
       .filter((row) => row.bankId === path.bankId)
-      .map((row) => mean((byPath.get(row.id) || []).filter((obs) => !obs.declined).map((obs) => obs.recoveryHours).filter((value): value is number => value != null), Number.NaN))
+      .map((row) => clockSample((byPath.get(row.id) || []).filter((obs) => !obs.declined), 'recoveryHours', input.now, estimator, Number.NaN))
       .filter((value) => Number.isFinite(value))
     const customerHours =
-      input.mode === 'hierarchical-adaptive'
-        ? adaptiveShrink(directCustomer, siblingCustomer, bankCustomerMean)
-        : shrink(directCustomer, bankCustomerMean)
+      estimator === 'km-rmst'
+        ? pathCustomer
+        : input.mode === 'hierarchical-adaptive'
+          ? adaptiveShrink(directCustomer, siblingCustomer, bankCustomerMean)
+          : shrink(directCustomer, bankCustomerMean)
     const recoveryHours =
-      input.mode === 'hierarchical-adaptive'
-        ? adaptiveShrink(directRecovery, siblingRecovery, bankRecoveryMean)
-        : shrink(directRecovery, bankRecoveryMean)
+      estimator === 'km-rmst'
+        ? pathRecovery
+        : input.mode === 'hierarchical-adaptive'
+          ? adaptiveShrink(directRecovery, siblingRecovery, bankRecoveryMean)
+          : shrink(directRecovery, bankRecoveryMean)
     return {
       pathId: path.id,
       bankId: path.bankId,

@@ -1,0 +1,188 @@
+{
+  "proposition2": {
+    "checks": 3050,
+    "failures": [],
+    "passed": true,
+    "statement": "On every enumerated instance with n<=6, accepting min(n,k,M) invoices in the first window maximises expected timely payments, including the binding cases M<2n."
+  },
+  "tableA": [
+    {
+      "k": 0,
+      "M": 8,
+      "bank": 0,
+      "signal": 0,
+      "gain": 0,
+      "equivalent": 0
+    },
+    {
+      "k": 1,
+      "M": 8,
+      "bank": 1.5,
+      "signal": 2,
+      "gain": 0.5,
+      "equivalent": 2
+    },
+    {
+      "k": 2,
+      "M": 8,
+      "bank": 3,
+      "signal": 4,
+      "gain": 1,
+      "equivalent": 3
+    },
+    {
+      "k": 3,
+      "M": 8,
+      "bank": 4.5,
+      "signal": 6,
+      "gain": 1.5,
+      "equivalent": 4
+    },
+    {
+      "k": 4,
+      "M": 8,
+      "bank": 6,
+      "signal": 8,
+      "gain": 2,
+      "equivalent": 8
+    },
+    {
+      "k": 5,
+      "M": 8,
+      "bank": 6.9375,
+      "signal": 8,
+      "gain": 1.0625,
+      "equivalent": 8
+    },
+    {
+      "k": 6,
+      "M": 8,
+      "bank": 7.625,
+      "signal": 8,
+      "gain": 0.375,
+      "equivalent": 8
+    },
+    {
+      "k": 7,
+      "M": 8,
+      "bank": 7.9375,
+      "signal": 8,
+      "gain": 0.0625,
+      "equivalent": 8
+    },
+    {
+      "k": 8,
+      "M": 8,
+      "bank": 8,
+      "signal": 8,
+      "gain": 0,
+      "equivalent": 8
+    },
+    {
+      "k": 0,
+      "M": 6,
+      "bank": 0,
+      "signal": 0,
+      "gain": 0,
+      "equivalent": 0
+    },
+    {
+      "k": 1,
+      "M": 6,
+      "bank": 1.5,
+      "signal": 2,
+      "gain": 0.5,
+      "equivalent": 2
+    },
+    {
+      "k": 2,
+      "M": 6,
+      "bank": 3,
+      "signal": 4,
+      "gain": 1,
+      "equivalent": 3
+    },
+    {
+      "k": 3,
+      "M": 6,
+      "bank": 4.5,
+      "signal": 6,
+      "gain": 1.5,
+      "equivalent": 6
+    },
+    {
+      "k": 4,
+      "M": 6,
+      "bank": 5.625,
+      "signal": 6,
+      "gain": 0.375,
+      "equivalent": 6
+    },
+    {
+      "k": 5,
+      "M": 6,
+      "bank": 5.9375,
+      "signal": 6,
+      "gain": 0.0625,
+      "equivalent": 6
+    },
+    {
+      "k": 6,
+      "M": 6,
+      "bank": 6,
+      "signal": 6,
+      "gain": 0,
+      "equivalent": 6
+    },
+    {
+      "k": 7,
+      "M": 6,
+      "bank": 6,
+      "signal": 6,
+      "gain": 0,
+      "equivalent": 6
+    },
+    {
+      "k": 8,
+      "M": 6,
+      "bank": 6,
+      "signal": 6,
+      "gain": 0,
+      "equivalent": 6
+    }
+  ],
+  "capitalEquivalentExample": {
+    "k": 4,
+    "M": 8,
+    "uninformed": 6,
+    "informed": 8,
+    "sevenUninformed": 7.9375,
+    "matchingRequires": 8
+  },
+  "bindingSharedConstraint": {
+    "n": 4,
+    "k": 4,
+    "M": 6,
+    "uninformed": 5.625,
+    "informed": 6,
+    "gain": 0.375,
+    "maximizersUninformed": [
+      4
+    ],
+    "maximizersInformed": [
+      2,
+      3,
+      4
+    ],
+    "note": "When M<2n the same maximising rule remains optimal on the enumerated grid. Information can still have value if cash, not M, is the scarce second-window resource. If M<=k and the first window already fills M, later reuse cannot raise throughput."
+  },
+  "saturatedLimit": {
+    "n": 4,
+    "k": 6,
+    "M": 6,
+    "uninformed": 6,
+    "informed": 6,
+    "gain": 0
+  },
+  "extension": "The exhaustive check supports the same first-window rule for M<2n on small instances. This is a numerical verification, not a new theorem. A proof for the binding case would need the same coupling argument with M replacing 2n in the feasible set."
+}
