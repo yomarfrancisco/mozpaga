@@ -1,0 +1,394 @@
+{
+  "generatedAt": "2026-12-31T19:19:26.671Z",
+  "smoke": true,
+  "baselineCommit": "903acf67da05816f093fc32d65af719f963cc0a2",
+  "unit": {
+    "aligned": {
+      "meanC": 1.5,
+      "meanR": 1.5,
+      "meanMax": 1.5,
+      "rate": 0.6666666666666666
+    },
+    "crossed": {
+      "meanC": 1.5,
+      "meanR": 1.5,
+      "meanMax": 2,
+      "rate": 0.5
+    },
+    "independent": {
+      "meanC": 1.5,
+      "meanR": 1.5,
+      "meanMax": 1.75,
+      "rate": 0.5714285714285714
+    },
+    "relativeRateGap": 0.33333333333333326
+  },
+  "twoWindowN1": {
+    "aligned": {
+      "window1": 1,
+      "expectedWindow2": 0.5,
+      "expectedTotal": 1.5,
+      "expectedMismatch": 0,
+      "expectedCustomerReleases": 0.5,
+      "expectedCapitalReleases": 0.5
+    },
+    "crossed": {
+      "window1": 1,
+      "expectedWindow2": 0,
+      "expectedTotal": 1,
+      "expectedMismatch": 1,
+      "expectedCustomerReleases": 0.5,
+      "expectedCapitalReleases": 0.5
+    }
+  },
+  "twoWindowN8": {
+    "alignedIndependent": {
+      "window1": 8,
+      "expectedWindow2": 4,
+      "expectedTotal": 12,
+      "expectedMismatch": 0,
+      "expectedCustomerReleases": 4,
+      "expectedCapitalReleases": 4
+    },
+    "crossedIndependent": {
+      "window1": 8,
+      "expectedWindow2": 2.90625,
+      "expectedTotal": 10.90625,
+      "expectedMismatch": 2.1875,
+      "expectedCustomerReleases": 4,
+      "expectedCapitalReleases": 4
+    },
+    "alignedCommon": {
+      "window1": 8,
+      "expectedWindow2": 4,
+      "expectedTotal": 12,
+      "expectedMismatch": 0,
+      "expectedCustomerReleases": 4,
+      "expectedCapitalReleases": 4
+    },
+    "crossedCommon": {
+      "window1": 8,
+      "expectedWindow2": 0,
+      "expectedTotal": 8,
+      "expectedMismatch": 8,
+      "expectedCustomerReleases": 4,
+      "expectedCapitalReleases": 4
+    }
+  },
+  "scaling": [
+    {
+      "n": 1,
+      "alignedIndependentWindow2": 0.5,
+      "crossedIndependentWindow2": 0,
+      "independentGap": 0.5,
+      "independentRelativeGap": 0.5,
+      "independentMismatch": 1,
+      "crossedClosedForm": 0,
+      "alignedCommonWindow2": 0.5,
+      "crossedCommonWindow2": 0,
+      "commonGap": 0.5,
+      "commonRelativeGap": 0.5
+    },
+    {
+      "n": 2,
+      "alignedIndependentWindow2": 1,
+      "crossedIndependentWindow2": 0.5,
+      "independentGap": 0.5,
+      "independentRelativeGap": 0.25,
+      "independentMismatch": 1,
+      "crossedClosedForm": 0.5,
+      "alignedCommonWindow2": 1,
+      "crossedCommonWindow2": 0,
+      "commonGap": 1,
+      "commonRelativeGap": 0.5
+    },
+    {
+      "n": 4,
+      "alignedIndependentWindow2": 2,
+      "crossedIndependentWindow2": 1.25,
+      "independentGap": 0.75,
+      "independentRelativeGap": 0.1875,
+      "independentMismatch": 1.5,
+      "crossedClosedForm": 1.25,
+      "alignedCommonWindow2": 2,
+      "crossedCommonWindow2": 0,
+      "commonGap": 2,
+      "commonRelativeGap": 0.5
+    },
+    {
+      "n": 8,
+      "alignedIndependentWindow2": 4,
+      "crossedIndependentWindow2": 2.90625,
+      "independentGap": 1.09375,
+      "independentRelativeGap": 0.13671875,
+      "independentMismatch": 2.1875,
+      "crossedClosedForm": 2.90625,
+      "alignedCommonWindow2": 4,
+      "crossedCommonWindow2": 0,
+      "commonGap": 4,
+      "commonRelativeGap": 0.5
+    },
+    {
+      "n": 16,
+      "alignedIndependentWindow2": 8,
+      "crossedIndependentWindow2": 6.428955078125,
+      "independentGap": 1.571044921875,
+      "independentRelativeGap": 0.0981903076171875,
+      "independentMismatch": 3.14208984375,
+      "crossedClosedForm": 6.428955078125,
+      "alignedCommonWindow2": 8,
+      "crossedCommonWindow2": 0,
+      "commonGap": 8,
+      "commonRelativeGap": 0.5
+    }
+  ],
+  "unequal": [
+    {
+      "n": 4,
+      "capital": 3,
+      "exposure": 3,
+      "alignedTotal": 4.5,
+      "crossedTotal": 3.75,
+      "dependenceGap": 0.75,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 0.75
+    },
+    {
+      "n": 4,
+      "capital": 3,
+      "exposure": 4,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.25,
+      "dependenceGap": 0.25,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.25
+    },
+    {
+      "n": 4,
+      "capital": 3,
+      "exposure": 5,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.375,
+      "dependenceGap": 0.125,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.375
+    },
+    {
+      "n": 4,
+      "capital": 3,
+      "exposure": 8,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.5,
+      "dependenceGap": 0,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.5
+    },
+    {
+      "n": 4,
+      "capital": 4,
+      "exposure": 3,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.25,
+      "dependenceGap": 0.25,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.25
+    },
+    {
+      "n": 4,
+      "capital": 4,
+      "exposure": 4,
+      "alignedTotal": 6,
+      "crossedTotal": 5.25,
+      "dependenceGap": 0.75,
+      "alignedWindow2": 2,
+      "crossedWindow2": 1.25
+    },
+    {
+      "n": 4,
+      "capital": 4,
+      "exposure": 5,
+      "alignedTotal": 6,
+      "crossedTotal": 5.5625,
+      "dependenceGap": 0.4375,
+      "alignedWindow2": 2,
+      "crossedWindow2": 1.5625
+    },
+    {
+      "n": 4,
+      "capital": 4,
+      "exposure": 8,
+      "alignedTotal": 6,
+      "crossedTotal": 6,
+      "dependenceGap": 0,
+      "alignedWindow2": 2,
+      "crossedWindow2": 2
+    },
+    {
+      "n": 4,
+      "capital": 5,
+      "exposure": 3,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.375,
+      "dependenceGap": 0.125,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.375
+    },
+    {
+      "n": 4,
+      "capital": 5,
+      "exposure": 4,
+      "alignedTotal": 6,
+      "crossedTotal": 5.5625,
+      "dependenceGap": 0.4375,
+      "alignedWindow2": 2,
+      "crossedWindow2": 1.5625
+    },
+    {
+      "n": 4,
+      "capital": 5,
+      "exposure": 5,
+      "alignedTotal": 6.9375,
+      "crossedTotal": 6.25,
+      "dependenceGap": 0.6875,
+      "alignedWindow2": 2.9375,
+      "crossedWindow2": 2.25
+    },
+    {
+      "n": 4,
+      "capital": 5,
+      "exposure": 8,
+      "alignedTotal": 6.9375,
+      "crossedTotal": 6.9375,
+      "dependenceGap": 0,
+      "alignedWindow2": 2.9375,
+      "crossedWindow2": 2.9375
+    },
+    {
+      "n": 4,
+      "capital": 8,
+      "exposure": 3,
+      "alignedTotal": 4.5,
+      "crossedTotal": 4.5,
+      "dependenceGap": 0,
+      "alignedWindow2": 1.5,
+      "crossedWindow2": 1.5
+    },
+    {
+      "n": 4,
+      "capital": 8,
+      "exposure": 4,
+      "alignedTotal": 6,
+      "crossedTotal": 6,
+      "dependenceGap": 0,
+      "alignedWindow2": 2,
+      "crossedWindow2": 2
+    },
+    {
+      "n": 4,
+      "capital": 8,
+      "exposure": 5,
+      "alignedTotal": 6.9375,
+      "crossedTotal": 6.9375,
+      "dependenceGap": 0,
+      "alignedWindow2": 2.9375,
+      "crossedWindow2": 2.9375
+    },
+    {
+      "n": 4,
+      "capital": 8,
+      "exposure": 8,
+      "alignedTotal": 8,
+      "crossedTotal": 8,
+      "dependenceGap": 0,
+      "alignedWindow2": 4,
+      "crossedWindow2": 4
+    }
+  ],
+  "information": {
+    "setup": {
+      "resources": {
+        "capital": 1,
+        "exposure": 1
+      },
+      "paths": 2,
+      "assignment": "One path is aligned and one is crossed, with equal prior probability. Path labels do not reveal the assignment.",
+      "marginals": "Both paths have P(C=1)=P(R=1)=1/2.",
+      "marginalAgent": "Knows both marginal laws and the prior, not the assignment. Observes no paired outcomes before the ranking decision.",
+      "jointAgent": "Knows the assignment, hence both joint laws."
+    },
+    "alignedHolding": 1.5,
+    "crossedHolding": 2,
+    "alignedRate": 0.6666666666666666,
+    "crossedRate": 0.5,
+    "marginalExpectedHolding": 1.75,
+    "marginalRate": 0.5714285714285714,
+    "jointRate": 0.6666666666666666,
+    "incrementalRate": 0.09523809523809523,
+    "incrementalRelative": 0.16666666666666666,
+    "twoWindowN1": {
+      "joint": 1.5,
+      "marginal": 1.25
+    }
+  },
+  "slackCapitalZeroValue": {
+    "n": 4,
+    "capital": 8,
+    "exposure": 4,
+    "alignedTotal": 6,
+    "crossedTotal": 6,
+    "dependenceGap": 0,
+    "interpretation": "Capital is slack after window 1. Window-2 throughput equals customer releases. Identical customer marginals give identical throughput, so joint-clock information has zero value."
+  },
+  "partialCommonShock": [
+    {
+      "n": 16,
+      "rho": 0,
+      "alignedWindow2": 8,
+      "crossedWindow2": 6.428955078125,
+      "gap": 1.571044921875,
+      "relativeGap": 0.0981903076171875
+    },
+    {
+      "n": 16,
+      "rho": 0.25,
+      "alignedWindow2": 8,
+      "crossedWindow2": 4.82171630859375,
+      "gap": 3.17828369140625,
+      "relativeGap": 0.19864273071289062
+    },
+    {
+      "n": 16,
+      "rho": 0.5,
+      "alignedWindow2": 8,
+      "crossedWindow2": 3.2144775390625,
+      "gap": 4.7855224609375,
+      "relativeGap": 0.29909515380859375
+    },
+    {
+      "n": 16,
+      "rho": 0.75,
+      "alignedWindow2": 8,
+      "crossedWindow2": 1.60723876953125,
+      "gap": 6.39276123046875,
+      "relativeGap": 0.3995475769042969
+    },
+    {
+      "n": 16,
+      "rho": 1,
+      "alignedWindow2": 8,
+      "crossedWindow2": 0,
+      "gap": 8,
+      "relativeGap": 0.5
+    }
+  ],
+  "identity": {
+    "minFormulaN8": true,
+    "closedFormMatches": true,
+    "unitRatesMatch": true,
+    "relativeGapOneThird": true,
+    "commonShockCrossedWindow2Zero": true,
+    "slackGapZero": true,
+    "informationStrict": true
+  },
+  "elapsedMs": 4
+}
