@@ -13,7 +13,7 @@ import {
   type PaymentEvent,
   type RecoveryEvent,
 } from './demandLedger'
-import { estimatePaths, usesSharedConstraintEstimates, type DurationEstimator, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
+import { estimatePaths, isMeanOracle, usesSharedConstraintEstimates, type CapacityEstimator, type DurationEstimator, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
 import {
   CUSTOMER_DEADLINE_HOURS,
   DRAIN_HOURS,
@@ -218,6 +218,10 @@ function rankPaths(input: {
 }): Array<{ path: WithinBankPath; access: number }> {
   const scarce = (input.liquid ?? 0) + 1e-9 < (input.openNeed ?? 0) + 8
   const recoveryFirst = input.allocator === 'recovery-aware' || (input.allocator === 'state-recovery' && scarce)
+  const decisionKeys = new Map<string, number>()
+  if (input.tieBreak === 'decision-random' && input.decisionRng) {
+    for (const estimate of input.estimates) decisionKeys.set(estimate.pathId, input.decisionRng())
+  }
   return input.estimates
     .map((estimate) => {
       const path = input.paths.find((row) => row.id === estimate.pathId)!
@@ -239,8 +243,10 @@ function rankPaths(input: {
         ? a.estimate.recoveryHours - b.estimate.recoveryHours || a.estimate.customerHours - b.estimate.customerHours
         : a.estimate.customerHours - b.estimate.customerHours || a.estimate.recoveryHours - b.estimate.recoveryHours
       const tie = (() => {
-        if (input.tieBreak === 'decision-random' && input.decisionRng) return input.decisionRng() - 0.5
-        if ((input.tieBreak === 'priority' || input.tieBreak === 'episode-random') && input.priorityOrder?.length) {
+        if (input.tieBreak === 'decision-random' && decisionKeys.size) {
+          return (decisionKeys.get(a.path.id) ?? 0) - (decisionKeys.get(b.path.id) ?? 0)
+        }
+        if ((input.tieBreak === 'priority' || input.tieBreak === 'episode-random' || input.tieBreak === 'decision-random') && input.priorityOrder?.length) {
           return input.priorityOrder.indexOf(a.path.id) - input.priorityOrder.indexOf(b.path.id)
         }
         return a.path.id < b.path.id ? -1 : 1
@@ -284,6 +290,7 @@ export function runWithinBankEpisode(input: {
   tieBreak?: TieBreakRule
   tieSeed?: number
   estimator?: DurationEstimator
+  capacityEstimator?: CapacityEstimator
   clockSchedule?: ClockScheduleName
 }): WithinBankEpisode {
   if (input.seed >= 7000 && input.seed <= 7099) {
@@ -296,6 +303,7 @@ export function runWithinBankEpisode(input: {
   const allocator = input.allocator ?? 'customer-first'
   const explore = input.explore ?? (manuscript ? false : allocator === 'recovery-aware')
   const estimator = input.estimator ?? 'completed-mean'
+  const capacityEstimator = input.capacityEstimator ?? 'legacy'
   const tieBreak = input.tieBreak ?? (input.priorityOrder ? 'priority' : 'identifier')
   let world = input.clockSchedule ? matchedClockWorld(input.clockSchedule) : worldFor(input.condition)
   const pendingEvents = new Map<PathObservation, { customerAt: number; recoveryAt: number }>()
@@ -467,6 +475,7 @@ export function runWithinBankEpisode(input: {
           recentLimit: input.recentLimit,
           memory: input.memory,
           estimator,
+          capacityEstimator,
           now,
           trueNow:
             input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
@@ -525,7 +534,7 @@ export function runWithinBankEpisode(input: {
         const capitalOk = liquid + recoveriesBeforeDeadline + 1e-9 >= openNeed + invoice.amount
         const recycleCapitalOk = liquid + estimatedRecoveries + 1e-9 >= openNeed + invoice.amount
         const clockNeed = admission === 'reliable-safe' ? clockBufferHours : clockMarginHours
-        const sharedAdmission = manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
+        const sharedAdmission = manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day' || isMeanOracle(input.mode)
         const rankedForAdmission = rankPaths({
           estimates: clockEstimates,
           remainingEst,
@@ -699,6 +708,7 @@ export function runWithinBankEpisode(input: {
           recentLimit: input.recentLimit,
           memory: input.memory,
           estimator,
+          capacityEstimator,
           now,
           trueNow:
             input.mode === 'clairvoyant-current' || input.mode === 'offline-day'
@@ -752,7 +762,7 @@ export function runWithinBankEpisode(input: {
                 estimates,
                 remainingEst: input.mode === 'clairvoyant-current' || input.mode === 'offline-day' ? remaining : remainingEst,
                 hoursLeft,
-                shared: manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank',
+                shared: manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || isMeanOracle(input.mode),
                 allocator,
                 explore,
                 paths: world.paths,
@@ -874,6 +884,7 @@ export function runWithinBankEpisode(input: {
       recentLimit: input.recentLimit,
       memory: input.memory,
       estimator,
+      capacityEstimator,
       now: cycle * 24 + 18,
     })
     cycleEstimates.push(

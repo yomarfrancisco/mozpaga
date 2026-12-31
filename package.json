@@ -20,6 +20,8 @@
     "research:figures": "tsx research/scripts/corridor-record.ts && tsx research/scripts/figures.ts",
     "research:paper": "tsx research/scripts/paper.ts",
     "research:paper:smoke": "tsx research/scripts/paper.ts --smoke",
+    "research:phase1": "tsx research/scripts/phase1.ts",
+    "research:phase1:smoke": "tsx research/scripts/phase1.ts --smoke",
     "replay:cycle": "tsx functions/src/vault/replayCapitalCycleCli.ts",
     "test:payout-journey": "tsx --test functions/src/treasury/payoutJourneyPlan.test.ts src/lib/payoutJourney/journeyStream.test.ts",
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",

@@ -14,6 +14,10 @@ export type InfoMode =
   | 'hierarchical-adaptive'
   | 'clairvoyant-current'
   | 'offline-day'
+  | 'oracle-path-mean'
+  | 'oracle-bank-mean'
+
+export type CapacityEstimator = 'legacy' | 'shared'
 
 export type MemoryMode = 'all' | 'recent12' | 'adaptive'
 
@@ -160,6 +164,7 @@ export function estimatePaths(input: {
   recentLimit?: number
   memory?: MemoryMode
   estimator?: DurationEstimator
+  capacityEstimator?: CapacityEstimator
   now?: number
   trueNow?: {
     customerHours: Record<string, number>
@@ -249,6 +254,35 @@ export function estimatePaths(input: {
       }
     }
 
+    if (input.mode === 'oracle-path-mean' || input.mode === 'oracle-bank-mean') {
+      const siblings = input.paths.filter((row) => row.bankId === path.bankId)
+      const customerHours =
+        input.mode === 'oracle-path-mean'
+          ? path.customerHours
+          : mean(
+              siblings.map((row) => row.customerHours),
+              PRIOR_CUSTOMER
+            )
+      const recoveryHours =
+        input.mode === 'oracle-path-mean'
+          ? path.recoveryHours
+          : mean(
+              siblings.map((row) => row.recoveryHours),
+              PRIOR_RECOVERY
+            )
+      return {
+        pathId: path.id,
+        bankId: path.bankId,
+        customerHours,
+        recoveryHours,
+        access: Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS)),
+        bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
+        directCount: 0,
+        borrowedCount: 0,
+        borrowedFrom: 'none',
+      }
+    }
+
     const bankCustomerMean = bankCustomerEst
     const bankRecoveryMean = bankRecoveryEst
     const siblingCustomer = input.paths
@@ -282,9 +316,31 @@ export function estimatePaths(input: {
       borrowedCount: directCustomer.length ? Math.max(0, bankCustomer.length - directCustomer.length) : bankCustomer.length,
       borrowedFrom: directCustomer.length ? 'path' : bankCustomer.length ? 'bank' : 'prior',
     }
+  }).map((estimate) => {
+    if (input.capacityEstimator !== 'shared') return estimate
+    if (input.mode === 'none' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day') return estimate
+    const bankRows = byBank.get(estimate.bankId) || []
+    const bankOk = bankRows.filter((row) => !row.declined)
+    const bankAccess = bankOk.map((row) => row.amount)
+    return {
+      ...estimate,
+      access: Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS)),
+      bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
+    }
   })
 }
 
 export function usesSharedConstraintEstimates(mode: InfoMode): boolean {
-  return mode === 'hierarchical-shared' || mode === 'hierarchical-adaptive' || mode === 'clairvoyant-current' || mode === 'offline-day'
+  return (
+    mode === 'hierarchical-shared' ||
+    mode === 'hierarchical-adaptive' ||
+    mode === 'clairvoyant-current' ||
+    mode === 'offline-day' ||
+    mode === 'oracle-path-mean' ||
+    mode === 'oracle-bank-mean'
+  )
+}
+
+export function isMeanOracle(mode: InfoMode): boolean {
+  return mode === 'oracle-path-mean' || mode === 'oracle-bank-mean'
 }
