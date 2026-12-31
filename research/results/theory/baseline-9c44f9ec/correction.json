@@ -1,0 +1,732 @@
+{
+  "generatedAt": "2026-12-31T17:56:05.327Z",
+  "smoke": false,
+  "baselineCommit": "354e12f6ba9853bb4f0a17001e5c454ceef633c0",
+  "proposition2": {
+    "checks": 1830,
+    "failures": [],
+    "passed": true
+  },
+  "greedy": {
+    "checks": 2880,
+    "failures": [],
+    "failureCount": 0,
+    "passed": true
+  },
+  "exposure": {
+    "recoveryLinkedK1H1Lag2": 2,
+    "paymentLinkedK1H1Lag2": 2,
+    "cumulativeExposureK1H1Lag2": 1,
+    "cumulativeBankAllowanceK1B1": 1,
+    "recoveryLinkedPermitsWindows1And3": true,
+    "differenceExample": {
+      "capital": 2,
+      "exposureCap": 1,
+      "lag": 2,
+      "paymentLinked": 3,
+      "recoveryLinked": 2,
+      "cumulativeExposure": 1,
+      "paymentExceedsRecovery": true
+    }
+  },
+  "capitalEquivalenceAudit": [
+    {
+      "demand": [
+        3,
+        3,
+        1,
+        1
+      ],
+      "lag": 2,
+      "pathCapital": 3,
+      "bankCapital": 6,
+      "equivalent": 3,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    },
+    {
+      "demand": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "lag": 2,
+      "pathCapital": 2,
+      "bankCapital": 4,
+      "equivalent": 2,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    },
+    {
+      "demand": [
+        2,
+        2,
+        2
+      ],
+      "lag": 3,
+      "pathCapital": 2,
+      "bankCapital": 6,
+      "equivalent": 4,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    },
+    {
+      "demand": [
+        1,
+        0,
+        4,
+        1
+      ],
+      "lag": 2,
+      "pathCapital": 4,
+      "bankCapital": 5,
+      "equivalent": 1,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    },
+    {
+      "demand": [
+        4,
+        1,
+        1
+      ],
+      "lag": 2,
+      "pathCapital": 4,
+      "bankCapital": 5,
+      "equivalent": 1,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    },
+    {
+      "demand": [
+        1,
+        1
+      ],
+      "lag": 3,
+      "pathCapital": 1,
+      "bankCapital": 2,
+      "equivalent": 1,
+      "pathFulfills": true,
+      "bankFulfills": true,
+      "bankShortFails": true
+    }
+  ],
+  "imperfectInformation": {
+    "t3_n3": {
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "rows": [
+        {
+          "capital": 0,
+          "bank": 0,
+          "path": 0,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 1,
+          "bank": 2.16,
+          "path": 2.49,
+          "premium": 0.33000000000000007,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 2,
+          "bank": 4.32,
+          "path": 4.9799999999999995,
+          "premium": 0.6599999999999993,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 3,
+          "bank": 6.48,
+          "path": 7.469999999999999,
+          "premium": 0.9899999999999984,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 4,
+          "bank": 7.6763520000000005,
+          "path": 8.549477999999999,
+          "premium": 0.8731259999999983,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 5,
+          "bank": 8.614656,
+          "path": 8.946728999999998,
+          "premium": 0.3320729999999976,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 6,
+          "bank": 9,
+          "path": 8.999999999999998,
+          "premium": -1.7763568394002505e-15,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 7,
+          "bank": 9,
+          "path": 8.999999999999998,
+          "premium": -1.7763568394002505e-15,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 8,
+          "bank": 9,
+          "path": 8.999999999999998,
+          "premium": -1.7763568394002505e-15,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        }
+      ],
+      "peaks": [
+        3
+      ],
+      "exactFullDemandBankCapital": 6,
+      "exactFullDemandPathCapital": 6,
+      "exactCapitalEquivalent": 0,
+      "approxTarget": 8.75,
+      "approxBankCapital": 6,
+      "approxPathCapital": 5
+    },
+    "t4_n2": {
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "rows": [
+        {
+          "capital": 0,
+          "bank": 0,
+          "path": 0,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 1,
+          "bank": 2.704,
+          "path": 3.253,
+          "premium": 0.5489999999999999,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 2,
+          "bank": 5.4079999999999995,
+          "path": 6.505999999999999,
+          "premium": 1.0979999999999999,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 3,
+          "bank": 7.132544,
+          "path": 7.745470999999998,
+          "premium": 0.6129269999999982,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 4,
+          "bank": 8,
+          "path": 8,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 5,
+          "bank": 8,
+          "path": 8,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 6,
+          "bank": 8,
+          "path": 8,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        }
+      ],
+      "peaks": [
+        2
+      ],
+      "exactFullDemandBankCapital": 4,
+      "exactFullDemandPathCapital": 4,
+      "exactCapitalEquivalent": 0,
+      "approxTarget": 7.75,
+      "approxBankCapital": 4,
+      "approxPathCapital": 4
+    },
+    "t5_n2": {
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "rows": [
+        {
+          "capital": 0,
+          "bank": 0,
+          "path": 0,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 1,
+          "bank": 3.3776,
+          "path": 4.0241,
+          "premium": 0.6464999999999996,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 2,
+          "bank": 6.7552,
+          "path": 8.0482,
+          "premium": 1.2929999999999993,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 3,
+          "bank": 8.87228416,
+          "path": 9.662907609999998,
+          "premium": 0.7906234499999982,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 4,
+          "bank": 10,
+          "path": 10,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 5,
+          "bank": 10,
+          "path": 10,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        },
+        {
+          "capital": 6,
+          "bank": 10,
+          "path": 10,
+          "premium": 0,
+          "bankGreedyGap": 0,
+          "pathGreedyGap": 0
+        }
+      ],
+      "peaks": [
+        2
+      ],
+      "exactFullDemandBankCapital": 4,
+      "exactFullDemandPathCapital": 4,
+      "exactCapitalEquivalent": 0,
+      "approxTarget": 9.75,
+      "approxBankCapital": 4,
+      "approxPathCapital": 4
+    }
+  },
+  "reliability": {
+    "note": "Under sufficient slack and accept-or-refuse funding, every accepted invoice is funded and pays on time. Conditional reliability is therefore 1. Expected throughput, full-fulfilment probability and demand fraction remain distinct.",
+    "rows": [
+      {
+        "capital": 0,
+        "bankExpectedThroughput": 0,
+        "pathExpectedThroughput": 0,
+        "bankDemandFraction": 0,
+        "pathDemandFraction": 0,
+        "bankFullFulfilment": false,
+        "pathFullFulfilment": false,
+        "acceptedInvoiceReliability": 1
+      },
+      {
+        "capital": 1,
+        "bankExpectedThroughput": 2,
+        "pathExpectedThroughput": 4,
+        "bankDemandFraction": 0.25,
+        "pathDemandFraction": 0.5,
+        "bankFullFulfilment": false,
+        "pathFullFulfilment": false,
+        "acceptedInvoiceReliability": 1
+      },
+      {
+        "capital": 2,
+        "bankExpectedThroughput": 4,
+        "pathExpectedThroughput": 8,
+        "bankDemandFraction": 0.5,
+        "pathDemandFraction": 1,
+        "bankFullFulfilment": false,
+        "pathFullFulfilment": true,
+        "acceptedInvoiceReliability": 1
+      },
+      {
+        "capital": 3,
+        "bankExpectedThroughput": 6,
+        "pathExpectedThroughput": 8,
+        "bankDemandFraction": 0.75,
+        "pathDemandFraction": 1,
+        "bankFullFulfilment": false,
+        "pathFullFulfilment": true,
+        "acceptedInvoiceReliability": 1
+      },
+      {
+        "capital": 4,
+        "bankExpectedThroughput": 8,
+        "pathExpectedThroughput": 8,
+        "bankDemandFraction": 1,
+        "pathDemandFraction": 1,
+        "bankFullFulfilment": true,
+        "pathFullFulfilment": true,
+        "acceptedInvoiceReliability": 1
+      }
+    ]
+  },
+  "unimodalityCounterexample": {
+    "demand": [
+      3,
+      3,
+      1,
+      1
+    ],
+    "rows": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.875,
+        "path": 4,
+        "premium": 1.125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.9375,
+        "path": 6,
+        "premium": 1.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.484375,
+        "path": 8,
+        "premium": 1.515625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.375,
+        "path": 8,
+        "premium": 0.625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 7.875,
+        "path": 8,
+        "premium": 0.125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "fallsThenRises": true
+  },
+  "curves": {
+    "t2_n4_M8": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 1.5,
+        "path": 2,
+        "premium": 0.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 3,
+        "path": 4,
+        "premium": 1,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 6,
+        "path": 8,
+        "premium": 2,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 6.9375,
+        "path": 8,
+        "premium": 1.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 7.625,
+        "path": 8,
+        "premium": 0.375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 7.9375,
+        "path": 8,
+        "premium": 0.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_Munb": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.25,
+        "path": 3,
+        "premium": 0.75,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.75,
+        "path": 9,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.96875,
+        "path": 9,
+        "premium": 1.03125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.765625,
+        "path": 9,
+        "premium": 0.234375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t4_n2_Munb": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.875,
+        "path": 4,
+        "premium": 1.125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 5.75,
+        "path": 8,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 7.359375,
+        "path": 8,
+        "premium": 0.640625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ]
+  },
+  "curveSummary": {
+    "t2_n4_M8": {
+      "peaks": [
+        4
+      ],
+      "maxPremium": 2
+    },
+    "t3_n3_Munb": {
+      "peaks": [
+        3
+      ],
+      "maxPremium": 2.25
+    },
+    "t4_n2_Munb": {
+      "peaks": [
+        2
+      ],
+      "maxPremium": 2.25
+    }
+  },
+  "twoWindowCapitalEquivalent": {
+    "target": 8,
+    "bankCapital": 8,
+    "pathCapital": 4,
+    "equivalent": 4
+  },
+  "elapsedMs": 510
+}
