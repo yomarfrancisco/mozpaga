@@ -43,6 +43,17 @@
   pointer-events: none;
 }
 
+.switchedOff .tilePoster,
+.switchedOff .tileVideo {
+  filter: grayscale(1);
+  transition: filter var(--swap-ms) var(--swap-ease);
+}
+
+.switchedOff .tileOpen .tilePoster,
+.switchedOff .tileOpen .tileVideo {
+  filter: grayscale(0);
+}
+
 .tileTint {
   position: absolute;
   inset: 0;
@@ -52,6 +63,14 @@
 }
 
 .tileOpen .tileTint {
+  background: rgba(14, 12, 10, 0.6);
+}
+
+.switchedOff .tileTint {
+  background: rgba(14, 12, 10, 0.93);
+}
+
+.switchedOff .tileOpen .tileTint {
   background: rgba(14, 12, 10, 0.6);
 }
 
@@ -177,6 +196,10 @@
   transition: opacity var(--swap-ms) var(--swap-ease);
 }
 
+.switchedOff .stripMark {
+  opacity: 0.3;
+}
+
 .phoneFieldWrap {
   position: absolute;
   z-index: 10;
@@ -221,6 +244,11 @@
   height: 100%;
 }
 
+.switchedOff .tileContent {
+  padding-top: 95px;
+  padding-bottom: 13px;
+}
+
 @media (min-width: 1200px) {
   .root {
     --strip-height: 72px;
@@ -229,6 +257,11 @@
 
   .tileContent {
     padding: 86px 48px 24px;
+  }
+
+  .switchedOff .tileContent {
+    padding-top: 101px;
+    padding-bottom: 9px;
   }
 
   .markRow {
@@ -296,7 +329,9 @@
   .tile,
   .tileTint,
   .tileContent,
-  .stripMark {
+  .stripMark,
+  .switchedOff .tilePoster,
+  .switchedOff .tileVideo {
     transition: none;
   }
 
@@ -308,7 +343,9 @@
 .root[data-reduced] .tile,
 .root[data-reduced] .tileTint,
 .root[data-reduced] .tileContent,
-.root[data-reduced] .stripMark {
+.root[data-reduced] .stripMark,
+.root[data-reduced].switchedOff .tilePoster,
+.root[data-reduced].switchedOff .tileVideo {
   transition: none;
 }
 

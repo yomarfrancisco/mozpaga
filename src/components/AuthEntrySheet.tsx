@@ -947,6 +947,7 @@ export default function AuthEntrySheet() {
               isSubmitting={isResolving}
               phoneInputRef={phoneInputRef}
               headlineId={headlineId}
+              switchedOffStrip={pathname === '/landing2'}
             />
           ) : landing2 && signupStep === 'code' ? (
             <div className={styles.signupStage} ref={signupStageRef}>
