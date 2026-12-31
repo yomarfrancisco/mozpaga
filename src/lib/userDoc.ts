@@ -38,6 +38,7 @@ export interface UserDocument {
   geoAtSignup?: { lat: number; lng: number; accuracyM?: number } | null
   signupSide?: 'settle' | 'supply' | null
   signupEntry?: 'landing2' | null
+  landing2Version?: 2 | null
   // Trust scoring
   trustLevel: number // 0-100
   trustFlags?: string[] | null
@@ -155,6 +156,7 @@ export async function ensureUserDocument(user: User): Promise<void> {
     geoAtSignup: { lat: number; lng: number; accuracyM?: number } | null
     signupSide?: 'settle' | 'supply'
     signupEntry?: 'landing2'
+    landing2Version?: 2
   } | null = null
 
   if (typeof window !== 'undefined') {
@@ -458,6 +460,7 @@ export async function ensureUserDocument(user: User): Promise<void> {
       geoAtSignup: phoneMetadata?.geoAtSignup || null,
       signupSide: phoneMetadata?.signupSide || null,
       ...(phoneMetadata?.signupEntry ? { signupEntry: phoneMetadata.signupEntry } : {}),
+      ...(phoneMetadata?.landing2Version ? { landing2Version: phoneMetadata.landing2Version } : {}),
       // Trust scoring
       trustLevel,
       trustFlags: trustFlags.length > 0 ? trustFlags : null,
