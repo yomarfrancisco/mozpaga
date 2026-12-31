@@ -16,6 +16,10 @@ export type InfoMode =
   | 'offline-day'
   | 'oracle-path-mean'
   | 'oracle-bank-mean'
+  | 'oracle-structural-path'
+  | 'oracle-structural-bank'
+  | 'oracle-conditional-path'
+  | 'oracle-conditional-bank'
 
 export type CapacityEstimator = 'legacy' | 'shared'
 
@@ -124,6 +128,40 @@ export function kmRestrictedMean(input: {
   }
   if (previous < horizon) area += survival * (horizon - previous)
   return Math.max(1, area)
+}
+
+/**
+ * Bank-level clock aggregate used by structural and conditional bank oracles.
+ * Sibling path clocks and queue responses are averaged before any decision.
+ * The aggregate cannot recover path identity: every sibling in the bank
+ * receives the same customer, recovery and queue parameters.
+ */
+export function bankClockAggregate(paths: WithinBankPath[], bankId: string): {
+  customerHours: number
+  recoveryHours: number
+  queueNormal: number
+  queueCongested: number
+} {
+  const siblings = paths.filter((row) => row.bankId === bankId)
+  const avg = (values: number[], fallback: number) => mean(values, fallback)
+  return {
+    customerHours: avg(siblings.map((row) => row.customerHours), PRIOR_CUSTOMER),
+    recoveryHours: avg(siblings.map((row) => row.recoveryHours), PRIOR_RECOVERY),
+    queueNormal: avg(siblings.map((row) => row.queueNormal), 0.5),
+    queueCongested: avg(siblings.map((row) => row.queueCongested), 2),
+  }
+}
+
+export function isStructuralOracle(mode: InfoMode): boolean {
+  return mode === 'oracle-structural-path' || mode === 'oracle-structural-bank' || mode === 'oracle-path-mean' || mode === 'oracle-bank-mean'
+}
+
+export function isConditionalOracle(mode: InfoMode): boolean {
+  return mode === 'oracle-conditional-path' || mode === 'oracle-conditional-bank'
+}
+
+export function isInformedOracle(mode: InfoMode): boolean {
+  return isMeanOracle(mode) || isStructuralOracle(mode) || isConditionalOracle(mode)
 }
 
 function adaptiveShrink(direct: number[], siblingMeans: number[], parent: number): number {
@@ -254,27 +292,24 @@ export function estimatePaths(input: {
       }
     }
 
-    if (input.mode === 'oracle-path-mean' || input.mode === 'oracle-bank-mean') {
-      const siblings = input.paths.filter((row) => row.bankId === path.bankId)
-      const customerHours =
-        input.mode === 'oracle-path-mean'
-          ? path.customerHours
-          : mean(
-              siblings.map((row) => row.customerHours),
-              PRIOR_CUSTOMER
-            )
-      const recoveryHours =
-        input.mode === 'oracle-path-mean'
-          ? path.recoveryHours
-          : mean(
-              siblings.map((row) => row.recoveryHours),
-              PRIOR_RECOVERY
-            )
+    if (
+      input.mode === 'oracle-path-mean' ||
+      input.mode === 'oracle-bank-mean' ||
+      input.mode === 'oracle-structural-path' ||
+      input.mode === 'oracle-structural-bank' ||
+      input.mode === 'oracle-conditional-path' ||
+      input.mode === 'oracle-conditional-bank'
+    ) {
+      const bankLevel =
+        input.mode === 'oracle-bank-mean' ||
+        input.mode === 'oracle-structural-bank' ||
+        input.mode === 'oracle-conditional-bank'
+      const aggregate = bankClockAggregate(input.paths, path.bankId)
       return {
         pathId: path.id,
         bankId: path.bankId,
-        customerHours,
-        recoveryHours,
+        customerHours: bankLevel ? aggregate.customerHours : path.customerHours,
+        recoveryHours: bankLevel ? aggregate.recoveryHours : path.recoveryHours,
         access: Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS)),
         bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
         directCount: 0,
@@ -337,7 +372,11 @@ export function usesSharedConstraintEstimates(mode: InfoMode): boolean {
     mode === 'clairvoyant-current' ||
     mode === 'offline-day' ||
     mode === 'oracle-path-mean' ||
-    mode === 'oracle-bank-mean'
+    mode === 'oracle-bank-mean' ||
+    mode === 'oracle-structural-path' ||
+    mode === 'oracle-structural-bank' ||
+    mode === 'oracle-conditional-path' ||
+    mode === 'oracle-conditional-bank'
   )
 }
 

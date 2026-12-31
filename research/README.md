@@ -35,6 +35,9 @@ pnpm research:paper
 | `pnpm research:figures` | Rebuild figures from `research/results/*.json` |
 | `pnpm research:paper` | Manuscript reproduction for Two Clocks, One Float |
 | `pnpm research:paper:smoke` | Two-seed smoke of the manuscript runner |
+| `pnpm research:phase1` | Phase 1 identification repairs on development seeds |
+| `pnpm research:identify` | Bounded identification checkpoint after Phase 1 |
+| `pnpm research:identify:smoke` | Two-seed smoke of the identification checkpoint |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.

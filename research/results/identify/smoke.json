@@ -1,0 +1,2433 @@
+{
+  "smoke": true,
+  "seeds": "1000-1001",
+  "evaluationSeedsClosed": true,
+  "specification": "manuscript-v2-ledger",
+  "version3FrozenAt": "b0a7d049",
+  "phase1Commit": "81baa8ee",
+  "streams": 1,
+  "orders": 2,
+  "note": "Version 3 paper outputs and Phase 1 results are unchanged. This pass explains the 80.88 interaction, repairs informed benchmarks, and separates information from policy quality on development seeds only.",
+  "oracleDefinitions": {
+    "structuralPath": "Declared path customer and recovery parameters before congestion. No queue delay, no future draws.",
+    "structuralBank": "Unweighted mean of sibling declared clocks. Queue parameters are also bank-averaged. Siblings receive identical clocks.",
+    "conditionalPath": "True expected clocks given current remaining capacity, proposed amount, path identity and post-allocation congestion. No future draws, demand or realised outcomes.",
+    "conditionalBank": "Same permissible state and timing mechanism as the conditional path oracle, using the predeclared bank aggregate. Path identity cannot be recovered from clocks.",
+    "clairvoyantCurrent": "Current-state clairvoyant benchmark. Sees current congestion before the proposed take, true remaining capacity, and path clocks. It does not recompute delay for the proposed amount and does not see future demand or draws.",
+    "phase1MeanOracles": "Preserved Phase 1 declared-mean oracles. They omit queue delay and are not the repaired conditional benchmarks."
+  },
+  "bankAggregationRule": "Before any comparison, each bank clock is the unweighted mean of sibling customer hours, recovery hours, queueNormal and queueCongested. Every sibling then receives that same aggregate.",
+  "crossed": {
+    "legacy-priority": {
+      "aligned": {
+        "means": {
+          "BC": {
+            "onTime": 150,
+            "accepted": 328.5,
+            "customerHours": 12.309359678252157,
+            "recoveryHours": 10.711941376310287,
+            "capitalHours": 3038.832031249999,
+            "reuse": 290.75,
+            "concentration": 0.3905782397021,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.7698577160656777,
+            "firstObservation": {
+              "a1": 111.75,
+              "a2": 52.75,
+              "b1": 78,
+              "b2": 63
+            },
+            "pathShares": {
+              "a1": 0.201806741487468,
+              "a2": 0.18784413650997125,
+              "b1": 0.2660718386760521,
+              "b2": 0.34427728332650864
+            }
+          },
+          "PC": {
+            "onTime": 263.75,
+            "accepted": 328.5,
+            "customerHours": 8.733117397608662,
+            "recoveryHours": 7.959647768083128,
+            "capitalHours": 2583.3181919642857,
+            "reuse": 324.25,
+            "concentration": 0.4179726866780825,
+            "observedPaths": 3.75,
+            "unobservedPaths": 0.25,
+            "pathsSampled": 3.75,
+            "tieRate": 0.2233594741789497,
+            "firstObservation": {
+              "a1": 59.25,
+              "a2": 61.75,
+              "b1": 52,
+              "b2": 88.25
+            },
+            "pathShares": {
+              "a1": 0.4636903704040888,
+              "a2": 0.07381096734693021,
+              "b1": 0.39229524419222356,
+              "b2": 0.07020341805675745
+            }
+          },
+          "BR": {
+            "onTime": 138.25,
+            "accepted": 328.5,
+            "customerHours": 12.459298984510584,
+            "recoveryHours": 10.828033067418188,
+            "capitalHours": 3076.2506696428563,
+            "reuse": 290.25,
+            "concentration": 0.37683822404385914,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.7520905789689034,
+            "firstObservation": {
+              "a1": 111.75,
+              "a2": 52.75,
+              "b1": 78,
+              "b2": 62.75
+            },
+            "pathShares": {
+              "a1": 0.17673903263168977,
+              "a2": 0.18807561977758908,
+              "b1": 0.2769033265733353,
+              "b2": 0.3582820210173858
+            }
+          },
+          "PR": {
+            "onTime": 263.75,
+            "accepted": 328.5,
+            "customerHours": 8.733117397608662,
+            "recoveryHours": 7.959647768083128,
+            "capitalHours": 2583.3181919642857,
+            "reuse": 324.25,
+            "concentration": 0.4179726866780825,
+            "observedPaths": 3.75,
+            "unobservedPaths": 0.25,
+            "pathsSampled": 3.75,
+            "tieRate": 0.2233594741789497,
+            "firstObservation": {
+              "a1": 59.25,
+              "a2": 61.75,
+              "b1": 52,
+              "b2": 88.25
+            },
+            "pathShares": {
+              "a1": 0.4636903704040888,
+              "a2": 0.07381096734693021,
+              "b1": 0.39229524419222356,
+              "b2": 0.07020341805675745
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": 113.75,
+            "lo": 15.372409829549383,
+            "hi": 212.12759017045062
+          },
+          "boot": {
+            "mean": 113.75,
+            "lo": 100,
+            "hi": 127.5
+          },
+          "sd": 19.445436482630058
+        },
+        "R": {
+          "t": {
+            "mean": 125.5,
+            "lo": -56.94571267974476,
+            "hi": 307.94571267974476
+          },
+          "boot": {
+            "mean": 125.5,
+            "lo": 100,
+            "hi": 151
+          },
+          "sd": 36.062445840513924
+        },
+        "I": {
+          "t": {
+            "mean": 11.75,
+            "lo": -72.31812250929416,
+            "hi": 95.81812250929416
+          },
+          "boot": {
+            "mean": 11.75,
+            "lo": 0,
+            "hi": 23.5
+          },
+          "sd": 16.617009357883866
+        },
+        "seedI": [
+          23.5,
+          0
+        ],
+        "seedOnTime": {
+          "BC": [
+            156,
+            144
+          ],
+          "PC": [
+            283.5,
+            244
+          ],
+          "BR": [
+            132.5,
+            144
+          ],
+          "PR": [
+            283.5,
+            244
+          ]
+        }
+      },
+      "opposing": {
+        "means": {
+          "BC": {
+            "onTime": 141.25,
+            "accepted": 328.5,
+            "customerHours": 11.760636675488968,
+            "recoveryHours": 10.811296120850052,
+            "capitalHours": 3077.1129464285714,
+            "reuse": 289.75,
+            "concentration": 0.5054112270409786,
+            "observedPaths": 3,
+            "unobservedPaths": 1,
+            "pathsSampled": 3,
+            "tieRate": 0.75709519777916,
+            "firstObservation": {
+              "a1": 47.5,
+              "a2": 59.5,
+              "b1": 118.25,
+              "b2": 116.25
+            },
+            "pathShares": {
+              "a1": 0.44936092837075814,
+              "a2": 0.30849375989630123,
+              "b1": 0.07260677466863033,
+              "b2": 0.16953853706431027
+            }
+          },
+          "PC": {
+            "onTime": 126,
+            "accepted": 328.5,
+            "customerHours": 8.590871668885576,
+            "recoveryHours": 13.151390413949008,
+            "capitalHours": 3236.8687499999996,
+            "reuse": 246.5,
+            "concentration": 0.5285608148125686,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.20891363022941972,
+            "firstObservation": {
+              "a1": 57.75,
+              "a2": 63.25,
+              "b1": 58.25,
+              "b2": 116.25
+            },
+            "pathShares": {
+              "a1": 0.6256266692723602,
+              "a2": 0.06912074131978371,
+              "b1": 0.22649289948537554,
+              "b2": 0.07875968992248061
+            }
+          },
+          "BR": {
+            "onTime": 132.75,
+            "accepted": 328.5,
+            "customerHours": 11.58883169137026,
+            "recoveryHours": 10.817890333954729,
+            "capitalHours": 2987.6608258928577,
+            "reuse": 284.75,
+            "concentration": 0.4662053327056991,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.8416718792016081,
+            "firstObservation": {
+              "a1": 53.25,
+              "a2": 95.75,
+              "b1": 46.25,
+              "b2": 94
+            },
+            "pathShares": {
+              "a1": 0.28379896814447303,
+              "a2": 0.24913180567716212,
+              "b1": 0.26334840631239015,
+              "b2": 0.2037208198659747
+            }
+          },
+          "PR": {
+            "onTime": 197.75,
+            "accepted": 328.5,
+            "customerHours": 13.12573249043851,
+            "recoveryHours": 9.543030364534658,
+            "capitalHours": 2887.463169642858,
+            "reuse": 302,
+            "concentration": 0.3242249070520494,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.19389517670743878,
+            "firstObservation": {
+              "a1": 52.75,
+              "a2": 61.25,
+              "b1": 54,
+              "b2": 68.25
+            },
+            "pathShares": {
+              "a1": 0.11036586354356291,
+              "a2": 0.4370587640190507,
+              "b1": 0.28665448345930034,
+              "b2": 0.16592088897808602
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": -15.25,
+            "lo": -31.34815111880101,
+            "hi": 0.8481511188010096
+          },
+          "boot": {
+            "mean": -15.25,
+            "lo": -17.5,
+            "hi": -13
+          },
+          "sd": 3.181980515339464
+        },
+        "R": {
+          "t": {
+            "mean": 65,
+            "lo": 61.42263308471089,
+            "hi": 68.57736691528912
+          },
+          "boot": {
+            "mean": 65,
+            "lo": 64.5,
+            "hi": 65.5
+          },
+          "sd": 0.7071067811865476
+        },
+        "I": {
+          "t": {
+            "mean": 80.25,
+            "lo": 67.7292157964881,
+            "hi": 92.7707842035119
+          },
+          "boot": {
+            "mean": 80.25,
+            "lo": 78.5,
+            "hi": 82
+          },
+          "sd": 2.4748737341529163
+        },
+        "seedI": [
+          78.5,
+          82
+        ],
+        "seedOnTime": {
+          "BC": [
+            129.5,
+            153
+          ],
+          "PC": [
+            116.5,
+            135.5
+          ],
+          "BR": [
+            128,
+            137.5
+          ],
+          "PR": [
+            193.5,
+            202
+          ]
+        }
+      },
+      "opposingMinusAligned": {
+        "t": {
+          "mean": 68.5,
+          "lo": -28.088906712806065,
+          "hi": 165.08890671280608
+        },
+        "boot": {
+          "mean": 68.5,
+          "lo": 55,
+          "hi": 82
+        },
+        "sd": 19.091883092036785
+      }
+    },
+    "shared-priority": {
+      "aligned": {
+        "means": {
+          "BC": {
+            "onTime": 150,
+            "accepted": 328.5,
+            "customerHours": 12.309359678252157,
+            "recoveryHours": 10.711941376310287,
+            "capitalHours": 3038.832031249999,
+            "reuse": 290.75,
+            "concentration": 0.3905782397021,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.7698577160656777,
+            "firstObservation": {
+              "a1": 111.75,
+              "a2": 52.75,
+              "b1": 78,
+              "b2": 63
+            },
+            "pathShares": {
+              "a1": 0.201806741487468,
+              "a2": 0.18784413650997125,
+              "b1": 0.2660718386760521,
+              "b2": 0.34427728332650864
+            }
+          },
+          "PC": {
+            "onTime": 263.75,
+            "accepted": 328.5,
+            "customerHours": 8.733117397608662,
+            "recoveryHours": 7.959647768083128,
+            "capitalHours": 2583.3181919642857,
+            "reuse": 324.25,
+            "concentration": 0.4179726866780825,
+            "observedPaths": 3.75,
+            "unobservedPaths": 0.25,
+            "pathsSampled": 3.75,
+            "tieRate": 0.2233594741789497,
+            "firstObservation": {
+              "a1": 59.25,
+              "a2": 61.75,
+              "b1": 52,
+              "b2": 88.25
+            },
+            "pathShares": {
+              "a1": 0.4636903704040888,
+              "a2": 0.07381096734693021,
+              "b1": 0.39229524419222356,
+              "b2": 0.07020341805675745
+            }
+          },
+          "BR": {
+            "onTime": 138.25,
+            "accepted": 328.5,
+            "customerHours": 12.459298984510584,
+            "recoveryHours": 10.828033067418188,
+            "capitalHours": 3076.2506696428563,
+            "reuse": 290.25,
+            "concentration": 0.37683822404385914,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.7520905789689034,
+            "firstObservation": {
+              "a1": 111.75,
+              "a2": 52.75,
+              "b1": 78,
+              "b2": 62.75
+            },
+            "pathShares": {
+              "a1": 0.17673903263168977,
+              "a2": 0.18807561977758908,
+              "b1": 0.2769033265733353,
+              "b2": 0.3582820210173858
+            }
+          },
+          "PR": {
+            "onTime": 263.75,
+            "accepted": 328.5,
+            "customerHours": 8.733117397608662,
+            "recoveryHours": 7.959647768083128,
+            "capitalHours": 2583.3181919642857,
+            "reuse": 324.25,
+            "concentration": 0.4179726866780825,
+            "observedPaths": 3.75,
+            "unobservedPaths": 0.25,
+            "pathsSampled": 3.75,
+            "tieRate": 0.2233594741789497,
+            "firstObservation": {
+              "a1": 59.25,
+              "a2": 61.75,
+              "b1": 52,
+              "b2": 88.25
+            },
+            "pathShares": {
+              "a1": 0.4636903704040888,
+              "a2": 0.07381096734693021,
+              "b1": 0.39229524419222356,
+              "b2": 0.07020341805675745
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": 113.75,
+            "lo": 15.372409829549383,
+            "hi": 212.12759017045062
+          },
+          "boot": {
+            "mean": 113.75,
+            "lo": 100,
+            "hi": 127.5
+          },
+          "sd": 19.445436482630058
+        },
+        "R": {
+          "t": {
+            "mean": 125.5,
+            "lo": -56.94571267974476,
+            "hi": 307.94571267974476
+          },
+          "boot": {
+            "mean": 125.5,
+            "lo": 100,
+            "hi": 151
+          },
+          "sd": 36.062445840513924
+        },
+        "I": {
+          "t": {
+            "mean": 11.75,
+            "lo": -72.31812250929416,
+            "hi": 95.81812250929416
+          },
+          "boot": {
+            "mean": 11.75,
+            "lo": 0,
+            "hi": 23.5
+          },
+          "sd": 16.617009357883866
+        },
+        "seedI": [
+          23.5,
+          0
+        ],
+        "seedOnTime": {
+          "BC": [
+            156,
+            144
+          ],
+          "PC": [
+            283.5,
+            244
+          ],
+          "BR": [
+            132.5,
+            144
+          ],
+          "PR": [
+            283.5,
+            244
+          ]
+        }
+      },
+      "opposing": {
+        "means": {
+          "BC": {
+            "onTime": 141.25,
+            "accepted": 328.5,
+            "customerHours": 11.760636675488968,
+            "recoveryHours": 10.811296120850052,
+            "capitalHours": 3077.1129464285714,
+            "reuse": 289.75,
+            "concentration": 0.5054112270409786,
+            "observedPaths": 3,
+            "unobservedPaths": 1,
+            "pathsSampled": 3,
+            "tieRate": 0.75709519777916,
+            "firstObservation": {
+              "a1": 47.5,
+              "a2": 59.5,
+              "b1": 118.25,
+              "b2": 116.25
+            },
+            "pathShares": {
+              "a1": 0.44936092837075814,
+              "a2": 0.30849375989630123,
+              "b1": 0.07260677466863033,
+              "b2": 0.16953853706431027
+            }
+          },
+          "PC": {
+            "onTime": 126,
+            "accepted": 328.5,
+            "customerHours": 8.590871668885576,
+            "recoveryHours": 13.151390413949008,
+            "capitalHours": 3236.8687499999996,
+            "reuse": 246.5,
+            "concentration": 0.5285608148125686,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.20891363022941972,
+            "firstObservation": {
+              "a1": 57.75,
+              "a2": 63.25,
+              "b1": 58.25,
+              "b2": 116.25
+            },
+            "pathShares": {
+              "a1": 0.6256266692723602,
+              "a2": 0.06912074131978371,
+              "b1": 0.22649289948537554,
+              "b2": 0.07875968992248061
+            }
+          },
+          "BR": {
+            "onTime": 132.75,
+            "accepted": 328.5,
+            "customerHours": 11.58883169137026,
+            "recoveryHours": 10.817890333954729,
+            "capitalHours": 2987.6608258928577,
+            "reuse": 284.75,
+            "concentration": 0.4662053327056991,
+            "observedPaths": 3.5,
+            "unobservedPaths": 0.5,
+            "pathsSampled": 3.5,
+            "tieRate": 0.8416718792016081,
+            "firstObservation": {
+              "a1": 53.25,
+              "a2": 95.75,
+              "b1": 46.25,
+              "b2": 94
+            },
+            "pathShares": {
+              "a1": 0.28379896814447303,
+              "a2": 0.24913180567716212,
+              "b1": 0.26334840631239015,
+              "b2": 0.2037208198659747
+            }
+          },
+          "PR": {
+            "onTime": 197.75,
+            "accepted": 328.5,
+            "customerHours": 13.12573249043851,
+            "recoveryHours": 9.543030364534658,
+            "capitalHours": 2887.463169642858,
+            "reuse": 302,
+            "concentration": 0.3242249070520494,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.19389517670743878,
+            "firstObservation": {
+              "a1": 52.75,
+              "a2": 61.25,
+              "b1": 54,
+              "b2": 68.25
+            },
+            "pathShares": {
+              "a1": 0.11036586354356291,
+              "a2": 0.4370587640190507,
+              "b1": 0.28665448345930034,
+              "b2": 0.16592088897808602
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": -15.25,
+            "lo": -31.34815111880101,
+            "hi": 0.8481511188010096
+          },
+          "boot": {
+            "mean": -15.25,
+            "lo": -17.5,
+            "hi": -13
+          },
+          "sd": 3.181980515339464
+        },
+        "R": {
+          "t": {
+            "mean": 65,
+            "lo": 61.42263308471089,
+            "hi": 68.57736691528912
+          },
+          "boot": {
+            "mean": 65,
+            "lo": 64.5,
+            "hi": 65.5
+          },
+          "sd": 0.7071067811865476
+        },
+        "I": {
+          "t": {
+            "mean": 80.25,
+            "lo": 67.7292157964881,
+            "hi": 92.7707842035119
+          },
+          "boot": {
+            "mean": 80.25,
+            "lo": 78.5,
+            "hi": 82
+          },
+          "sd": 2.4748737341529163
+        },
+        "seedI": [
+          78.5,
+          82
+        ],
+        "seedOnTime": {
+          "BC": [
+            129.5,
+            153
+          ],
+          "PC": [
+            116.5,
+            135.5
+          ],
+          "BR": [
+            128,
+            137.5
+          ],
+          "PR": [
+            193.5,
+            202
+          ]
+        }
+      },
+      "opposingMinusAligned": {
+        "t": {
+          "mean": 68.5,
+          "lo": -28.088906712806065,
+          "hi": 165.08890671280608
+        },
+        "boot": {
+          "mean": 68.5,
+          "lo": 55,
+          "hi": 82
+        },
+        "sd": 19.091883092036785
+      }
+    },
+    "legacy-decision-random": {
+      "aligned": {
+        "means": {
+          "BC": {
+            "onTime": 125,
+            "accepted": 328.5,
+            "customerHours": 12.24438413934653,
+            "recoveryHours": 10.679274113016918,
+            "capitalHours": 3078.9435267857143,
+            "reuse": 288,
+            "concentration": 0.35824531050810415,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9920634920634921,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 44.5,
+              "b2": 53
+            },
+            "pathShares": {
+              "a1": 0.2684791021671826,
+              "a2": 0.3184017027863777,
+              "b1": 0.21546052631578946,
+              "b2": 0.19765866873065013
+            }
+          },
+          "PC": {
+            "onTime": 290.5,
+            "accepted": 328.5,
+            "customerHours": 8.07032216997835,
+            "recoveryHours": 7.4325753151733895,
+            "capitalHours": 2453.0171874999996,
+            "reuse": 328.5,
+            "concentration": 0.46095868837327214,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.08448324415657561,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48.5
+            },
+            "pathShares": {
+              "a1": 0.5914455523632471,
+              "a2": 0.044152442115937135,
+              "b1": 0.32302405498281783,
+              "b2": 0.041377950537997865
+            }
+          },
+          "BR": {
+            "onTime": 121.5,
+            "accepted": 328.5,
+            "customerHours": 11.854863509190992,
+            "recoveryHours": 10.38460023411413,
+            "capitalHours": 3055.544866071429,
+            "reuse": 294,
+            "concentration": 0.36000698139969806,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.990909090909091,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 47.5,
+              "b2": 57
+            },
+            "pathShares": {
+              "a1": 0.06967137236750753,
+              "a2": 0.14540615598241147,
+              "b1": 0.4706780837769035,
+              "b2": 0.31424438787317754
+            }
+          },
+          "PR": {
+            "onTime": 290.5,
+            "accepted": 328.5,
+            "customerHours": 8.07032216997835,
+            "recoveryHours": 7.4325753151733895,
+            "capitalHours": 2453.0171874999996,
+            "reuse": 328.5,
+            "concentration": 0.46095868837327214,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.08448324415657561,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48.5
+            },
+            "pathShares": {
+              "a1": 0.5914455523632471,
+              "a2": 0.044152442115937135,
+              "b1": 0.32302405498281783,
+              "b2": 0.041377950537997865
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": 165.5,
+            "lo": -188.65932461362218,
+            "hi": 519.6593246136222
+          },
+          "boot": {
+            "mean": 165.5,
+            "lo": 116,
+            "hi": 215
+          },
+          "sd": 70.0035713374682
+        },
+        "R": {
+          "t": {
+            "mean": 169,
+            "lo": -245.9745621735371,
+            "hi": 583.9745621735372
+          },
+          "boot": {
+            "mean": 169,
+            "lo": 111,
+            "hi": 227
+          },
+          "sd": 82.02438661763951
+        },
+        "I": {
+          "t": {
+            "mean": 3.5,
+            "lo": -57.31523755991491,
+            "hi": 64.31523755991492
+          },
+          "boot": {
+            "mean": 3.5,
+            "lo": -5,
+            "hi": 12
+          },
+          "sd": 12.020815280171307
+        },
+        "seedI": [
+          12,
+          -5
+        ],
+        "seedOnTime": {
+          "BC": [
+            85,
+            165
+          ],
+          "PC": [
+            300,
+            281
+          ],
+          "BR": [
+            73,
+            170
+          ],
+          "PR": [
+            300,
+            281
+          ]
+        }
+      },
+      "opposing": {
+        "means": {
+          "BC": {
+            "onTime": 139,
+            "accepted": 328.5,
+            "customerHours": 11.71658612421577,
+            "recoveryHours": 10.778081503800351,
+            "capitalHours": 3176.530803571429,
+            "reuse": 296.5,
+            "concentration": 0.30247812617048053,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9846153846153847,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48
+            },
+            "pathShares": {
+              "a1": 0.33387799564270154,
+              "a2": 0.31362229102167183,
+              "b1": 0.20506249283339065,
+              "b2": 0.14743722050223598
+            }
+          },
+          "PC": {
+            "onTime": 126.5,
+            "accepted": 328.5,
+            "customerHours": 8.280560994082672,
+            "recoveryHours": 13.343301075351398,
+            "capitalHours": 3278.645982142856,
+            "reuse": 246,
+            "concentration": 0.5803554148242398,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.09252136752136753,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 45
+            },
+            "pathShares": {
+              "a1": 0.7387844901740224,
+              "a2": 0.09764772050552505,
+              "b1": 0.13534705220670945,
+              "b2": 0.028220737113743136
+            }
+          },
+          "BR": {
+            "onTime": 137,
+            "accepted": 328.5,
+            "customerHours": 11.914722097227486,
+            "recoveryHours": 10.600254505731339,
+            "capitalHours": 3191.9225446428572,
+            "reuse": 301,
+            "concentration": 0.35152989977414884,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9581828285634899,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48
+            },
+            "pathShares": {
+              "a1": 0.29404288240495136,
+              "a2": 0.32779619805481874,
+              "b1": 0.22530946065428825,
+              "b2": 0.15285145888594162
+            }
+          },
+          "PR": {
+            "onTime": 223,
+            "accepted": 328.5,
+            "customerHours": 12.639307523926096,
+            "recoveryHours": 9.786210962822853,
+            "capitalHours": 2843.4700892857145,
+            "reuse": 290.5,
+            "concentration": 0.3938654188196899,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.07985074626865672,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 45
+            },
+            "pathShares": {
+              "a1": 0.06560783377119656,
+              "a2": 0.4768449964174827,
+              "b1": 0.39273346071172677,
+              "b2": 0.06481370909959398
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": -12.5,
+            "lo": -23.23210074586734,
+            "hi": -1.7678992541326615
+          },
+          "boot": {
+            "mean": -12.5,
+            "lo": -14,
+            "hi": -11
+          },
+          "sd": 2.1213203435596424
+        },
+        "R": {
+          "t": {
+            "mean": 86,
+            "lo": 7.297927863639515,
+            "hi": 164.70207213636047
+          },
+          "boot": {
+            "mean": 86,
+            "lo": 75,
+            "hi": 97
+          },
+          "sd": 15.556349186104045
+        },
+        "I": {
+          "t": {
+            "mean": 98.5,
+            "lo": 9.065827117772159,
+            "hi": 187.93417288222784
+          },
+          "boot": {
+            "mean": 98.5,
+            "lo": 86,
+            "hi": 111
+          },
+          "sd": 17.67766952966369
+        },
+        "seedI": [
+          111,
+          86
+        ],
+        "seedOnTime": {
+          "BC": [
+            116,
+            162
+          ],
+          "PC": [
+            102,
+            151
+          ],
+          "BR": [
+            125,
+            149
+          ],
+          "PR": [
+            222,
+            224
+          ]
+        }
+      },
+      "opposingMinusAligned": {
+        "t": {
+          "mean": 95,
+          "lo": 66.38106467768709,
+          "hi": 123.61893532231291
+        },
+        "boot": {
+          "mean": 95,
+          "lo": 91,
+          "hi": 99
+        },
+        "sd": 5.656854249492381
+      }
+    },
+    "shared-decision-random": {
+      "aligned": {
+        "means": {
+          "BC": {
+            "onTime": 125,
+            "accepted": 328.5,
+            "customerHours": 12.24438413934653,
+            "recoveryHours": 10.679274113016918,
+            "capitalHours": 3078.9435267857143,
+            "reuse": 288,
+            "concentration": 0.35824531050810415,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9920634920634921,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 44.5,
+              "b2": 53
+            },
+            "pathShares": {
+              "a1": 0.2684791021671826,
+              "a2": 0.3184017027863777,
+              "b1": 0.21546052631578946,
+              "b2": 0.19765866873065013
+            }
+          },
+          "PC": {
+            "onTime": 290.5,
+            "accepted": 328.5,
+            "customerHours": 8.07032216997835,
+            "recoveryHours": 7.4325753151733895,
+            "capitalHours": 2453.0171874999996,
+            "reuse": 328.5,
+            "concentration": 0.46095868837327214,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.08448324415657561,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48.5
+            },
+            "pathShares": {
+              "a1": 0.5914455523632471,
+              "a2": 0.044152442115937135,
+              "b1": 0.32302405498281783,
+              "b2": 0.041377950537997865
+            }
+          },
+          "BR": {
+            "onTime": 121.5,
+            "accepted": 328.5,
+            "customerHours": 11.854863509190992,
+            "recoveryHours": 10.38460023411413,
+            "capitalHours": 3055.544866071429,
+            "reuse": 294,
+            "concentration": 0.36000698139969806,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.990909090909091,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 47.5,
+              "b2": 57
+            },
+            "pathShares": {
+              "a1": 0.06967137236750753,
+              "a2": 0.14540615598241147,
+              "b1": 0.4706780837769035,
+              "b2": 0.31424438787317754
+            }
+          },
+          "PR": {
+            "onTime": 290.5,
+            "accepted": 328.5,
+            "customerHours": 8.07032216997835,
+            "recoveryHours": 7.4325753151733895,
+            "capitalHours": 2453.0171874999996,
+            "reuse": 328.5,
+            "concentration": 0.46095868837327214,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.08448324415657561,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48.5
+            },
+            "pathShares": {
+              "a1": 0.5914455523632471,
+              "a2": 0.044152442115937135,
+              "b1": 0.32302405498281783,
+              "b2": 0.041377950537997865
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": 165.5,
+            "lo": -188.65932461362218,
+            "hi": 519.6593246136222
+          },
+          "boot": {
+            "mean": 165.5,
+            "lo": 116,
+            "hi": 215
+          },
+          "sd": 70.0035713374682
+        },
+        "R": {
+          "t": {
+            "mean": 169,
+            "lo": -245.9745621735371,
+            "hi": 583.9745621735372
+          },
+          "boot": {
+            "mean": 169,
+            "lo": 111,
+            "hi": 227
+          },
+          "sd": 82.02438661763951
+        },
+        "I": {
+          "t": {
+            "mean": 3.5,
+            "lo": -57.31523755991491,
+            "hi": 64.31523755991492
+          },
+          "boot": {
+            "mean": 3.5,
+            "lo": -5,
+            "hi": 12
+          },
+          "sd": 12.020815280171307
+        },
+        "seedI": [
+          12,
+          -5
+        ],
+        "seedOnTime": {
+          "BC": [
+            85,
+            165
+          ],
+          "PC": [
+            300,
+            281
+          ],
+          "BR": [
+            73,
+            170
+          ],
+          "PR": [
+            300,
+            281
+          ]
+        }
+      },
+      "opposing": {
+        "means": {
+          "BC": {
+            "onTime": 139,
+            "accepted": 328.5,
+            "customerHours": 11.71658612421577,
+            "recoveryHours": 10.778081503800351,
+            "capitalHours": 3176.530803571429,
+            "reuse": 296.5,
+            "concentration": 0.30247812617048053,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9846153846153847,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48
+            },
+            "pathShares": {
+              "a1": 0.33387799564270154,
+              "a2": 0.31362229102167183,
+              "b1": 0.20506249283339065,
+              "b2": 0.14743722050223598
+            }
+          },
+          "PC": {
+            "onTime": 126.5,
+            "accepted": 328.5,
+            "customerHours": 8.280560994082672,
+            "recoveryHours": 13.343301075351398,
+            "capitalHours": 3278.645982142856,
+            "reuse": 246,
+            "concentration": 0.5803554148242398,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.09252136752136753,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 45
+            },
+            "pathShares": {
+              "a1": 0.7387844901740224,
+              "a2": 0.09764772050552505,
+              "b1": 0.13534705220670945,
+              "b2": 0.028220737113743136
+            }
+          },
+          "BR": {
+            "onTime": 137,
+            "accepted": 328.5,
+            "customerHours": 11.914722097227486,
+            "recoveryHours": 10.600254505731339,
+            "capitalHours": 3191.9225446428572,
+            "reuse": 301,
+            "concentration": 0.35152989977414884,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.9581828285634899,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 48
+            },
+            "pathShares": {
+              "a1": 0.29404288240495136,
+              "a2": 0.32779619805481874,
+              "b1": 0.22530946065428825,
+              "b2": 0.15285145888594162
+            }
+          },
+          "PR": {
+            "onTime": 223,
+            "accepted": 328.5,
+            "customerHours": 12.639307523926096,
+            "recoveryHours": 9.786210962822853,
+            "capitalHours": 2843.4700892857145,
+            "reuse": 290.5,
+            "concentration": 0.3938654188196899,
+            "observedPaths": 4,
+            "unobservedPaths": 0,
+            "pathsSampled": 4,
+            "tieRate": 0.07985074626865672,
+            "firstObservation": {
+              "a1": 33.5,
+              "a2": 44.5,
+              "b1": 40.5,
+              "b2": 45
+            },
+            "pathShares": {
+              "a1": 0.06560783377119656,
+              "a2": 0.4768449964174827,
+              "b1": 0.39273346071172677,
+              "b2": 0.06481370909959398
+            }
+          }
+        },
+        "C": {
+          "t": {
+            "mean": -12.5,
+            "lo": -23.23210074586734,
+            "hi": -1.7678992541326615
+          },
+          "boot": {
+            "mean": -12.5,
+            "lo": -14,
+            "hi": -11
+          },
+          "sd": 2.1213203435596424
+        },
+        "R": {
+          "t": {
+            "mean": 86,
+            "lo": 7.297927863639515,
+            "hi": 164.70207213636047
+          },
+          "boot": {
+            "mean": 86,
+            "lo": 75,
+            "hi": 97
+          },
+          "sd": 15.556349186104045
+        },
+        "I": {
+          "t": {
+            "mean": 98.5,
+            "lo": 9.065827117772159,
+            "hi": 187.93417288222784
+          },
+          "boot": {
+            "mean": 98.5,
+            "lo": 86,
+            "hi": 111
+          },
+          "sd": 17.67766952966369
+        },
+        "seedI": [
+          111,
+          86
+        ],
+        "seedOnTime": {
+          "BC": [
+            116,
+            162
+          ],
+          "PC": [
+            102,
+            151
+          ],
+          "BR": [
+            125,
+            149
+          ],
+          "PR": [
+            222,
+            224
+          ]
+        }
+      },
+      "opposingMinusAligned": {
+        "t": {
+          "mean": 95,
+          "lo": 66.38106467768709,
+          "hi": 123.61893532231291
+        },
+        "boot": {
+          "mean": 95,
+          "lo": 91,
+          "hi": 99
+        },
+        "sd": 5.656854249492381
+      }
+    }
+  },
+  "capacityRepair": {
+    "comparedSeedPolicySchedule": 16,
+    "mismatches": 0,
+    "nonBinding": true
+  },
+  "online": {
+    "aligned": {
+      "learners": {
+        "BC": {
+          "onTime": 125,
+          "accepted": 328.5,
+          "customerHours": 12.24438413934653,
+          "recoveryHours": 10.679274113016918,
+          "capitalHours": 3078.9435267857143,
+          "reuse": 288,
+          "concentration": 0.35824531050810415,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.9920634920634921,
+          "pathShares": {
+            "a1": 0.2684791021671826,
+            "a2": 0.3184017027863777,
+            "b1": 0.21546052631578946,
+            "b2": 0.19765866873065013
+          }
+        },
+        "PC": {
+          "onTime": 290.5,
+          "accepted": 328.5,
+          "customerHours": 8.07032216997835,
+          "recoveryHours": 7.4325753151733895,
+          "capitalHours": 2453.0171874999996,
+          "reuse": 328.5,
+          "concentration": 0.46095868837327214,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.08448324415657561,
+          "pathShares": {
+            "a1": 0.5914455523632471,
+            "a2": 0.044152442115937135,
+            "b1": 0.32302405498281783,
+            "b2": 0.041377950537997865
+          }
+        },
+        "BR": {
+          "onTime": 121.5,
+          "accepted": 328.5,
+          "customerHours": 11.854863509190992,
+          "recoveryHours": 10.38460023411413,
+          "capitalHours": 3055.544866071429,
+          "reuse": 294,
+          "concentration": 0.36000698139969806,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.990909090909091,
+          "pathShares": {
+            "a1": 0.06967137236750753,
+            "a2": 0.14540615598241147,
+            "b1": 0.4706780837769035,
+            "b2": 0.31424438787317754
+          }
+        },
+        "PR": {
+          "onTime": 290.5,
+          "accepted": 328.5,
+          "customerHours": 8.07032216997835,
+          "recoveryHours": 7.4325753151733895,
+          "capitalHours": 2453.0171874999996,
+          "reuse": 328.5,
+          "concentration": 0.46095868837327214,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.08448324415657561,
+          "pathShares": {
+            "a1": 0.5914455523632471,
+            "a2": 0.044152442115937135,
+            "b1": 0.32302405498281783,
+            "b2": 0.041377950537997865
+          }
+        },
+        "HC": {
+          "onTime": 269.5,
+          "accepted": 328.5,
+          "customerHours": 8.447101121376384,
+          "recoveryHours": 7.726344461753773,
+          "capitalHours": 2516.0453124999995,
+          "reuse": 324,
+          "concentration": 0.43062958617643354,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.1975142258161126,
+          "pathShares": {
+            "a1": 0.5736665800340754,
+            "a2": 0.07511045655375552,
+            "b1": 0.30029743856305413,
+            "b2": 0.0509255248491149
+          }
+        },
+        "HR": {
+          "onTime": 267.5,
+          "accepted": 328.5,
+          "customerHours": 8.573463216214321,
+          "recoveryHours": 7.8230129041307235,
+          "capitalHours": 2521.4890625,
+          "reuse": 320.5,
+          "concentration": 0.42978204088380667,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.15171667182183732,
+          "pathShares": {
+            "a1": 0.578988708885616,
+            "a2": 0.09463426607756505,
+            "b1": 0.2817820324005891,
+            "b2": 0.04459499263622975
+          }
+        },
+        "AC": {
+          "onTime": 257.5,
+          "accepted": 328.5,
+          "customerHours": 8.7784682687508,
+          "recoveryHours": 7.986529753654038,
+          "capitalHours": 2591.9200892857143,
+          "reuse": 324,
+          "concentration": 0.3991683628160877,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.19107744107744107,
+          "pathShares": {
+            "a1": 0.5478933841577869,
+            "a2": 0.09528141153368563,
+            "b1": 0.2903058130468682,
+            "b2": 0.0665193912616593
+          }
+        },
+        "AR": {
+          "onTime": 260,
+          "accepted": 328.5,
+          "customerHours": 8.65684946659076,
+          "recoveryHours": 7.889637878347214,
+          "capitalHours": 2563.7245535714283,
+          "reuse": 324,
+          "concentration": 0.4107412067834476,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.19107744107744107,
+          "pathShares": {
+            "a1": 0.5599208755667215,
+            "a2": 0.08325392012475094,
+            "b1": 0.2903058130468682,
+            "b2": 0.0665193912616593
+          }
+        }
+      },
+      "oracles": {
+        "SPC": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "SPR": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "SBC": {
+          "onTime": 126,
+          "accepted": 328.5,
+          "customerHours": 11.713971478174606,
+          "recoveryHours": 10.323895461309526,
+          "capitalHours": 3038.6861607142864,
+          "reuse": 294,
+          "concentration": 0.26320156250000004,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2388888888888889,
+            "a2": 0.2815972222222222,
+            "b1": 0.28833333333333333,
+            "b2": 0.19118055555555555
+          }
+        },
+        "SBR": {
+          "onTime": 126,
+          "accepted": 328.5,
+          "customerHours": 11.713971478174606,
+          "recoveryHours": 10.323895461309526,
+          "capitalHours": 3038.6861607142864,
+          "reuse": 294,
+          "concentration": 0.26320156250000004,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2388888888888889,
+            "a2": 0.2815972222222222,
+            "b1": 0.28833333333333333,
+            "b2": 0.19118055555555555
+          }
+        },
+        "CPC": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "CPR": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "CBC": {
+          "onTime": 151.5,
+          "accepted": 328.5,
+          "customerHours": 11.462882266199104,
+          "recoveryHours": 10.126054526823264,
+          "capitalHours": 2988.0017857142857,
+          "reuse": 294.5,
+          "concentration": 0.2587149747429493,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2760895687941951,
+            "a2": 0.2570481120303184,
+            "b1": 0.27184337015297866,
+            "b2": 0.19501894902250774
+          }
+        },
+        "CBR": {
+          "onTime": 151.5,
+          "accepted": 328.5,
+          "customerHours": 11.462882266199104,
+          "recoveryHours": 10.126054526823264,
+          "capitalHours": 2988.0017857142857,
+          "reuse": 294.5,
+          "concentration": 0.2587149747429493,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2760895687941951,
+            "a2": 0.2570481120303184,
+            "b1": 0.27184337015297866,
+            "b2": 0.19501894902250774
+          }
+        },
+        "CLC": {
+          "onTime": 314,
+          "accepted": 328.5,
+          "customerHours": 7.4428562374755565,
+          "recoveryHours": 6.8958408278809245,
+          "capitalHours": 2274.6921875000003,
+          "reuse": 328.5,
+          "concentration": 0.6402775758961415,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.765928680074362,
+            "a2": 0,
+            "b1": 0.20538279533547404,
+            "b2": 0.028688524590163935
+          }
+        },
+        "CLR": {
+          "onTime": 314,
+          "accepted": 328.5,
+          "customerHours": 7.4428562374755565,
+          "recoveryHours": 6.8958408278809245,
+          "capitalHours": 2274.6921875000003,
+          "reuse": 328.5,
+          "concentration": 0.6402775758961415,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.765928680074362,
+            "a2": 0,
+            "b1": 0.20538279533547404,
+            "b2": 0.028688524590163935
+          }
+        },
+        "MPC": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "MPR": {
+          "onTime": 305.5,
+          "accepted": 328.5,
+          "customerHours": 7.532508329510611,
+          "recoveryHours": 7.015197886235784,
+          "capitalHours": 2313.945089285714,
+          "reuse": 328.5,
+          "concentration": 0.5145018350973289,
+          "observedPaths": 2.5,
+          "unobservedPaths": 1.5,
+          "pathsSampled": 2.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.6168666553996958,
+            "a2": 0,
+            "b1": 0.35444482001014027,
+            "b2": 0.028688524590163935
+          }
+        },
+        "MBC": {
+          "onTime": 126,
+          "accepted": 328.5,
+          "customerHours": 11.713971478174606,
+          "recoveryHours": 10.323895461309526,
+          "capitalHours": 3038.6861607142864,
+          "reuse": 294,
+          "concentration": 0.26320156250000004,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2388888888888889,
+            "a2": 0.2815972222222222,
+            "b1": 0.28833333333333333,
+            "b2": 0.19118055555555555
+          }
+        },
+        "MBR": {
+          "onTime": 126,
+          "accepted": 328.5,
+          "customerHours": 11.713971478174606,
+          "recoveryHours": 10.323895461309526,
+          "capitalHours": 3038.6861607142864,
+          "reuse": 294,
+          "concentration": 0.26320156250000004,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.2388888888888889,
+            "a2": 0.2815972222222222,
+            "b1": 0.28833333333333333,
+            "b2": 0.19118055555555555
+          }
+        }
+      }
+    },
+    "opposing": {
+      "learners": {
+        "BC": {
+          "onTime": 139,
+          "accepted": 328.5,
+          "customerHours": 11.71658612421577,
+          "recoveryHours": 10.778081503800351,
+          "capitalHours": 3176.530803571429,
+          "reuse": 296.5,
+          "concentration": 0.30247812617048053,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.9846153846153847,
+          "pathShares": {
+            "a1": 0.33387799564270154,
+            "a2": 0.31362229102167183,
+            "b1": 0.20506249283339065,
+            "b2": 0.14743722050223598
+          }
+        },
+        "PC": {
+          "onTime": 126.5,
+          "accepted": 328.5,
+          "customerHours": 8.280560994082672,
+          "recoveryHours": 13.343301075351398,
+          "capitalHours": 3278.645982142856,
+          "reuse": 246,
+          "concentration": 0.5803554148242398,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.09252136752136753,
+          "pathShares": {
+            "a1": 0.7387844901740224,
+            "a2": 0.09764772050552505,
+            "b1": 0.13534705220670945,
+            "b2": 0.028220737113743136
+          }
+        },
+        "BR": {
+          "onTime": 137,
+          "accepted": 328.5,
+          "customerHours": 11.914722097227486,
+          "recoveryHours": 10.600254505731339,
+          "capitalHours": 3191.9225446428572,
+          "reuse": 301,
+          "concentration": 0.35152989977414884,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.9581828285634899,
+          "pathShares": {
+            "a1": 0.29404288240495136,
+            "a2": 0.32779619805481874,
+            "b1": 0.22530946065428825,
+            "b2": 0.15285145888594162
+          }
+        },
+        "PR": {
+          "onTime": 223,
+          "accepted": 328.5,
+          "customerHours": 12.639307523926096,
+          "recoveryHours": 9.786210962822853,
+          "capitalHours": 2843.4700892857145,
+          "reuse": 290.5,
+          "concentration": 0.3938654188196899,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.07985074626865672,
+          "pathShares": {
+            "a1": 0.06560783377119656,
+            "a2": 0.4768449964174827,
+            "b1": 0.39273346071172677,
+            "b2": 0.06481370909959398
+          }
+        },
+        "HC": {
+          "onTime": 131,
+          "accepted": 328.5,
+          "customerHours": 8.823294474039617,
+          "recoveryHours": 12.916111522734088,
+          "capitalHours": 3283.3678571428563,
+          "reuse": 255,
+          "concentration": 0.5105648877197938,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.23469387755102042,
+          "pathShares": {
+            "a1": 0.6843487394957983,
+            "a2": 0.10504201680672269,
+            "b1": 0.1292016806722689,
+            "b2": 0.08140756302521009
+          }
+        },
+        "HR": {
+          "onTime": 155.5,
+          "accepted": 328.5,
+          "customerHours": 13.537897420743166,
+          "recoveryHours": 9.162709697217675,
+          "capitalHours": 2899.0678571428566,
+          "reuse": 316.5,
+          "concentration": 0.31138839632227855,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.1683833407971339,
+          "pathShares": {
+            "a1": 0.12438625204582651,
+            "a2": 0.45521913075104564,
+            "b1": 0.21461477844456567,
+            "b2": 0.20577983875856215
+          }
+        },
+        "AC": {
+          "onTime": 123,
+          "accepted": 328.5,
+          "customerHours": 8.7453026486185,
+          "recoveryHours": 12.961680636821658,
+          "capitalHours": 3188.205357142857,
+          "reuse": 246,
+          "concentration": 0.49530858577288084,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.23535353535353534,
+          "pathShares": {
+            "a1": 0.6652550784093165,
+            "a2": 0.13756368689207965,
+            "b1": 0.16449414411433866,
+            "b2": 0.0326870905842652
+          }
+        },
+        "AR": {
+          "onTime": 210.5,
+          "accepted": 328.5,
+          "customerHours": 12.499417993347944,
+          "recoveryHours": 9.916528717215606,
+          "capitalHours": 2873.3160714285723,
+          "reuse": 289.5,
+          "concentration": 0.34818121536256996,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 0.1877966101694915,
+          "pathShares": {
+            "a1": 0.09784644194756553,
+            "a2": 0.43494309997118985,
+            "b1": 0.36940002881014117,
+            "b2": 0.09781042927110342
+          }
+        }
+      },
+      "oracles": {
+        "SPC": {
+          "onTime": 125,
+          "accepted": 328.5,
+          "customerHours": 7.099784307065217,
+          "recoveryHours": 14.228696501358696,
+          "capitalHours": 3343.5801339285717,
+          "reuse": 235,
+          "concentration": 0.6660160680529301,
+          "observedPaths": 2,
+          "unobservedPaths": 2,
+          "pathsSampled": 2,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.7858695652173913,
+            "a2": 0,
+            "b1": 0.21413043478260868,
+            "b2": 0
+          }
+        },
+        "SPR": {
+          "onTime": 194,
+          "accepted": 328.5,
+          "customerHours": 13.448751314405886,
+          "recoveryHours": 9.141224103407387,
+          "capitalHours": 2746.3875,
+          "reuse": 299.5,
+          "concentration": 0.42783625041005846,
+          "observedPaths": 3,
+          "unobservedPaths": 1,
+          "pathsSampled": 3,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0,
+            "a2": 0.5204767657784639,
+            "b1": 0.36975635948721386,
+            "b2": 0.10976687473432221
+          }
+        },
+        "SBC": {
+          "onTime": 127,
+          "accepted": 328.5,
+          "customerHours": 11.798616931439636,
+          "recoveryHours": 10.485642532056632,
+          "capitalHours": 3100.976116071429,
+          "reuse": 296.5,
+          "concentration": 0.26804975831482775,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.206025517683709,
+            "a2": 0.2552512827560931,
+            "b1": 0.3099917537108301,
+            "b2": 0.22873144584936778
+          }
+        },
+        "SBR": {
+          "onTime": 127,
+          "accepted": 328.5,
+          "customerHours": 11.798616931439636,
+          "recoveryHours": 10.485642532056632,
+          "capitalHours": 3100.976116071429,
+          "reuse": 296.5,
+          "concentration": 0.26804975831482775,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.206025517683709,
+            "a2": 0.2552512827560931,
+            "b1": 0.3099917537108301,
+            "b2": 0.22873144584936778
+          }
+        },
+        "CPC": {
+          "onTime": 125,
+          "accepted": 328.5,
+          "customerHours": 7.099784307065217,
+          "recoveryHours": 14.228696501358696,
+          "capitalHours": 3343.5801339285717,
+          "reuse": 235,
+          "concentration": 0.6660160680529301,
+          "observedPaths": 2,
+          "unobservedPaths": 2,
+          "pathsSampled": 2,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.7858695652173913,
+            "a2": 0,
+            "b1": 0.21413043478260868,
+            "b2": 0
+          }
+        },
+        "CPR": {
+          "onTime": 260.5,
+          "accepted": 328.5,
+          "customerHours": 12.844790563683457,
+          "recoveryHours": 9.593968514955831,
+          "capitalHours": 2825.721875,
+          "reuse": 294,
+          "concentration": 0.45142701901616433,
+          "observedPaths": 3.5,
+          "unobservedPaths": 0.5,
+          "pathsSampled": 3.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.003236245954692557,
+            "a2": 0.4998086091102063,
+            "b1": 0.43840693183004487,
+            "b2": 0.058548213105056195
+          }
+        },
+        "CBC": {
+          "onTime": 149,
+          "accepted": 328.5,
+          "customerHours": 11.057803767353336,
+          "recoveryHours": 11.031080567062249,
+          "capitalHours": 3116.600223214286,
+          "reuse": 282.5,
+          "concentration": 0.26996566071481215,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.29288401253918495,
+            "a2": 0.24545454545454545,
+            "b1": 0.3002194357366771,
+            "b2": 0.1614420062695925
+          }
+        },
+        "CBR": {
+          "onTime": 149,
+          "accepted": 328.5,
+          "customerHours": 11.057803767353336,
+          "recoveryHours": 11.031080567062249,
+          "capitalHours": 3116.600223214286,
+          "reuse": 282.5,
+          "concentration": 0.26996566071481215,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.29288401253918495,
+            "a2": 0.24545454545454545,
+            "b1": 0.3002194357366771,
+            "b2": 0.1614420062695925
+          }
+        },
+        "CLC": {
+          "onTime": 125,
+          "accepted": 328.5,
+          "customerHours": 7.047544885481367,
+          "recoveryHours": 14.39415287752329,
+          "capitalHours": 3382.424107142857,
+          "reuse": 235,
+          "concentration": 0.8450862476370511,
+          "observedPaths": 2,
+          "unobservedPaths": 2,
+          "pathsSampled": 2,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.9135869565217392,
+            "a2": 0,
+            "b1": 0.08641304347826087,
+            "b2": 0
+          }
+        },
+        "CLR": {
+          "onTime": 256.5,
+          "accepted": 328.5,
+          "customerHours": 12.935613002309072,
+          "recoveryHours": 9.528523002395232,
+          "capitalHours": 2821.267857142858,
+          "reuse": 295.5,
+          "concentration": 0.4441686216550974,
+          "observedPaths": 3.5,
+          "unobservedPaths": 0.5,
+          "pathsSampled": 3.5,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.003205128205128205,
+            "a2": 0.5009132892197408,
+            "b1": 0.42752274607113316,
+            "b2": 0.0683588365039978
+          }
+        },
+        "MPC": {
+          "onTime": 125,
+          "accepted": 328.5,
+          "customerHours": 7.099784307065217,
+          "recoveryHours": 14.228696501358696,
+          "capitalHours": 3343.5801339285717,
+          "reuse": 235,
+          "concentration": 0.6660160680529301,
+          "observedPaths": 2,
+          "unobservedPaths": 2,
+          "pathsSampled": 2,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0.7858695652173913,
+            "a2": 0,
+            "b1": 0.21413043478260868,
+            "b2": 0
+          }
+        },
+        "MPR": {
+          "onTime": 194,
+          "accepted": 328.5,
+          "customerHours": 13.448751314405886,
+          "recoveryHours": 9.141224103407387,
+          "capitalHours": 2746.3875,
+          "reuse": 299.5,
+          "concentration": 0.42783625041005846,
+          "observedPaths": 3,
+          "unobservedPaths": 1,
+          "pathsSampled": 3,
+          "tieRate": 0,
+          "pathShares": {
+            "a1": 0,
+            "a2": 0.5204767657784639,
+            "b1": 0.36975635948721386,
+            "b2": 0.10976687473432221
+          }
+        },
+        "MBC": {
+          "onTime": 127,
+          "accepted": 328.5,
+          "customerHours": 11.798616931439636,
+          "recoveryHours": 10.485642532056632,
+          "capitalHours": 3100.976116071429,
+          "reuse": 296.5,
+          "concentration": 0.26804975831482775,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.206025517683709,
+            "a2": 0.2552512827560931,
+            "b1": 0.3099917537108301,
+            "b2": 0.22873144584936778
+          }
+        },
+        "MBR": {
+          "onTime": 127,
+          "accepted": 328.5,
+          "customerHours": 11.798616931439636,
+          "recoveryHours": 10.485642532056632,
+          "capitalHours": 3100.976116071429,
+          "reuse": 296.5,
+          "concentration": 0.26804975831482775,
+          "observedPaths": 4,
+          "unobservedPaths": 0,
+          "pathsSampled": 4,
+          "tieRate": 1,
+          "pathShares": {
+            "a1": 0.206025517683709,
+            "a2": 0.2552512827560931,
+            "b1": 0.3099917537108301,
+            "b2": 0.22873144584936778
+          }
+        }
+      }
+    }
+  },
+  "investigation": {
+    "aligned": {
+      "pathLearnerMinusConditionalPathRecovery": -15,
+      "pathLearnerMinusStructuralPathRecovery": -15,
+      "pathLearnerMinusClairvoyantRecovery": -23.5,
+      "bankLearnerMinusConditionalBankRecovery": -30,
+      "poolingMinusPathRecovery": -23,
+      "adaptiveMinusPathRecovery": -30.5,
+      "pathLearnerCoverage": 4,
+      "conditionalPathCoverage": 2.5,
+      "pathLearnerTieRate": 0.08448324415657561,
+      "bankLearnerTieRate": 0.990909090909091,
+      "conditionalPathRecoveryHours": 7.015197886235784,
+      "pathLearnerRecoveryHours": 7.4325753151733895,
+      "conditionalPathConcentration": 0.5145018350973289,
+      "pathLearnerConcentration": 0.46095868837327214
+    },
+    "opposing": {
+      "pathLearnerMinusConditionalPathRecovery": -37.5,
+      "pathLearnerMinusStructuralPathRecovery": 29,
+      "pathLearnerMinusClairvoyantRecovery": -33.5,
+      "bankLearnerMinusConditionalBankRecovery": -12,
+      "poolingMinusPathRecovery": -67.5,
+      "adaptiveMinusPathRecovery": -12.5,
+      "pathLearnerCoverage": 4,
+      "conditionalPathCoverage": 3.5,
+      "pathLearnerTieRate": 0.07985074626865672,
+      "bankLearnerTieRate": 0.9581828285634899,
+      "conditionalPathRecoveryHours": 9.593968514955831,
+      "pathLearnerRecoveryHours": 9.786210962822853,
+      "conditionalPathConcentration": 0.45142701901616433,
+      "pathLearnerConcentration": 0.3938654188196899
+    }
+  },
+  "smallInstance": {
+    "note": "Restricted one-window instance with declared clocks, no congestion, and exhaustive feasible assignment. Information value is the exact path-clock optimum minus the exact bank-clock optimum. Heuristic gaps compare greedy ranking with the exact policy under the same clocks.",
+    "exactPath": 16,
+    "exactBank": 8,
+    "informationValue": 8,
+    "greedyPathCustomer": 8,
+    "greedyPathRecovery": 16,
+    "greedyBankCustomer": 8,
+    "greedyBankRecovery": 8,
+    "pathRecoveryHeuristicGap": 0,
+    "pathCustomerHeuristicGap": 8,
+    "bankRecoveryHeuristicGap": 0,
+    "assignments": {
+      "exactPath": {
+        "i0": null,
+        "i1": "a2",
+        "i2": null,
+        "i3": "a1"
+      },
+      "exactBank": {
+        "i0": null,
+        "i1": null,
+        "i2": null,
+        "i3": "a1"
+      },
+      "greedyPathRecovery": {
+        "i0": "a2",
+        "i1": null,
+        "i2": "a2",
+        "i3": null
+      },
+      "greedyBankRecovery": {
+        "i0": "a1",
+        "i1": null,
+        "i2": null,
+        "i3": null
+      }
+    }
+  },
+  "matchedHistory": {
+    "aligned": {
+      "generatedCoverage": 3,
+      "generatedObserved": 3,
+      "onlinePathCoverage": 4,
+      "onlineBankCoverage": 4,
+      "onlinePathMae": 0.586980210888446,
+      "onlineBankMae": 4.004295341373169,
+      "replay": {
+        "bank": {
+          "customerMae": 4.543426376870536,
+          "recoveryMae": 3.520663662419448,
+          "agreeConditionalPath": 0.27450372208436724
+        },
+        "path": {
+          "customerMae": 1.7545817210382464,
+          "recoveryMae": 0.9540979858659926,
+          "agreeConditionalPath": 1
+        },
+        "hierarchical": {
+          "customerMae": 3.0362191489103334,
+          "recoveryMae": 2.236745521221656,
+          "agreeConditionalPath": 0.9516129032258065
+        },
+        "hierarchical-adaptive": {
+          "customerMae": 2.7373123792877623,
+          "recoveryMae": 1.950001804321747,
+          "agreeConditionalPath": 1
+        },
+        "oracle-structural-path": {
+          "customerMae": 0.929893267015244,
+          "recoveryMae": 0.46494663350762205,
+          "agreeConditionalPath": 1
+        },
+        "oracle-structural-bank": {
+          "customerMae": 4.5,
+          "recoveryMae": 3.5,
+          "agreeConditionalPath": 1
+        },
+        "oracle-conditional-path": {
+          "customerMae": 0,
+          "recoveryMae": 0,
+          "agreeConditionalPath": 1
+        },
+        "oracle-conditional-bank": {
+          "customerMae": 4.5,
+          "recoveryMae": 3.5,
+          "agreeConditionalPath": 0.08839950372208437
+        }
+      }
+    },
+    "opposing": {
+      "generatedCoverage": 2,
+      "generatedObserved": 2,
+      "onlinePathCoverage": 4,
+      "onlineBankCoverage": 4,
+      "onlinePathMae": 0.9134343977443515,
+      "onlineBankMae": 4.344763154859674,
+      "replay": {
+        "bank": {
+          "customerMae": 4.530856672562893,
+          "recoveryMae": 3.5,
+          "agreeConditionalPath": 0
+        },
+        "path": {
+          "customerMae": 2.617565381851702,
+          "recoveryMae": 1.8811404943185197,
+          "agreeConditionalPath": 0.9153301886792453
+        },
+        "hierarchical": {
+          "customerMae": 3.2301138292204525,
+          "recoveryMae": 2.3599415972350988,
+          "agreeConditionalPath": 0.8087264150943396
+        },
+        "hierarchical-adaptive": {
+          "customerMae": 2.8912708389111694,
+          "recoveryMae": 1.9462951346993171,
+          "agreeConditionalPath": 0.8087264150943396
+        },
+        "oracle-structural-path": {
+          "customerMae": 0.8521635992250685,
+          "recoveryMae": 0.4260817996125343,
+          "agreeConditionalPath": 1
+        },
+        "oracle-structural-bank": {
+          "customerMae": 4.5,
+          "recoveryMae": 3.5,
+          "agreeConditionalPath": 0
+        },
+        "oracle-conditional-path": {
+          "customerMae": 0,
+          "recoveryMae": 0,
+          "agreeConditionalPath": 1
+        },
+        "oracle-conditional-bank": {
+          "customerMae": 4.5,
+          "recoveryMae": 3.5,
+          "agreeConditionalPath": 0
+        }
+      }
+    }
+  },
+  "elapsedSec": 0.562
+}

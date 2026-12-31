@@ -633,6 +633,36 @@ export function realisedClocks(input: {
   }
 }
 
+/**
+ * Expected clocks after a proposed allocation.
+ * Congestion is evaluated on the remaining bank pool after `take` is applied,
+ * matching the episode realisation rule. Future random draws are not used.
+ */
+export function expectedClocksAfterTake(input: {
+  path: WithinBankPath
+  bank: WithinBankBank
+  remaining: Record<string, number>
+  take: number
+  contracted: boolean
+  aggregate?: { customerHours: number; recoveryHours: number; queueNormal: number; queueCongested: number }
+}): { customer: number; recovery: number; congestion: number } {
+  const remaining = { ...input.remaining }
+  if (input.take > 0) {
+    for (const id of pathResourceIds(input.path)) remaining[id] = Math.max(0, (remaining[id] ?? 0) - input.take)
+  }
+  const congestion = congestionOf(input.bank, remaining, input.contracted)
+  const customerHours = input.aggregate?.customerHours ?? input.path.customerHours
+  const recoveryHours = input.aggregate?.recoveryHours ?? input.path.recoveryHours
+  const queueNormal = input.aggregate?.queueNormal ?? input.path.queueNormal
+  const queueCongested = input.aggregate?.queueCongested ?? input.path.queueCongested
+  const queue = queueNormal + congestion * (queueCongested - queueNormal)
+  return {
+    customer: Math.max(1, customerHours + queue),
+    recovery: Math.max(1, recoveryHours + queue * 0.5),
+    congestion,
+  }
+}
+
 export type ExactInvoice = { id: string; amount: number; arriveAt: number; deadlineAt: number }
 export type ExactPath = {
   id: string

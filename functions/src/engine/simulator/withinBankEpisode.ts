@@ -13,7 +13,7 @@ import {
   type PaymentEvent,
   type RecoveryEvent,
 } from './demandLedger'
-import { estimatePaths, isMeanOracle, usesSharedConstraintEstimates, type CapacityEstimator, type DurationEstimator, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
+import { bankClockAggregate, estimatePaths, isConditionalOracle, isInformedOracle, isMeanOracle, usesSharedConstraintEstimates, type CapacityEstimator, type DurationEstimator, type InfoMode, type MemoryMode, type PathObservation } from './withinBankLearn'
 import {
   CUSTOMER_DEADLINE_HOURS,
   DRAIN_HOURS,
@@ -25,6 +25,7 @@ import {
   contractedBanksFor,
   dayRemaining,
   executableAmount,
+  expectedClocksAfterTake,
   mixSeed,
   mulberry32,
   pathResourceIds,
@@ -53,7 +54,7 @@ export type AdmissionRule =
   | 'joint-book'
   | 'exposure-defer'
   | 'recycle-safe'
-export type AllocatorRule = 'customer-first' | 'recovery-aware' | 'state-recovery'
+export type AllocatorRule = 'customer-first' | 'recovery-aware' | 'state-recovery' | 'round-robin'
 
 export type DecisionTrace = {
   cycle: number
@@ -155,6 +156,31 @@ export type WithinBankEpisode = {
   refusedWithLiquidAmount: number
   meanUnsettledAtDeploy: number
   meanInFlightAtDeploy: number
+  diagnostics?: EpisodeDiagnostics
+}
+
+export type HistorySnapshot = {
+  now: number
+  invoiceId: string
+  amount: number
+  hoursLeft: number
+  liquid: number
+  observations: PathObservation[]
+  remainingEst: Record<string, number>
+  remaining: Record<string, number>
+}
+
+export type EpisodeDiagnostics = {
+  meanCustomerHours: number
+  meanRecoveryHours: number
+  observedPaths: number
+  unobservedPaths: number
+  firstObservationAt: Record<string, number | null>
+  pathShares: Record<string, number>
+  decisions: number
+  tiedDecisions: number
+  pathsSampled: number
+  history: HistorySnapshot[]
 }
 
 export type FailureRecord = {
@@ -218,6 +244,7 @@ function rankPaths(input: {
 }): Array<{ path: WithinBankPath; access: number }> {
   const scarce = (input.liquid ?? 0) + 1e-9 < (input.openNeed ?? 0) + 8
   const recoveryFirst = input.allocator === 'recovery-aware' || (input.allocator === 'state-recovery' && scarce)
+  const roundRobin = input.allocator === 'round-robin'
   const decisionKeys = new Map<string, number>()
   if (input.tieBreak === 'decision-random' && input.decisionRng) {
     for (const estimate of input.estimates) decisionKeys.set(estimate.pathId, input.decisionRng())
@@ -239,10 +266,15 @@ function rankPaths(input: {
     .filter((row) => row.access > 1e-9)
     .sort((a, b) => {
       const explore = input.explore ? Number(b.unseen) - Number(a.unseen) : 0
-      const time = recoveryFirst
-        ? a.estimate.recoveryHours - b.estimate.recoveryHours || a.estimate.customerHours - b.estimate.customerHours
-        : a.estimate.customerHours - b.estimate.customerHours || a.estimate.recoveryHours - b.estimate.recoveryHours
+      const time = roundRobin
+        ? 0
+        : recoveryFirst
+          ? a.estimate.recoveryHours - b.estimate.recoveryHours || a.estimate.customerHours - b.estimate.customerHours
+          : a.estimate.customerHours - b.estimate.customerHours || a.estimate.recoveryHours - b.estimate.recoveryHours
       const tie = (() => {
+        if (roundRobin && input.priorityOrder?.length) {
+          return input.priorityOrder.indexOf(a.path.id) - input.priorityOrder.indexOf(b.path.id)
+        }
         if (input.tieBreak === 'decision-random' && decisionKeys.size) {
           return (decisionKeys.get(a.path.id) ?? 0) - (decisionKeys.get(b.path.id) ?? 0)
         }
@@ -254,6 +286,48 @@ function rankPaths(input: {
       return Number(b.onTime) - Number(a.onTime) || explore || time || tie
     })
     .map((row) => ({ path: row.path, access: row.access }))
+}
+
+function cloneObservations(observations: PathObservation[]): PathObservation[] {
+  return observations.map((row) => ({ ...row }))
+}
+
+function clocksAreTied(
+  left: { customerHours: number; recoveryHours: number },
+  right: { customerHours: number; recoveryHours: number },
+  recoveryFirst: boolean
+): boolean {
+  if (recoveryFirst) {
+    return Math.abs(left.recoveryHours - right.recoveryHours) <= 1e-9 && Math.abs(left.customerHours - right.customerHours) <= 1e-9
+  }
+  return Math.abs(left.customerHours - right.customerHours) <= 1e-9 && Math.abs(left.recoveryHours - right.recoveryHours) <= 1e-9
+}
+
+function applyConditionalEstimates(input: {
+  mode: InfoMode
+  estimates: ReturnType<typeof estimatePaths>
+  world: WorldSpec
+  remaining: Record<string, number>
+  contracted: Set<string>
+  liquid: number
+  need: number
+}): ReturnType<typeof estimatePaths> {
+  if (!isConditionalOracle(input.mode)) return input.estimates
+  const bankLevel = input.mode === 'oracle-conditional-bank'
+  return input.estimates.map((estimate) => {
+    const path = input.world.paths.find((row) => row.id === estimate.pathId)!
+    const bank = input.world.banks.find((row) => row.id === path.bankId)!
+    const take = Math.max(0, Math.min(input.need, input.liquid, estimate.access, estimate.bankPool))
+    const clocks = expectedClocksAfterTake({
+      path,
+      bank,
+      remaining: input.remaining,
+      take,
+      contracted: input.contracted.has(bank.id),
+      aggregate: bankLevel ? bankClockAggregate(input.world.paths, bank.id) : undefined,
+    })
+    return { ...estimate, customerHours: clocks.customer, recoveryHours: clocks.recovery }
+  })
 }
 
 function priorRemaining(world: WorldSpec): Record<string, number> {
@@ -292,6 +366,7 @@ export function runWithinBankEpisode(input: {
   estimator?: DurationEstimator
   capacityEstimator?: CapacityEstimator
   clockSchedule?: ClockScheduleName
+  diagnostics?: boolean
 }): WithinBankEpisode {
   if (input.seed >= 7000 && input.seed <= 7099) {
     throw new Error('evaluation seeds stay closed')
@@ -386,6 +461,15 @@ export function runWithinBankEpisode(input: {
   const recoveredByDay: number[] = []
   const deployedByDay: number[] = []
   const reserveHoldWhenOpen = input.reserveHoldWhenOpen === true
+  const diagnosticsOn = input.diagnostics === true
+  let realisedCustomerHours = 0
+  let realisedRecoveryHours = 0
+  let realisedAmount = 0
+  let decisions = 0
+  let tiedDecisions = 0
+  const firstObservationAt: Record<string, number | null> = Object.fromEntries(world.paths.map((path) => [path.id, null]))
+  const history: HistorySnapshot[] = []
+  let roundRobinIndex = 0
 
   const horizon = (cycles - 1) * 24 + CUSTOMER_DEADLINE_HOURS + DRAIN_HOURS
 
@@ -426,6 +510,7 @@ export function runWithinBankEpisode(input: {
         for (const [observation, event] of pendingEvents) {
           if (observation.customerHours == null && now + 1e-9 >= event.customerAt) {
             observation.customerHours = event.customerAt - (observation.fundedAt ?? event.customerAt)
+            if (diagnosticsOn && firstObservationAt[observation.pathId] == null) firstObservationAt[observation.pathId] = now
           }
           if (observation.recoveryHours == null && now + 1e-9 >= event.recoveryAt) {
             observation.recoveryHours = event.recoveryAt - (observation.fundedAt ?? event.recoveryAt)
@@ -467,7 +552,9 @@ export function runWithinBankEpisode(input: {
           .filter((row) => row.acceptedAt != null && (row.customerPaidAt == null || row.settled + 1e-9 < row.amount))
           .reduce((sum, row) => sum + row.amount, 0)
         const exposureOk = unsettled + invoice.amount <= exposureCap + 1e-9
-        const clockEstimates = applyOracle({
+        const clockEstimates = applyConditionalEstimates({
+          mode: input.mode,
+          estimates: applyOracle({
           estimates: estimatePaths({
           mode: input.mode === 'clairvoyant-current' || input.mode === 'offline-day' ? 'clairvoyant-current' : input.mode,
           paths: world.paths,
@@ -523,6 +610,12 @@ export function runWithinBankEpisode(input: {
           oracleCustomer: input.oracleCustomer === true,
           oracleRecovery: input.oracleRecovery === true,
           oracleCapacity: input.oracleCapacity === true,
+        }),
+          world,
+          remaining,
+          contracted,
+          liquid,
+          need: invoice.amount,
         })
         const estimatedRecoveries = invoices
           .filter((row) => unrecoveredCapital(row) > 1e-9 && row.acceptedAt != null)
@@ -534,7 +627,7 @@ export function runWithinBankEpisode(input: {
         const capitalOk = liquid + recoveriesBeforeDeadline + 1e-9 >= openNeed + invoice.amount
         const recycleCapitalOk = liquid + estimatedRecoveries + 1e-9 >= openNeed + invoice.amount
         const clockNeed = admission === 'reliable-safe' ? clockBufferHours : clockMarginHours
-        const sharedAdmission = manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day' || isMeanOracle(input.mode)
+        const sharedAdmission = manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || input.mode === 'clairvoyant-current' || input.mode === 'offline-day' || isMeanOracle(input.mode) || isInformedOracle(input.mode)
         const rankedForAdmission = rankPaths({
           estimates: clockEstimates,
           remainingEst,
@@ -736,6 +829,31 @@ export function runWithinBankEpisode(input: {
         const hoursLeft = invoice.deadlineAt - now
         const planned = offlinePlan?.[invoice.id]
         const plannedPath = planned ? world.paths.find((path) => path.id === planned) : undefined
+        const decisionEstimates = applyConditionalEstimates({
+          mode: input.mode,
+          estimates,
+          world,
+          remaining,
+          contracted,
+          liquid,
+          need: invoice.amount - invoice.funded,
+        })
+        const rankOrder =
+          allocator === 'round-robin'
+            ? world.paths.map((_, index, rows) => rows[(index + roundRobinIndex) % rows.length]!.id)
+            : episodeOrder
+        if (diagnosticsOn) {
+          history.push({
+            now,
+            invoiceId: invoice.id,
+            amount: invoice.amount - invoice.funded,
+            hoursLeft,
+            liquid,
+            observations: cloneObservations(observations),
+            remainingEst: { ...remainingEst },
+            remaining: { ...remaining },
+          })
+        }
         const ranked =
           plannedPath
             ? [
@@ -744,7 +862,7 @@ export function runWithinBankEpisode(input: {
                   access: executableAmount(plannedPath, remaining, liquid),
                 },
                 ...rankPaths({
-                  estimates,
+                  estimates: decisionEstimates,
                   remainingEst: remaining,
                   hoursLeft,
                   shared: true,
@@ -754,24 +872,33 @@ export function runWithinBankEpisode(input: {
                   liquid,
                   openNeed: openNeedNow(open),
                   tieBreak,
-                  priorityOrder: episodeOrder,
+                  priorityOrder: rankOrder,
                   decisionRng: tieBreak === 'decision-random' ? tieRng : undefined,
                 }).filter((row) => row.path.id !== plannedPath.id),
               ]
             : rankPaths({
-                estimates,
+                estimates: decisionEstimates,
                 remainingEst: input.mode === 'clairvoyant-current' || input.mode === 'offline-day' ? remaining : remainingEst,
                 hoursLeft,
-                shared: manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || isMeanOracle(input.mode),
+                shared: manuscript || usesSharedConstraintEstimates(input.mode) || input.mode === 'bank' || isMeanOracle(input.mode) || isInformedOracle(input.mode),
                 allocator,
                 explore,
                 paths: world.paths,
                 liquid,
                 openNeed: openNeedNow(open),
                 tieBreak,
-                priorityOrder: episodeOrder,
+                priorityOrder: rankOrder,
                 decisionRng: tieBreak === 'decision-random' ? tieRng : undefined,
               })
+        if (diagnosticsOn && ranked.length >= 2) {
+          decisions += 1
+          const first = decisionEstimates.find((row) => row.pathId === ranked[0]!.path.id)
+          const second = decisionEstimates.find((row) => row.pathId === ranked[1]!.path.id)
+          const recoveryFirst = allocator === 'recovery-aware'
+          if (first && second && clocksAreTied(first, second, recoveryFirst)) tiedDecisions += 1
+        } else if (diagnosticsOn && ranked.length === 1) {
+          decisions += 1
+        }
         for (const candidate of ranked) {
           if (!candidate.path) continue
           const path = candidate.path
@@ -831,6 +958,10 @@ export function runWithinBankEpisode(input: {
             stochastic: world.stochasticClocks,
           })
           capitalHours += take * clocks.recovery
+          realisedCustomerHours += take * clocks.customer
+          realisedRecoveryHours += take * clocks.recovery
+          realisedAmount += take
+          if (allocator === 'round-robin') roundRobinIndex += 1
           payments.push({ at: now + clocks.customer, invoiceId: invoice.id, amount: take, pathId: path.id })
           recoveries.push({ at: now + clocks.recovery, invoiceId: invoice.id, amount: take })
           const keep =
@@ -855,9 +986,10 @@ export function runWithinBankEpisode(input: {
                 bankId: path.bankId,
                 amount: take,
                 declined: false,
-                customerHours: clocks.customer,
-                recoveryHours: clocks.recovery,
+              customerHours: clocks.customer,
+              recoveryHours: clocks.recovery,
               })
+              if (diagnosticsOn && firstObservationAt[path.id] == null) firstObservationAt[path.id] = now
             }
           }
           const learned = estimates.find((row) => row.pathId === path.id)
@@ -1026,6 +1158,22 @@ export function runWithinBankEpisode(input: {
     refusedWithLiquidAmount,
     meanUnsettledAtDeploy: deploySamples > 0 ? unsettledAtDeploy / deploySamples : 0,
     meanInFlightAtDeploy: deploySamples > 0 ? inFlightAtDeploy / deploySamples : 0,
+    diagnostics: diagnosticsOn
+      ? {
+          meanCustomerHours: realisedAmount > 0 ? realisedCustomerHours / realisedAmount : 0,
+          meanRecoveryHours: realisedAmount > 0 ? realisedRecoveryHours / realisedAmount : 0,
+          observedPaths: world.paths.filter((path) => firstObservationAt[path.id] != null).length,
+          unobservedPaths: world.paths.filter((path) => firstObservationAt[path.id] == null).length,
+          firstObservationAt,
+          pathShares: Object.fromEntries(
+            world.paths.map((path) => [path.id, realisedAmount > 0 ? (pathFunded[path.id] || 0) / realisedAmount : 0])
+          ),
+          decisions,
+          tiedDecisions,
+          pathsSampled: world.paths.filter((path) => (pathFunded[path.id] || 0) > 1e-9).length,
+          history,
+        }
+      : undefined,
   }
 }
 
