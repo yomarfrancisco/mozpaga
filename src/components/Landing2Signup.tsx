@@ -377,7 +377,7 @@ export function Landing2Signup({
   }
 
   const lampOpen = desktop ? 44 : 36
-  const ghostOpen = desktop ? 35 : 29
+  const ghostOpen = desktop ? 30 : 25
   const lampStrip = desktop ? 36 : 30
   const ghostStrip = desktop ? 29 : 24
 
