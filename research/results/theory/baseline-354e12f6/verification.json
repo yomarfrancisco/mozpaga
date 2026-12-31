@@ -1,0 +1,1160 @@
+{
+  "generatedAt": "2026-12-31T17:29:41.153Z",
+  "smoke": false,
+  "proposition2": {
+    "checks": 1830,
+    "failures": [],
+    "passed": true
+  },
+  "greedy": {
+    "checks": 720,
+    "failures": [],
+    "passed": true
+  },
+  "curves": {
+    "t2_n4_M8": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 1.5,
+        "path": 2,
+        "premium": 0.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 3,
+        "path": 4,
+        "premium": 1,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 6,
+        "path": 8,
+        "premium": 2,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 6.9375,
+        "path": 8,
+        "premium": 1.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 7.625,
+        "path": 8,
+        "premium": 0.375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 7.9375,
+        "path": 8,
+        "premium": 0.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t2_n4_M6": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 1.5,
+        "path": 2,
+        "premium": 0.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 3,
+        "path": 4,
+        "premium": 1,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 5.625,
+        "path": 6,
+        "premium": 0.375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 5.9375,
+        "path": 6,
+        "premium": 0.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 6,
+        "path": 6,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 6,
+        "path": 6,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 6,
+        "path": 6,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_Munb": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.25,
+        "path": 3,
+        "premium": 0.75,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.75,
+        "path": 9,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.96875,
+        "path": 9,
+        "premium": 1.03125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.765625,
+        "path": 9,
+        "premium": 0.234375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_M9": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.25,
+        "path": 3,
+        "premium": 0.75,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.75,
+        "path": 9,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.96875,
+        "path": 9,
+        "premium": 1.03125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.765625,
+        "path": 9,
+        "premium": 0.234375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_M5": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.25,
+        "path": 3,
+        "premium": 0.75,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.4375,
+        "path": 5,
+        "premium": 0.5625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 5,
+        "path": 5,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t4_n2_Munb": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.875,
+        "path": 4,
+        "premium": 1.125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 5.75,
+        "path": 8,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 7.359375,
+        "path": 8,
+        "premium": 0.640625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t4_n2_M8": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.875,
+        "path": 4,
+        "premium": 1.125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 5.75,
+        "path": 8,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 7.359375,
+        "path": 8,
+        "premium": 0.640625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t5_n2_Munb": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 3.5625,
+        "path": 5,
+        "premium": 1.4375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 7.125,
+        "path": 10,
+        "premium": 2.875,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 9.16015625,
+        "path": 10,
+        "premium": 0.83984375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 10,
+        "path": 10,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 10,
+        "path": 10,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 10,
+        "path": 10,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 10,
+        "path": 10,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 10,
+        "path": 10,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_q025": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.0625,
+        "path": 3,
+        "premium": 0.9375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.125,
+        "path": 6,
+        "premium": 1.875,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.1875,
+        "path": 9,
+        "premium": 2.8125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.29931640625,
+        "path": 9,
+        "premium": 1.70068359375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.334228515625,
+        "path": 9,
+        "premium": 0.665771484375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3_n3_q075": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.5625,
+        "path": 3,
+        "premium": 0.4375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 5.125,
+        "path": 6,
+        "premium": 0.875,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 7.6875,
+        "path": 9,
+        "premium": 1.3125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 8.67431640625,
+        "path": 9,
+        "premium": 0.32568359375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.968994140625,
+        "path": 9,
+        "premium": 0.031005859375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 9,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ]
+  },
+  "curveSummary": {
+    "t2_n4_M8": {
+      "peaks": [
+        4
+      ],
+      "unimodal": true,
+      "maxPremium": 2,
+      "vanishesAt": [
+        0,
+        8
+      ]
+    },
+    "t2_n4_M6": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 1.5,
+      "vanishesAt": [
+        0,
+        6,
+        7,
+        8
+      ]
+    },
+    "t3_n3_Munb": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 2.25,
+      "vanishesAt": [
+        0,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_M9": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 2.25,
+      "vanishesAt": [
+        0,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_M5": {
+      "peaks": [
+        1
+      ],
+      "unimodal": true,
+      "maxPremium": 0.75,
+      "vanishesAt": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "t4_n2_Munb": {
+      "peaks": [
+        2
+      ],
+      "unimodal": true,
+      "maxPremium": 2.25,
+      "vanishesAt": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t4_n2_M8": {
+      "peaks": [
+        2
+      ],
+      "unimodal": true,
+      "maxPremium": 2.25,
+      "vanishesAt": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t5_n2_Munb": {
+      "peaks": [
+        2
+      ],
+      "unimodal": true,
+      "maxPremium": 2.875,
+      "vanishesAt": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t3_n3_q025": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 2.8125,
+      "vanishesAt": [
+        0,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_q075": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 1.3125,
+      "vanishesAt": [
+        0,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "capitalEquivalence": {
+    "t2_n4_M8": {
+      "exactPathTarget": 8,
+      "bankCapitalExact": 8,
+      "pathCapitalExact": 4,
+      "bankCapitalApprox": 7,
+      "pathCapitalApprox": 4,
+      "plateaus": []
+    },
+    "t2_n4_M6": {
+      "exactPathTarget": 6,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 5,
+      "pathCapitalApprox": 3,
+      "plateaus": [
+        7,
+        8
+      ]
+    },
+    "t3_n3_Munb": {
+      "exactPathTarget": 9,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 5,
+      "pathCapitalApprox": 3,
+      "plateaus": [
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_M9": {
+      "exactPathTarget": 9,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 5,
+      "pathCapitalApprox": 3,
+      "plateaus": [
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_M5": {
+      "exactPathTarget": 5,
+      "bankCapitalExact": 3,
+      "pathCapitalExact": 2,
+      "bankCapitalApprox": 3,
+      "pathCapitalApprox": 2,
+      "plateaus": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "t4_n2_Munb": {
+      "exactPathTarget": 8,
+      "bankCapitalExact": 4,
+      "pathCapitalExact": 2,
+      "bankCapitalApprox": 4,
+      "pathCapitalApprox": 2,
+      "plateaus": [
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t4_n2_M8": {
+      "exactPathTarget": 8,
+      "bankCapitalExact": 4,
+      "pathCapitalExact": 2,
+      "bankCapitalApprox": 4,
+      "pathCapitalApprox": 2,
+      "plateaus": [
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t5_n2_Munb": {
+      "exactPathTarget": 10,
+      "bankCapitalExact": 4,
+      "pathCapitalExact": 2,
+      "bankCapitalApprox": 4,
+      "pathCapitalApprox": 2,
+      "plateaus": [
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "t3_n3_q025": {
+      "exactPathTarget": 9,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 6,
+      "pathCapitalApprox": 3,
+      "plateaus": [
+        7,
+        8,
+        9
+      ]
+    },
+    "t3_n3_q075": {
+      "exactPathTarget": 9,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 5,
+      "pathCapitalApprox": 3,
+      "plateaus": [
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "deadlineCounterexample": {
+    "description": "One invoice, one capital unit, customer deadline shorter than the fast-recovery path customer clock. Recovery-first selects the path that returns capital and misses the deadline. Deadline-first selects the path that pays on time.",
+    "recoveryFirstOnTime": 0,
+    "deadlineFirstOnTime": 1,
+    "recoveryFirstOptimal": false
+  },
+  "exposureReleaseCase": {
+    "exposureLockedUntilRecovery": 1,
+    "exposureReleasedOnPayment": 2,
+    "informationIrrelevantWhenExposureCapsAcceptances": true
+  },
+  "correlatedRecoveryCase": {
+    "n": 4,
+    "k": 5,
+    "M": 8,
+    "q": 0.5,
+    "independentExpected": 6.9375,
+    "commonShockExpected": 6.5,
+    "linearHiddenAtK4": true,
+    "note": "A common recovery shock preserves the marginal early-return probability and changes the distribution of reusable capital. Independence is therefore not innocuous once the payoff is nonlinear in the number of returns."
+  },
+  "unimodalityCounterexample": {
+    "demand": [
+      3,
+      3,
+      1,
+      1
+    ],
+    "rows": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.875,
+        "path": 4,
+        "premium": 1.125
+      },
+      {
+        "capital": 2,
+        "bank": 4.9375,
+        "path": 6,
+        "premium": 1.0625
+      },
+      {
+        "capital": 3,
+        "bank": 6.484375,
+        "path": 8,
+        "premium": 1.515625
+      },
+      {
+        "capital": 4,
+        "bank": 7.375,
+        "path": 8,
+        "premium": 0.625
+      },
+      {
+        "capital": 5,
+        "bank": 7.875,
+        "path": 8,
+        "premium": 0.125
+      },
+      {
+        "capital": 6,
+        "bank": 8,
+        "path": 8,
+        "premium": 0
+      }
+    ],
+    "fallsThenRises": true,
+    "note": "With demand (3,3,1,1) the information premium is not unimodal in opening capital."
+  },
+  "stochasticDemandCase": {
+    "bank": 5.8125,
+    "path": 7,
+    "premium": 1.1875,
+    "note": "With stochastic second-window demand the two-window coupling argument still ranks higher early-return probability, but the premium is no longer the deterministic-demand formula."
+  },
+  "heuristicGap": {
+    "bankOptimum": 6,
+    "pathOptimum": 8,
+    "theoreticalPremium": 2,
+    "pathHeuristicValue": 6,
+    "heuristicGapVersusPathOptimum": 2,
+    "note": "The theoretical premium compares two optima. A heuristic that fails to use path information can reproduce the bank value and hide the entire premium."
+  },
+  "complexity": {
+    "method": "finite-horizon dynamic programming with binomial or trinomial recovery outcomes",
+    "state": "(window, liquid, pipe1, pipe2, bankLeft, exposureUsed)",
+    "action": "funded units in {0,...,min(demand, liquid, remaining bank, remaining exposure)}",
+    "worstCaseTime": "O(T * K^3 * M * n * n^2) under lag-1/lag-2 recovery, because each state enumerates O(n) actions and O(n^2) recovery outcomes",
+    "practicalBoundary": "Exact tables in this note use T<=5, n<=4 and K<=9. Beyond T=8, n=8 and K=16 the trinomial enumeration and state count become impractical for repeated sweeps; a later capital sweep should use the proved greedy reduction when its hypotheses hold, or a coarser bound."
+  },
+  "elapsedMs": 46
+}

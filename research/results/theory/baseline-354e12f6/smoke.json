@@ -1,0 +1,233 @@
+{
+  "generatedAt": "2026-12-31T17:26:14.294Z",
+  "smoke": true,
+  "proposition2": {
+    "checks": 402,
+    "failures": [],
+    "passed": true
+  },
+  "greedy": {
+    "checks": 192,
+    "failures": [],
+    "passed": true
+  },
+  "curves": {
+    "t2": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 1.5,
+        "path": 2,
+        "premium": 0.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 3,
+        "path": 4,
+        "premium": 1,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 6,
+        "path": 8,
+        "premium": 2,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 6.9375,
+        "path": 8,
+        "premium": 1.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 7.625,
+        "path": 8,
+        "premium": 0.375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 7,
+        "bank": 7.9375,
+        "path": 8,
+        "premium": 0.0625,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 8,
+        "bank": 8,
+        "path": 8,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ],
+    "t3": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 1,
+        "bank": 2.25,
+        "path": 3,
+        "premium": 0.75,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 2,
+        "bank": 4.5,
+        "path": 6,
+        "premium": 1.5,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 3,
+        "bank": 6.75,
+        "path": 9,
+        "premium": 2.25,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 4,
+        "bank": 7.96875,
+        "path": 9,
+        "premium": 1.03125,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 5,
+        "bank": 8.765625,
+        "path": 9,
+        "premium": 0.234375,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      },
+      {
+        "capital": 6,
+        "bank": 9,
+        "path": 9,
+        "premium": 0,
+        "bankGreedyGap": 0,
+        "pathGreedyGap": 0
+      }
+    ]
+  },
+  "curveSummary": {
+    "t2": {
+      "peaks": [
+        4
+      ],
+      "unimodal": true,
+      "maxPremium": 2,
+      "vanishesAt": [
+        0,
+        8
+      ]
+    },
+    "t3": {
+      "peaks": [
+        3
+      ],
+      "unimodal": true,
+      "maxPremium": 2.25,
+      "vanishesAt": [
+        0,
+        6
+      ]
+    }
+  },
+  "capitalEquivalence": {
+    "t2": {
+      "exactPathTarget": 8,
+      "bankCapitalExact": 8,
+      "pathCapitalExact": 4,
+      "bankCapitalApprox": 7,
+      "pathCapitalApprox": 4,
+      "plateaus": []
+    },
+    "t3": {
+      "exactPathTarget": 9,
+      "bankCapitalExact": 6,
+      "pathCapitalExact": 3,
+      "bankCapitalApprox": 5,
+      "pathCapitalApprox": 3,
+      "plateaus": []
+    }
+  },
+  "deadlineCounterexample": {
+    "description": "One invoice, one capital unit, customer deadline shorter than the fast-recovery path customer clock. Recovery-first selects the path that returns capital and misses the deadline. Deadline-first selects the path that pays on time.",
+    "recoveryFirstOnTime": 0,
+    "deadlineFirstOnTime": 1,
+    "recoveryFirstOptimal": false
+  },
+  "exposureReleaseCase": {
+    "exposureLockedUntilRecovery": 1,
+    "exposureReleasedOnPayment": 2,
+    "informationIrrelevantWhenExposureCapsAcceptances": true
+  },
+  "correlatedRecoveryCase": {
+    "n": 4,
+    "k": 4,
+    "M": 8,
+    "q": 0.5,
+    "independentExpected": 6,
+    "commonShockExpected": 6,
+    "unusedCommonExpression": 6,
+    "note": "A common recovery shock preserves the marginal early-return probability and changes the distribution of reusable capital. Independence is therefore not innocuous."
+  },
+  "stochasticDemandCase": {
+    "bank": 5.8125,
+    "path": 7,
+    "premium": 1.1875,
+    "note": "With stochastic second-window demand the two-window coupling argument still ranks higher early-return probability, but the premium is no longer the deterministic-demand formula."
+  },
+  "heuristicGap": {
+    "bankOptimum": 6,
+    "pathOptimum": 8,
+    "theoreticalPremium": 2,
+    "pathHeuristicValue": 6,
+    "heuristicGapVersusPathOptimum": 2,
+    "note": "The theoretical premium compares two optima. A heuristic that fails to use path information can reproduce the bank value and hide the entire premium."
+  },
+  "complexity": {
+    "method": "finite-horizon dynamic programming with binomial or trinomial recovery outcomes",
+    "state": "(window, liquid, pipe1, pipe2, bankLeft, exposureUsed)",
+    "action": "funded units in {0,...,min(demand, liquid, remaining bank, remaining exposure)}",
+    "worstCaseTime": "O(T * K^3 * M * n * n^2) under lag-1/lag-2 recovery, because each state enumerates O(n) actions and O(n^2) recovery outcomes",
+    "practicalBoundary": "Exact tables in this note use T<=5, n<=4 and K<=9. Beyond T=8, n=8 and K=16 the trinomial enumeration and state count become impractical for repeated sweeps; a later capital sweep should use the proved greedy reduction when its hypotheses hold, or a coarser bound."
+  },
+  "elapsedMs": 11
+}
