@@ -1,0 +1,41 @@
+{
+  "release": "research-milestone-2026-12-31",
+  "status": "exploratory-development",
+  "evaluationSeedsClosed": true,
+  "customerDeadlineHours": 18,
+  "customerDeadlineDefinition": "acceptance-plus-18h",
+  "withinBank": {
+    "startDate": "2026-12-13",
+    "cycles": 8,
+    "bankingDays": 5,
+    "openingZarDefault": 30,
+    "demandArrivalHours": [0, 7],
+    "presentedDemandMean": 308.68
+  },
+  "corridor": {
+    "startDate": "2026-12-13",
+    "cycles": 8,
+    "floatRegime": "tight"
+  },
+  "reliabilityPrimary": {
+    "amount": 0.99,
+    "invoiceCount": 0.99,
+    "thresholdUsesUnroundedValues": true,
+    "primaryMetric": "aggregate-amount-weighted-and-aggregate-count"
+  },
+  "commands": {
+    "smoke": "pnpm research:smoke",
+    "demo": "pnpm research:demo",
+    "reproduce": "pnpm research:reproduce",
+    "paired": "pnpm research:paired",
+    "allocation": "pnpm research:allocation",
+    "withinBank": "pnpm research:within-bank",
+    "admission": "pnpm research:admission",
+    "figures": "pnpm research:figures",
+    "historical": "pnpm compare"
+  },
+  "environment": {
+    "ciNode": "22",
+    "packageManager": "pnpm@10.16.0"
+  }
+}

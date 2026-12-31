@@ -1,0 +1,184 @@
+
+> paga@0.1.0 research:within-bank /Users/ygorfrancisco/Desktop/GOB-Cash-research
+> tsx scripts/research-within-bank-paths.ts
+
+Within-bank path experiment. Development seeds 1000-1039. Evaluation seeds closed.
+Primary isolation: accept-all, customer-first allocator, zar 30, hold 0, no replenishment.
+Customer clock is acceptance + 18h. Deadline does not reset on delay or reroute.
+
+Exact small case
+reuse exact on-time 12; bank-pool-6 exact on-time 6
+
+condition homogeneous
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 191.10 | 0.627 | 0.630 | 1.52 | 0.00 | 0.578 | 2.84 | 2.84 | 2.84 | 20.52 | 21.15 | 40/40
+bank | 308.68 | 191.10 | 0.627 | 0.630 | 1.52 | 0.00 | 0.578 | 0.35 | 0.50 | 0.26 | 20.52 | 21.15 | 40/40
+path | 308.68 | 191.10 | 0.627 | 0.630 | 1.52 | 0.00 | 0.578 | 0.33 | 0.60 | 0.16 | 20.52 | 21.15 | 40/40
+hierarchical | 308.68 | 190.43 | 0.625 | 0.628 | 1.51 | 0.00 | 0.578 | 0.30 | 0.45 | 0.20 | 20.52 | 21.15 | 40/40
+hierarchical-shared | 308.68 | 190.32 | 0.625 | 0.628 | 1.51 | 0.00 | 0.578 | 0.30 | 0.45 | 0.21 | 20.52 | 21.15 | 40/40
+clairvoyant-current | 308.68 | 191.10 | 0.627 | 0.630 | 1.52 | 0.00 | 0.767 | 0.17 | 0.17 | 0.18 | 20.52 | 21.15 | 40/40
+offline-day | 308.68 | 191.10 | 0.627 | 0.630 | 1.52 | 0.00 | 0.755 | 0.17 | 0.17 | 0.18 | 20.52 | 21.15 | 40/40
+paired hierarchical-shared minus bank -0.78 [-1.54, -0.01]
+paired path minus bank 0.00 [0.00, 0.00]
+paired clairvoyant minus hierarchical-shared 0.78 [0.01, 1.54]
+paired offline minus clairvoyant 0.00 [0.00, 0.00]
+mean physical day-bound 281.77
+
+condition weak-heterogeneity
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 163.82 | 0.539 | 0.551 | 1.34 | 0.00 | 0.578 | 1.97 | 1.98 | 1.97 | 19.32 | 21.15 | 40/40
+bank | 308.68 | 163.82 | 0.539 | 0.551 | 1.34 | 0.00 | 0.578 | 1.46 | 1.48 | 1.44 | 19.32 | 21.15 | 40/40
+path | 308.68 | 210.13 | 0.688 | 0.684 | 1.86 | 0.00 | 0.547 | 0.34 | 0.56 | 0.20 | 19.09 | 21.10 | 40/40
+hierarchical | 308.68 | 163.43 | 0.538 | 0.549 | 1.34 | 0.00 | 0.577 | 0.55 | 0.96 | 0.33 | 19.38 | 21.15 | 40/40
+hierarchical-shared | 308.68 | 164.90 | 0.543 | 0.553 | 1.35 | 0.00 | 0.574 | 0.55 | 0.96 | 0.33 | 19.38 | 21.15 | 40/40
+clairvoyant-current | 308.68 | 228.60 | 0.749 | 0.742 | 2.03 | 0.00 | 0.814 | 0.16 | 0.16 | 0.17 | 19.00 | 21.05 | 40/40
+offline-day | 308.68 | 226.85 | 0.743 | 0.738 | 2.00 | 0.00 | 0.794 | 0.17 | 0.16 | 0.18 | 19.02 | 21.05 | 40/40
+paired hierarchical-shared minus bank 1.07 [-1.10, 3.25]
+paired path minus bank 46.30 [40.85, 51.75]
+paired clairvoyant minus hierarchical-shared 63.70 [58.46, 68.94]
+paired offline minus clairvoyant -1.75 [-3.44, -0.06]
+mean physical day-bound 281.77
+
+condition strong-heterogeneity
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 99.58 | 0.327 | 0.336 | 0.72 | 0.00 | 0.677 | 5.73 | 5.78 | 5.70 | 30.45 | 57.40 | 40/40
+bank | 308.68 | 105.67 | 0.345 | 0.353 | 0.76 | 0.00 | 0.588 | 4.39 | 4.24 | 4.49 | 29.45 | 51.65 | 40/40
+path | 308.68 | 107.13 | 0.351 | 0.351 | 0.78 | 0.00 | 0.734 | 0.76 | 1.62 | 0.17 | 31.43 | 75.53 | 40/40
+hierarchical | 308.68 | 109.94 | 0.360 | 0.358 | 0.80 | 0.00 | 0.627 | 1.36 | 2.84 | 0.40 | 30.85 | 71.13 | 40/40
+hierarchical-shared | 308.68 | 109.94 | 0.360 | 0.358 | 0.80 | 0.00 | 0.627 | 1.36 | 2.84 | 0.40 | 30.85 | 71.13 | 40/40
+clairvoyant-current | 308.68 | 110.40 | 0.362 | 0.355 | 0.79 | 0.00 | 0.954 | 0.18 | 0.15 | 0.19 | 31.60 | 77.20 | 40/40
+offline-day | 308.68 | 111.63 | 0.366 | 0.368 | 0.81 | 0.00 | 0.919 | 0.19 | 0.17 | 0.20 | 31.21 | 74.92 | 40/40
+paired hierarchical-shared minus bank 4.26 [-1.15, 9.67]
+paired path minus bank 1.45 [-3.07, 5.97]
+paired clairvoyant minus hierarchical-shared 0.46 [-4.76, 5.69]
+paired offline minus clairvoyant 1.23 [-3.00, 5.45]
+mean physical day-bound 281.77
+
+condition congestion-divergence
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 181.05 | 0.594 | 0.596 | 1.57 | 8.72 | 0.533 | 2.70 | 2.48 | 2.83 | 19.07 | 21.10 | 40/40
+bank | 308.68 | 193.25 | 0.634 | 0.636 | 1.68 | 8.65 | 0.465 | 1.52 | 1.98 | 1.22 | 18.50 | 17.39 | 40/40
+path | 308.68 | 223.28 | 0.732 | 0.730 | 2.03 | 0.00 | 0.566 | 0.38 | 0.62 | 0.24 | 19.00 | 21.05 | 40/40
+hierarchical | 308.68 | 205.72 | 0.674 | 0.674 | 1.82 | 0.15 | 0.541 | 0.63 | 1.25 | 0.27 | 19.00 | 21.10 | 40/40
+hierarchical-shared | 308.68 | 205.72 | 0.674 | 0.674 | 1.82 | 0.15 | 0.541 | 0.63 | 1.25 | 0.27 | 19.00 | 21.10 | 40/40
+clairvoyant-current | 308.68 | 232.65 | 0.762 | 0.754 | 2.10 | 0.00 | 0.687 | 0.16 | 0.10 | 0.20 | 19.00 | 21.05 | 40/40
+offline-day | 308.68 | 231.30 | 0.757 | 0.750 | 2.08 | 0.00 | 0.672 | 0.17 | 0.12 | 0.20 | 19.00 | 21.05 | 40/40
+paired hierarchical-shared minus bank 12.47 [8.53, 16.42]
+paired path minus bank 30.02 [25.83, 34.22]
+paired clairvoyant minus hierarchical-shared 26.93 [22.98, 30.87]
+paired offline minus clairvoyant -1.35 [-2.37, -0.33]
+mean physical day-bound 281.77
+
+condition bank-contraction
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 179.07 | 0.587 | 0.589 | 1.48 | 8.55 | 0.533 | 2.99 | 2.71 | 3.18 | 20.46 | 21.05 | 40/40
+bank | 308.68 | 189.15 | 0.620 | 0.619 | 1.57 | 7.95 | 0.465 | 1.50 | 2.07 | 1.13 | 20.12 | 20.94 | 40/40
+path | 308.68 | 211.85 | 0.695 | 0.696 | 1.73 | 0.00 | 0.566 | 0.52 | 0.78 | 0.35 | 20.47 | 21.10 | 40/40
+hierarchical | 308.68 | 190.38 | 0.625 | 0.625 | 1.57 | 1.48 | 0.534 | 0.79 | 1.32 | 0.48 | 20.41 | 21.05 | 40/40
+hierarchical-shared | 308.68 | 190.38 | 0.625 | 0.625 | 1.57 | 1.48 | 0.534 | 0.79 | 1.32 | 0.48 | 20.41 | 21.05 | 40/40
+clairvoyant-current | 308.68 | 222.93 | 0.731 | 0.729 | 1.81 | 0.00 | 0.641 | 0.26 | 0.15 | 0.34 | 20.52 | 21.10 | 40/40
+offline-day | 308.68 | 223.00 | 0.731 | 0.730 | 1.80 | 0.00 | 0.652 | 0.24 | 0.15 | 0.31 | 20.50 | 21.10 | 40/40
+paired hierarchical-shared minus bank 1.23 [-2.53, 4.98]
+paired path minus bank 22.70 [18.87, 26.53]
+paired clairvoyant minus hierarchical-shared 32.55 [27.73, 37.37]
+paired offline minus clairvoyant 0.07 [-0.76, 0.91]
+mean physical day-bound 281.77
+
+condition favouritism-switch
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 126.08 | 0.412 | 0.420 | 0.93 | 0.00 | 0.587 | 4.91 | 5.36 | 4.65 | 23.91 | 25.13 | 40/40
+bank | 308.68 | 123.67 | 0.405 | 0.413 | 0.91 | 0.00 | 0.538 | 4.53 | 4.40 | 4.60 | 23.71 | 25.23 | 40/40
+path | 308.68 | 116.33 | 0.381 | 0.386 | 0.85 | 0.00 | 0.592 | 3.35 | 1.29 | 4.62 | 25.46 | 41.67 | 40/40
+hierarchical | 308.68 | 127.08 | 0.417 | 0.422 | 0.93 | 0.00 | 0.528 | 3.60 | 2.30 | 4.32 | 24.66 | 35.70 | 40/40
+hierarchical-shared | 308.68 | 127.08 | 0.417 | 0.422 | 0.93 | 0.00 | 0.528 | 3.60 | 2.30 | 4.32 | 24.66 | 35.70 | 40/40
+clairvoyant-current | 308.68 | 211.43 | 0.690 | 0.694 | 1.68 | 0.00 | 0.399 | 0.15 | 0.14 | 0.15 | 22.53 | 24.05 | 40/40
+offline-day | 308.68 | 212.05 | 0.692 | 0.695 | 1.66 | 0.00 | 0.401 | 0.15 | 0.16 | 0.15 | 22.50 | 22.88 | 40/40
+paired hierarchical-shared minus bank 3.41 [-4.09, 10.90]
+paired path minus bank -7.35 [-14.20, -0.50]
+paired clairvoyant minus hierarchical-shared 84.34 [75.67, 93.02]
+paired offline minus clairvoyant 0.63 [-2.29, 3.54]
+mean physical day-bound 281.77
+
+condition sparse-observations
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 121.03 | 0.397 | 0.404 | 0.89 | 0.00 | 0.611 | 5.62 | 5.63 | 5.61 | 27.02 | 35.65 | 40/40
+bank | 308.68 | 124.47 | 0.407 | 0.414 | 0.91 | 0.00 | 0.526 | 4.54 | 4.54 | 4.52 | 26.26 | 33.13 | 40/40
+path | 308.68 | 124.90 | 0.409 | 0.417 | 0.91 | 0.00 | 0.648 | 1.18 | 2.46 | 0.39 | 28.70 | 55.40 | 40/40
+hierarchical | 308.68 | 131.03 | 0.429 | 0.437 | 0.96 | 0.00 | 0.571 | 2.06 | 3.70 | 1.07 | 27.74 | 48.85 | 40/40
+hierarchical-shared | 308.68 | 131.03 | 0.429 | 0.437 | 0.96 | 0.00 | 0.571 | 2.06 | 3.70 | 1.07 | 27.74 | 48.85 | 40/40
+clairvoyant-current | 308.68 | 131.53 | 0.431 | 0.434 | 0.96 | 0.00 | 0.885 | 0.15 | 0.15 | 0.15 | 29.45 | 62.48 | 40/40
+offline-day | 308.68 | 132.22 | 0.433 | 0.437 | 0.97 | 0.00 | 0.846 | 0.16 | 0.17 | 0.16 | 28.88 | 58.20 | 40/40
+paired hierarchical-shared minus bank 6.55 [1.71, 11.39]
+paired path minus bank 0.42 [-3.28, 4.13]
+paired clairvoyant minus hierarchical-shared 0.50 [-5.12, 6.12]
+paired offline minus clairvoyant 0.70 [-2.29, 3.69]
+mean physical day-bound 281.77
+
+condition stochastic-clocks
+mode | accepted | on-time | amt rel | count rel | productivity | failed attempts | path HHI | learn MAE | early MAE | late MAE | outstanding | unfunded | fail eps
+none | 308.68 | 122.78 | 0.404 | 0.413 | 0.93 | 0.00 | 0.617 | 4.85 | 4.89 | 4.84 | 27.01 | 37.92 | 40/40
+bank | 308.68 | 122.78 | 0.404 | 0.413 | 0.93 | 0.00 | 0.611 | 3.98 | 3.93 | 4.01 | 26.97 | 37.42 | 40/40
+path | 308.68 | 136.68 | 0.448 | 0.454 | 1.01 | 0.00 | 0.662 | 0.95 | 1.52 | 0.63 | 28.68 | 59.52 | 40/40
+hierarchical | 308.68 | 136.93 | 0.449 | 0.457 | 1.01 | 0.00 | 0.621 | 1.25 | 2.25 | 0.72 | 28.08 | 55.54 | 40/40
+hierarchical-shared | 308.68 | 136.93 | 0.449 | 0.457 | 1.01 | 0.00 | 0.621 | 1.25 | 2.25 | 0.72 | 28.08 | 55.54 | 40/40
+clairvoyant-current | 308.68 | 138.30 | 0.452 | 0.458 | 1.01 | 0.00 | 0.905 | 0.61 | 0.62 | 0.61 | 29.28 | 65.45 | 40/40
+offline-day | 308.68 | 140.03 | 0.458 | 0.465 | 1.03 | 0.00 | 0.866 | 0.60 | 0.60 | 0.60 | 28.81 | 60.67 | 40/40
+paired hierarchical-shared minus bank 14.15 [8.58, 19.72]
+paired path minus bank 13.90 [9.28, 18.52]
+paired clairvoyant minus hierarchical-shared 1.38 [-3.79, 6.54]
+paired offline minus clairvoyant 1.73 [-1.41, 4.86]
+mean physical day-bound 281.77
+
+Allocator isolation: recovery-aware ranking with cold-start exploration of unseen paths
+condition | none | bank | path | hierarchical-shared | clairvoyant | path-bank | hier-bank
+homogeneous | 191.10 | 251.20 | 243.32 | 249.97 | 262.35 | -7.88 [-12.21, -3.54] | -1.23 [-2.37, -0.08]
+weak-heterogeneity | 163.82 | 199.43 | 241.82 | 245.72 | 261.30 | 42.40 [36.71, 48.09] | 46.30 [41.93, 50.67]
+strong-heterogeneity | 99.58 | 134.88 | 182.35 | 166.64 | 199.38 | 47.48 [39.48, 55.47] | 31.76 [22.79, 40.74]
+congestion-divergence | 181.05 | 226.70 | 243.88 | 238.80 | 257.13 | 17.18 [12.60, 21.75] | 12.10 [8.19, 16.01]
+bank-contraction | 179.07 | 229.00 | 249.80 | 237.35 | 269.80 | 20.80 [14.84, 26.76] | 8.35 [2.83, 13.87]
+favouritism-switch | 126.08 | 150.63 | 222.05 | 196.80 | 267.73 | 71.42 [59.91, 82.94] | 46.17 [37.81, 54.54]
+sparse-observations | 121.03 | 153.60 | 215.07 | 183.55 | 253.55 | 61.48 [52.13, 70.82] | 29.95 [21.90, 38.00]
+stochastic-clocks | 122.78 | 160.60 | 241.22 | 206.80 | 256.68 | 80.63 [73.82, 87.43] | 46.20 [37.40, 55.01]
+path-clone-3 | 99.58 | 134.88 | 171.47 | 170.68 | 199.38 | 36.60 [28.83, 44.37] | 35.80 [27.69, 43.91]
+path-diversity-3 | 99.58 | 134.88 | 227.95 | 186.49 | 227.35 | 93.08 [83.65, 102.50] | 51.61 [42.92, 60.30]
+bank-diversity-3 | 99.58 | 185.35 | 217.82 | 210.95 | 229.60 | 32.48 [21.51, 43.44] | 25.60 [19.53, 31.68]
+
+Commitment-safe overlay, same routing information
+homogeneous commitment-safe bank accepted 272.40 on-time 213.93 rel 0.786 | path accepted 272.40 on-time 213.93 rel 0.786
+weak-heterogeneity commitment-safe bank accepted 272.07 on-time 190.00 rel 0.700 | path accepted 272.65 on-time 228.07 rel 0.836
+strong-heterogeneity commitment-safe bank accepted 234.68 on-time 134.40 rel 0.574 | path accepted 223.72 on-time 138.97 rel 0.622
+congestion-divergence commitment-safe bank accepted 272.45 on-time 215.22 rel 0.791 | path accepted 272.73 on-time 245.22 rel 0.900
+
+Favouritism switch with recent memory
+path all-history 116.33; path last-12 160.13; paired 43.80 [39.42, 48.18]
+
+Path diversity, same bank pools; bank diversity adds a pool
+Customer-first path learning. path-clone-3 copies an existing fast-customer path. path-diversity-3 adds an economically distinct path. bank-diversity-3 adds a third bank pool.
+strong-heterogeneity | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 109.94 | clairvoyant 110.40 | bound 281.77
+path-clone-3 | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 110.03 | clairvoyant 110.40 | bound 281.77
+path-diversity-3 | none 99.58 | bank 105.67 | path 103.58 | hierarchical-shared 106.86 | clairvoyant 110.40 | bound 281.77
+bank-diversity-3 | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 109.94 | clairvoyant 110.40 | bound 281.77
+
+Clone and diversity controls, recovery-aware ranking
+world | explore | bank | path | path minus strong | path minus bank
+strong-heterogeneity | off | 134.875 | 187.250 | 0.00 [0.00, 0.00] | 52.38 [44.14, 60.61]
+path-clone-3 | off | 134.875 | 187.225 | -0.03 [-6.36, 6.31] | 52.35 [43.20, 61.50]
+path-diversity-3 | off | 134.875 | 221.000 | 33.75 [24.41, 43.09] | 86.13 [78.96, 93.29]
+bank-diversity-3 | off | 185.350 | 209.100 | 21.85 [14.70, 29.00] | 23.75 [14.69, 32.81]
+strong-heterogeneity | on | 134.875 | 182.350 | 0.00 [0.00, 0.00] | 47.48 [39.48, 55.47]
+path-clone-3 | on | 134.875 | 171.475 | -10.88 [-18.77, -2.98] | 36.60 [28.83, 44.37]
+path-diversity-3 | on | 134.875 | 227.950 | 45.60 [34.98, 56.22] | 93.08 [83.65, 102.50]
+bank-diversity-3 | on | 185.350 | 217.825 | 35.48 [25.63, 45.32] | 32.48 [21.51, 43.44]
+
+Information x allocation interaction. Exploration is reported separately from recovery-aware ranking.
+condition | bank CF | path CF | bank RA noexplore | path RA noexplore | bank RA explore | path RA explore | DiD RA noexplore | DiD RA explore
+homogeneous | 191.100 | 191.100 | 191.100 | 191.100 | 251.200 | 243.325 | 0.00 [0.00, 0.00] | -7.88 [-12.21, -3.54]
+strong-heterogeneity | 105.675 | 107.125 | 134.875 | 187.250 | 134.875 | 182.350 | 50.92 [40.99, 60.86] | 46.02 [36.77, 55.28]
+favouritism-switch | 123.675 | 116.325 | 150.625 | 209.200 | 150.625 | 222.050 | 65.92 [54.71, 77.14] | 78.78 [64.94, 92.61]
+
+Fragmented-liquidity revisit on the old three-path world
+fragmented SAC commitment-safe on-time 121.08 reliability 0.937 unfunded 5.15 accepted 128.93
+fragmented SAC accept-all on-time 108.78 reliability 0.358 unfunded 102.64 accepted 307.07
+fragmented oracle-fallback accept-all on-time 97.33 reliability 0.320 accepted 307.07
+validatedDemand does not pass hidden remaining into choose(); policyOracle therefore falls back to speed-aware adaptive.
+fragmented daily typical capacities are about 28 + 24 + 18. Opening capital is 30. This world isolates each path; it is not within-bank fragmentation.

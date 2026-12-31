@@ -1,0 +1,61 @@
+{
+  "historical": {
+    "sequential": 0.984,
+    "policyB": 0.902,
+    "sac": 1.088,
+    "denominator": "historical mixed-currency capital"
+  },
+  "paired": [
+    {
+      "name": "Seq 0",
+      "onTime": 113.37,
+      "perWorkingCapital": 3.779,
+      "vsB": {
+        "mean": 1.038,
+        "lo": 0.953,
+        "hi": 1.122
+      }
+    },
+    {
+      "name": "A",
+      "onTime": 73.07,
+      "perWorkingCapital": 2.436,
+      "vsB": {
+        "mean": -0.306,
+        "lo": -0.381,
+        "hi": -0.23
+      }
+    },
+    {
+      "name": "B",
+      "onTime": 82.24,
+      "perWorkingCapital": 2.741,
+      "vsB": {
+        "mean": 0,
+        "lo": 0,
+        "hi": 0
+      }
+    },
+    {
+      "name": "MPC",
+      "onTime": 95.2,
+      "perWorkingCapital": 3.173,
+      "vsB": {
+        "mean": 0.432,
+        "lo": 0.361,
+        "hi": 0.502
+      }
+    },
+    {
+      "name": "SAC",
+      "onTime": 97.71,
+      "perWorkingCapital": 3.257,
+      "vsB": {
+        "mean": 0.516,
+        "lo": 0.445,
+        "hi": 0.586
+      }
+    }
+  ],
+  "pairedDenominator": "proprietary ZAR plus reserve"
+}

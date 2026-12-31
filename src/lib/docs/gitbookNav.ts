@@ -37,6 +37,9 @@ const ROOT = path.join(process.cwd(), 'docs', 'gitbook')
 export function mdPathToHref(mdPath: string): string {
   const cleaned = mdPath.replace(/^\.\//, '').replace(/\\/g, '/')
   if (cleaned === 'README.md' || cleaned === 'readme.md') return ''
+  if (/\/README\.md$/i.test(cleaned) || /\/readme\.md$/i.test(cleaned)) {
+    return cleaned.replace(/\/README\.md$/i, '').replace(/\/readme\.md$/i, '')
+  }
   return cleaned.replace(/\.md$/i, '')
 }
 

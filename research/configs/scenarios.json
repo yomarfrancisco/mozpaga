@@ -1,0 +1,34 @@
+{
+  "historicalCorridor": {
+    "id": "historical-unpaired-scarce-float",
+    "script": "scripts/compare-policies.ts",
+    "seeds": "1000-1199",
+    "notes": "Shared random stream. Mixed-currency capital denominator. Policy 0 omitted from the published 20.7% table."
+  },
+  "pairedCorridor": {
+    "id": "paired-scarce-float",
+    "script": "scripts/compare-policies-paired.ts",
+    "seeds": "1000-1199",
+    "notes": "Independent demand, bank shocks and message draws. Capital sources reported separately."
+  },
+  "withinBankPaths": {
+    "id": "within-bank-path-intelligence",
+    "script": "scripts/research-within-bank-paths.ts",
+    "seeds": "1000-1039",
+    "admission": "accept-all",
+    "allocator": "customer-first",
+    "openingZar": 30
+  },
+  "capitalRecycling": {
+    "id": "capital-recycling-and-reliability",
+    "script": "scripts/research-within-bank-capital-recycling.ts",
+    "seeds": "1000-1039",
+    "condition": "strong-heterogeneity",
+    "customerDeadline": "acceptance-plus-18h"
+  },
+  "allocationRemainder": {
+    "id": "allocation-remainder-diagnostic",
+    "script": "scripts/research-remainder-diagnostic.ts",
+    "notes": "Live routing is not called. Default residual mode remains last-path remainder."
+  }
+}

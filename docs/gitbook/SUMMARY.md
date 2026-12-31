@@ -35,6 +35,16 @@
 * [Vault endpoints](rest/vault.md)
 * [Errors, limits and versioning](errors-and-ops.md)
 
+## Research
+* [Research overview](research/README.md)
+* [How PAGA learns](research/how-paga-learns.md)
+* [Hidden liquidity](research/hidden-liquidity.md)
+* [Within-bank path intelligence](research/within-bank-paths.md)
+* [Capital recycling](research/capital-recycling.md)
+* [Settlement commitments](research/settlement-commitments.md)
+* [Reproducible experiments](research/reproducible-experiments.md)
+* [Publications](research/publications.md)
+
 ## Resources
 * [Security and compliance](security-and-compliance.md)
 * [Changelog](changelog.md)

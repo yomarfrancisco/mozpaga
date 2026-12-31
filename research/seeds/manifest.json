@@ -1,0 +1,21 @@
+{
+  "developmentCorridorSeeds": {
+    "start": 1000,
+    "end": 1199,
+    "count": 200,
+    "use": "Historical and paired corridor comparisons"
+  },
+  "developmentWithinBankSeeds": {
+    "start": 1000,
+    "end": 1039,
+    "count": 40,
+    "use": "Within-bank path, admission, recovery and recycling experiments"
+  },
+  "evaluationSeeds": {
+    "start": 7000,
+    "end": 7099,
+    "count": 100,
+    "status": "closed",
+    "use": "Held-out evaluation. Not used for this research release."
+  }
+}

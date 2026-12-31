@@ -145,4 +145,179 @@ describe('correlated router', () => {
     )
     assert.ok(currentUsed >= 1)
   })
+
+  it('lets a non-grid obligation sit on the first path only after the experimental symmetric correction', () => {
+    const belief = beliefAfterSqueeze()
+    const last = allocateObligation({
+      obligation: 22,
+      paths,
+      freeByAccount: { desk: 22 },
+      caps: { 'bank-b': 60 },
+      belief,
+      pathSpecs,
+      grid: 5,
+      rng: () => 0.2,
+    })
+    const symmetric = allocateObligation({
+      obligation: 22,
+      paths,
+      freeByAccount: { desk: 22 },
+      caps: { 'bank-b': 60 },
+      belief,
+      pathSpecs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'symmetric',
+    })
+    assert.equal(last.amounts.length, 1)
+    assert.equal(last.amounts[0]?.amount, 22)
+    assert.equal(symmetric.amounts.reduce((sum, row) => sum + row.amount, 0), 22)
+    assert.ok(symmetric.deliveryProbability + 1e-12 >= last.deliveryProbability)
+    const reversedSymmetric = allocateObligation({
+      obligation: 22,
+      paths: [...paths].reverse(),
+      freeByAccount: { desk: 22 },
+      caps: { 'bank-b': 60 },
+      belief,
+      pathSpecs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'symmetric',
+    })
+    assert.deepEqual(
+      symmetric.amounts.map((row) => `${row.pathId}:${row.amount}`).sort(),
+      reversedSymmetric.amounts.map((row) => `${row.pathId}:${row.amount}`).sort()
+    )
+  })
+
+  it('keeps a single feasible non-grid path available after the experimental symmetric correction', () => {
+    const belief = beliefAfterSqueeze()
+    const last = allocateObligation({
+      obligation: 22,
+      paths: paths.map((path) => (path.id === 'd' ? { ...path, capGroup: 'rail' } : path)),
+      freeByAccount: { desk: 22 },
+      caps: { 'bank-b': 0, rail: 0 },
+      belief,
+      pathSpecs,
+      grid: 5,
+      rng: () => 0.2,
+    })
+    const symmetric = allocateObligation({
+      obligation: 22,
+      paths: paths.map((path) => (path.id === 'd' ? { ...path, capGroup: 'rail' } : path)),
+      freeByAccount: { desk: 22 },
+      caps: { 'bank-b': 0, rail: 0 },
+      belief,
+      pathSpecs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'symmetric',
+    })
+    assert.equal(symmetric.amounts.length, 1)
+    assert.equal(symmetric.amounts[0]?.pathId, 'a')
+    assert.equal(symmetric.amounts[0]?.amount, 22)
+    assert.ok(symmetric.residual <= last.residual + 1e-9)
+  })
+
+  it('finds a dual non-grid remainder by enumeration rather than fallback', () => {
+    const belief = beliefAfterSqueeze()
+    const capped: RouterPath[] = [
+      { id: 'a', accountId: 'desk', currency: 'USD', capGroup: 'a', fee: 0 },
+      { id: 'd', accountId: 'desk', currency: 'USD', capGroup: 'd', fee: 0 },
+    ]
+    const specs = pathSpecs.filter((path) => path.id === 'a' || path.id === 'd')
+    const last = allocateObligation({
+      obligation: 22,
+      paths: capped,
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 11 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+    })
+    const split = allocateObligation({
+      obligation: 22,
+      paths: capped,
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 11 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'split',
+    })
+    assert.equal(last.allocationSource, 'fallback')
+    assert.equal(split.allocationSource, 'enumeration')
+    assert.deepEqual(
+      split.amounts.map((row) => `${row.pathId}:${row.amount}`).sort(),
+      ['a:11', 'd:11']
+    )
+    const reversed = allocateObligation({
+      obligation: 22,
+      paths: [...capped].reverse(),
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 11 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'split',
+    })
+    assert.deepEqual(
+      split.amounts.map((row) => `${row.pathId}:${row.amount}`).sort(),
+      reversed.amounts.map((row) => `${row.pathId}:${row.amount}`).sort()
+    )
+    assert.equal(last.certificateAvailable, false)
+    assert.equal(last.certificateScope, 'fallback-only')
+    assert.equal(split.certificateScope, 'enumerated-split')
+    assert.equal(split.certificateAvailable, true)
+    assert.ok(split.fullFeasibleUpperGap + 1e-12 >= split.optimalityGap)
+  })
+
+  it('keeps a superior dual-cap split that last-path and symmetric remainder miss', () => {
+    const belief = beliefAfterSqueeze()
+    const capped: RouterPath[] = [
+      { id: 'a', accountId: 'desk', currency: 'USD', capGroup: 'a', fee: 0 },
+      { id: 'd', accountId: 'desk', currency: 'USD', capGroup: 'd', fee: 0 },
+    ]
+    const specs = pathSpecs.filter((path) => path.id === 'a' || path.id === 'd')
+    const last = allocateObligation({
+      obligation: 22,
+      paths: capped,
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 20 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+    })
+    const symmetric = allocateObligation({
+      obligation: 22,
+      paths: capped,
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 20 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'symmetric',
+    })
+    const split = allocateObligation({
+      obligation: 22,
+      paths: capped,
+      freeByAccount: { desk: 22 },
+      caps: { a: 11, d: 20 },
+      belief,
+      pathSpecs: specs,
+      grid: 5,
+      rng: () => 0.2,
+      residualMode: 'split',
+    })
+    assert.equal(last.allocationSource, 'enumeration')
+    assert.equal(symmetric.allocationSource, 'enumeration')
+    assert.ok(split.deliveryProbability + 1e-12 >= last.deliveryProbability)
+    assert.ok(split.deliveryProbability + 1e-12 >= symmetric.deliveryProbability)
+    assert.equal(split.amounts.reduce((sum, row) => sum + row.amount, 0), 22)
+  })
 })

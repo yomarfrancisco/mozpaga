@@ -68,6 +68,19 @@ export function loadDocsPackNav(): DocsPackNavGroup[] {
       ],
     },
     {
+      title: 'Research',
+      items: [
+        { title: 'Research overview', href: 'research' },
+        { title: 'How PAGA learns', href: 'research/how-paga-learns' },
+        { title: 'Hidden liquidity', href: 'research/hidden-liquidity' },
+        { title: 'Within-bank path intelligence', href: 'research/within-bank-paths' },
+        { title: 'Capital recycling', href: 'research/capital-recycling' },
+        { title: 'Settlement commitments', href: 'research/settlement-commitments' },
+        { title: 'Reproducible experiments', href: 'research/reproducible-experiments' },
+        { title: 'Publications', href: 'research/publications' },
+      ],
+    },
+    {
       title: 'Resources',
       items: [
         { title: 'Security and compliance', href: 'security-and-compliance' },

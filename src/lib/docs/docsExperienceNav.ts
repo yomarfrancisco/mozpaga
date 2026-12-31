@@ -48,6 +48,7 @@ const RESOURCES: Array<{ title: string; href: string; external?: boolean }> = [
   { title: 'Support', href: 'support' },
   { title: 'Build a settlement capital agent', href: 'guides/build-capital-agent' },
   { title: 'Replay a settlement cycle', href: 'guides/replay-settlement-cycle' },
+  { title: 'Research overview', href: 'research' },
   { title: 'Research paper', href: 'https://zenodo.org/records/24773733', external: true },
   { title: 'GitHub', href: 'https://github.com/yomarfrancisco/mozpaga', external: true },
 ]

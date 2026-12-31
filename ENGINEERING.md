@@ -64,10 +64,12 @@ pnpm install
 pnpm --dir functions install
 pnpm test
 pnpm compare
+pnpm compare:paired
+pnpm research:demo
 pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. `pnpm compare` prints the held-out policy table. That comparison is simulation on scarce operating float. `pnpm replay:cycle` replays one made-up capital cycle locally, with no Firebase project, keys, or network.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. `pnpm compare` prints the historical held-out policy table. Policy B in that table is a threshold heuristic. The 20.7% SAC difference over Policy B is a historical simulator result. `pnpm compare:paired` prints the paired re-evaluation. Research commands are listed in [`research/README.md`](research/README.md). `pnpm replay:cycle` replays one made-up capital cycle locally, with no Firebase project, keys, or network.
 
 ## Mainnet USDC transaction
 

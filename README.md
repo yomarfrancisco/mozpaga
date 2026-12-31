@@ -111,7 +111,11 @@ The Bayesian routing engine determines how payments can be delivered. The capita
 
 ## Research and evaluation
 
-Held-out simulator comparison: [paper record](https://zenodo.org/records/24773733).
+The published paper record is [Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733). The current research package is in [`research/`](research/README.md).
+
+Production operating metrics, the production engine, experimental simulators, shadow-only components and synthetic results are distinct.
+
+The historical simulator comparison on scarce operating float remains reproducible:
 
 | Policy | On-time settlement value per unit of capital |
 |---|---:|
@@ -119,9 +123,13 @@ Held-out simulator comparison: [paper record](https://zenodo.org/records/2477373
 | Trained Soft Actor-Critic | 1.088 |
 | **Relative improvement** | **20.7%** |
 
-Policy B is a two-cycle look-ahead controller that sets reserves, replenishment and route budgets from the current capacity belief. In held-out simulations on scarce operating float, the trained SAC controller improved on-time settlement value per unit of capital by 20.7% over Policy B. The production engine uses the same frozen policy weights. Production does not train on live money.
+This 20.7% figure is a historical simulator result. Policy B is a threshold heuristic that sets reserves, replenishment and route budgets from the current capacity belief. The historical comparison used one shared random stream, so later demand could diverge across policies, and the capital denominator added opening balances in different currencies as raw units. Policy 0 was omitted from that published table. Reproduce the historical table with `pnpm compare`.
 
-Reproduce the comparison with `pnpm compare`. The comparison uses unseen seeds from the 13 December 2026 hold-out window.
+The paired re-evaluation is `pnpm compare:paired`. It keeps demand, bank shocks and message draws independent of policy choice, and it reports capital sources separately. On that paired working-capital metric, Soft Actor-Critic remains ahead of Policy B. Sequential Policy 0 is also reported. These are synthetic results.
+
+The broader research programme studies hidden liquidity, within-bank path information, shared bank constraints, customer delivery time, capital recovery, admission and commercially reliable throughput. Current findings are exploratory and use development seeds. Evaluation seeds 7000–7099 stay closed.
+
+The production engine uses frozen Soft Actor-Critic weights. Production does not train on live money. The live desk does not select experimental residual modes. Live assignment remains last-path remainder.
 
 Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
 
@@ -132,10 +140,12 @@ pnpm install
 pnpm --dir functions install
 pnpm test
 pnpm compare
+pnpm compare:paired
+pnpm research:demo
 pnpm replay:cycle
 ```
 
-`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the held-out policy table. That comparison is simulation on scarce operating float. `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
+`pnpm test` runs every `*.test.ts` file and the capital-cycle replay. The two Firestore emulator files need Java 21 or newer locally; GitHub Actions uses Java 25. `pnpm compare` prints the historical held-out policy table on scarce operating float. `pnpm compare:paired` prints the paired comparison. `pnpm research:demo` runs a short synthetic demonstration. Longer research commands are listed in [`research/README.md`](research/README.md). `pnpm replay:cycle` replays one made-up capital cycle locally. In that replay, the Solana Pay transfer and the bank settlement are simulated.
 
 These commands inspect and evaluate this repository. [LICENSE](LICENSE) makes the software available for inspection only. Viewing or running the published checks does not grant a right to use, copy, modify, or operate the software beyond that inspection.
 

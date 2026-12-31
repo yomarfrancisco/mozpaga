@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="500" viewBox="0 0 1040 500" font-family="Georgia, serif">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="40" y="28" font-size="16">Historical and paired corridor comparisons, separate denominators</text>
+     <text x="28" y="66" font-size="13">Historical unpaired: settled / mixed capital</text>
+    <text x="34" y="229" font-size="11" transform="rotate(-90 34 229)">Score</text>
+    <line x1="74" y1="84" x2="74" y2="374" stroke="#222"/>
+    <line x1="74" y1="374" x2="460" y2="374" stroke="#222"/>
+    <rect x="152.5" y="173.6" width="36" height="200.4" fill="#789" /><text x="170.5" y="167.6" text-anchor="middle" font-size="11">0.902</text><text x="170.5" y="392.0" text-anchor="middle" font-size="11">Policy B</text><rect x="345.5" y="132.3" width="36" height="241.7" fill="#789" /><text x="363.5" y="126.3" text-anchor="middle" font-size="11">1.088</text><text x="363.5" y="392.0" text-anchor="middle" font-size="11">SAC</text>
+     <text x="528" y="66" font-size="13">Paired: on-time per working capital</text>
+    <text x="534" y="229" font-size="11" transform="rotate(-90 534 229)">Per working capital</text>
+    <line x1="574" y1="84" x2="574" y2="374" stroke="#222"/>
+    <line x1="574" y1="374" x2="1000" y2="374" stroke="#222"/>
+    <rect x="598.6" y="132.3" width="36" height="241.7" fill="#246" /><text x="616.6" y="126.3" text-anchor="middle" font-size="11">3.779</text><text x="616.6" y="392.0" text-anchor="middle" font-size="11">Seq 0</text><rect x="683.8" y="218.2" width="36" height="155.8" fill="#246" /><text x="701.8" y="212.2" text-anchor="middle" font-size="11">2.436</text><text x="701.8" y="392.0" text-anchor="middle" font-size="11">A</text><rect x="769.0" y="198.7" width="36" height="175.3" fill="#246" /><text x="787.0" y="192.7" text-anchor="middle" font-size="11">2.741</text><text x="787.0" y="392.0" text-anchor="middle" font-size="11">B</text><rect x="854.2" y="171.1" width="36" height="202.9" fill="#246" /><text x="872.2" y="165.1" text-anchor="middle" font-size="11">3.173</text><text x="872.2" y="392.0" text-anchor="middle" font-size="11">MPC</text><rect x="939.4" y="165.7" width="36" height="208.3" fill="#246" /><text x="957.4" y="159.7" text-anchor="middle" font-size="11">3.257</text><text x="957.4" y="392.0" text-anchor="middle" font-size="11">SAC</text>
+     <text x="40" y="478" font-size="11">Figure 8. Left: historical unpaired comparison. Right: paired working-capital comparison, including sequential Policy 0.</text>
+</svg>

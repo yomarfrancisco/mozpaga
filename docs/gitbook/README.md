@@ -78,4 +78,4 @@ Pairing codes expire in 15 minutes.
 
 ## Research
 
-[Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) sets out the mathematics. The implementation is on [GitHub](https://github.com/yomarfrancisco/mozpaga).
+[Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) sets out the original mathematics. The current research programme, including path information, shared liquidity, capital recovery and customer commitments, is summarised in [Research overview](research/README.md). Synthetic results are distinct from production operating metrics.

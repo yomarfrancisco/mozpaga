@@ -1,0 +1,41 @@
+{
+  "sourceRevision": "cd2bc13c02a098f0b1e8aabf247436b2c8207807",
+  "node": "v22.13.0",
+  "smoke": false,
+  "seeds": "1000-1039",
+  "evaluationSeedsClosed": true,
+  "v2": {
+    "originalInteraction": 48.35,
+    "orderAveragedInteraction": 19.663541666666667,
+    "recoveryFirstPathAdvantage": 14.172916666666662,
+    "customerFirstPathAdvantage": -5.490625000000003,
+    "matchedClockInteractionChange": 39.55104166666666
+  },
+  "ledger": {
+    "originalInteraction": 48.35,
+    "orderAveragedInteraction": 19.663541666666667,
+    "recoveryFirstPathAdvantage": 14.172916666666662
+  },
+  "mechanism": {
+    "alignedInteraction": 1.8031249999999979,
+    "opposingInteraction": 36.088541666666664,
+    "opposingMinusAligned": {
+      "mean": 34.28541666666666,
+      "lo": 30.604613874368518,
+      "hi": 37.96621945896481
+    }
+  },
+  "passCounts": {
+    "v2": {
+      "30/26": 16,
+      "30/30": 12,
+      "70/60": 7
+    },
+    "ledger": {
+      "30/26": 16,
+      "30/30": 12,
+      "70/60": 7
+    }
+  },
+  "elapsedSec": 903.931
+}
