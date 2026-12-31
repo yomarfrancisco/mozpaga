@@ -40,6 +40,7 @@ pnpm research:paper
 | `pnpm research:identify:smoke` | Two-seed smoke of the identification checkpoint |
 | `pnpm research:theory` | Exact many-window solver and correction checks |
 | `pnpm research:theory:extension` | Fluid, safety-capital and service-criterion verification |
+| `pnpm research:two-clock` | Exact two-clock dependence and information checkpoint |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
@@ -68,6 +69,7 @@ No production credentials are required.
 - [Methodology](METHODOLOGY.md)
 - [Results register](RESULTS_REGISTER.md)
 - [Technical report](report/value-of-information.md)
+- [Two-clock checkpoint](report/two-clock-checkpoint.md)
 - [Pre-review replication report](report/pre-review-replication.md)
 - [Paper methodology](PAPER_METHODOLOGY.md)
 - [Manuscript evidence register](MANUSCRIPT_EVIDENCE_REGISTER.md)
