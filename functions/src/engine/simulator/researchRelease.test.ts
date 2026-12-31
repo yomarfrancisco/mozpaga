@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { allocateObligation, type RouterPath } from '../allocation/correlatedRouter'
 import { defaultBeliefConfig, filterCapacityBelief, type PathSpec } from '../belief/capacityBelief'
+import { aggregateRatioInterval, bootstrapInterval } from './researchStats'
 import { runWithinBankEpisode } from './withinBankEpisode'
 
 describe('research release boundaries', () => {
@@ -62,5 +63,30 @@ describe('research release boundaries', () => {
   it('keeps the live desk caller from selecting an experimental residual mode', () => {
     const source = readFileSync(new URL('../../tx/adminConversionRouting.ts', import.meta.url), 'utf8')
     assert.equal(source.includes('residualMode'), false)
+  })
+
+  it('keeps the live engine from accepting an experimental residual mode', () => {
+    const source = readFileSync(new URL('../liveEngine.ts', import.meta.url), 'utf8')
+    assert.equal(source.includes('residualMode'), false)
+  })
+
+  it('bootstraps aggregate reliability from complete episodes rather than mean episode ratios', () => {
+    const rows = [
+      { numerator: 9, denominator: 10, ratio: 0.9 },
+      { numerator: 100, denominator: 100, ratio: 1 },
+    ]
+    const aggregate = aggregateRatioInterval(
+      rows.map((row) => ({ numerator: row.numerator, denominator: row.denominator })),
+      200,
+      17
+    )
+    const meanEpisode = bootstrapInterval(
+      rows.map((row) => row.ratio),
+      200,
+      17
+    )
+    assert.equal(Number(aggregate.mean.toFixed(6)), Number((109 / 110).toFixed(6)))
+    assert.notEqual(Number(aggregate.mean.toFixed(6)), Number(meanEpisode.mean.toFixed(6)))
+    assert.equal(aggregate.zeroFailureSample, false)
   })
 })

@@ -66,9 +66,17 @@ Thresholds use unrounded values.
 
 Aggregate amount-weighted reliability is total on-time amount divided by total accepted amount.
 
-Mean episode reliability is the average of episode-level ratios.
+Aggregate invoice-count reliability is total on-time invoices divided by total accepted invoices.
+
+Mean episode reliability is the average of episode-level ratios. It is a separate measure.
+
+Aggregate lower bounds resample complete episodes and recompute the aggregate numerator and denominator in each bootstrap draw. Pairing is preserved for policy differences. Dependence within an episode is preserved.
+
+A zero-failure sample can produce a bootstrap lower bound of 1. That sample does not establish population reliability of 1.
 
 Observed feasibility on 40 development episodes is distinct from statistically established reliability.
+
+The `76fa67aa` release reported aggregate point estimates beside mean-episode bootstrap lower bounds. The original raw file is retained. Current lower bounds use the aggregate estimand.
 
 ## Historical and corrected records
 

@@ -117,6 +117,22 @@ test('path diversity keeps the same bank pools as strong heterogeneity', () => {
   assert.ok(diverse.paths.length > strong.paths.length)
 })
 
+test('path clone copies an existing path, while path diversity adds a distinct clock', () => {
+  const strong = worldFor('strong-heterogeneity')
+  const clone = worldFor('path-clone-3')
+  const diverse = worldFor('path-diversity-3')
+  const banks = worldFor('bank-diversity-3')
+  assert.deepEqual(
+    clone.banks.map((bank) => bank.poolNominal),
+    strong.banks.map((bank) => bank.poolNominal)
+  )
+  assert.equal(clone.paths.find((path) => path.id === 'a3')!.customerHours, strong.paths.find((path) => path.id === 'a1')!.customerHours)
+  assert.equal(clone.paths.find((path) => path.id === 'a3')!.recoveryHours, strong.paths.find((path) => path.id === 'a1')!.recoveryHours)
+  assert.equal(diverse.paths.find((path) => path.id === 'a3')!.customerHours, 9)
+  assert.equal(diverse.paths.find((path) => path.id === 'a3')!.recoveryHours, 9)
+  assert.equal(banks.banks.length, strong.banks.length + 1)
+})
+
 test('learned policies do not need hidden remaining to run', () => {
   const row = runWithinBankEpisode({ seed: 1000, condition: 'weak-heterogeneity', mode: 'path', admission: 'accept-all' })
   assert.equal(row.reconOk, true)

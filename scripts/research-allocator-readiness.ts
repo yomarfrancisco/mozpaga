@@ -260,16 +260,7 @@ for (const row of shadowCases) {
   const t0 = Date.now()
   const current = runLiveDeskEngine(input)
   const currentMs = Date.now() - t0
-  const t1 = Date.now()
-  const corrected = runLiveDeskEngine({ ...input, residualMode: 'split' })
-  const splitMs = Date.now() - t1
-  const ids = new Set([...current.amounts.map((item) => item.pathId), ...corrected.amounts.map((item) => item.pathId)])
-  const changed = [...ids].filter((pathId) => {
-    const a = current.amounts.find((item) => item.pathId === pathId)?.amount || 0
-    const b = corrected.amounts.find((item) => item.pathId === pathId)?.amount || 0
-    return Math.abs(a - b) > 1e-6
-  })
   write(
-    `${row.name} | current ${current.amounts.map((item) => `${item.pathId}:${item.amount}`).join('+') || 'none'} p=${current.deliveryProbability.toFixed(4)} gap=${current.optimalityGap.toFixed(4)} ${currentMs}ms | split ${corrected.amounts.map((item) => `${item.pathId}:${item.amount}`).join('+') || 'none'} p=${corrected.deliveryProbability.toFixed(4)} gap=${corrected.optimalityGap.toFixed(4)} ${splitMs}ms | changed=${changed.length} residual current=${(row.obligation - current.deployedAmount).toFixed(2)} split=${(row.obligation - corrected.deployedAmount).toFixed(2)}`
+    `${row.name} | live last-path ${current.amounts.map((item) => `${item.pathId}:${item.amount}`).join('+') || 'none'} p=${current.deliveryProbability.toFixed(4)} gap=${current.optimalityGap.toFixed(4)} ${currentMs}ms | residual ${(row.obligation - current.deployedAmount).toFixed(2)}`
   )
 }

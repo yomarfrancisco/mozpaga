@@ -1,3 +1,7 @@
+
+> paga@0.1.0 compare:paired /Users/ygorfrancisco/Desktop/GOB-Cash-research
+> tsx scripts/compare-policies-paired.ts
+
 Paired seeds 1000-1199; start 2026-12-13; 8 cycles; scarce operating float
 Capital sources are reported separately. Settlement per capital uses proprietary ZAR plus reserve.
 policy | on-time | per working capital | failed | refunds | missed | net | vs B

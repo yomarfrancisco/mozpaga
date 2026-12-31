@@ -5,7 +5,10 @@
 import { runWithinBankEpisode, type AdmissionRule, type AllocatorRule } from '../functions/src/engine/simulator/withinBankEpisode'
 import { DEVELOPMENT_SEEDS, type WithinBankCondition } from '../functions/src/engine/simulator/withinBankWorld'
 import type { InfoMode } from '../functions/src/engine/simulator/withinBankLearn'
-import { bootstrapInterval, formatInterval, mean, pairedInterval } from '../functions/src/engine/simulator/researchStats'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { aggregateRatioInterval, bootstrapInterval, episodeFailureBound, formatInterval, mean, pairedInterval } from '../functions/src/engine/simulator/researchStats'
 
 const SEEDS = DEVELOPMENT_SEEDS
 
@@ -32,18 +35,28 @@ function write(line: string) {
   process.stdout.write(`${line}\n`)
 }
 
+const recorded: Array<Record<string, unknown>> = []
+
 function reliability(rows: ReturnType<typeof run>) {
   const accepted = rows.reduce((sum, row) => sum + row.accepted, 0)
   const onTime = rows.reduce((sum, row) => sum + row.onTime, 0)
   const acceptedCount = rows.reduce((sum, row) => sum + row.acceptedCount, 0)
   const onTimeCount = rows.reduce((sum, row) => sum + row.onTimeCount, 0)
+  const amountAgg = aggregateRatioInterval(rows.map((row) => ({ numerator: row.onTime, denominator: row.accepted })))
+  const countAgg = aggregateRatioInterval(rows.map((row) => ({ numerator: row.onTimeCount, denominator: row.acceptedCount })))
+  const failedAmount = rows.filter((row) => row.amountReliability + 1e-12 < 1).length
   return {
     aggregateAmount: accepted > 0 ? onTime / accepted : 0,
     aggregateCount: acceptedCount > 0 ? onTimeCount / acceptedCount : 0,
     meanAmount: mean(rows.map((row) => row.amountReliability)),
     meanCount: mean(rows.map((row) => row.countReliability)),
-    amountLcb: bootstrapInterval(rows.map((row) => row.amountReliability)).lo,
-    countLcb: bootstrapInterval(rows.map((row) => row.countReliability)).lo,
+    aggregateAmountLcb: amountAgg.lo,
+    aggregateCountLcb: countAgg.lo,
+    meanAmountLcb: bootstrapInterval(rows.map((row) => row.amountReliability)).lo,
+    meanCountLcb: bootstrapInterval(rows.map((row) => row.countReliability)).lo,
+    zeroFailureAmount: amountAgg.zeroFailureSample,
+    zeroFailureCount: countAgg.zeroFailureSample,
+    episodeFailureUpper: episodeFailureBound(failedAmount, rows.length).upper,
     eps99: rows.filter((row) => row.amountReliability + 1e-12 >= 0.99).length,
     epsPerfect: rows.filter((row) => row.late + row.unfunded + row.outstanding <= 1e-9).length,
     accepted: mean(rows.map((row) => row.accepted)),
@@ -57,8 +70,35 @@ function reliability(rows: ReturnType<typeof run>) {
 
 function line(label: string, rows: ReturnType<typeof run>) {
   const rel = reliability(rows)
+  recorded.push({
+    label,
+    accepted: rel.accepted,
+    onTime: rel.onTime,
+    late: rel.late,
+    unfunded: rel.unfunded,
+    refused: rel.refused,
+    deferred: rel.deferred,
+    aggregateAmount: rel.aggregateAmount,
+    aggregateCount: rel.aggregateCount,
+    meanAmount: rel.meanAmount,
+    meanCount: rel.meanCount,
+    aggregateAmountLcb: rel.aggregateAmountLcb,
+    aggregateCountLcb: rel.aggregateCountLcb,
+    meanAmountLcb: rel.meanAmountLcb,
+    meanCountLcb: rel.meanCountLcb,
+    zeroFailureAmount: rel.zeroFailureAmount,
+    zeroFailureCount: rel.zeroFailureCount,
+    episodeFailureUpper: rel.episodeFailureUpper,
+    eps99: rel.eps99,
+    epsPerfect: rel.epsPerfect,
+    deployed: mean(rows.map((r) => r.capitalDeployed)),
+    recovered: mean(rows.map((r) => r.capitalRecovered)),
+    redeployed: mean(rows.map((r) => r.capitalRedeployed)),
+    intra: mean(rows.map((r) => r.intradayTurns)),
+    inter: mean(rows.map((r) => r.interdayTurns)),
+  })
   write(
-    `${label} | acc ${rel.accepted.toFixed(4)} on ${rel.onTime.toFixed(4)} late ${rel.late.toFixed(4)} unf ${rel.unfunded.toFixed(4)} ref ${rel.refused.toFixed(4)} def ${rel.deferred.toFixed(4)} aggAmt ${rel.aggregateAmount.toFixed(6)} aggCnt ${rel.aggregateCount.toFixed(6)} meanAmt ${rel.meanAmount.toFixed(6)} meanCnt ${rel.meanCount.toFixed(6)} amtLCB ${rel.amountLcb.toFixed(6)} cntLCB ${rel.countLcb.toFixed(6)} eps99 ${rel.eps99}/40 perfect ${rel.epsPerfect}/40 deployed ${mean(rows.map((r) => r.capitalDeployed)).toFixed(2)} recovered ${mean(rows.map((r) => r.capitalRecovered)).toFixed(2)} redeployed ${mean(rows.map((r) => r.capitalRedeployed)).toFixed(2)} intra ${mean(rows.map((r) => r.intradayTurns)).toFixed(3)} inter ${mean(rows.map((r) => r.interdayTurns)).toFixed(3)} refuseLiquid ${mean(rows.map((r) => r.refusedWithLiquidAmount)).toFixed(2)} unsettledDeploy ${mean(rows.map((r) => r.meanUnsettledAtDeploy)).toFixed(2)} inflightDeploy ${mean(rows.map((r) => r.meanInFlightAtDeploy)).toFixed(2)} predFalse ${mean(rows.map((r) => r.recoveryPredicateFalse)).toFixed(2)} overdue ${mean(rows.map((r) => r.overdueRecoveryCounted)).toFixed(2)}`
+    `${label} | acc ${rel.accepted.toFixed(4)} on ${rel.onTime.toFixed(4)} late ${rel.late.toFixed(4)} unf ${rel.unfunded.toFixed(4)} ref ${rel.refused.toFixed(4)} def ${rel.deferred.toFixed(4)} aggAmt ${rel.aggregateAmount.toFixed(6)} aggCnt ${rel.aggregateCount.toFixed(6)} meanAmt ${rel.meanAmount.toFixed(6)} meanCnt ${rel.meanCount.toFixed(6)} aggAmtLCB ${rel.aggregateAmountLcb.toFixed(6)} aggCntLCB ${rel.aggregateCountLcb.toFixed(6)} meanAmtLCB ${rel.meanAmountLcb.toFixed(6)} meanCntLCB ${rel.meanCountLcb.toFixed(6)} zeroFailAmt ${rel.zeroFailureAmount ? 1 : 0} epsFailUpper ${rel.episodeFailureUpper.toFixed(3)} eps99 ${rel.eps99}/40 perfect ${rel.epsPerfect}/40 deployed ${mean(rows.map((r) => r.capitalDeployed)).toFixed(2)} recovered ${mean(rows.map((r) => r.capitalRecovered)).toFixed(2)} redeployed ${mean(rows.map((r) => r.capitalRedeployed)).toFixed(2)} intra ${mean(rows.map((r) => r.intradayTurns)).toFixed(3)} inter ${mean(rows.map((r) => r.interdayTurns)).toFixed(3)} refuseLiquid ${mean(rows.map((r) => r.refusedWithLiquidAmount)).toFixed(2)} unsettledDeploy ${mean(rows.map((r) => r.meanUnsettledAtDeploy)).toFixed(2)} inflightDeploy ${mean(rows.map((r) => r.meanInFlightAtDeploy)).toFixed(2)} predFalse ${mean(rows.map((r) => r.recoveryPredicateFalse)).toFixed(2)} overdue ${mean(rows.map((r) => r.overdueRecoveryCounted)).toFixed(2)}`
   )
 }
 
@@ -155,3 +195,23 @@ for (const spec of [
     write(`  fund c${trace.cycle}h${trace.hour} ${trace.invoiceId} -> ${trace.pathId} amt ${trace.amount} liquid ${trace.liquidBefore.toFixed(1)}`)
   }
 }
+
+const resultsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'research', 'results')
+mkdirSync(resultsDir, { recursive: true })
+writeFileSync(
+  join(resultsDir, 'recycling.json'),
+  JSON.stringify(
+    {
+      seeds: '1000-1039',
+      evaluationSeedsClosed: true,
+      reliabilityEstimand: {
+        aggregate: 'total on-time / total accepted, bootstrapped by resampling complete episodes',
+        meanEpisode: 'mean of episode-level ratios, labelled separately',
+        originalReleaseLcb: '76fa67aa published amtLCB/cntLCB were bootstrap lower bounds of mean episode reliability, not aggregate reliability',
+      },
+      rows: recorded,
+    },
+    null,
+    2
+  )
+)

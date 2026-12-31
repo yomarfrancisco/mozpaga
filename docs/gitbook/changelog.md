@@ -3,6 +3,7 @@
 ## 2026-12-31
 
 - Developer documentation adds a Research section for hidden liquidity, within-bank paths, capital recycling, settlement commitments and reproducible experiments. Synthetic research results remain distinct from production operating metrics.
+- The research record now separates cloned-path, diverse-path and added-bank comparisons, reports the information-allocation interaction, and regenerates figures from machine-readable results.
 
 ## 2026-12-29
 

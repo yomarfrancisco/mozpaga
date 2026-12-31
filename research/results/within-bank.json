@@ -1,0 +1,213 @@
+{
+  "seeds": "1000-1039",
+  "evaluationSeedsClosed": true,
+  "customerFirst": {
+    "homogeneous": {
+      "bank": 191.1,
+      "path": 191.1
+    },
+    "weak-heterogeneity": {
+      "bank": 163.825,
+      "path": 210.125
+    },
+    "strong-heterogeneity": {
+      "bank": 105.675,
+      "path": 107.125
+    },
+    "congestion-divergence": {
+      "bank": 193.25,
+      "path": 223.275
+    },
+    "bank-contraction": {
+      "bank": 189.15,
+      "path": 211.85
+    },
+    "favouritism-switch": {
+      "bank": 123.675,
+      "path": 116.325
+    },
+    "sparse-observations": {
+      "bank": 124.475,
+      "path": 124.9
+    },
+    "stochastic-clocks": {
+      "bank": 122.775,
+      "path": 136.675
+    }
+  },
+  "diversity": {
+    "strong-heterogeneity|noexplore": {
+      "bank": 134.875,
+      "path": 187.25,
+      "pathMinusBank": {
+        "mean": 52.375,
+        "lo": 44.141358603811696,
+        "hi": 60.608641396188304
+      }
+    },
+    "path-clone-3|noexplore": {
+      "bank": 134.875,
+      "path": 187.225,
+      "pathMinusBank": {
+        "mean": 52.35,
+        "lo": 43.20094197927095,
+        "hi": 61.49905802072905
+      }
+    },
+    "path-diversity-3|noexplore": {
+      "bank": 134.875,
+      "path": 221,
+      "pathMinusBank": {
+        "mean": 86.125,
+        "lo": 78.96493135865877,
+        "hi": 93.28506864134123
+      }
+    },
+    "bank-diversity-3|noexplore": {
+      "bank": 185.35,
+      "path": 209.1,
+      "pathMinusBank": {
+        "mean": 23.75,
+        "lo": 14.69422402764189,
+        "hi": 32.805775972358106
+      }
+    },
+    "strong-heterogeneity|explore": {
+      "bank": 134.875,
+      "path": 182.35,
+      "pathMinusBank": {
+        "mean": 47.475,
+        "lo": 39.47857092677757,
+        "hi": 55.47142907322243
+      }
+    },
+    "path-clone-3|explore": {
+      "bank": 134.875,
+      "path": 171.475,
+      "pathMinusBank": {
+        "mean": 36.6,
+        "lo": 28.83327705973947,
+        "hi": 44.36672294026054
+      }
+    },
+    "path-diversity-3|explore": {
+      "bank": 134.875,
+      "path": 227.95,
+      "pathMinusBank": {
+        "mean": 93.075,
+        "lo": 83.64786248002541,
+        "hi": 102.5021375199746
+      }
+    },
+    "bank-diversity-3|explore": {
+      "bank": 185.35,
+      "path": 217.825,
+      "pathMinusBank": {
+        "mean": 32.475,
+        "lo": 21.511978426289538,
+        "hi": 43.438021573710465
+      }
+    }
+  },
+  "interaction": {
+    "homogeneous": {
+      "bankCustomerFirst": 191.1,
+      "pathCustomerFirst": 191.1,
+      "bankRecoveryNoExplore": 191.1,
+      "pathRecoveryNoExplore": 191.1,
+      "bankRecoveryExplore": 251.2,
+      "pathRecoveryExplore": 243.325,
+      "pathMinusBankCustomerFirst": {
+        "mean": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "pathMinusBankRecoveryNoExplore": {
+        "mean": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "pathMinusBankRecoveryExplore": {
+        "mean": -7.875,
+        "lo": -12.206366619771615,
+        "hi": -3.5436333802283846
+      },
+      "differenceInDifferencesNoExplore": {
+        "mean": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "differenceInDifferencesExplore": {
+        "mean": -7.875,
+        "lo": -12.206366619771615,
+        "hi": -3.5436333802283846
+      }
+    },
+    "strong-heterogeneity": {
+      "bankCustomerFirst": 105.675,
+      "pathCustomerFirst": 107.125,
+      "bankRecoveryNoExplore": 134.875,
+      "pathRecoveryNoExplore": 187.25,
+      "bankRecoveryExplore": 134.875,
+      "pathRecoveryExplore": 182.35,
+      "pathMinusBankCustomerFirst": {
+        "mean": 1.45,
+        "lo": -3.069320790810983,
+        "hi": 5.9693207908109835
+      },
+      "pathMinusBankRecoveryNoExplore": {
+        "mean": 52.375,
+        "lo": 44.141358603811696,
+        "hi": 60.608641396188304
+      },
+      "pathMinusBankRecoveryExplore": {
+        "mean": 47.475,
+        "lo": 39.47857092677757,
+        "hi": 55.47142907322243
+      },
+      "differenceInDifferencesNoExplore": {
+        "mean": 50.925,
+        "lo": 40.99137769608069,
+        "hi": 60.858622303919304
+      },
+      "differenceInDifferencesExplore": {
+        "mean": 46.025,
+        "lo": 36.769984839807954,
+        "hi": 55.28001516019204
+      }
+    },
+    "favouritism-switch": {
+      "bankCustomerFirst": 123.675,
+      "pathCustomerFirst": 116.325,
+      "bankRecoveryNoExplore": 150.625,
+      "pathRecoveryNoExplore": 209.2,
+      "bankRecoveryExplore": 150.625,
+      "pathRecoveryExplore": 222.05,
+      "pathMinusBankCustomerFirst": {
+        "mean": -7.35,
+        "lo": -14.204810857889216,
+        "hi": -0.49518914211078346
+      },
+      "pathMinusBankRecoveryNoExplore": {
+        "mean": 58.575,
+        "lo": 50.77566000326853,
+        "hi": 66.37433999673148
+      },
+      "pathMinusBankRecoveryExplore": {
+        "mean": 71.425,
+        "lo": 59.9087810792444,
+        "hi": 82.94121892075559
+      },
+      "differenceInDifferencesNoExplore": {
+        "mean": 65.925,
+        "lo": 54.70544853152114,
+        "hi": 77.14455146847885
+      },
+      "differenceInDifferencesExplore": {
+        "mean": 78.775,
+        "lo": 64.93624694460499,
+        "hi": 92.61375305539502
+      }
+    }
+  }
+}

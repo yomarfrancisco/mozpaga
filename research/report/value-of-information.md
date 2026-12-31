@@ -68,13 +68,13 @@ That comparison used one shared random stream and a mixed-currency capital denom
 
 The paired re-evaluation uses independent demand, bank shocks and message draws, and reports capital sources separately. On proprietary ZAR plus reserve, Policy B settles 2.741 per unit of working capital and SAC settles 3.257. The paired difference is 0.516 [0.445, 0.586]. Sequential Policy 0 settles 3.779 on the same metric.
 
-The historical 20.7% figure remains a historical simulator result. The paired comparison is the corrected record. Neither result is a live production claim.
+The historical 20.7% figure remains a historical simulator result. The paired comparison is the corrected record. Neither result is a live production claim. The two comparisons use different capital denominators and are shown in separate panels.
 
-![Historical unpaired versus paired corridor comparison](../figures/08-comparative-policy-performance.svg)
+![Historical and paired corridor comparisons](../figures/08-comparative-policy-performance.svg)
 
 ## 6. Allocation
 
-Last-path remainder can depend on path order. Symmetric remainder removes that dependence on tied cases. Hybrid search is experimental and remains shadow-only. Live routing keeps last-path remainder.
+Last-path remainder can depend on path order. Symmetric remainder removes that dependence on tied cases. Hybrid search is experimental. The shared router module is compiled with those experimental modes present, and it defaults to last-path remainder. The live desk and `runLiveDeskEngine` do not select an experimental residual mode. Live routing keeps last-path remainder.
 
 A zero gap on the enumerated candidate set is not a Proposition 2 bound on the full feasible set.
 
@@ -88,13 +88,26 @@ Under accept-all and customer-first allocation, path learning matches bank learn
 
 The strong-heterogeneity result is a negative finding for customer-first allocation. Fast customer paths recover capital slowly. Customer-first ranking locks capital into those paths.
 
-Recovery-aware ranking changes the result. On strong heterogeneity it settles 182.35 with path learning against 134.88 with bank learning, paired difference 47.48 [39.48, 55.47].
+The central comparison is the interaction between information granularity and allocation objective. On strong heterogeneity the four combinations without exploration are:
 
-![Path learning versus bank learning](../figures/03-information-allocation-interaction.svg)
+- Bank-level information and customer-first allocation: 105.675
+- Path-level information and customer-first allocation: 107.125
+- Bank-level information and recovery-aware allocation: 134.875
+- Path-level information and recovery-aware allocation: 187.250
 
-Adding a third identical-style path on the same pools does not raise customer-first path settlement: 103.58 against 107.13. Adding a third bank raises bank-level settlement because it adds a pool.
+The paired difference-in-differences is 50.92 [40.99, 60.86]. Recovery-aware ranking with exploration settles 182.350 with path learning against 134.875 with bank learning, paired difference 47.48 [39.48, 55.47]. The corresponding difference-in-differences is 46.02 [36.77, 55.28]. Exploration is a separate factor from recovery-aware ranking.
 
-![Identical versus diverse additional paths](../figures/04-identical-versus-diverse-paths.svg)
+Homogeneous paths remain a null control without exploration. Favouritism switch remains a negative customer-first path-learning result.
+
+![Information granularity and allocation objective](../figures/03-information-allocation-interaction.svg)
+
+`path-clone-3` copies an existing fast-customer path on the same bank pools. `path-diversity-3` adds an economically distinct path on the same pools. `bank-diversity-3` adds a third bank and therefore changes aggregate bank liquidity.
+
+Recovery-aware path learning without exploration settles 187.250 on the strong 2x2 world, 187.225 with a cloned path, 221.000 with a diverse extra path, and 209.100 with an added bank. The clone difference versus strong 2x2 is -0.03 [-6.36, 6.31]. The diversity difference is 33.75 [24.41, 43.09]. With exploration the corresponding path totals are 182.350, 171.475, 227.950 and 217.825.
+
+Customer-first path settlement does not rise when a diverse extra path is added: 103.58 against 107.13.
+
+![Cloned paths, diverse paths, and an added bank](../figures/04-identical-versus-diverse-paths.svg)
 
 Path learning fails when treatment switches. On favouritism switch, path learning settles 116.33 against 123.67 for bank learning. Recent memory of the last 12 observations raises path settlement to 160.13.
 
@@ -106,7 +119,7 @@ The historical commitment-safe rule counts funded unrecovered amounts whose acce
 
 The exposure cap counts outstanding customer obligations. At capital 70 and cap 30, invoices were refused while 40–49 liquid remained.
 
-At capital 30, learned customer-first with cap 26 settles 131.975 at aggregate amount reliability 0.998487 and aggregate count reliability 0.998544. Cap 30 settles 148.900 at aggregate amount reliability 0.989862. The earlier 99% label for cap 30 used rounded mean episode reliability.
+At capital 30, learned customer-first with cap 26 settles 131.975 at aggregate amount reliability 0.998487 and aggregate count reliability 0.998544. The aligned aggregate amount lower bound is 0.995420. Cap 30 settles 148.900 at aggregate amount reliability 0.989862. The earlier 99% label for cap 30 used rounded mean episode reliability. The `76fa67aa` lower bounds used mean episode ratios; those original values are preserved.
 
 Settlement near five times the cap is structural. There are five banking days, demand arrives in hours 0–7, and refusals are immediate. Cap 30 customer-first had 1.003 intraday turns and 5.014 interday turns. Of 150.43 deployed, 120.42 was redeployed after the opening capital. Reuse across days occurs. The daily obligation ceiling fills during the morning arrival window.
 
@@ -120,7 +133,7 @@ Deferral raised on-time amount and missed 99%. Recycle-safe admission also misse
 
 ![Learned versus informed capital productivity](../figures/06-learned-versus-informed-productivity.svg)
 
-With a comparable cap grid, informed customer-first 99% settlement rises from 151.425 at capital 30 to 224.625 at 45, 280.725 at 70 and 306.675 at 90. Learned 99% settlement stays near 132.
+With a comparable cap grid, the best observed informed customer-first 99% books remain 151.425 at capital 30, 224.625 at 45, 280.725 at 70 and 306.675 at 90. Learned observed 99% settlement stays near 132. Those caps were reselected from the recorded grid. Confidence-bound qualification is stricter: zero-failure informed samples at capital 30 and 45 are observed 99% books, but they do not establish a confidence bound.
 
 The earlier capital-70 plateau near 150 was largely an exposure-cap restriction. After the grid is equalised, the remaining gap is informational. At capital 70 and cap 60, learned settlement is 269.125 at aggregate amount reliability 0.955021. Perfect customer clocks reproduce the informed 280.725. Perfect recovery clocks reach 278.425. Perfect capacity estimates leave the learned result unchanged.
 
@@ -161,4 +174,4 @@ The environments are synthetic and small. Evaluation seeds remain closed. The si
 
 ## 13. Reproduction
 
-See [research/README.md](../README.md) and [RESULTS_REGISTER.md](../RESULTS_REGISTER.md).
+See [research/README.md](../README.md), [RESULTS_REGISTER.md](../RESULTS_REGISTER.md) and [PUBLICATION_MANIFEST.md](../PUBLICATION_MANIFEST.md). Headline results can be regenerated with `pnpm research:reproduce`.

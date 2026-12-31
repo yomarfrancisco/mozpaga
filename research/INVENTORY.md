@@ -103,7 +103,7 @@ Favouritism switch, bank contraction, gradual deterioration, sibling switch and 
 
 ## 14. Path diversity and cloned-path controls
 
-Conditions `path-diversity-3`, `path-clone-3` and `bank-diversity-3` are in `withinBankWorld.ts`. Follow-up scripts preserve cloned-path and diversity diagnostics.
+Conditions `path-diversity-3`, `path-clone-3` and `bank-diversity-3` are in `withinBankWorld.ts`. `pnpm research:within-bank` now records the clone control, the diversity control and the added-bank comparison separately.
 
 ## 15. Recovery-aware allocation and exploration
 
@@ -132,4 +132,4 @@ Covered reviews included allocator readiness, continuous demand, admission front
 
 ## Production boundary
 
-Live callers omit `residualMode`. Default allocation remains last-path remainder. Research simulators are excluded from `functions/tsconfig.json`. Hybrid shadow and shadow SAC mapping are not imported by the live desk.
+`correlatedRouter.ts` is compiled into Functions. It contains last, symmetric, split and hybrid residual modes, and it defaults to last-path remainder. `runLiveDeskEngine` and the live desk caller do not pass `residualMode`. Research simulators, hybrid shadow and shadow SAC mapping are excluded from `functions/tsconfig.json`. Hybrid shadow and shadow SAC mapping are not imported by the live desk. Representative live assignments on this branch matched `main` at `f629594e`.

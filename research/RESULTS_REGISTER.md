@@ -77,11 +77,26 @@ Example capital sources on the paired run: proprietary 22, reserve 8, other curr
 | Limitations | Accept-all reliability is far below 99%. Physical day-bound 281.77 is a planning reference. |
 | Status | Exploratory development result |
 
-## R5. Recovery-aware allocation
+## R5. Information and allocation interaction
 
-Same command. Recovery-aware ranking with exploration, strong heterogeneity: bank 134.88; path 182.35; difference 47.48 [39.48, 55.47]. Path diversity with three paths per bank: path 227.95. Adding a third bank: path 217.82.
+Command: `pnpm research:within-bank`. Development seeds 1000–1039. Accept-all.
 
-Customer-first path learning does not extract the strong-heterogeneity value that recovery-aware ranking extracts.
+Strong heterogeneity, recovery-aware ranking without exploration: bank 134.875; path 187.250; difference 52.38 [44.14, 60.61].
+
+Strong heterogeneity, recovery-aware ranking with exploration: bank 134.875; path 182.350; difference 47.48 [39.48, 55.47].
+
+Customer-first path minus bank remains 1.45 [-3.07, 5.97].
+
+Paired difference-in-differences, recovery-aware minus customer-first:
+
+- Without exploration: 50.92 [40.99, 60.86]
+- With exploration: 46.02 [36.77, 55.28]
+
+Homogeneous control, customer-first and recovery-aware without exploration: bank and path both 191.100. With exploration, recovery-aware bank 251.200 and path 243.325.
+
+Favouritism-switch remains a negative customer-first path-learning result: path 116.325 versus bank 123.675.
+
+Exploration is reported separately from recovery-aware ranking.
 
 ## R6. Historical capital-coverage rule
 
@@ -104,11 +119,15 @@ The exposure cap counts outstanding customer obligations. It does not count depl
 
 ## R8. One-turn structure and reliability
 
-| Policy | Opening capital | On-time | Aggregate amount reliability | Aggregate count reliability | Mean episode amount reliability | Amount LCB | Count LCB | Perfect episodes |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Learned CF cap 26 | 30 | 131.9750 | 0.998487 | 0.998544 | 0.998519 | 0.995556 | 0.995000 | 39/40 |
-| Learned CF cap 30 | 30 | 148.9000 | 0.989862 | 0.991037 | 0.990215 | 0.980733 | 0.982445 | 34/40 |
-| Informed CF cap 30 | 30 | 151.4250 | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 40/40 |
+The `76fa67aa` register reported aggregate point estimates beside bootstrap lower bounds of mean episode reliability. Those original lower bounds are preserved in `results/raw/original-76fa67aa/capital-recycling.txt`. Current lower bounds resample complete episodes and recompute aggregate numerators and denominators.
+
+| Policy | Opening capital | On-time | Aggregate amount | Aggregate count | Mean episode amount | Aggregate amount LCB | Aggregate count LCB | Mean episode amount LCB | Perfect episodes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Learned CF cap 26 | 30 | 131.9750 | 0.998487 | 0.998544 | 0.998519 | 0.995420 | 0.995542 | 0.995556 | 39/40 |
+| Learned CF cap 30 | 30 | 148.9000 | 0.989862 | 0.991037 | 0.990215 | 0.980602 | 0.983312 | 0.980733 | 34/40 |
+| Informed CF cap 30 | 30 | 151.4250 | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 40/40 |
+
+The informed cap-30 sample has zero failures. A bootstrap lower bound of 1.000000 on that sample does not establish population reliability of 1. The one-sided 95% Clopper-Pearson upper bound on the episode failure rate is 0.072.
 
 Cap 30 delivered 148.90 against 150.425 accepted. Aggregate amount reliability is 0.989862. Earlier 99% classification used rounded mean episode reliability.
 
@@ -122,12 +141,16 @@ Earlier comparison kept learned cap at 30 and allowed informed cap 60. That grid
 
 Comparable grid, customer-first:
 
-| Capital | Learned 99% book | Informed 99% book |
+Observed qualification uses unrounded aggregate amount and count of at least 0.99. The selected points from the tested grid remain the previously reported books.
+
+| Capital | Learned observed 99% book | Informed observed 99% book |
 |---:|---:|---:|
 | 30 | 131.975 at cap 26 | 151.425 at cap 30 |
 | 45 | 132.125 at cap 26 | 224.625 at cap 45 |
 | 70 | 132.125 at cap 26 | 280.725 at cap 60, aggregate amount 0.996185 |
 | 90 | 132.125 at cap 26 | 306.675 at cap 80, aggregate amount 0.998372 |
+
+Confidence-bound qualification additionally requires aggregate amount and count lower bounds of at least 0.99 and excludes zero-failure samples. Learned cap 26 still qualifies. Informed k30 and k45 observed books are zero-failure samples and are not treated as confidence-qualified. Informed k70 cap 60 and k90 cap 80 remain confidence-qualified on this development sample.
 
 At capital 70 and matched cap 60: learned on-time 269.125, aggregate amount 0.955021. Oracle customer clocks: 280.725 / 0.996185. Oracle recovery clocks: 278.425 / 0.996510. Oracle capacity: unchanged from learned.
 
@@ -138,6 +161,28 @@ The plateau near 150 at capital 70 was largely cap-30 selection. After the grid 
 Deferral and recycle-safe admission raised accepted volume and missed 99%. Recycle-safe customer-first at capital 30: on-time 126.425, aggregate amount 0.608984. The conservative obligation cap remains the reliable rule in this simulator.
 
 The simulator has no refunds or post-recovery losses. Recovered capital is reusable after recovery. Contingent reroute or refund reserves are not estimated here.
+
+## R11. Clone and diversity controls
+
+Command: `pnpm research:within-bank`. Recovery-aware path learning. Same bank pools for clone and path diversity. Bank diversity adds a pool.
+
+Without exploration:
+
+- Strong 2x2: 187.250
+- Path clone 3: 187.225; paired minus strong -0.03 [-6.36, 6.31]
+- Path diversity 3: 221.000; paired minus strong 33.75 [24.41, 43.09]
+- Bank diversity 3: 209.100; paired minus strong 21.85 [14.70, 29.00]
+
+With exploration:
+
+- Strong 2x2: 182.350
+- Path clone 3: 171.475; paired minus strong -10.88 [-18.77, -2.98]
+- Path diversity 3: 227.950; paired minus strong 45.60 [34.98, 56.22]
+- Bank diversity 3: 217.825; paired minus strong 35.48 [25.63, 45.32]
+
+`path-diversity-3` is not an identical-style clone. The clone control is `path-clone-3`. Adding a bank is reported separately because it changes aggregate bank liquidity.
+
+Customer-first path settlement remains 107.13 on the strong 2x2 world, 107.13 on the clone, 103.58 on path diversity, and 107.13 on bank diversity.
 
 ## Unreproduced or incomplete items
 

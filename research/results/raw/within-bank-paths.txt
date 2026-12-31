@@ -1,3 +1,7 @@
+
+> paga@0.1.0 research:within-bank /Users/ygorfrancisco/Desktop/GOB-Cash-research
+> tsx scripts/research-within-bank-paths.ts
+
 Within-bank path experiment. Development seeds 1000-1039. Evaluation seeds closed.
 Primary isolation: accept-all, customer-first allocator, zar 30, hold 0, no replenishment.
 Customer clock is acceptance + 18h. Deadline does not reset on delay or reroute.
@@ -135,6 +139,7 @@ bank-contraction | 179.07 | 229.00 | 249.80 | 237.35 | 269.80 | 20.80 [14.84, 26
 favouritism-switch | 126.08 | 150.63 | 222.05 | 196.80 | 267.73 | 71.42 [59.91, 82.94] | 46.17 [37.81, 54.54]
 sparse-observations | 121.03 | 153.60 | 215.07 | 183.55 | 253.55 | 61.48 [52.13, 70.82] | 29.95 [21.90, 38.00]
 stochastic-clocks | 122.78 | 160.60 | 241.22 | 206.80 | 256.68 | 80.63 [73.82, 87.43] | 46.20 [37.40, 55.01]
+path-clone-3 | 99.58 | 134.88 | 171.47 | 170.68 | 199.38 | 36.60 [28.83, 44.37] | 35.80 [27.69, 43.91]
 path-diversity-3 | 99.58 | 134.88 | 227.95 | 186.49 | 227.35 | 93.08 [83.65, 102.50] | 51.61 [42.92, 60.30]
 bank-diversity-3 | 99.58 | 185.35 | 217.82 | 210.95 | 229.60 | 32.48 [21.51, 43.44] | 25.60 [19.53, 31.68]
 
@@ -148,9 +153,28 @@ Favouritism switch with recent memory
 path all-history 116.33; path last-12 160.13; paired 43.80 [39.42, 48.18]
 
 Path diversity, same bank pools; bank diversity adds a pool
+Customer-first path learning. path-clone-3 copies an existing fast-customer path. path-diversity-3 adds an economically distinct path. bank-diversity-3 adds a third bank pool.
 strong-heterogeneity | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 109.94 | clairvoyant 110.40 | bound 281.77
+path-clone-3 | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 110.03 | clairvoyant 110.40 | bound 281.77
 path-diversity-3 | none 99.58 | bank 105.67 | path 103.58 | hierarchical-shared 106.86 | clairvoyant 110.40 | bound 281.77
 bank-diversity-3 | none 99.58 | bank 105.67 | path 107.13 | hierarchical-shared 109.94 | clairvoyant 110.40 | bound 281.77
+
+Clone and diversity controls, recovery-aware ranking
+world | explore | bank | path | path minus strong | path minus bank
+strong-heterogeneity | off | 134.875 | 187.250 | 0.00 [0.00, 0.00] | 52.38 [44.14, 60.61]
+path-clone-3 | off | 134.875 | 187.225 | -0.03 [-6.36, 6.31] | 52.35 [43.20, 61.50]
+path-diversity-3 | off | 134.875 | 221.000 | 33.75 [24.41, 43.09] | 86.13 [78.96, 93.29]
+bank-diversity-3 | off | 185.350 | 209.100 | 21.85 [14.70, 29.00] | 23.75 [14.69, 32.81]
+strong-heterogeneity | on | 134.875 | 182.350 | 0.00 [0.00, 0.00] | 47.48 [39.48, 55.47]
+path-clone-3 | on | 134.875 | 171.475 | -10.88 [-18.77, -2.98] | 36.60 [28.83, 44.37]
+path-diversity-3 | on | 134.875 | 227.950 | 45.60 [34.98, 56.22] | 93.08 [83.65, 102.50]
+bank-diversity-3 | on | 185.350 | 217.825 | 35.48 [25.63, 45.32] | 32.48 [21.51, 43.44]
+
+Information x allocation interaction. Exploration is reported separately from recovery-aware ranking.
+condition | bank CF | path CF | bank RA noexplore | path RA noexplore | bank RA explore | path RA explore | DiD RA noexplore | DiD RA explore
+homogeneous | 191.100 | 191.100 | 191.100 | 191.100 | 251.200 | 243.325 | 0.00 [0.00, 0.00] | -7.88 [-12.21, -3.54]
+strong-heterogeneity | 105.675 | 107.125 | 134.875 | 187.250 | 134.875 | 182.350 | 50.92 [40.99, 60.86] | 46.02 [36.77, 55.28]
+favouritism-switch | 123.675 | 116.325 | 150.625 | 209.200 | 150.625 | 222.050 | 65.92 [54.71, 77.14] | 78.78 [64.94, 92.61]
 
 Fragmented-liquidity revisit on the old three-path world
 fragmented SAC commitment-safe on-time 121.08 reliability 0.937 unfunded 5.15 accepted 128.93

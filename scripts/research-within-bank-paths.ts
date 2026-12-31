@@ -3,6 +3,9 @@
  *
  *   pnpm exec tsx scripts/research-within-bank-paths.ts
  */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { policyC, policyOracle } from '../functions/src/engine/control/policies'
 import { LIVE_SAC_WEIGHTS } from '../functions/src/engine/control/sacLiveWeights'
 import { runValidatedEpisode } from '../functions/src/engine/simulator/validatedDemand'
@@ -31,7 +34,7 @@ function write(line: string) {
 function summarise(
   condition: WithinBankCondition,
   mode: InfoMode,
-  extra?: { admission?: 'accept-all' | 'commitment-safe'; allocator?: 'customer-first' | 'recovery-aware'; recentLimit?: number }
+  extra?: { admission?: 'accept-all' | 'commitment-safe'; allocator?: 'customer-first' | 'recovery-aware'; recentLimit?: number; explore?: boolean }
 ) {
   const rows = SEEDS.map((seed) =>
     runWithinBankEpisode({
@@ -41,6 +44,7 @@ function summarise(
       admission: extra?.admission ?? 'accept-all',
       allocator: extra?.allocator ?? 'customer-first',
       recentLimit: extra?.recentLimit,
+      explore: extra?.explore,
     })
   )
   const failed = rows.filter((row) => row.amountReliability + 1e-9 < 1).length
@@ -124,7 +128,7 @@ for (const condition of CONDITIONS) {
 
 write('Allocator isolation: recovery-aware ranking with cold-start exploration of unseen paths')
 write('condition | none | bank | path | hierarchical-shared | clairvoyant | path-bank | hier-bank')
-for (const condition of [...CONDITIONS, 'path-diversity-3', 'bank-diversity-3'] as WithinBankCondition[]) {
+for (const condition of [...CONDITIONS, 'path-clone-3', 'path-diversity-3', 'bank-diversity-3'] as WithinBankCondition[]) {
   const none = summarise(condition, 'none', { allocator: 'recovery-aware' })
   const bank = summarise(condition, 'bank', { allocator: 'recovery-aware' })
   const path = summarise(condition, 'path', { allocator: 'recovery-aware' })
@@ -153,7 +157,8 @@ write(`path all-history ${stale.onTime.toFixed(2)}; path last-12 ${recent.onTime
 write('')
 
 write('Path diversity, same bank pools; bank diversity adds a pool')
-for (const condition of ['strong-heterogeneity', 'path-diversity-3', 'bank-diversity-3'] as WithinBankCondition[]) {
+write('Customer-first path learning. path-clone-3 copies an existing fast-customer path. path-diversity-3 adds an economically distinct path. bank-diversity-3 adds a third bank pool.')
+for (const condition of ['strong-heterogeneity', 'path-clone-3', 'path-diversity-3', 'bank-diversity-3'] as WithinBankCondition[]) {
   const none = summarise(condition, 'none')
   const bank = summarise(condition, 'bank')
   const path = summarise(condition, 'path')
@@ -161,6 +166,71 @@ for (const condition of ['strong-heterogeneity', 'path-diversity-3', 'bank-diver
   const clair = summarise(condition, 'clairvoyant-current')
   write(
     `${condition} | none ${none.onTime.toFixed(2)} | bank ${bank.onTime.toFixed(2)} | path ${path.onTime.toFixed(2)} | hierarchical-shared ${hier.onTime.toFixed(2)} | clairvoyant ${clair.onTime.toFixed(2)} | bound ${mean(SEEDS.map((seed) => dayPhysicalBoundForSeed(seed, condition))).toFixed(2)}`
+  )
+}
+
+write('')
+write('Clone and diversity controls, recovery-aware ranking')
+write('world | explore | bank | path | path minus strong | path minus bank')
+const diversityWorlds = ['strong-heterogeneity', 'path-clone-3', 'path-diversity-3', 'bank-diversity-3'] as WithinBankCondition[]
+const diversityRecord: Record<string, unknown> = {}
+for (const explore of [false, true]) {
+  const pathRows: Record<string, ReturnType<typeof summarise>> = {}
+  for (const condition of diversityWorlds) {
+    const bank = summarise(condition, 'bank', { allocator: 'recovery-aware', explore })
+    const path = summarise(condition, 'path', { allocator: 'recovery-aware', explore })
+    pathRows[condition] = path
+    diversityRecord[`${condition}|${explore ? 'explore' : 'noexplore'}`] = {
+      bank: bank.onTime,
+      path: path.onTime,
+      pathMinusBank: pairedInterval(path.rows.map((row, index) => row.onTime - bank.rows[index]!.onTime)),
+    }
+  }
+  const strong = pathRows['strong-heterogeneity']!
+  for (const condition of diversityWorlds) {
+    const path = pathRows[condition]!
+    const bank = summarise(condition, 'bank', { allocator: 'recovery-aware', explore })
+    write(
+      `${condition} | ${explore ? 'on' : 'off'} | ${bank.onTime.toFixed(3)} | ${path.onTime.toFixed(3)} | ${formatInterval(pairedInterval(path.rows.map((row, index) => row.onTime - strong.rows[index]!.onTime)))} | ${formatInterval(pairedInterval(path.rows.map((row, index) => row.onTime - bank.rows[index]!.onTime)))}`
+    )
+  }
+}
+
+write('')
+write('Information x allocation interaction. Exploration is reported separately from recovery-aware ranking.')
+write('condition | bank CF | path CF | bank RA noexplore | path RA noexplore | bank RA explore | path RA explore | DiD RA noexplore | DiD RA explore')
+const interactionConditions = ['homogeneous', 'strong-heterogeneity', 'favouritism-switch'] as WithinBankCondition[]
+const interactionRecord: Record<string, unknown> = {}
+for (const condition of interactionConditions) {
+  const bankCf = summarise(condition, 'bank', { allocator: 'customer-first', explore: false })
+  const pathCf = summarise(condition, 'path', { allocator: 'customer-first', explore: false })
+  const bankRa = summarise(condition, 'bank', { allocator: 'recovery-aware', explore: false })
+  const pathRa = summarise(condition, 'path', { allocator: 'recovery-aware', explore: false })
+  const bankRaEx = summarise(condition, 'bank', { allocator: 'recovery-aware', explore: true })
+  const pathRaEx = summarise(condition, 'path', { allocator: 'recovery-aware', explore: true })
+  const did = (pathRecovery: typeof pathRa, bankRecovery: typeof bankRa) =>
+    pairedInterval(
+      pathRecovery.rows.map(
+        (row, index) => row.onTime - bankRecovery.rows[index]!.onTime - (pathCf.rows[index]!.onTime - bankCf.rows[index]!.onTime)
+      )
+    )
+  const didNo = did(pathRa, bankRa)
+  const didEx = did(pathRaEx, bankRaEx)
+  interactionRecord[condition] = {
+    bankCustomerFirst: bankCf.onTime,
+    pathCustomerFirst: pathCf.onTime,
+    bankRecoveryNoExplore: bankRa.onTime,
+    pathRecoveryNoExplore: pathRa.onTime,
+    bankRecoveryExplore: bankRaEx.onTime,
+    pathRecoveryExplore: pathRaEx.onTime,
+    pathMinusBankCustomerFirst: pairedInterval(pathCf.rows.map((row, index) => row.onTime - bankCf.rows[index]!.onTime)),
+    pathMinusBankRecoveryNoExplore: pairedInterval(pathRa.rows.map((row, index) => row.onTime - bankRa.rows[index]!.onTime)),
+    pathMinusBankRecoveryExplore: pairedInterval(pathRaEx.rows.map((row, index) => row.onTime - bankRaEx.rows[index]!.onTime)),
+    differenceInDifferencesNoExplore: didNo,
+    differenceInDifferencesExplore: didEx,
+  }
+  write(
+    `${condition} | ${bankCf.onTime.toFixed(3)} | ${pathCf.onTime.toFixed(3)} | ${bankRa.onTime.toFixed(3)} | ${pathRa.onTime.toFixed(3)} | ${bankRaEx.onTime.toFixed(3)} | ${pathRaEx.onTime.toFixed(3)} | ${formatInterval(didNo)} | ${formatInterval(didEx)}`
   )
 }
 
@@ -214,3 +284,28 @@ write(
 )
 write('validatedDemand does not pass hidden remaining into choose(); policyOracle therefore falls back to speed-aware adaptive.')
 write('fragmented daily typical capacities are about 28 + 24 + 18. Opening capital is 30. This world isolates each path; it is not within-bank fragmentation.')
+
+const resultsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'research', 'results')
+mkdirSync(resultsDir, { recursive: true })
+writeFileSync(
+  join(resultsDir, 'within-bank.json'),
+  JSON.stringify(
+    {
+      seeds: '1000-1039',
+      evaluationSeedsClosed: true,
+      customerFirst: Object.fromEntries(
+        CONDITIONS.map((condition) => [
+          condition,
+          {
+            bank: table.find((row) => row.condition === condition && row.mode === 'bank')!.onTime,
+            path: table.find((row) => row.condition === condition && row.mode === 'path')!.onTime,
+          },
+        ])
+      ),
+      diversity: diversityRecord,
+      interaction: interactionRecord,
+    },
+    null,
+    2
+  )
+)

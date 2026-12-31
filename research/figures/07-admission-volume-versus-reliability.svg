@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520" font-family="Georgia, serif">
   <rect width="100%" height="100%" fill="#fff"/>
-  <text x="70" y="28" font-size="16" font-family="Georgia, serif">Admission volume versus customer reliability, strong capital 30</text>
-  <text x="16" y="190" font-size="12" transform="rotate(-90 16 190)">Amount / reliability</text>
-  <line x1="70" y1="50" x2="70" y2="330" stroke="#222"/>
-  <line x1="70" y1="330" x2="890" y2="330" stroke="#222"/>
-  <rect x="78.0" y="143.5" width="28" height="186.5" fill="#246" /><text x="92.0" y="139.5" text-anchor="middle" font-size="10">132.0</text><rect x="110.0" y="188.9" width="28" height="141.1" fill="#c63" /><text x="124.0" y="184.9" text-anchor="middle" font-size="10">99.8</text><text x="172.5" y="372" text-anchor="middle" font-size="11">Cap 26</text><rect x="283.0" y="119.6" width="28" height="210.4" fill="#246" /><text x="297.0" y="115.6" text-anchor="middle" font-size="10">148.9</text><rect x="315.0" y="190.1" width="28" height="139.9" fill="#c63" /><text x="329.0" y="186.1" text-anchor="middle" font-size="10">99.0</text><text x="377.5" y="372" text-anchor="middle" font-size="11">Cap 30</text><rect x="488.0" y="50.0" width="28" height="280.0" fill="#246" /><text x="502.0" y="46.0" text-anchor="middle" font-size="10">198.1</text><rect x="520.0" y="198.6" width="28" height="131.4" fill="#c63" /><text x="534.0" y="194.6" text-anchor="middle" font-size="10">93.0</text><text x="582.5" y="372" text-anchor="middle" font-size="11">Defer 6h</text><rect x="693.0" y="151.3" width="28" height="178.7" fill="#246" /><text x="707.0" y="147.3" text-anchor="middle" font-size="10">126.4</text><rect x="725.0" y="243.9" width="28" height="86.1" fill="#c63" /><text x="739.0" y="239.9" text-anchor="middle" font-size="10">60.9</text><text x="787.5" y="372" text-anchor="middle" font-size="11">Recycle-safe</text>
-  <rect x="70" y="392" width="12" height="12" fill="#246" /><text x="88" y="402" font-size="12">On-time</text><rect x="250" y="392" width="12" height="12" fill="#c63" /><text x="268" y="402" font-size="12">Agg. reliability x100</text>
+  <text x="78" y="28" font-size="16">Reliability versus on-time settlement, strong capital 30</text>
+     <text x="18" y="216" font-size="12" transform="rotate(-90 18 216)">Aggregate amount reliability</text>
+     <text x="468" y="412" text-anchor="middle" font-size="12">On-time amount</text>
+     <line x1="78" y1="56" x2="78" y2="376" stroke="#222"/>
+     <line x1="78" y1="376" x2="858" y2="376" stroke="#222"/>
+     <line x1="78" y1="76.4" x2="858" y2="76.4" stroke="#c63" stroke-dasharray="4 3"/>
+     <text x="854" y="70.4" text-anchor="end" font-size="11">99% amount requirement</text>
+     <text x="70" y="346.0" text-anchor="end" font-size="11">0.60</text><text x="70" y="277.9" text-anchor="end" font-size="11">0.70</text><text x="70" y="209.8" text-anchor="end" font-size="11">0.80</text><text x="70" y="141.7" text-anchor="end" font-size="11">0.90</text><text x="70" y="73.6" text-anchor="end" font-size="11">1.00</text>
+     <circle cx="529.8" cy="70.6" r="6" fill="#246"/><text x="539.8" y="60.6" font-size="12">Cap 26 132.0, 0.998</text><circle cx="587.7" cy="76.5" r="6" fill="#246"/><text x="597.7" y="90.5" font-size="12">Cap 30 148.9, 0.990</text><circle cx="756.3" cy="117.5" r="6" fill="#246"/><text x="766.3" y="109.5" font-size="12">Defer 6h 198.1, 0.930</text><circle cx="510.8" cy="335.8" r="6" fill="#246"/><text x="520.8" y="327.8" font-size="12">Recycle-safe 126.4, 0.609</text>
+     <text x="78" y="498" font-size="11">Figure 7. Each point is one admission rule. Reliability and settlement use separate axes.</text>
 </svg>

@@ -30,16 +30,20 @@ export function wilsonInterval(successes: number, trials: number, z = 1.96): { p
   }
 }
 
-export function bootstrapInterval(values: number[], draws = 2000, seed = 17): { mean: number; lo: number; hi: number } {
-  const m = mean(values)
-  if (!values.length) return { mean: 0, lo: 0, hi: 0 }
+function bootstrapRng(seed: number): () => number {
   let t = seed >>> 0
-  const rand = () => {
+  return () => {
     t += 0x6d2b79f5
     let r = Math.imul(t ^ (t >>> 15), 1 | t)
     r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296
   }
+}
+
+export function bootstrapInterval(values: number[], draws = 2000, seed = 17): { mean: number; lo: number; hi: number } {
+  const m = mean(values)
+  if (!values.length) return { mean: 0, lo: 0, hi: 0 }
+  const rand = bootstrapRng(seed)
   const samples: number[] = []
   for (let i = 0; i < draws; i++) {
     let sum = 0
@@ -51,6 +55,42 @@ export function bootstrapInterval(values: number[], draws = 2000, seed = 17): { 
     mean: m,
     lo: samples[Math.floor(0.025 * (samples.length - 1))]!,
     hi: samples[Math.floor(0.975 * (samples.length - 1))]!,
+  }
+}
+
+/**
+ * Aggregate reliability bootstrap.
+ * Complete episodes are resampled. Each draw recomputes total numerator / total denominator.
+ * This preserves within-episode dependence. It is not a bootstrap of mean episode ratios.
+ */
+export function aggregateRatioInterval(
+  rows: Array<{ numerator: number; denominator: number }>,
+  draws = 2000,
+  seed = 17
+): { mean: number; lo: number; hi: number; zeroFailureSample: boolean } {
+  const numerator = rows.reduce((sum, row) => sum + row.numerator, 0)
+  const denominator = rows.reduce((sum, row) => sum + row.denominator, 0)
+  const point = denominator > 0 ? numerator / denominator : 0
+  const zeroFailureSample = rows.length > 0 && rows.every((row) => row.denominator <= 0 || row.numerator + 1e-12 >= row.denominator)
+  if (!rows.length) return { mean: 0, lo: 0, hi: 0, zeroFailureSample: false }
+  const rand = bootstrapRng(seed)
+  const samples: number[] = []
+  for (let i = 0; i < draws; i++) {
+    let num = 0
+    let den = 0
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[Math.floor(rand() * rows.length)]!
+      num += row.numerator
+      den += row.denominator
+    }
+    samples.push(den > 0 ? num / den : 0)
+  }
+  samples.sort((a, b) => a - b)
+  return {
+    mean: point,
+    lo: samples[Math.floor(0.025 * (samples.length - 1))]!,
+    hi: samples[Math.floor(0.975 * (samples.length - 1))]!,
+    zeroFailureSample,
   }
 }
 

@@ -24,12 +24,18 @@
     "primaryMetric": "aggregate-amount-weighted-and-aggregate-count"
   },
   "commands": {
+    "smoke": "pnpm research:smoke",
     "demo": "pnpm research:demo",
+    "reproduce": "pnpm research:reproduce",
     "paired": "pnpm research:paired",
     "allocation": "pnpm research:allocation",
     "withinBank": "pnpm research:within-bank",
     "admission": "pnpm research:admission",
     "figures": "pnpm research:figures",
     "historical": "pnpm compare"
+  },
+  "environment": {
+    "ciNode": "22",
+    "packageManager": "pnpm@10.16.0"
   }
 }

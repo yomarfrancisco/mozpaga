@@ -15,7 +15,7 @@ import {
   type PathSpec,
 } from './belief/capacityBelief'
 import { buyerByDeskCardId, railByMachineId } from '../settlement/register'
-import { allocateObligation, type PathAmount, type ResidualMode, type RouterPath } from './allocation/correlatedRouter'
+import { allocateObligation, type PathAmount, type RouterPath } from './allocation/correlatedRouter'
 import { emptyBooks } from './control/ledgers'
 import {
   CORRIDOR_BANKS,
@@ -258,8 +258,6 @@ export function runLiveDeskEngine(input: {
   nowIso: string
   weights?: SacWeights
   rng?: () => number
-  /** Shadow comparison only. Live callers omit this and keep last-path remainder. */
-  residualMode?: ResidualMode
 }): LiveEngineDecision {
   const universe = enumeratePotentialPaths()
   const empty: LiveEngineDecision = {
@@ -403,7 +401,6 @@ export function runLiveDeskEngine(input: {
     belief,
     pathSpecs: paths,
     grid,
-    residualMode: input.residualMode,
     rng: input.rng || Math.random,
   })
   const fitted = fitIfrTails(belief, paths)

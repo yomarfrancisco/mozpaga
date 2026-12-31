@@ -129,7 +129,7 @@ The paired re-evaluation is `pnpm compare:paired`. It keeps demand, bank shocks 
 
 The broader research programme studies hidden liquidity, within-bank path information, shared bank constraints, customer delivery time, capital recovery, admission and commercially reliable throughput. Current findings are exploratory and use development seeds. Evaluation seeds 7000–7099 stay closed.
 
-The production engine uses frozen Soft Actor-Critic weights. Production does not train on live money. Experimental residual modes, hybrid allocation and shadow mapping do not change live payment assignment.
+The production engine uses frozen Soft Actor-Critic weights. Production does not train on live money. The live desk does not select experimental residual modes. Live assignment remains last-path remainder.
 
 Live settlement still depends on bank evidence, compliance holds, and the desk operating state.
 
