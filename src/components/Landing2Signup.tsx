@@ -188,6 +188,7 @@ export function Landing2Signup({
   const [reducedMotion, setReducedMotion] = useState(false)
   const [animating, setAnimating] = useState(false)
   const [desktop, setDesktop] = useState(false)
+  const [compact, setCompact] = useState(false)
   const swapTimer = useRef<number>(0)
   const fieldId = useId()
 
@@ -206,6 +207,94 @@ export function Landing2Signup({
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [])
+
+  // Phone: size the tile stack to the visible sheet as it opens. Keep that
+  // height if the browser toolbar hides on scroll; shrink only when the
+  // keyboard or a shorter viewport would hide the phone field.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const shell = root?.parentElement
+    if (!root || !shell) return
+
+    const desktopMq = window.matchMedia('(min-width: 1200px)')
+    let openVisible = 0
+
+    const visibleSheetHeight = () => {
+      const sheet = shell.closest('.as-sheet') as HTMLElement | null
+      const sheetH = sheet?.clientHeight || shell.clientHeight
+      const vv = window.visualViewport
+      if (!vv) return sheetH
+      const logoTop =
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--gob-logo-top'
+          )
+        ) || 38
+      // Layout height, not the slide-up transform. Keyboard shrinks the
+      // visual viewport; a hiding toolbar must not grow the tiles.
+      const visible = Math.min(
+        sheetH,
+        Math.max(0, vv.height - Math.max(0, logoTop - vv.offsetTop))
+      )
+      return visible
+    }
+
+    const apply = (resetOpen: boolean) => {
+      if (desktopMq.matches) {
+        shell.style.removeProperty('--signup-tiles-h')
+        openVisible = 0
+        return
+      }
+      const visible = visibleSheetHeight()
+      if (visible < 160) return
+      if (resetOpen || openVisible <= 0) openVisible = visible
+      const layoutVisible = Math.min(openVisible, visible)
+      const padTop = parseFloat(getComputedStyle(shell).paddingTop) || 82
+      const tiles = Math.max(0, Math.round(layoutVisible - padTop - 16))
+      shell.style.setProperty('--signup-tiles-h', `${tiles}px`)
+
+      const field = phoneInputRef.current
+      const openTile = root.querySelector<HTMLElement>(`.${styles.tileOpen}`)
+      if (field && openTile) {
+        const fieldBox = field.getBoundingClientRect()
+        const tileBox = openTile.getBoundingClientRect()
+        const vv = window.visualViewport
+        const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+        const limit = Math.min(tileBox.bottom - 12, visibleBottom - 8)
+        setCompact((was) => {
+          if (fieldBox.bottom > limit + 1) return true
+          if (was && tiles < 640) return true
+          return false
+        })
+      }
+
+      if (field && document.activeElement === field) {
+        field.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    }
+
+    apply(true)
+    const settle = window.setTimeout(() => apply(openVisible <= 0), 420)
+
+    const onViewport = () => apply(false)
+    const onOrient = () => apply(true)
+    const vv = window.visualViewport
+    window.addEventListener('resize', onViewport)
+    window.addEventListener('orientationchange', onOrient)
+    vv?.addEventListener('resize', onViewport)
+    vv?.addEventListener('scroll', onViewport)
+    desktopMq.addEventListener('change', onOrient)
+
+    return () => {
+      window.clearTimeout(settle)
+      window.removeEventListener('resize', onViewport)
+      window.removeEventListener('orientationchange', onOrient)
+      vv?.removeEventListener('resize', onViewport)
+      vv?.removeEventListener('scroll', onViewport)
+      desktopMq.removeEventListener('change', onOrient)
+      shell.style.removeProperty('--signup-tiles-h')
+    }
+  }, [phoneInputRef])
 
   const parkVideo = (video: HTMLVideoElement | null) => {
     if (!video) return
@@ -245,7 +334,7 @@ export function Landing2Signup({
 
   useLayoutEffect(() => {
     placeField()
-  }, [placeField, desktop, showSubmit, phoneNumberFormatted, countryOpen])
+  }, [placeField, desktop, showSubmit, phoneNumberFormatted, countryOpen, compact])
 
   useEffect(() => {
     const root = rootRef.current
@@ -379,6 +468,7 @@ export function Landing2Signup({
         styles.root,
         switchedOffStrip && styles.switchedOff,
         animating && styles.animating,
+        compact && styles.compact,
         countryOpen && styles.rootCountryOpen
       )}
       data-reduced={reducedMotion ? '' : undefined}

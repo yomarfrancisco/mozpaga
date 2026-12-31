@@ -880,7 +880,11 @@ export default function AuthEntrySheet() {
       {authMode === 'signup' ? (
         <div
           ref={deskSignupRef}
-          className={clsx(styles.deskSignup, desktopCountryMenu && countrySheetOpen && styles.deskSignupCountryOpen)}
+          className={clsx(
+            styles.deskSignup,
+            landing2 && signupStep === 'phone' && styles.deskSignupPhoneFill,
+            desktopCountryMenu && countrySheetOpen && styles.deskSignupCountryOpen
+          )}
         >
           {landing2 && signupStep === 'phone' ? (
             <Landing2Signup

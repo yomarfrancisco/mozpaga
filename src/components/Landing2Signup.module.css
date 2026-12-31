@@ -249,6 +249,23 @@
   padding-bottom: 13px;
 }
 
+/* Short phones: keep the phone field inside the open tile and on screen. */
+.compact .tileContent,
+.switchedOff.compact .tileContent {
+  justify-content: flex-end;
+  padding-top: 28px;
+  padding-bottom: 20px;
+}
+
+.compact .headline {
+  margin-bottom: 16px;
+  font-size: 36px;
+}
+
+.compact .line {
+  margin-bottom: 16px;
+}
+
 @media (min-width: 1200px) {
   .root {
     --strip-height: 72px;

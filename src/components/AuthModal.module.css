@@ -642,6 +642,28 @@
   padding: 16px 16px max(20px, env(safe-area-inset-bottom, 0px));
 }
 
+/* Phone sign-up: tiles fill the opening visible sheet; footer sits below the fold. */
+@media (max-width: 1199px) {
+  .deskSignupPhoneFill {
+    --signup-phone-gap: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .deskSignupPhoneFill > :first-child {
+    flex: 0 0 auto;
+    height: var(
+      --signup-tiles-h,
+      calc(
+        100svh - var(--gob-logo-top, 38px) - 82px - var(--signup-phone-gap)
+      )
+    );
+    min-height: 0;
+  }
+}
+
 .signupOtpHeadline {
   margin: 0 0 50px;
   padding: 0;
