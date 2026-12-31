@@ -27,8 +27,8 @@ const SIDE_MEDIA = {
     poster: '/assets/tsdeck/videos/tile-money-tall-poster.jpg',
   },
   supply: {
-    video: '/assets/tsdeck/videos/tile-skyline-tall.mp4',
-    poster: '/assets/tsdeck/videos/tile-skyline-tall-poster.jpg',
+    video: '/assets/vault-tile-skyline.mp4',
+    poster: '/assets/vault-tile-skyline-poster.jpg',
   },
 } as const
 

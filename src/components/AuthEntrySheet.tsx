@@ -107,15 +107,15 @@ const SIGNUP_SIDE_STILLS = {
   },
   supply: {
     phone: {
-      video: '/assets/tsdeck/videos/tile-skyline-tall.mp4',
-      poster: '/assets/tsdeck/videos/tile-skyline-tall-poster.jpg',
-      tone: '#1c1a17',
+      video: '/assets/vault-tile-skyline.mp4',
+      poster: '/assets/vault-tile-skyline-poster.jpg',
+      tone: '#22282a',
       blur: '',
     },
     desktop: {
-      video: '/assets/tsdeck/videos/tile-skyline-tall.mp4',
-      poster: '/assets/tsdeck/videos/tile-skyline-tall-poster.jpg',
-      tone: '#1c1a17',
+      video: '/assets/vault-tile-skyline.mp4',
+      poster: '/assets/vault-tile-skyline-poster.jpg',
+      tone: '#22282a',
       blur: '',
     },
   },
