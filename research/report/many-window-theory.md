@@ -1,8 +1,8 @@
 # Many-window information and reusable capital
 
-Technical note for independent review. Private research manuscript. Not a public performance claim.
+Correction and extension pass after independent review. Private research manuscript. Not a public performance claim.
 
-This note extends Proposition 2 of *Two Clocks, One Float* from two funding windows to a finite horizon. It does not reopen the identification programme, does not change Version 3, and does not estimate PAGA capital savings.
+The frozen baseline is commit `354e12f6ba9853bb4f0a17001e5c454ceef633c0`. Baseline tables and the reviewed note are preserved in `research/results/theory/baseline-354e12f6/`. This revision does not reopen the identification programme, does not change Version 3, and does not estimate PAGA capital savings.
 
 Reproduction:
 
@@ -11,7 +11,7 @@ pnpm research:theory
 pnpm exec tsx --test research/scripts/many-window.test.ts
 ```
 
-Machine-readable output: `research/results/theory/verification.json`.
+Machine-readable correction output: `research/results/theory/correction.json`.
 
 ## 1. Question
 
@@ -21,321 +21,246 @@ The theoretical object is the difference between two optimal values on the same 
 
 ## 2. Model and notation
 
-Time is a finite sequence of funding windows \(t=1,\ldots,T\). At the start of window \(t\), \(d_t\) unit invoices arrive. Each invoice must be accepted and funded immediately or refused. A refused invoice does not return.
+Time is a finite sequence of funding windows \(t=1,\ldots,T\). At the start of window \(t\), \(d_t\) unit invoices arrive. Demand is exogenous. A policy observes the current demand and the current physical state, then accepts and funds an invoice immediately or refuses it. A refused invoice does not return. The policy is non-anticipative: it does not observe future demand or future recovery draws.
 
-Opening capital is an integer \(K\ge 0\). Liquid capital may fund invoices or remain idle and carry forward. A funded unit is locked until recovery. Recovered capital becomes liquid at the start of a later window.
+Opening capital is an integer \(K\ge 0\). Four constraints are distinct.
 
-A shared bank allowance \(B\) and a customer-exposure limit \(H\) are nonnegative integers or \(+\infty\). In the restricted model of Proposition 2 both constraints act as a single acceptance cap \(M=\min(B,H)\) with no reset. Section 8 separates them.
+1. **Liquid working capital.** A funded unit is locked until recovery. Recovered capital becomes liquid at the start of a later window. Idle capital carries forward.
+2. **Cumulative bank acceptance allowance \(B\).** Each acceptance consumes one unit of \(B\). The allowance does not reset.
+3. **Payment-linked exposure \(H^{\mathrm{pay}}\).** Outstanding exposure falls when the customer is paid. Under sufficient deadline slack, payment occurs before the next funding window, so this constraint caps acceptances inside the current window and then releases.
+4. **Recovery-linked exposure \(H^{\mathrm{rec}}\).** Outstanding exposure falls when the funded unit's capital recovers. Until that recovery, the unit continues to occupy exposure even if the customer has already been paid.
 
-Two information structures are compared on the same physical law.
+A recovery lag \(R\) is a positive integer. A unit funded in window \(t\) with lag \(R\) returns at the start of window \(t+R\). Lag draws are independent of funding time and of the policy, unless a later section states a correlated law.
 
-- Bank information observes only the bank mixture of recovery times.
-- Path information observes a signal that identifies the early-recovery path when such a path exists.
+Two information structures are compared on the same physical law. Bank information observes only the bank lag law. Path information observes a finer law. In the perfect-path case used by Proposition 2, path information yields lag 1 with probability 1.
 
-In the clean many-window model each funded unit returns at the start of the next window with probability \(q\), and otherwise returns two windows later. Path information that always selects a one-window recovery path is represented by \(q=1\). Bank information that cannot distinguish the paths is represented by a mixture \(q\in(0,1)\). The two-window model of Proposition 2 is the special case \(T=2\), in which a two-window lag never returns inside the horizon.
-
-The objective is the expected number of funded invoices. Under the sufficient-slack assumption of Section 3, every funded invoice pays on time, so this objective coincides with on-time settlement.
-
-Let \(\Pi(K,\mathcal F)\) be the feasible policies under information \(\mathcal F\), including policies that leave capital idle. Define
+The expected-throughput objective is
 
 \[
-V(K,\mathcal F)=\sup_{\pi\in\Pi(K,\mathcal F)}\mathbb E^\pi\Bigl[\sum_{t=1}^T X_t\Bigr],
+V(K,\mathcal F)=\sup_{\pi\in\Pi(K,\mathcal F)}\mathbb E^\pi\Bigl[\sum_{t=1}^T X_t\Bigr].
 \]
 
-where \(X_t\) is the number of invoices funded in window \(t\). The **information premium** is
+The information premium is \(\Delta(K)=V(K,P)-V(K,B)\).
 
-\[
-\Delta(K)=V(K,P)-V(K,B).
-\]
+Exact full fulfilment, expected throughput, the fraction of presented demand fulfilled, and reliability conditional on acceptance are different objectives. Under sufficient slack and accept-or-refuse funding, every accepted invoice is funded and pays on time, so conditional reliability equals 1. That identity does not make the other three objectives equal.
 
-A heuristic gap \(W(K,P,\pi_P)-W(K,B,\pi_B)\) is a different quantity. It confounds information with policy quality.
-
-For a target \(y\), the minimum capital under information \(\mathcal F\) is
+For a target \(y\), 
 
 \[
 K^*(y,\mathcal F)=\min\{k\in\mathbb N:V(k,\mathcal F)\ge y\},
 \]
 
-and \(+\infty\) if the set is empty. The **capital equivalent of information** at an attainable path-informed target is \(K^*(y,B)-K^*(y,P)\). Integer capital is retained. A tolerance \(y-\varepsilon\) defines a different discrete frontier. Adding \(\varepsilon\) does not make the frontier continuous.
+or \(+\infty\) if the target is unattainable. The capital equivalent of information is \(K^*(y,B)-K^*(y,P)\).
 
-## 3. Assumptions for the clean result
+## 3. Correction of the exposure experiment
 
-The theorems below use the following restrictions.
+The baseline `advance()` function incremented `exposureUsed` permanently whenever `exposureReleasesOnPayment` was false. That implemented a cumulative non-resetting acceptance allowance. It did not release exposure when capital recovered. The baseline Section 7.3 described the latter and reported the former.
 
-A1. Finite horizon \(T\ge 2\).
-A2. Unit invoices and deterministic demand \(d_t\).
-A3. Immediate accept-or-refuse funding.
-A4. Sufficient deadline slack: every funded invoice pays on time.
-A5. Recovery lag in \(\{1,2\}\), independent across funded units, with known law under the maintained information structure.
-A6. Idle capital carries forward.
-A7. Bank allowance and exposure collapse to one non-resetting acceptance cap \(M\), or \(M=+\infty\).
-A8. Path information weakly raises the probability of lag-1 recovery and does not change the physical constraints.
+The corrected solver separates the four constraints in Section 2.
 
-Section 8 records which of these restrictions are necessary for the stated conclusions.
+At \(T=3\), demand \((1,1,1)\), \(K=1\), \(H=1\) and deterministic lag 2:
 
-## 4. Dynamic programme
+| Constraint | Funded invoices |
+|---|---|
+| Recovery-linked exposure | 2 |
+| Payment-linked exposure | 2 |
+| Cumulative exposure, wrongly used as a recovery proxy | 1 |
+| Cumulative bank allowance \(B=1\) | 1 |
 
-At the start of a window the state is
+Genuine recovery-linked exposure permits funding in windows 1 and 3. Window 2 is blocked by locked capital, and the same lock holds exposure. After recovery, both capital and exposure are free.
 
-\[
-(t,L,P_1,P_2,M^{\mathrm{left}}),
-\]
+The \(K=1\) instance does not separate payment-linked from recovery-linked exposure, because capital itself blocks window 2. The distinguishing instance is \(K=2\), \(H=1\), the same demand and lag:
 
-where \(L\) is liquid capital, \(P_1\) is the number of units returning at the next window, \(P_2\) is the number returning two windows later, and \(M^{\mathrm{left}}\) is remaining acceptance capacity. The feasible action set is
+| Constraint | Funded invoices |
+|---|---|
+| Payment-linked exposure | 3 |
+| Recovery-linked exposure | 2 |
+| Cumulative acceptance allowance | 1 |
 
-\[
-x\in\{0,1,\ldots,\min(d_t,L,M^{\mathrm{left}})\}.
-\]
+With payment-linked exposure, the unused capital unit can fund window 2 because the first customer has already been paid. With recovery-linked exposure, the first unit still occupies the exposure limit until window 3, so window 2 cannot be funded. The economic difference is one on-time payment.
 
-After funding \(x\), recoveries \((S_1,S_2)\) follow the maintained lag law, idle capital \(L-x\) carries forward, and the next state is determined by the pipeline recursion. The Bellman equation is
+## 4. Greedy dominance
 
-\[
-W_t(L,P_1,P_2,M^{\mathrm{left}})=\max_x\Bigl\{x+\mathbb E\bigl[W_{t+1}(L',P_1',P_2',M^{\mathrm{left}}-x)\bigr]\Bigr\},
-\]
+### 4.1 Theorem
 
-with \(W_{T+1}=0\). The shadow value of liquid capital is the forward difference
+Assume identical unit rewards, sufficient deadline slack, immediate accept-or-refuse decisions, exogenous demand, non-anticipative policies, independent recovery lags unaffected by funding time or policy, and a finite non-resetting cumulative acceptance allowance, which may be infinite. Recovery lags are arbitrary positive integers. Demand may be deterministic or stochastic. The horizon is an arbitrary finite integer.
 
-\[
-\lambda_t=W_t(L+1,P_1,P_2,M^{\mathrm{left}})-W_t(L,P_1,P_2,M^{\mathrm{left}}).
-\]
+Then the greedy policy, which funds as many currently feasible invoices as demand, liquid capital and the remaining cumulative allowance permit, maximises expected throughput.
 
-Capital has value only when \(\lambda_t>0\). That fails when remaining demand is zero, when \(M^{\mathrm{left}}=0\), or when liquid capital already covers every remaining feasible acceptance.
+### 4.2 Coupling proof
 
-## 5. Established results
+Fix a demand realisation and a sequence of lag draws \((R_j)_{j\ge 1}\). Assign \(R_j\) to the \(j\)-th unit funded by a policy. This coupling is valid because lag draws are independent of funding time and of the policy. The \(j\)-th deployment is an index in funding order, not a window index. Several deployments may share a window. Their order inside the window does not affect the argument, because the lags are exchangeable.
 
-### Proposition A. Information refinement
+Let \(G\) be greedy and let \(A\) be any feasible alternative. Write \(\tau_j^G\) and \(\tau_j^A\) for the funding windows of deployment \(j\). The claim is \(\tau_j^G\le \tau_j^A\) for every index \(j\) reached by \(A\).
 
-If path information can reconstruct bank information at no cost, and the feasible set is otherwise identical, then \(V(K,P)\ge V(K,B)\). Both values are nondecreasing in \(K\).
+The claim holds for \(j=1\). If \(A\) funds a first unit, demand, capital and allowance permit a funding, and greedy funding takes it at the first such window.
 
-*Proof.* The argument of Proposition 1 in Version 3 applies unchanged. A path-informed desk can ignore the extra signal and run any bank-informed policy. Extra capital can be left idle. \(\square\)
+Assume the claim for every earlier index. Consider the window \(t=\tau_j^A\). Each earlier deployment \(i<j\) satisfies \(\tau_i^G\le \tau_i^A\le t\), so \(G\) has already funded at least \(j-1\) units by window \(t\). If \(G\) has already funded \(j\) units, then \(\tau_j^G\le t\).
 
-This orders optimal values. It does not order two learners.
+Suppose \(G\) has funded exactly \(j-1\) units. Those are the same deployment indices that \(A\) has funded. Because each was funded no later under \(G\) and carries the same lag, every unit that has returned under \(A\) has returned under \(G\). Therefore \(G\) has at least as much liquid capital as \(A\). Also \(G\) has used at most as many acceptances as \(A\), so \(G\) has at least as much remaining cumulative allowance. Demand is exogenous and \(A\) is funding another invoice in window \(t\), so unfilled demand remains. Greedy \(G\) therefore funds its \(j\)-th unit in window \(t\) or earlier.
 
-### Proposition B. Two-window recovery
+By induction, every deployment made by \(A\) is made no later by \(G\). Hence \(G\) has funded at least as many units as \(A\) by every horizon. Taking expectations over demand and lags preserves the inequality. Non-anticipativity is respected: the coupling is an analytical device, and neither policy observes future draws.
 
-For \(T=2\), \(d_1=d_2=n\), and lag-1 recovery probability \(q\), the exact solver returns
+The same pathwise comparison applies after a stochastic demand realisation is revealed. The theorem therefore covers stochastic exogenous demand.
 
-\[
-V= \mathbb E\bigl[\min\{m+n,M,K+S_m\}\bigr],\qquad m=\min(n,K,M),
-\]
+### 4.3 What the proof does not use
 
-where \(S_m\sim\mathrm{Binomial}(m,q)\). This is equation (6) of Version 3. On the enumerated grid \(n\le 6\), the solver matches the formula at every checked point.
+The baseline induction was limited to lag support \(\{1,2\}\) and unlimited acceptance capacity. The coupling proof replaces that induction. It resolves the earlier conjectures that greedy funding remains optimal for finite cumulative capacity and for stochastic demand realised at the start of the window.
 
-*Proof.* For \(T=2\), a lag-2 recovery never returns inside the horizon, so the second-window liquid capital is \(K-j+S_j\) after \(j\) first-window acceptances. The remainder of the Version 3 coupling proof applies: the total is nondecreasing in the number of early returns, and appending one first-window trial cannot reduce the minimum that defines the total. \(\square\)
+The proof as written uses a cumulative acceptance allowance. Payment-linked and recovery-linked exposure are different constraints. The corrected solver found no greedy failure under those rules on 2,880 small configurations, including lags up to 3, empty windows and binding exposure. That numerical result is not a proof. Greedy optimality under payment-linked or recovery-linked exposure is left as a conjecture.
 
-Table 1 of Version 3 is reproduced exactly. At \(n=4\), \(M=8\), \(K=4\), bank value is 6, path value is 8, and the premium is 2. Seven bank-informed units yield 7.9375. The exact capital equivalent of target 8 is 8.
+The reviewer's separate dynamic programme, with 61,440 configurations and no counterexample, is likewise not treated as proof.
 
-### Proposition C. Greedy funding under the clean assumptions
+### 4.4 Attempted disproof
 
-Under A1–A6 and unlimited acceptance capacity, there exists an optimal policy that funds
+The argument would fail if recovery depended on funding time, if refused invoices could return later, if rewards differed across windows, or if a policy could observe future demand. None of those features is present in the maintained model. A search over deterministic and irregular demand, lags in \(\{1,2,3\}\), finite bank allowances and the three exposure rules found no counterexample. No counterexample to the stated theorem was found.
+
+## 5. Capital equivalence for arbitrary demand
+
+### 5.1 Theorem
+
+Let demand \(d_t\) be deterministic. Suppose every bank lag is at most \(L\) almost surely, bank and exposure constraints are non-binding, and deadline slack is sufficient. Exact fulfilment of every invoice is possible if and only if
 
 \[
-x_t=\min(d_t,L_t)
+K\ge K(L):=\max_t \sum_{s=\max(1,t-L+1)}^t d_s.
 \]
 
-in every window. The same funding rule remains optimal for \(T=2\) when \(M\) is finite, by Proposition B. For \(T>2\) and finite \(M\), greedy funding was optimal on every enumerated verification instance; a complete finite-capacity proof is not claimed.
+If path information guarantees lag 1, then \(K_{\mathrm{path}}=\max_t d_t=K(1)\) and the exact capital equivalent is \(K(L)-K(1)\).
 
-*Proof.* Under lag support \(\{1,2\}\) the state reduces to \((t,L,P_1,M^{\mathrm{left}})\): every unit still outstanding after the current recoveries returns at the following window. Write \(\widehat G_r(L,P_1,M)\) for the greedy value with \(r\) windows left, and \(G_r\) for the optimal value.
+If the two information structures have maximum lag supports \(L_B\) and \(L_P\), the same formula gives \(K_B=K(L_B)\) and \(K_P=K(L_P)\), provided the necessity condition below holds for each law.
 
-The proof is a joint induction. The invariant is
+### 5.2 Proof
 
-\[
-0\le \widehat G_r(L,P_1,M)-\widehat G_r(L-1,P_1+1,M)\le 1.
-\]
+A unit funded in window \(s\) with lag \(R\) is still locked at the start of window \(t\) when \(s<t\) and \(s+R>t\). If \(R\le L\), every deployment older than \(L\) windows has returned. The deployments that can still be locked at window \(t\) are those from windows \(t-L+1,\ldots,t-1\). If all earlier demand was funded, locked capital is at most the demand in those \(L-1\) windows. Capital \(K(L)\) therefore leaves at least \(d_t\) liquid units. Induction on \(t\) gives sufficiency. Sufficiency uses only the almost-sure lag bound. It does not require independence.
 
-The left inequality says that holding a unit liquid now is weakly better than receiving that same unit one window later. The right inequality says that the advantage is at most one payment. Both bounds hold for \(r=1\), because a one-window value depends only on liquid capital and changes by \(0\) or \(1\) when liquid capital rises by one. Greedy funding is optimal for \(r=1\).
+For necessity, consider a maximising window \(t\) and the block of windows from \(\max(1,t-L+1)\) to \(t\). A unit funded in the first window of that block and given lag \(L\) is still locked throughout window \(t\). On the event that every deployment in the block takes lag \(L\), exact fulfilment of the block requires capital at least equal to the block sum. The necessity argument therefore requires that this joint maximum-lag event has positive probability.
 
-Assume that greedy funding is optimal for \(r-1\) windows, so \(\widehat G_{r-1}=G_{r-1}\), and that the invariant holds for \(\widehat G_{r-1}\). Compare the two greedy systems \(W=(L,P_1,M)\) and \(F=(L-1,P_1+1,M)\) over \(r\) windows. Let \(g_W=\min(d,L,M)\) and \(g_F=\min(d,L-1,M)\).
+Independence and a positive marginal probability of lag \(L\) are sufficient for that joint event, not necessary. The precise requirement is joint support: the probability that all funded units in the busiest \(L\)-window block simultaneously take lag \(L\) must be positive. If correlation rules that event out, a smaller capital stock may suffice for exact fulfilment, and the necessity half of the theorem fails.
 
-If \(g_W=g_F\), both systems fund the same number of units. The extra liquid unit in \(W\) remains idle, while the extra pipeline unit in \(F\) returns at the next window, so the successor states coincide. The greedy-value difference is \(0\).
+### 5.3 Boundary cases
 
-If \(g_W=g_F+1\), then necessarily \(g_W=L\) and \(g_F=L-1\). System \(W\) funds one extra unit \(U\) and therefore earns one extra current payment. Couple the recoveries of the other funded units.
+Short horizons are included. If \(T\le L\), no unit returns before the horizon ends when every lag equals \(L\), and \(K(L)\) equals total demand.
 
-- If \(U\) returns next window, the successor states coincide and the greedy-value difference equals \(1\).
-- If \(U\) returns two windows later, the successor of \(W\) is exactly \((L'-1,P_1'+1,M')\) relative to the successor of \(F\). The induction hypothesis bounds the future greedy difference by a number in \([-1,0]\). Combined with the extra current payment, the total difference lies in \([0,1]\).
+Empty windows contribute zero to the sliding sum. They do not create a separate capital requirement.
 
-This proves the invariant for \(\widehat G_r\).
+Irregular demand is included. For demand \((3,3,1,1)\) and \(L=2\), the block sums are \(3,6,4,2\), so \(K_B=6\), \(K_P=3\) and the capital equivalent is 3. The exact solver confirms that capital 6 fulfils all 8 invoices under deterministic lag 2 and capital 5 does not.
 
-Now compare funding \(x\) and \(x+1\) in an \(r\)-window problem, with \(x\) strictly below the greedy amount. Couple the recoveries of the first \(x\) units. If the extra unit returns next window, funding it yields one extra current payment and the same successor state. If it returns two windows later, funding it yields one extra current payment and a successor of the form \((L'-1,P_1'+1,M')\), while withholding it yields successor \((L',P_1',M')\). The right-hand invariant for \(\widehat G_{r-1}=G_{r-1}\) says that the optimal continuation loss is at most one, so funding the extra unit is weakly better. Therefore greedy funding is optimal for \(r\) windows, \(G_r=\widehat G_r\), and the invariant holds for the optimal value. \(\square\)
+For demand \((1,0,4,1)\) and \(L=2\), \(K_B=5\) and \(K_P=4\). The empty window prevents the two neighbouring positive demands from adding inside one lag-2 block.
 
-Greedy funding is weakly optimal, not uniquely optimal. With lag 2 and equal rewards, funding a unit now or one window later can yield the same total. The exact solver found no violation of greedy optimality on the verification grid. Those checks support the proof; they do not replace it.
+For constant demand \(n\) and \(T\ge L\), \(K(L)=Ln\). With path lag 1, the capital equivalent is \((L-1)n\). For \(L=2\), this is the earlier constant-demand equivalent \(n\).
 
-The argument uses equal unit rewards, deterministic demand, unlimited \(M\), and lag support \(\{1,2\}\). It does not cover a path that misses the customer deadline. When \(M\) is finite, funding a unit now consumes an acceptance that cannot be recovered, and the one-unit exchange must track remaining capacity as well as the pipeline. That extension is left open.
+The two-window Table 1 target of 8 requires bank capital 8 and path capital 4. The capital equivalent is 4. The baseline note incorrectly called the equivalent 8.
 
-### Proposition D. Constant demand and the intermediate-capital peak
+### 5.4 What this theorem does not say
 
-Assume A1–A8, constant demand \(d_t=n\), \(M\ge Tn\), path recovery \(q_P=1\), and bank recovery \(q_B<1\) with positive lag-2 probability.
+The formula is an exact full-fulfilment statement. It is not an expected-throughput statement. It does not survive binding bank or exposure constraints. It does not apply unchanged to correlated recoveries without the joint-support check.
 
-1. For \(0\le K\le n\), units do not compete for demand or capacity. The premium is linear:
-   \[
-   \Delta(K)=K\bigl(T-v(q_B)\bigr),
-   \]
-   where \(v(q_B)\) is the expected number of deployments of one bank-informed unit over \(T\) windows. Hence \(\Delta\) is strictly increasing on \(\{0,\ldots,n\}\).
-2. For \(K\ge n\), path information funds every invoice, so \(V(K,P)=Tn\). Bank value is nondecreasing in \(K\), so \(\Delta(K)=Tn-V(K,B)\) is nonincreasing on \(\{n,n+1,\ldots\}\).
-3. Therefore \(\Delta\) peaks at \(K=n\).
-4. Path information attains \(Tn\) with \(K=n\). Bank information attains \(Tn\) with \(K=2n\), by staggering two cohorts of \(n\) units under lag-2 recovery. If lag 2 has positive probability, exact attainment of \(Tn\) can require the full \(2n\) units, because a slow-recovery path of positive probability leaves a residual shortfall at every smaller capital. The exact capital equivalent of the path-informed maximum is then \(n\).
+## 6. Imperfect information
 
-*Proof.* Under \(K\le n\le d_t\) and \(M\ge Tn\), greedy funding deploys every liquid unit in every window, and liquid capital never exceeds \(K\). Distinct units therefore evolve independently, which gives linearity. Path information with \(q=1\) redeploys each unit in every window, so \(V(K,P)=TK\) for \(K\le n\) and \(V(K,P)=Tn\) for \(K\ge n\). The remaining claims follow from Proposition A and the staggering construction. \(\square\)
+Now suppose \(0<q_B<q_P<1\), with both laws supported on the same lags \(\{1,2\}\). Path information no longer guarantees lag 1.
 
-This is the many-window extension of the two-window statement that the information premium peaks at intermediate float. The peak location is the window demand \(n\), not a generic interior point of the capital range.
+### 6.1 Exact full fulfilment
 
-### Proposition E. Vanishing premium
+Both laws have maximum lag 2 and positive probability of lag 2. Theorem 5.1 therefore gives the same exact full-fulfilment capital for both structures. The exact capital equivalent of fulfilling every invoice is zero.
 
-Under A1–A8, \(\Delta(K)=0\) in each of the following cases.
+This is the commercially important negative result. A finer recovery signal that does not reduce the maximum lag cannot reduce the capital required for a sure service guarantee.
 
-1. \(K=0\).
-2. \(M=0\).
-3. \(K\) is large enough that both information structures fund every invoice. Under constant demand, lag-2 bank recovery and \(M\ge Tn\), this occurs at \(K\ge 2n\).
-4. \(M\) is small enough that both structures attain \(M\). Extra early recovery cannot raise a total already capped by acceptances.
+### 6.2 Expected throughput
 
-These are sufficient conditions, not a complete characterisation.
+For constant demand \(n\), non-binding capacity and \(K\le n\), units remain independent. Expected throughput is linear in \(K\), and the premium equals \(K\bigl(v(q_P)-v(q_B)\bigr)\). The premium therefore rises on \(\{0,\ldots,n\}\).
 
-### Proposition F. Recovery-first under sufficient slack
+For \(K>n\), path throughput is no longer flat, because path recovery is imperfect. The earlier proof that the premium peaks at \(K=n\) used \(q_P=1\). That proof does not extend automatically.
 
-Assume A4: every eligible path pays the customer on time. Then choosing a lag-1 path rather than a lag-2 path weakly raises \(V\). The ranking is implied by first-order stochastic dominance of the lag distribution, not by minimum expected lag alone. A shorter mean lag that still misses the next useful funding window has no continuation value.
+On the computed constant-demand grid, including \(q_B=0.4\), \(q_P=0.7\) and the closer pair \(0.45\), \(0.55\), the expected-throughput premium still peaked at \(K=n\). The peak did not move with the three horizons checked. This is evidence, not a theorem. The global peak location under imperfect information remains a conjecture.
 
-*Proof.* Under A4 the immediate reward is identical. A lag-1 return weakly enlarges the next liquid balance relative to a lag-2 return. Proposition A style coupling, or Proposition C with a higher lag-1 probability, gives the claim. \(\square\)
+### 6.3 Approximate targets
 
-Minimum expected recovery duration is not the right criterion when the objective is on-time settlement. Maximum probability of recovery before the next useful funding window is the relevant one-step comparison. Expected continuation value is the multi-window criterion, and it is the shadow value \(\lambda_{t+1}\) of the returned unit.
+Approximate-target capital savings need not be positive. For \(T=3\), \(n=3\), \(q_B=0.4\), \(q_P=0.7\) and target 8.75, path information needs capital 5 and bank information needs capital 6. For \(T=4\), \(n=2\) and target 7.75, both structures need capital 4. The discrete frontier can erase an approximate saving even when expected throughput differs at smaller capital stocks.
 
-## 6. Capital equivalence
+### 6.4 Bounds
 
-Under the hypotheses of Proposition D, the path-informed maximum \(y=Tn\) requires \(K^*(y,P)=n\) and \(K^*(y,B)=2n\). The capital equivalent of information is \(n\).
+A useful sure-service bound is Theorem 5.1: capital \(K(L)\) fulfils every invoice when lags are at most \(L\).
 
-For an approximate target the required bank capital can be smaller. In the two-window Table 1 example, target 7.9375 is attained at bank capital 7, while the exact target 8 requires 8. The frontier remains a step function of integer capital. Plateaus occur whenever an extra unit does not raise \(V\), which happens once the path-informed system is saturated and, for the bank-informed system, once residual slow-recovery probability no longer changes the attainable total.
+For expected throughput under constant demand and \(K\le n\), a unit-level bound is available. One bank-informed unit yields \(v(q_B)\) expected deployments, so \(V(K,B)=K v(q_B)\). The same identity holds for path information.
 
-If \(y>V(K_{\max},\mathcal F)\) for every feasible capital, the target is unattainable and \(K^*=+\infty\). Information can still raise the attainable set: a path-informed desk may reach a target that no bank-informed capital can reach when \(M\) or the horizon cuts off late recovery.
+For a reliability target short of sure fulfilment, capital between \(\max_t d_t\) and \(K(L)\) may suffice. No closed reliability formula is claimed here. The exact solver can evaluate \(P(\text{fulfil every invoice})\) on small instances. Under deterministic lags that probability is 0 or 1.
 
-## 7. Counterexamples and boundary cases
+### 6.5 Different maximum supports
 
-### 7.1 Unimodality fails under non-constant demand
+If path lags are at most 2 and bank lags are at most 3, each with positive probability of its maximum, exact full-fulfilment capitals are \(K(2)\) and \(K(3)\). For constant demand 2 and horizon 4, those capitals are 4 and 6. Imperfect probabilities change expected throughput and do not change the sure-service capital once the maximum supports differ and the joint-support condition holds.
 
-Take \(T=4\), demand \((3,3,1,1)\), \(M=+\infty\), bank \(q=1/2\), path \(q=1\). Exact values:
+## 7. Other maintained results
 
-| \(K\) | Bank | Path | Premium |
-|---|---|---|---|
-| 0 | 0 | 0 | 0 |
-| 1 | 2.875 | 4 | 1.125 |
-| 2 | 4.9375 | 6 | 1.0625 |
-| 3 | 6.484375 | 8 | 1.515625 |
-| 4 | 7.375 | 8 | 0.625 |
-| 5 | 7.875 | 8 | 0.125 |
-| 6 | 8 | 8 | 0 |
+Proposition 2 is reproduced on 1,830 two-window instances. At \(n=4\), \(M=8\), \(K=4\), bank value is 6, path value is 8 and the premium is 2.
 
-The premium falls from \(K=1\) to \(K=2\) and then rises at \(K=3\). The two-window intermediate-capital peak does not extend to arbitrary demand sequences. Constant demand is a necessary restriction for Proposition D, not a cosmetic one.
+The non-unimodality counterexample on demand \((3,3,1,1)\) is unchanged: the premium falls from 1.125 at \(K=1\) to 1.0625 at \(K=2\) and rises to 1.515625 at \(K=3\).
 
-The same demand with \(M=8\) produces the same premium path. The failure is caused by the demand shape.
+Recovery-first remains suboptimal when the fast-recovery path misses the customer deadline.
 
-### 7.2 Recovery-first is not optimal when clocks oppose
+Correlated recovery remains material once the payoff is nonlinear: at \(n=4\), \(K=5\), \(M=8\), independent recovery gives 6.9375 and a common shock gives 6.5.
 
-Suppose one invoice, one capital unit, and two paths. Path F returns capital inside the reuse window and pays the customer after the deadline. Path R pays the customer on time and returns capital later. Recovery-first selects F and earns on-time value 0. Deadline-first selects R and earns on-time value 1. Recovery-first is optimal only when the fast-recovery path also meets the customer deadline, or when a missed deadline is excluded from the feasible set.
+## 8. Register
 
-This is the two-clock conflict already present in Version 3. Many windows do not remove it.
+### Proved
 
-### 7.3 Early recovery is immaterial when a constraint other than capital binds
+- Information refinement: \(V(K,P)\ge V(K,B)\) when path information can reconstruct bank information.
+- Proposition 2 as the two-window case.
+- Greedy optimality under the hypotheses of Section 4.1, including finite cumulative acceptance capacity, arbitrary finite horizons, arbitrary exogenous demand sequences, stochastic exogenous demand and arbitrary positive integer lags.
+- Exact full-fulfilment capital \(K(L)\) under the hypotheses of Section 5.1, including the joint-support necessity condition.
+- Under constant demand and \(q_P=1\), the expected-throughput premium peaks at \(K=n\).
+- Under imperfect information with identical maximum lag support, the exact full-fulfilment capital equivalent is zero.
+- For \(K\le n\) and constant demand, the imperfect-information expected-throughput premium is linear in \(K\).
 
-If remaining demand is zero, a returned unit has shadow value 0. If \(M^{\mathrm{left}}=0\), the same is true. If exposure remains locked until recovery, exposure and capital move together. If exposure releases when the customer is paid, while capital remains locked, the two constraints separate. In the instance \(T=3\), \(d_t=1\), \(K=1\), lag-2 recovery and \(H=1\), locking exposure until recovery permits one acceptance; releasing exposure on payment permits two. Information about recovery cannot relax a still-binding exposure count.
+### Assumptions that matter
 
-### 7.4 Correlated recovery
+- Equal unit rewards and sufficient deadline slack, for greedy optimality and for recovery-first.
+- Exogenous demand and non-anticipativity, for the coupling proof.
+- Non-binding bank and exposure constraints, for the capital formula \(K(L)\).
+- Joint support of the maximum-lag event, for necessity of \(K(L)\).
+- Constant demand, for the intermediate-capital peak of the expected-throughput premium.
 
-At \(n=4\), \(K=4\), \(M=8\), independent Bernoulli recovery and a common shock with the same marginal \(q=1/2\) both give expected value 6, because the two-window payoff \(4+S\) is linear in the number of returns. At \(K=5\) the cap binds: independent recovery gives 6.9375, while the common shock gives 6.5. Independence is therefore not innocuous once the payoff is nonlinear in recovered capital.
+### Conjectures
 
-### 7.5 Stochastic demand
+- The expected-throughput premium still peaks at \(K=n\) when \(0<q_B<q_P<1\) and demand is constant.
+- Greedy funding remains optimal under payment-linked or recovery-linked exposure.
+- A closed reliability bound between \(\max_t d_t\) and \(K(L)\) can be written for a target fulfilment probability below 1.
 
-Let first-window demand be 4, second-window demand be 2 or 6 with equal probability, \(K=4\), \(M=8\). Bank value is 5.8125 and path value is 7. The coupling that ranks a higher early-return probability still applies, but the premium is no longer the deterministic formula. A general stochastic-demand theorem is not claimed.
+### Rejected claims
 
-### 7.6 Heuristic gap versus information premium
+- The baseline exposure experiment measured recovery-linked exposure. It measured a cumulative acceptance allowance.
+- The capital equivalent of the two-window target 8 is 8. Bank capital is 8, path capital is 4, and the equivalent is 4.
+- Information has greatest expected-throughput value at intermediate capital for every demand path. Demand \((3,3,1,1)\) is the counterexample.
+- Imperfect path information necessarily produces a positive exact capital saving. If the maximum lag support is unchanged, the exact saving is zero.
+- Approximate-target capital savings are always positive under imperfect information. The \(T=4\), \(n=2\), target 7.75 calculation is a counterexample.
+- Numerical agreement on a large grid proves greedy optimality.
 
-At the Table 1 point, the theoretical premium is \(8-6=2\). A path-side heuristic that ignores the path signal and funds as if \(q=1/2\) also earns 6. The heuristic gap against the path optimum is 2, while the observed gap against the bank optimum is 0. An empirical comparison of two learners can hide the entire information premium.
+## 9. Originality
 
-## 8. Necessary and relaxable assumptions
+The exact full-fulfilment capital \(K(L)\) is a worst-case pipeline requirement. It is the same covering calculation that appears when stock must cover demand over a lead time.
 
-Necessary for Proposition D:
+- Zipkin, *Foundations of Inventory Management*, McGraw-Hill, 2000, ISBN 978-0-256-11379-2, develops the base-stock model in which inventory must cover lead-time demand. The present \(K(L)\) is the deterministic worst-case form of that requirement, with recovery lag in place of replenishment lead time.
+- Eppen, *Management Science* 25(5):498–501, 1979, DOI [10.1287/mnsc.25.5.498](https://doi.org/10.1287/mnsc.25.5.498), studies inventory pooling. Pooling changes the distribution of demand. It does not compare bank-level and path-level recovery information.
+- Erlang's loss formula, as reviewed by Kelly, *Annals of Applied Probability* 1(3):319–378, 1991, DOI [10.1214/aoap/1177005872](https://doi.org/10.1214/aoap/1177005872), gives the stationary occupancy of a loss system. Occupancy is an average congestion quantity. It is not the capital required for exact fulfilment of a finite demand path.
+- Ross, *Stochastic Processes*, 2nd edition, Wiley, 1996, Section 3.6, states the renewal reward theorem. For one capital unit that is redeployed whenever it returns and demand is present, long-run throughput is the reciprocal of the mean lag. That asymptotic rate does not give the finite-horizon capital equivalent.
+- Le Boudec and Thiran, *Network Calculus*, Springer LNCS 2050, 2001, DOI [10.1007/3-540-45318-0](https://doi.org/10.1007/3-540-45318-0), derive deterministic backlog bounds from arrival and service curves. A lag bound \(L\) is a service guarantee of that kind. The sliding-window capital \(K(L)\) is the corresponding backlog requirement for unit invoices.
+- The reusable-resource papers cited in the baseline note — Gong, Goyal, Iyengar, Simchi-Levi, Udwani and Wang, *Management Science* 2022; Goyal, Iyengar and Udwani, *Operations Research* 2025; Baek and Ma, *Operations Research* 2022; Chen, Levi and Shi, *Production and Operations Management* 2017 — study online allocation with known usage laws. They do not derive the capital equivalent of replacing lag support \(L_B\) by lag support \(L_P\).
 
-- Constant demand, or another structure that restores unit independence for \(K\le n\). Section 7.1 is the counterexample.
-- Path recovery that is strictly faster in the lag-1 sense. A pure mean-lag improvement is not enough.
-- Sufficient deadline slack, otherwise recovery-first can reduce on-time value.
-- A horizon in which recovered capital can meet later demand.
+The covering formula \(K(L)\) is therefore not new. Expressing it in payment-network language does not create a new theorem. The greedy coupling is a specialised exchange argument for identical reusable units; it should be read as a complete proof for this model, not as a claim that no related interchange argument exists in reusable-resource scheduling.
 
-Relaxable without destroying the comparison of optimal values:
+What remains specific to this research programme is the comparison of two information structures on the same payment desk: the expected-throughput premium, the distinction between sure fulfilment and expected throughput, the zero exact capital equivalent under unchanged maximum lag, and the exposure distinction between customer payment and capital recovery. Those comparisons use existing covering and coupling ideas. They are not a new general theory of reusable resources.
 
-- \(T=2\). Propositions A, C, E and F are stated for general \(T\).
-- Unlimited \(M\). Binding \(M\) changes the peak location and can drive the premium to zero, but the refinement inequality remains.
-- Lag support \(\{1,2\}\). Longer lags preserve the dynamic programme; they change the capital required to saturate demand.
-- Exposure locked until recovery. Releasing exposure on payment changes the feasible set and must be modelled separately.
+## 10. Recommendations for the later capital sweep
 
-Not covered by the theorems:
+Do not run that sweep in this pass. When it is authorised:
 
-- Endogenous recovery delay that depends on congestion.
-- Learning from censored outcomes.
-- Heuristic ranking rules.
-- Continuous cash.
+1. Sweep liquid capital separately from cumulative bank allowance, payment-linked exposure and recovery-linked exposure.
+2. Report exact full fulfilment, expected throughput, demand fraction and conditional reliability as separate columns.
+3. Include one imperfect-information pair with identical maximum lag, because the exact capital equivalent is then zero even when expected throughput differs.
+4. Include one irregular demand path and one empty window.
+5. Keep bank-informed and path-informed optima distinct from learner heuristics.
+6. Use development seeds only. Keep evaluation seeds 7000–7099 closed.
+7. Do not treat 80.88, or any other heuristic interaction, as the information premium.
 
-## 9. Exact numerical verification
+## 11. Stop
 
-The solver is finite-horizon dynamic programming. It enumerates funding actions and lag outcomes. It reproduced Proposition 2 on 1,830 two-window instances with \(n\le 6\). It found no greedy-optimality failure on 720 clean many-window instances with \(T\le 5\), and none on a further 2,100 instances with lost recovery mass. Those checks support Proposition C. They do not replace the proof.
-
-Complexity is \(O(T K^3 M_{\mathrm{state}} n^3)\) in the lag-1/lag-2 implementation, because each state stores liquid capital and two pipeline counts, each action ranges up to \(n\), and each action sums a trinomial recovery table. The verification tables use \(T\le 5\), \(n\le 4\) and \(K\le 9\). Beyond about \(T=8\), \(n=8\) and \(K=16\), repeated exact sweeps become impractical. A later capital sweep should use Proposition C when its hypotheses hold, and should not treat the exact solver as a production engine.
-
-The solver is research-only. It does not call the empirical simulator and does not open evaluation seeds.
-
-## 10. Relationship to Proposition 2
-
-Proposition 2 is the \(T=2\) case of the present model after lag-2 recoveries are treated as lost. The formula, the optimality of funding \(\min(n,K,M)\) in the first window, the peak at \(K=n\) when \(M\ge 2n\), and the vanishing of the premium at \(K\ge 2n\) are recovered.
-
-The many-window result adds three statements that Proposition 2 does not contain.
-
-1. Under constant demand the premium still peaks at window demand \(n\), and the exact capital equivalent of the path-informed maximum remains \(n\).
-2. With unlimited acceptance capacity, greedy funding remains optimal when recovered capital can return after two windows and be reused again.
-3. The peak statement is false for some non-constant demand sequences.
-
-The general theorem that information has greatest value at intermediate capital for every many-window demand path is therefore false. The strongest correct replacement is Proposition D.
-
-## 11. Relationship to the identification checkpoint
-
-The identification checkpoint remains the empirical record. Version 3 is unchanged at `b0a7d0497883acf46fd9b09bfa2203e12ecef3ed`. The checkpoint branch is `research/identification-checkpoint` at `edc238f1ea6a6965c8bd0ae894089830cd5ec2c0`.
-
-The checkpoint separated information, learning, allocation and endogenous observation. The present note uses that distinction. The 80.88 figure is a decision-random interaction, not a throughput headline, and it is not used here. The theoretical premium is an optimal-value difference. The checkpoint comparison of path learners, bank learners and oracles is a heuristic comparison. A learner can lose to a weaker information structure if its allocation rule is worse, which is exactly the gap in Section 7.6.
-
-No new empirical calibration is reported.
-
-## 12. Originality
-
-The closest existing results do not subsume Proposition D.
-
-- Gong, Goyal, Iyengar, Simchi-Levi, Udwani and Wang, *Management Science* 68(7):4772–4785, 2022, DOI [10.1287/mnsc.2021.4134](https://doi.org/10.1287/mnsc.2021.4134), study online assortment with reusable resources and a myopic \(1/2\)-competitive guarantee. Usage distributions are known. The paper does not compare bank-level and path-level recovery information, and it does not compute a capital equivalent of information.
-- Goyal, Iyengar and Udwani, *Operations Research* 73(4):1897–1915, 2025, DOI [10.1287/opre.2021.0695](https://doi.org/10.1287/opre.2021.0695), give a \(1-1/e\) guarantee for known usage laws and large capacity. The benchmark is clairvoyant demand, not a coarser recovery signal.
-- Baek and Ma, *Operations Research* 70(4):2226–2236, 2022, DOI [10.1287/opre.2022.2282](https://doi.org/10.1287/opre.2022.2282), give approximation ratios for network revenue management with reusable resources. The information structure is the usual online arrival sequence.
-- Chen, Levi and Shi, *Production and Operations Management* 26(5):836–859, 2017, DOI [10.1111/poms.12672](https://doi.org/10.1111/poms.12672), study admission control for reusable capacity with advanced reservations. Recovery information is not the scarce object.
-- Levi, Janakiraman and Nagarajan, *Mathematics of Operations Research* 33(2):351–374, 2008, DOI [10.1287/moor.1070.0285](https://doi.org/10.1287/moor.1070.0285), give a 2-approximation for lost-sales inventory. Inventory is replenished by order, not by settlement recovery.
-- Cachon and Fisher, *Management Science* 46(8):1032–1048, 2000, DOI [10.1287/mnsc.46.8.1032.12029](https://doi.org/10.1287/mnsc.46.8.1032.12029), measure the value of shared demand information. The shared object is demand, not path-level capital recovery.
-- Afonso and Shin, *Journal of Money, Credit and Banking* 43(s2):589–619, 2011, DOI [10.1111/j.1538-4616.2011.00454.x](https://doi.org/10.1111/j.1538-4616.2011.00454.x), model precautionary liquidity in a payment system. Buckle and Campbell, Bank of England Working Paper 209, 2003, model RTGS delay and throughput rules. Both treat liquidity recycling. Neither compares path-level and bank-level recovery information under customer deadlines.
-- Blackwell, *Annals of Mathematical Statistics* 24(2):265–272, 1953, DOI [10.1214/aoms/1177729032](https://doi.org/10.1214/aoms/1177729032), and Howard, *IEEE Transactions on Systems Science and Cybernetics* 2(1):22–26, 1966, DOI [10.1109/TSSC.1966.300074](https://doi.org/10.1109/TSSC.1966.300074), supply the general language of experiment comparison and value of information. Proposition A is an application of that language.
-- Pike-Burke, Agrawal, Szepesvári and Grünewälder, ICML 2018, PMLR 80:4105–4113, study delayed aggregated feedback. Zhalechian, Keyvanshokooh, Shi and Van Oyen, *Operations Research* 70(4):2138–2161, 2022, DOI [10.1287/opre.2022.2294](https://doi.org/10.1287/opre.2022.2294), study online allocation with delayed learning. Those papers concern learning from incomplete feedback. The present note takes the recovery law as known under each information structure and studies the value of the finer law.
-
-What is new is the combination, not the separate ingredients: a finite-horizon payment desk with reusable working capital, customer accept-or-refuse decisions, bank-level versus path-level recovery information, an information premium defined on optimal values, and a capital equivalent of that premium. Proposition D is a specialised extension of Proposition 2. It is not a claim that reusable-resource theory was previously empty.
-
-## 13. Recommendations for a later capital and exposure sweep
-
-Do not run that sweep in this milestone. When it is authorised:
-
-1. Sweep \(K\) at fixed demand, separately for abundant and binding \(M\), and separately for exposure that releases on payment.
-2. Keep bank-informed and path-informed optima distinct from learner heuristics.
-3. Use development seeds only. Keep evaluation seeds 7000–7099 closed.
-4. Report plateaus and unattainable targets rather than interpolating a continuous capital-equivalent curve.
-5. Include at least one non-constant demand path, because Section 7.1 shows that the constant-demand peak need not survive.
-6. Do not treat 80.88, or any other heuristic interaction, as the information premium.
-
-## 14. Labelled conjectures
-
-C1. Under stochastic demand with the same support in every window, and with the other hypotheses of Proposition D, the premium still peaks near mean window demand. Not proved.
-
-C2. If recovery lags may exceed 2, the constant-demand premium still peaks at \(K=n\) when path information yields lag 1 and bank information has a heavier lag law. The saturation capital is then larger than \(2n\). Not proved.
-
-C3. Greedy funding remains optimal when demand is stochastic and realised at the start of the window, provided unused invoices are lost and rewards are equal. Not proved.
-
-C4. Greedy funding remains optimal for \(T>2\) when \(M\) is finite. The verification grid found no counterexample. Not proved.
-
-## 15. Stop
-
-This milestone stops for independent review. No merge, no deployment, no production change, and no public performance claim.
+This correction pass stops for independent review. No merge, no deployment, no production change, and no public performance claim.
