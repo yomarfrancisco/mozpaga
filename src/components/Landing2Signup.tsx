@@ -16,7 +16,6 @@ import { ArrowUp, ChevronDown } from 'lucide-react'
 import { DeskMark } from '@/components/icons/DeskMark'
 import ghostStyles from '@/components/icons/PhantomGhostIcon.module.css'
 import { prefersReducedMotion } from '@/lib/deskSnap'
-import { useMarkMotionPaused } from '@/hooks/useMarkMotionPaused'
 import type { SignupSide } from '@/lib/signup/signupDesignConfig'
 import authStyles from './AuthModal.module.css'
 import styles from './Landing2Signup.module.css'
@@ -37,7 +36,7 @@ const LANDING2_COPY = {
   settle: {
     headline: ['Meticais in.', 'Dollars out.'] as const,
     lead: 'For FX operators.',
-    rest: "Dollars delivered where banks and stablecoins can't reach.",
+    rest: "Dollars delivered where banks and stablecoins can't.",
   },
   supply: {
     headline: ['Stablecoins in.', 'US$ deployed.'] as const,
@@ -66,10 +65,16 @@ function Landing2Ghost({
   box: number
   float: boolean
 }) {
-  const rootRef = useRef<SVGSVGElement>(null)
-  const paused = useMarkMotionPaused(rootRef)
+  const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(false)
   const liftPx = box * (1 / 40)
+
+  useEffect(() => {
+    const sync = () => setPaused(document.visibilityState === 'hidden')
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
 
   useEffect(() => {
     setReduced(prefersReducedMotion())
@@ -81,7 +86,6 @@ function Landing2Ghost({
 
   return (
     <svg
-      ref={rootRef}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="18 22 92 84"
       width={box}
