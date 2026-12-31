@@ -228,12 +228,12 @@
   }
 
   .tileContent {
-    padding: 0 48px;
+    padding: 86px 48px 24px;
   }
 
   .markRow {
-    height: 65px;
-    margin: 0 0 22px;
+    height: 44px;
+    margin: 0 0 16px;
   }
 
   .headline {

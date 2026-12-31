@@ -126,7 +126,7 @@ function SideMark({
       </span>
     )
   }
-  return <Landing2Ghost box={ghostSize} float={open} />
+  return <Landing2Ghost box={ghostSize} float />
 }
 
 export function Landing2Signup({
@@ -280,10 +280,10 @@ export function Landing2Signup({
     )
   }
 
-  const lampOpen = desktop ? 65 : 36
-  const ghostOpen = desktop ? 53 : 29
-  const lampStrip = desktop ? 55 : 30
-  const ghostStrip = desktop ? 44 : 24
+  const lampOpen = desktop ? 44 : 36
+  const ghostOpen = desktop ? 35 : 29
+  const lampStrip = desktop ? 36 : 30
+  const ghostStrip = desktop ? 29 : 24
 
   const renderTile = (item: SignupSide) => {
     const open = side === item
