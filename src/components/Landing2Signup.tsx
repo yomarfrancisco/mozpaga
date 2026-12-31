@@ -132,6 +132,7 @@ function SideMark({
 export function Landing2Signup({
   side,
   onSideChange,
+  switchedOffStrip = false,
   phoneCountryFlag,
   phoneCountryDial,
   phoneCountryLabel,
@@ -171,6 +172,8 @@ export function Landing2Signup({
   isSubmitting: boolean
   phoneInputRef: RefObject<HTMLInputElement>
   headlineId: string
+  /** `/landing2` follow-up: lower text and a darker closed strip. `/` stays on the current look. */
+  switchedOffStrip?: boolean
 }) {
   const settleVideoRef = useRef<HTMLVideoElement>(null)
   const supplyVideoRef = useRef<HTMLVideoElement>(null)
@@ -370,6 +373,7 @@ export function Landing2Signup({
       ref={rootRef}
       className={clsx(
         styles.root,
+        switchedOffStrip && styles.switchedOff,
         animating && styles.animating,
         countryOpen && styles.rootCountryOpen
       )}
