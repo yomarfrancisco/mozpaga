@@ -1,0 +1,209 @@
+/**
+ * Information views for the within-bank experiment.
+ * Direct observations and borrowed evidence stay distinguishable.
+ */
+
+import type { WithinBankPath } from './withinBankWorld'
+
+export type InfoMode =
+  | 'none'
+  | 'bank'
+  | 'path'
+  | 'hierarchical'
+  | 'hierarchical-shared'
+  | 'hierarchical-adaptive'
+  | 'clairvoyant-current'
+  | 'offline-day'
+
+export type MemoryMode = 'all' | 'recent12' | 'adaptive'
+
+export type PathObservation = {
+  pathId: string
+  bankId: string
+  amount: number
+  declined: boolean
+  customerHours?: number
+  recoveryHours?: number
+}
+
+export type PathEstimate = {
+  pathId: string
+  bankId: string
+  customerHours: number
+  recoveryHours: number
+  access: number
+  bankPool: number
+  directCount: number
+  borrowedCount: number
+  borrowedFrom: 'none' | 'prior' | 'bank' | 'path'
+}
+
+const PRIOR_CUSTOMER = 12
+const PRIOR_RECOVERY = 12
+const PRIOR_ACCESS = 40
+const PRIOR_BANK = 60
+const SHRINK_K = 3
+
+function mean(values: number[], fallback: number): number {
+  if (!values.length) return fallback
+  return values.reduce((sum, value) => sum + value, 0) / values.length
+}
+
+function shrink(direct: number[], parent: number): number {
+  if (!direct.length) return parent
+  const weight = direct.length / (direct.length + SHRINK_K)
+  return weight * mean(direct, parent) + (1 - weight) * parent
+}
+
+function variance(values: number[]): number {
+  if (values.length < 2) return 4
+  const m = mean(values, 0)
+  return values.reduce((sum, value) => sum + (value - m) ** 2, 0) / (values.length - 1)
+}
+
+function adaptiveShrink(direct: number[], siblingMeans: number[], parent: number): number {
+  if (!direct.length) return parent
+  const pathMean = mean(direct, parent)
+  const within = Math.max(0.25, variance(direct))
+  const between = siblingMeans.length >= 2 ? Math.max(0, variance(siblingMeans) - within / Math.max(1, direct.length)) : 1
+  const tau2 = Math.max(0.15, between)
+  const weight = tau2 / (tau2 + within / direct.length)
+  return weight * pathMean + (1 - weight) * parent
+}
+
+export function selectMemory(observations: PathObservation[], memory: MemoryMode = 'all', recentLimit?: number): PathObservation[] {
+  if (recentLimit && recentLimit > 0) return observations.slice(-recentLimit)
+  if (memory === 'recent12') return observations.slice(-12)
+  if (memory !== 'adaptive' || observations.length <= 8) return observations
+  const recent = observations.slice(-4).filter((row) => !row.declined && row.customerHours != null)
+  const older = observations.slice(0, -4).filter((row) => !row.declined && row.customerHours != null)
+  if (recent.length < 3 || older.length < 3) return observations
+  const recentMean = mean(recent.map((row) => row.customerHours!), 0)
+  const olderMean = mean(older.map((row) => row.customerHours!), 0)
+  return Math.abs(recentMean - olderMean) > 2.5 ? observations.slice(-6) : observations
+}
+
+export function estimatePaths(input: {
+  mode: InfoMode
+  paths: WithinBankPath[]
+  observations: PathObservation[]
+  recentLimit?: number
+  memory?: MemoryMode
+  trueNow?: {
+    customerHours: Record<string, number>
+    recoveryHours: Record<string, number>
+    access: Record<string, number>
+    bankPool: Record<string, number>
+  }
+}): PathEstimate[] {
+  if ((input.mode === 'clairvoyant-current' || input.mode === 'offline-day') && input.trueNow) {
+    return input.paths.map((path) => ({
+      pathId: path.id,
+      bankId: path.bankId,
+      customerHours: input.trueNow!.customerHours[path.id] ?? PRIOR_CUSTOMER,
+      recoveryHours: input.trueNow!.recoveryHours[path.id] ?? PRIOR_RECOVERY,
+      access: input.trueNow!.access[path.id] ?? PRIOR_ACCESS,
+      bankPool: input.trueNow!.bankPool[path.bankId] ?? PRIOR_BANK,
+      directCount: 0,
+      borrowedCount: 0,
+      borrowedFrom: 'none',
+    }))
+  }
+
+  const source = selectMemory(input.observations, input.memory ?? 'all', input.recentLimit)
+  const byPath = new Map<string, PathObservation[]>()
+  const byBank = new Map<string, PathObservation[]>()
+  for (const row of source) {
+    byPath.set(row.pathId, [...(byPath.get(row.pathId) || []), row])
+    byBank.set(row.bankId, [...(byBank.get(row.bankId) || []), row])
+  }
+
+  return input.paths.map((path) => {
+    const direct = byPath.get(path.id) || []
+    const bankRows = byBank.get(path.bankId) || []
+    const directOk = direct.filter((row) => !row.declined)
+    const bankOk = bankRows.filter((row) => !row.declined)
+    const directCustomer = directOk.map((row) => row.customerHours).filter((value): value is number => value != null)
+    const bankCustomer = bankOk.map((row) => row.customerHours).filter((value): value is number => value != null)
+    const directRecovery = directOk.map((row) => row.recoveryHours).filter((value): value is number => value != null)
+    const bankRecovery = bankOk.map((row) => row.recoveryHours).filter((value): value is number => value != null)
+    const directAccess = directOk.map((row) => row.amount)
+    const bankAccess = bankOk.map((row) => row.amount)
+
+    if (input.mode === 'none') {
+      return {
+        pathId: path.id,
+        bankId: path.bankId,
+        customerHours: PRIOR_CUSTOMER,
+        recoveryHours: PRIOR_RECOVERY,
+        access: PRIOR_ACCESS,
+        bankPool: PRIOR_BANK,
+        directCount: 0,
+        borrowedCount: 1,
+        borrowedFrom: 'prior',
+      }
+    }
+
+    if (input.mode === 'bank') {
+      return {
+        pathId: path.id,
+        bankId: path.bankId,
+        customerHours: mean(bankCustomer, PRIOR_CUSTOMER),
+        recoveryHours: mean(bankRecovery, PRIOR_RECOVERY),
+        access: Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS)),
+        bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
+        directCount: 0,
+        borrowedCount: bankCustomer.length,
+        borrowedFrom: bankCustomer.length ? 'bank' : 'prior',
+      }
+    }
+
+    if (input.mode === 'path') {
+      return {
+        pathId: path.id,
+        bankId: path.bankId,
+        customerHours: mean(directCustomer, PRIOR_CUSTOMER),
+        recoveryHours: mean(directRecovery, PRIOR_RECOVERY),
+        access: Math.max(PRIOR_ACCESS, mean(directAccess, PRIOR_ACCESS)),
+        bankPool: PRIOR_BANK,
+        directCount: directCustomer.length,
+        borrowedCount: directCustomer.length ? 0 : 1,
+        borrowedFrom: directCustomer.length ? 'path' : 'prior',
+      }
+    }
+
+    const bankCustomerMean = mean(bankCustomer, PRIOR_CUSTOMER)
+    const bankRecoveryMean = mean(bankRecovery, PRIOR_RECOVERY)
+    const siblingCustomer = input.paths
+      .filter((row) => row.bankId === path.bankId)
+      .map((row) => mean((byPath.get(row.id) || []).filter((obs) => !obs.declined).map((obs) => obs.customerHours).filter((value): value is number => value != null), Number.NaN))
+      .filter((value) => Number.isFinite(value))
+    const siblingRecovery = input.paths
+      .filter((row) => row.bankId === path.bankId)
+      .map((row) => mean((byPath.get(row.id) || []).filter((obs) => !obs.declined).map((obs) => obs.recoveryHours).filter((value): value is number => value != null), Number.NaN))
+      .filter((value) => Number.isFinite(value))
+    const customerHours =
+      input.mode === 'hierarchical-adaptive'
+        ? adaptiveShrink(directCustomer, siblingCustomer, bankCustomerMean)
+        : shrink(directCustomer, bankCustomerMean)
+    const recoveryHours =
+      input.mode === 'hierarchical-adaptive'
+        ? adaptiveShrink(directRecovery, siblingRecovery, bankRecoveryMean)
+        : shrink(directRecovery, bankRecoveryMean)
+    return {
+      pathId: path.id,
+      bankId: path.bankId,
+      customerHours,
+      recoveryHours,
+      access: shrink(directAccess, Math.max(PRIOR_ACCESS, mean(bankAccess, PRIOR_ACCESS))),
+      bankPool: Math.max(PRIOR_BANK, bankOk.reduce((sum, row) => sum + row.amount, 0) || PRIOR_BANK),
+      directCount: directCustomer.length,
+      borrowedCount: directCustomer.length ? Math.max(0, bankCustomer.length - directCustomer.length) : bankCustomer.length,
+      borrowedFrom: directCustomer.length ? 'path' : bankCustomer.length ? 'bank' : 'prior',
+    }
+  })
+}
+
+export function usesSharedConstraintEstimates(mode: InfoMode): boolean {
+  return mode === 'hierarchical-shared' || mode === 'hierarchical-adaptive' || mode === 'clairvoyant-current' || mode === 'offline-day'
+}

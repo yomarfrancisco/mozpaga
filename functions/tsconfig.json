@@ -16,7 +16,16 @@
     "src"
   ],
   "exclude": [
-    "src/**/*.test.ts"
+    "src/**/*.test.ts",
+    "src/engine/allocation/hybridShadow.ts",
+    "src/engine/control/shadowSacMapping.ts",
+    "src/engine/simulator/demandLedger.ts",
+    "src/engine/simulator/researchStats.ts",
+    "src/engine/simulator/validatedDemand.ts",
+    "src/engine/simulator/withinBankEpisode.ts",
+    "src/engine/simulator/withinBankFeasibility.ts",
+    "src/engine/simulator/withinBankLearn.ts",
+    "src/engine/simulator/withinBankWorld.ts"
   ]
 }
 

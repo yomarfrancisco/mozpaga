@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="70" y="28" font-size="16" font-family="Georgia, serif">Historical unpaired versus paired corridor comparison</text>
+  <text x="16" y="190" font-size="12" transform="rotate(-90 16 190)">Score</text>
+  <line x1="70" y1="50" x2="70" y2="330" stroke="#222"/>
+  <line x1="70" y1="330" x2="890" y2="330" stroke="#222"/>
+  <rect x="78.0" y="252.5" width="28" height="77.5" fill="#789" /><text x="92.0" y="248.5" text-anchor="middle" font-size="10">0.902</text><rect x="110.0" y="94.4" width="28" height="235.6" fill="#246" /><text x="124.0" y="90.4" text-anchor="middle" font-size="10">2.741</text><text x="275.0" y="372" text-anchor="middle" font-size="11">Policy B</text><rect x="488.0" y="236.5" width="28" height="93.5" fill="#789" /><text x="502.0" y="232.5" text-anchor="middle" font-size="10">1.088</text><rect x="520.0" y="50.0" width="28" height="280.0" fill="#246" /><text x="534.0" y="46.0" text-anchor="middle" font-size="10">3.257</text><text x="685.0" y="372" text-anchor="middle" font-size="11">SAC</text>
+  <rect x="70" y="392" width="12" height="12" fill="#789" /><text x="88" y="402" font-size="12">Historical settled/capital</text><rect x="250" y="392" width="12" height="12" fill="#246" /><text x="268" y="402" font-size="12">Paired per working capital</text>
+</svg>

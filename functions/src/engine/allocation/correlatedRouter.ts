@@ -33,13 +33,43 @@ export function pathCapGroups(path: RouterPath): string[] {
 
 export type PathAmount = { pathId: string; amount: number }
 
+export type ResidualMode = 'last' | 'symmetric' | 'split' | 'hybrid'
+
+export type CertificateKind =
+  | 'restricted-candidate-set'
+  | 'full-feasible-loose'
+  | 'unavailable'
+  | 'proposition-2'
+
+export type AllocationCertificate = {
+  version: 1
+  kind: CertificateKind
+  scope: AllocationResult['certificateScope']
+  available: boolean
+  /** Restricted candidate-set gap, full-feasible gap, or null when unavailable. */
+  gap: number | null
+  restrictedGap: number | null
+  fullFeasibleUpperGap: number | null
+}
+
 export type AllocationResult = {
   obligation: number
   residual: number
   placed: number
   amounts: PathAmount[]
   deliveryProbability: number
+  /** Gap over the enumerated candidate set only. Not a Proposition 2 bound on F_t. */
   optimalityGap: number
+  certificateScope: 'enumerated-last' | 'enumerated-symmetric' | 'enumerated-split' | 'enumerated-hybrid' | 'fallback-only'
+  certificateAvailable: boolean
+  /** Restricted candidate-set gap, or null when no certificate is available. */
+  reportedOptimalityGap: number | null
+  certificateKind: CertificateKind
+  /** Valid but typically loose upper bound on log P* - log P(chosen) over the full feasible set. */
+  fullFeasibleUpperGap: number
+  /** Additive versioned certificate. Existing numeric fields stay in place. */
+  certificate: AllocationCertificate
+  allocationSource: 'enumeration' | 'fallback'
   probe: PathAmount | null
 }
 
@@ -280,15 +310,36 @@ function capAwareFill(
   return amounts
 }
 
+function splitSignature(paths: RouterPath[], split: number[]): string {
+  const used = paths
+    .map((path, index) => ({ id: path.id, amount: split[index] || 0 }))
+    .filter((row) => row.amount > 1e-9)
+    .sort((a, b) => a.id.localeCompare(b.id))
+  return `${used.length}|${used.map((row) => `${row.id}:${row.amount.toFixed(6)}`).join('|')}`
+}
+
 function enumerateSplits(pathCount: number, total: number, grid: number): number[][] {
+  return enumerateSplitsWithResidual(pathCount, total, grid, pathCount - 1)
+}
+
+function enumerateSplitsWithResidual(
+  pathCount: number,
+  total: number,
+  grid: number,
+  residualIndex: number
+): number[][] {
   const out: number[][] = []
   const current = Array(pathCount).fill(0)
   const walk = (index: number, left: number) => {
-    if (index === pathCount - 1) {
+    if (index === pathCount) {
       if (left >= -1e-9) {
-        current[index] = Math.max(0, left)
+        current[residualIndex] = Math.max(0, left)
         out.push(current.slice())
       }
+      return
+    }
+    if (index === residualIndex) {
+      walk(index + 1, left)
       return
     }
     for (let amount = 0; amount <= left + 1e-9; amount += grid) {
@@ -299,6 +350,181 @@ function enumerateSplits(pathCount: number, total: number, grid: number): number
   if (pathCount === 0) return []
   walk(0, total)
   return out
+}
+
+/** Experimental: every path may receive the non-grid remainder. Live routing does not use this. */
+export function enumerateSymmetricSplits(pathCount: number, total: number, grid: number): number[][] {
+  const seen = new Set<string>()
+  const out: number[][] = []
+  for (let residualIndex = 0; residualIndex < pathCount; residualIndex++) {
+    for (const split of enumerateSplitsWithResidual(pathCount, total, grid, residualIndex)) {
+      const key = split.map((amount) => amount.toFixed(6)).join('|')
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(split)
+    }
+  }
+  return out
+}
+
+function remainderPrecision(total: number, grid: number): number {
+  const integral = (value: number) => Math.abs(value - Math.round(value)) < 1e-9
+  return integral(total) && integral(grid) ? 1 : 0.01
+}
+
+function combinationCount(units: number, pathCount: number): number {
+  if (units < 0 || pathCount <= 0) return 0
+  const n = units + pathCount - 1
+  const k = Math.min(units, pathCount - 1)
+  let value = 1
+  for (let i = 1; i <= k; i++) {
+    value = (value * (n - k + i)) / i
+    if (value > 1_000_000) return value
+  }
+  return value
+}
+
+function pushUnique(out: number[][], seen: Set<string>, split: number[]): void {
+  const key = split.map((amount) => amount.toFixed(6)).join('|')
+  if (seen.has(key)) return
+  seen.add(key)
+  out.push(split.slice())
+}
+
+function nonGridRemainder(amount: number, grid: number): number {
+  if (!(amount > 0) || !(grid > 0)) return 0
+  const steps = Math.floor((amount + 1e-9) / grid)
+  return Math.max(0, amount - steps * grid)
+}
+
+/**
+ * Experimental remainder-split search.
+ * Starts from symmetric one-path remainders, then divides that leftover across
+ * other paths. This stays tractable at the live 8-path shortlist.
+ * Live routing does not use this.
+ */
+export function enumerateRemainderSplits(
+  pathCount: number,
+  total: number,
+  grid: number,
+  precision = remainderPrecision(total, grid)
+): number[][] {
+  if (pathCount <= 0) return []
+  const seen = new Set<string>()
+  const out: number[][] = []
+  const base = enumerateSymmetricSplits(pathCount, total, grid)
+  for (const split of base) pushUnique(out, seen, split)
+  if (pathCount > 3) return out
+  for (const split of base) {
+    const residualIndex = split.findIndex((amount) => nonGridRemainder(amount, grid) > 1e-9)
+    if (residualIndex < 0) continue
+    const leftover = nonGridRemainder(split[residualIndex]!, grid)
+    const step = pathCount <= 3 ? Math.max(precision, leftover / 32) : Math.max(precision, leftover / 8)
+    const units = Math.max(0, Math.round(leftover / step))
+    if (units <= 1) continue
+    if (pathCount <= 3 && combinationCount(units, pathCount) <= 4000) {
+      const current = split.slice()
+      const baseAmount = split.map((amount, index) => (index === residualIndex ? amount - leftover : amount))
+      const walk = (index: number, leftUnits: number) => {
+        if (index === pathCount) {
+          if (leftUnits === 0) pushUnique(out, seen, current)
+          return
+        }
+        for (let take = 0; take <= leftUnits; take++) {
+          current[index] = baseAmount[index]! + take * step
+          walk(index + 1, leftUnits - take)
+        }
+        current[index] = split[index]!
+      }
+      walk(0, units)
+      continue
+    }
+    for (let other = 0; other < pathCount; other++) {
+      if (other === residualIndex) continue
+      for (let take = 1; take < units; take++) {
+        const next = split.slice()
+        next[residualIndex]! -= take * step
+        next[other]! += take * step
+        if (next[residualIndex]! >= -1e-9) pushUnique(out, seen, next)
+      }
+    }
+  }
+  return out
+}
+
+function pathSlack(
+  path: RouterPath,
+  amount: number,
+  split: number[],
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number {
+  const accountUsed = paths.reduce((sum, item, index) => sum + (item.accountId === path.accountId ? split[index]! : 0), 0)
+  let slack = (freeByAccount[path.accountId] || 0) - accountUsed
+  for (const group of pathCapGroups(path)) {
+    const used = paths.reduce((sum, item, index) => sum + (pathCapGroups(item).includes(group) ? split[index]! : 0), 0)
+    slack = Math.min(slack, (caps[group] ?? Number.POSITIVE_INFINITY) - used)
+  }
+  return Math.max(0, slack)
+}
+
+function expandRemainderNeighbors(split: number[], grid: number, precision: number): number[][] {
+  const residualIndex = split.findIndex((amount) => nonGridRemainder(amount, grid) > 1e-9)
+  if (residualIndex < 0) return []
+  const leftover = nonGridRemainder(split[residualIndex]!, grid)
+  const step = Math.max(precision, leftover / 8)
+  const units = Math.max(0, Math.round(leftover / step))
+  const out: number[][] = []
+  for (let other = 0; other < split.length; other++) {
+    if (other === residualIndex) continue
+    for (let take = 1; take < units; take++) {
+      const next = split.slice()
+      next[residualIndex]! -= take * step
+      next[other]! += take * step
+      if (next[residualIndex]! >= -1e-9) out.push(next)
+    }
+  }
+  return out
+}
+
+function snapSplitToCaps(
+  split: number[],
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number[][] {
+  const out: number[][] = []
+  for (let target = 0; target < paths.length; target++) {
+    const next = split.slice()
+    let need = pathSlack(paths[target]!, next[target]!, next, paths, freeByAccount, caps)
+    if (!(need > 1e-9)) continue
+    for (let donor = 0; donor < paths.length && need > 1e-9; donor++) {
+      if (donor === target || !(next[donor]! > 0)) continue
+      const take = Math.min(need, next[donor]!)
+      next[donor]! -= take
+      next[target]! += take
+      need -= take
+    }
+    if (need <= 1e-6) out.push(next)
+  }
+  return out
+}
+
+function rotateFill(
+  total: number,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>,
+  start: number
+): number[] {
+  const rotated = paths.map((_, index) => paths[(start + index) % paths.length]!)
+  const filled = capAwareFill(total, rotated, freeByAccount, caps)
+  const amounts = paths.map(() => 0)
+  rotated.forEach((_, index) => {
+    amounts[(start + index) % paths.length] = filled[index] || 0
+  })
+  return amounts
 }
 
 function certificate(
@@ -325,6 +551,215 @@ function certificate(
     if (best > bestRegime) bestRegime = best
   }
   return Math.max(0, bestRegime - chosenLog)
+}
+
+/**
+ * Valid upper bound on Ut over the full feasible set.
+ * Uses omega <= (1-eps)*theta and ignores capacity tails, so the bound is loose.
+ * Proposition 2 requires Ut = max_m sup_{q in F_t} sum log omega, which this is not.
+ */
+function fullFeasibleUpperGap(
+  belief: BeliefView,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>,
+  placed: number,
+  chosenLog: number
+): number {
+  if (!(placed > 0) || !paths.length) return Math.max(0, -chosenLog)
+  let bestUt = Number.NEGATIVE_INFINITY
+  const limit = 1 << paths.length
+  for (let mask = 1; mask < limit; mask++) {
+    const active = paths.map(() => 0)
+    let members = 0
+    for (let i = 0; i < paths.length; i++) {
+      if (mask & (1 << i)) {
+        active[i] = 1
+        members += 1
+      }
+    }
+    if (!members) continue
+    const subset = paths.filter((_, index) => active[index])
+    if (smallestResidual(placed, subset, freeByAccount, caps) > 1e-6) continue
+    for (let regime = 0; regime < 3; regime++) {
+      let sum = 0
+      for (let i = 0; i < paths.length; i++) {
+        if (!active[i]) continue
+        const row = belief.paths.find((path) => path.pathId === paths[i]!.id)
+        const ceiling = Math.max(1e-12, (1 - (row?.epsilon || 0)) * (row?.theta[regime] || 1e-12))
+        sum += Math.log(ceiling)
+      }
+      if (sum > bestUt) bestUt = sum
+    }
+  }
+  if (!Number.isFinite(bestUt)) bestUt = 0
+  return Math.max(0, bestUt - chosenLog)
+}
+
+function amountsOf(paths: RouterPath[], split: number[]): Record<string, number> {
+  const amounts: Record<string, number> = {}
+  paths.forEach((path, index) => {
+    amounts[path.id] = split[index] || 0
+  })
+  return amounts
+}
+
+function pathUpperBound(
+  path: RouterPath,
+  placed: number,
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number {
+  let bound = Math.min(placed, freeByAccount[path.accountId] || 0)
+  for (const group of pathCapGroups(path)) {
+    bound = Math.min(bound, caps[group] ?? placed)
+  }
+  return Math.max(0, bound)
+}
+
+function projectActiveSet(
+  raw: number[],
+  active: boolean[],
+  placed: number,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>
+): number[] | null {
+  const split = raw.map((amount, index) => (active[index] ? Math.max(0, amount) : 0))
+  for (let i = 0; i < paths.length; i++) {
+    if (!active[i]) continue
+    split[i] = Math.min(split[i]!, pathUpperBound(paths[i]!, placed, freeByAccount, caps))
+  }
+  let sum = split.reduce((total, amount) => total + amount, 0)
+  if (sum > placed + 1e-9) {
+    const scale = placed / sum
+    for (let i = 0; i < split.length; i++) split[i]! *= scale
+    sum = placed
+  }
+  let left = placed - sum
+  let guard = 0
+  while (left > 1e-8 && guard++ < 32) {
+    let moved = 0
+    for (let i = 0; i < paths.length && left > 1e-8; i++) {
+      if (!active[i]) continue
+      const room = Math.min(left, pathSlack(paths[i]!, split[i]!, split, paths, freeByAccount, caps))
+      if (!(room > 1e-9)) continue
+      split[i]! += room
+      left -= room
+      moved += room
+    }
+    if (!(moved > 1e-9)) break
+  }
+  if (left > 1e-6) return null
+  if (!feasible(split, paths, freeByAccount, caps)) return null
+  if (split.some((amount, index) => active[index] && !(amount > 1e-9))) return null
+  return split
+}
+
+function refineActiveSet(
+  start: number[],
+  active: boolean[],
+  placed: number,
+  paths: RouterPath[],
+  freeByAccount: Record<string, number>,
+  caps: Record<string, number>,
+  score: (split: number[]) => number,
+  grid: number
+): number[] {
+  let current = start
+  let best = score(current)
+  const steps = [Math.max(grid, placed / 8), Math.max(1, grid / 2), 1, 0.25]
+  for (const step of steps) {
+    let improved = true
+    let guard = 0
+    while (improved && guard++ < 80) {
+      improved = false
+      for (let donor = 0; donor < paths.length; donor++) {
+        if (!active[donor] || !(current[donor]! > step + 1e-9)) continue
+        for (let target = 0; target < paths.length; target++) {
+          if (donor === target || !active[target]) continue
+          const next = current.slice()
+          next[donor]! -= step
+          next[target]! += step
+          const projected = projectActiveSet(next, active, placed, paths, freeByAccount, caps)
+          if (!projected) continue
+          const value = score(projected)
+          if (value > best + 1e-12) {
+            current = projected
+            best = value
+            improved = true
+          }
+        }
+      }
+    }
+  }
+  return current
+}
+
+/**
+ * Experimental active-set search.
+ * Enumerates supports, seeds cap-aware fills, then refines the actual
+ * regime-aware objective. Live routing does not use this.
+ */
+export function searchActiveSetAllocations(input: {
+  placed: number
+  paths: RouterPath[]
+  freeByAccount: Record<string, number>
+  caps: Record<string, number>
+  belief: BeliefView
+  pathSpecs: PathSpec[]
+  grid: number
+}): number[][] {
+  const { placed, paths } = input
+  if (!(placed > 0) || !paths.length) return []
+  const cache = new Map<string, number>()
+  const score = (split: number[]) => {
+    const key = split.map((amount) => amount.toFixed(6)).join('|')
+    const hit = cache.get(key)
+    if (hit != null) return hit
+    const value = deliveryOf(input.belief, input.pathSpecs, amountsOf(paths, split))
+    cache.set(key, value)
+    return value
+  }
+  const seen = new Set<string>()
+  const out: number[][] = []
+  const consider = (split: number[] | null) => {
+    if (!split) return
+    const key = split.map((amount) => amount.toFixed(6)).join('|')
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(split)
+  }
+  const limit = 1 << paths.length
+  for (let mask = 1; mask < limit; mask++) {
+    const active = paths.map((_, index) => Boolean(mask & (1 << index)))
+    const subset = paths.filter((_, index) => active[index])
+    if (smallestResidual(placed, subset, input.freeByAccount, input.caps) > 1e-6) continue
+    const seeds: number[][] = []
+    for (let start = 0; start < paths.length; start++) {
+      if (!active[start]) continue
+      const filled = rotateFill(placed, paths, input.freeByAccount, input.caps, start).map((amount, index) =>
+        active[index] ? amount : 0
+      )
+      const projected = projectActiveSet(filled, active, placed, paths, input.freeByAccount, input.caps)
+      if (projected) seeds.push(projected)
+    }
+    const equal = paths.map((_, index) => (active[index] ? placed / subset.length : 0))
+    const equalProjected = projectActiveSet(equal, active, placed, paths, input.freeByAccount, input.caps)
+    if (equalProjected) seeds.push(equalProjected)
+    for (let i = 0; i < paths.length; i++) {
+      if (!active[i]) continue
+      const capSeed = paths.map(() => 0)
+      capSeed[i] = Math.min(placed, pathUpperBound(paths[i]!, placed, input.freeByAccount, input.caps))
+      const projected = projectActiveSet(capSeed, active, placed, paths, input.freeByAccount, input.caps)
+      if (projected) seeds.push(projected)
+    }
+    for (const seed of seeds) {
+      consider(seed)
+      consider(refineActiveSet(seed, active, placed, paths, input.freeByAccount, input.caps, score, input.grid))
+    }
+  }
+  return out
 }
 
 function sampleParticle(belief: BeliefView, rng: () => number) {
@@ -380,6 +815,11 @@ export function allocateObligation(input: {
     minProbability: number
     routes: Array<{ pathId: string; meanHours: number; sdHours: number }>
   }
+  /** Experimental. Default last-path remainder preserves live routing. */
+  residualMode?: ResidualMode
+  /** Experimental recovery-aware score. Live routing does not pass this. */
+  recoveryHoursByPath?: Record<string, number>
+  recoveryWeight?: number
 }): AllocationResult {
   const residual = smallestResidual(input.obligation, input.paths, input.freeByAccount, input.caps)
   const placed = Math.max(0, input.obligation - residual)
@@ -392,9 +832,57 @@ export function allocateObligation(input: {
     const p = 0.5 * (1 + erfApprox(z / Math.SQRT2))
     return p >= input.speedGate.minProbability ? p : 0
   }
-  const splits = enumerateSplits(input.paths.length, placed, input.grid).filter((split) =>
+  const mode: ResidualMode = input.residualMode || 'last'
+  const enumerated =
+    mode === 'hybrid'
+      ? searchActiveSetAllocations({
+          placed,
+          paths: input.paths,
+          freeByAccount: input.freeByAccount,
+          caps: input.caps,
+          belief: input.belief,
+          pathSpecs: input.pathSpecs,
+          grid: input.grid,
+        })
+      : mode === 'split'
+        ? enumerateRemainderSplits(input.paths.length, placed, input.grid)
+        : mode === 'symmetric'
+          ? enumerateSymmetricSplits(input.paths.length, placed, input.grid)
+          : enumerateSplits(input.paths.length, placed, input.grid)
+  if ((mode === 'split' || mode === 'hybrid') && placed > 0) {
+    if (input.paths.length <= 3) {
+      const snapped: number[][] = []
+      for (const split of enumerated) {
+        for (const next of snapSplitToCaps(split, input.paths, input.freeByAccount, input.caps)) snapped.push(next)
+      }
+      for (const next of snapped) enumerated.push(next)
+    }
+    for (let start = 0; start < input.paths.length; start++) {
+      enumerated.push(rotateFill(placed, input.paths, input.freeByAccount, input.caps, start))
+    }
+  }
+  let splits = enumerated.filter((split) =>
     feasible(split, input.paths, input.freeByAccount, input.caps)
   )
+  if (mode === 'split' && input.paths.length > 3 && placed > 0) {
+    const precision = remainderPrecision(placed, input.grid)
+    const ranked = splits
+      .map((split) => {
+        const amounts: Record<string, number> = {}
+        input.paths.forEach((path, index) => {
+          amounts[path.id] = split[index]!
+        })
+        return { split, value: deliveryOf(input.belief, input.pathSpecs, amounts) }
+      })
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 64)
+    const extra: number[][] = []
+    for (const row of ranked) {
+      for (const next of expandRemainderNeighbors(row.split, input.grid, precision)) extra.push(next)
+      for (const next of snapSplitToCaps(row.split, input.paths, input.freeByAccount, input.caps)) extra.push(next)
+    }
+    splits = [...splits, ...extra.filter((split) => feasible(split, input.paths, input.freeByAccount, input.caps))]
+  }
   let bestSplit = input.paths.map(() => 0)
   let bestValue = -1
   for (const split of splits) {
@@ -404,33 +892,59 @@ export function allocateObligation(input: {
     })
     if (input.paths.some((path, index) => split[index] > 0 && onTime(path.id) <= 0)) continue
     const speedWeight = input.paths.reduce((product, path, index) => (split[index] > 0 ? product * onTime(path.id) : product), 1)
-    const value = deliveryOf(input.belief, input.pathSpecs, amounts) * speedWeight
-    if (value > bestValue) {
+    const recoveryHours = input.paths.reduce((sum, path, index) => {
+      if (!(split[index] > 0)) return sum
+      return sum + (input.recoveryHoursByPath?.[path.id] ?? 12) * split[index]
+    }, 0)
+    const placedAmount = split.reduce((sum, amount) => sum + amount, 0)
+    const meanRecovery = placedAmount > 0 ? recoveryHours / placedAmount : 12
+    const recoveryFactor =
+      input.recoveryWeight && input.recoveryWeight > 0 ? 1 / (1 + input.recoveryWeight * (meanRecovery / 18)) : 1
+    const value = deliveryOf(input.belief, input.pathSpecs, amounts) * speedWeight * recoveryFactor
+    const betterTie =
+      (mode === 'symmetric' || mode === 'split' || mode === 'hybrid') &&
+      Math.abs(value - bestValue) <= 1e-12 &&
+      splitSignature(input.paths, split) < splitSignature(input.paths, bestSplit)
+    if (value > bestValue + 1e-12 || betterTie) {
       bestValue = value
       bestSplit = split
     }
   }
+  let allocationSource: 'enumeration' | 'fallback' = 'enumeration'
   if (bestValue < 0 && placed > 0) {
-    const allowed = input.paths.map((path) => (onTime(path.id) > 0 ? path : { ...path, capGroup: path.capGroup }))
-    const filled = capAwareFill(
-      placed,
-      input.paths.map((path, index) => (onTime(path.id) > 0 ? path : { ...path, id: `${path.id}-blocked-${index}` })),
-      input.freeByAccount,
-      input.caps
+    allocationSource = 'fallback'
+    const blocked = input.paths.map((path, index) =>
+      onTime(path.id) > 0 ? path : { ...path, id: `${path.id}-blocked-${index}` }
     )
-    void allowed
-    const amounts: Record<string, number> = {}
-    input.paths.forEach((path, index) => {
-      amounts[path.id] = onTime(path.id) > 0 ? filled[index] : 0
-    })
-    bestSplit = input.paths.map((path, index) => amounts[path.id] || 0)
-    bestValue = deliveryOf(input.belief, input.pathSpecs, amounts)
+    const fills =
+      mode === 'split' || mode === 'hybrid'
+        ? blocked.map((_, start) => rotateFill(placed, blocked, input.freeByAccount, input.caps, start))
+        : [capAwareFill(placed, blocked, input.freeByAccount, input.caps)]
+    for (const filled of fills) {
+      const amounts: Record<string, number> = {}
+      input.paths.forEach((path, index) => {
+        amounts[path.id] = onTime(path.id) > 0 ? filled[index] : 0
+      })
+      const value = deliveryOf(input.belief, input.pathSpecs, amounts)
+      const split = input.paths.map((path, index) => amounts[path.id] || 0)
+      const betterTie =
+        (mode === 'split' || mode === 'hybrid') &&
+        Math.abs(value - bestValue) <= 1e-12 &&
+        splitSignature(input.paths, split) < splitSignature(input.paths, bestSplit)
+      if (value > bestValue + 1e-12 || betterTie) {
+        bestValue = value
+        bestSplit = split
+      }
+    }
   }
   const amounts = input.paths
     .map((path, index) => ({ pathId: path.id, amount: bestSplit[index] }))
     .filter((row) => row.amount > 0)
   const chosenLog = Math.log(Math.max(1e-12, bestValue))
-  const gap = splits.length ? certificate(input.belief, input.pathSpecs, input.paths, splits, chosenLog) : 0
+  const certificateAvailable = splits.length > 0
+  const gap = certificateAvailable ? certificate(input.belief, input.pathSpecs, input.paths, splits, chosenLog) : 0
+  const reportedOptimalityGap = certificateAvailable ? gap : null
+  const certificateKind: CertificateKind = certificateAvailable ? 'restricted-candidate-set' : 'unavailable'
   const probe = thompsonProbe(
     input.belief,
     input.pathSpecs,
@@ -446,6 +960,51 @@ export function allocateObligation(input: {
     amounts,
     deliveryProbability: Math.max(0, bestValue),
     optimalityGap: gap,
+    certificateScope: !certificateAvailable
+      ? 'fallback-only'
+      : mode === 'hybrid'
+        ? 'enumerated-hybrid'
+        : mode === 'split'
+          ? 'enumerated-split'
+          : mode === 'symmetric'
+            ? 'enumerated-symmetric'
+            : 'enumerated-last',
+    certificateAvailable,
+    reportedOptimalityGap,
+    certificateKind,
+    fullFeasibleUpperGap: fullFeasibleUpperGap(
+      input.belief,
+      input.paths,
+      input.freeByAccount,
+      input.caps,
+      placed,
+      chosenLog
+    ),
+    certificate: {
+      version: 1,
+      kind: certificateKind,
+      scope: !certificateAvailable
+        ? 'fallback-only'
+        : mode === 'hybrid'
+          ? 'enumerated-hybrid'
+          : mode === 'split'
+            ? 'enumerated-split'
+            : mode === 'symmetric'
+              ? 'enumerated-symmetric'
+              : 'enumerated-last',
+      available: certificateAvailable,
+      gap: reportedOptimalityGap,
+      restrictedGap: reportedOptimalityGap,
+      fullFeasibleUpperGap: fullFeasibleUpperGap(
+        input.belief,
+        input.paths,
+        input.freeByAccount,
+        input.caps,
+        placed,
+        chosenLog
+      ),
+    },
+    allocationSource,
     probe,
   }
 }

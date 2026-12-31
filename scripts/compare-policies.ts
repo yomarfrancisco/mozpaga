@@ -1,10 +1,12 @@
 /**
- * Reproduce the held-out policy comparison table.
+ * Reproduce the historical held-out policy comparison table.
  * Soft Actor-Critic uses the frozen live weights. Production does not train.
  *
  * After the simulator paid today's demand from cash on hand, default openings
- * left almost no gap between policies. The comparison uses scarce operating
- * float, the documented hold-out window, and unseen seeds.
+ * left almost no gap between policies. The historical comparison uses scarce
+ * operating float, the documented hold-out window, and unseen seeds.
+ * Policy B is a threshold heuristic. The 20.7% result is retained as a
+ * historical simulator figure until the paired re-evaluation is complete.
  *
  *   pnpm compare
  */

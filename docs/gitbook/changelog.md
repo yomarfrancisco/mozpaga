@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- Developer documentation adds a Research section for hidden liquidity, within-bank paths, capital recycling, settlement commitments and reproducible experiments. Synthetic research results remain distinct from production operating metrics.
+
 ## 2026-12-29
 
 - Sandbox `GET /api/sandbox/scenario` publishes the allocator odds for every split of the synthetic R22 000 payment, including the reallocation before and after the declines.

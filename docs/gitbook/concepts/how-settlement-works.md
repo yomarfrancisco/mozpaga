@@ -38,6 +38,6 @@ See [Build a settlement capital agent](../guides/build-capital-agent.md) and [Va
 
 ## Research and implementation
 
-[Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) sets out the mathematics.
+[Settlement Under Hidden Liquidity](https://zenodo.org/records/24773733) sets out the original mathematics. Current experimental work is summarised in [Research overview](../research/README.md).
 
 The settlement engine is implemented in [`functions/src/engine/`](https://github.com/yomarfrancisco/mozpaga/tree/main/functions/src/engine/). Reproduce a synthetic capital cycle with [Replay a settlement cycle](../guides/replay-settlement-cycle.md).

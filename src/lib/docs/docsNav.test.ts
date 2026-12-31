@@ -18,6 +18,7 @@ describe('docs navigation', () => {
         'AI agents',
         'Programmable capital',
         'API reference',
+        'Research',
         'Resources',
       ],
     )

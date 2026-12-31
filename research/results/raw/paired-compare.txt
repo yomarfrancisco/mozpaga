@@ -1,0 +1,9 @@
+Paired seeds 1000-1199; start 2026-12-13; 8 cycles; scarce operating float
+Capital sources are reported separately. Settlement per capital uses proprietary ZAR plus reserve.
+policy | on-time | per working capital | failed | refunds | missed | net | vs B
+0 sequential / fixed | 113.37 | 3.779 | 0.24 | 6.51 | 0.59 | 3.06 | 1.038 [0.953, 1.122]
+A Bayesian / fixed | 73.07 | 2.436 | 0.40 | 46.81 | 3.17 | -0.04 | -0.306 [-0.381, -0.230]
+B Bayesian / heuristic | 82.24 | 2.741 | 0.39 | 37.64 | 2.89 | 0.58 | 0.000 [0.000, 0.000]
+B2 Bayesian / MPC | 95.20 | 3.173 | 0.35 | 24.68 | 2.11 | 1.56 | 0.432 [0.361, 0.502]
+C Bayesian / SAC sac-live-3 | 97.71 | 3.257 | 0.64 | 22.17 | 2.03 | 1.73 | 0.516 [0.445, 0.586]
+example capital sources | proprietary 22 | reserve 8 | other 40 | vault 20 | historical sum 90

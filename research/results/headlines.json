@@ -1,0 +1,37 @@
+{
+  "generatedFrom": [
+    "historical-compare.txt",
+    "paired-compare.txt",
+    "within-bank-paths.txt",
+    "capital-recycling.txt"
+  ],
+  "historical": {
+    "policyB": 0.902,
+    "sac": 1.088
+  },
+  "paired": {
+    "policyB": 2.741,
+    "sac": 3.257
+  },
+  "withinBankStrongCustomerFirst": {
+    "bank": 105.67,
+    "path": 107.13
+  },
+  "recycling": {
+    "cap26": {
+      "onTime": 131.975,
+      "aggAmt": 0.998487,
+      "intra": 0.881
+    },
+    "cap30": {
+      "onTime": 148.9,
+      "aggAmt": 0.989862,
+      "intra": 1.003
+    },
+    "k70ClairCap60": {
+      "onTime": 280.725,
+      "aggAmt": 0.996185,
+      "intra": 0.805
+    }
+  }
+}
