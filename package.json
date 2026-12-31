@@ -26,6 +26,8 @@
     "research:identify:smoke": "tsx research/scripts/identify.ts --smoke",
     "research:theory": "tsx research/scripts/many-window.ts",
     "research:theory:smoke": "tsx research/scripts/many-window.ts --smoke",
+    "research:theory:extension": "tsx research/scripts/many-window-fluid.ts",
+    "research:theory:extension:smoke": "tsx research/scripts/many-window-fluid.ts --smoke",
     "replay:cycle": "tsx functions/src/vault/replayCapitalCycleCli.ts",
     "test:payout-journey": "tsx --test functions/src/treasury/payoutJourneyPlan.test.ts src/lib/payoutJourney/journeyStream.test.ts",
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",

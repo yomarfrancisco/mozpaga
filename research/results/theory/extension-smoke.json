@@ -1,0 +1,1300 @@
+{
+  "generatedAt": "2026-12-31T18:22:13.972Z",
+  "smoke": true,
+  "baselineCommit": "9c44f9ecd258c673b3628f945fb4f08fc13242b2",
+  "r10": {
+    "rejected": true,
+    "counterexamples": {
+      "large": {
+        "windows": 3,
+        "n": 5,
+        "qBank": "2/5",
+        "qPath": "7/10",
+        "rows": [
+          {
+            "capital": 0,
+            "bank": "0",
+            "path": "0",
+            "premium": "0",
+            "bankNumber": 0,
+            "pathNumber": 0,
+            "premiumNumber": 0
+          },
+          {
+            "capital": 1,
+            "bank": "54/25",
+            "path": "249/100",
+            "premium": "33/100",
+            "bankNumber": 2.16,
+            "pathNumber": 2.49,
+            "premiumNumber": 0.33
+          },
+          {
+            "capital": 2,
+            "bank": "108/25",
+            "path": "249/50",
+            "premium": "33/50",
+            "bankNumber": 4.32,
+            "pathNumber": 4.98,
+            "premiumNumber": 0.66
+          },
+          {
+            "capital": 3,
+            "bank": "162/25",
+            "path": "747/100",
+            "premium": "99/100",
+            "bankNumber": 6.48,
+            "pathNumber": 7.47,
+            "premiumNumber": 0.99
+          },
+          {
+            "capital": 4,
+            "bank": "216/25",
+            "path": "249/25",
+            "premium": "33/25",
+            "bankNumber": 8.64,
+            "pathNumber": 9.96,
+            "premiumNumber": 1.32
+          },
+          {
+            "capital": 5,
+            "bank": "54/5",
+            "path": "249/20",
+            "premium": "33/20",
+            "bankNumber": 10.8,
+            "pathNumber": 12.45,
+            "premiumNumber": 1.65
+          },
+          {
+            "capital": 6,
+            "bank": "118109571/9765625",
+            "path": "69042413973/5000000000",
+            "premium": "8570313621/5000000000",
+            "bankNumber": 12.0944200704,
+            "pathNumber": 13.8084827946,
+            "premiumNumber": 1.7140627242
+          },
+          {
+            "capital": 7,
+            "bank": "129779232/9765625",
+            "path": "18283150479/1250000000",
+            "premium": "1671408783/1250000000",
+            "bankNumber": 13.2893933568,
+            "pathNumber": 14.6265203832,
+            "premiumNumber": 1.3371270264
+          },
+          {
+            "capital": 8,
+            "bank": "139421013/9765625",
+            "path": "18667965711/1250000000",
+            "premium": "822076047/1250000000",
+            "bankNumber": 14.2767117312,
+            "pathNumber": 14.9343725688,
+            "premiumNumber": 0.6576608376
+          },
+          {
+            "capital": 9,
+            "bank": "145024674/9765625",
+            "path": "149951459049/10000000000",
+            "premium": "1446192873/10000000000",
+            "bankNumber": 14.8505266176,
+            "pathNumber": 14.9951459049,
+            "premiumNumber": 0.1446192873
+          },
+          {
+            "capital": 10,
+            "bank": "15",
+            "path": "15",
+            "premium": "0",
+            "bankNumber": 15,
+            "pathNumber": 15,
+            "premiumNumber": 0
+          }
+        ],
+        "peaks": [
+          6
+        ],
+        "reviewerMatchedK5K6": true,
+        "reviewerK7Figure": 1.3371070264,
+        "independentK7Premium": 1.3371270264,
+        "independentK7Matched": true,
+        "reviewerK7Differs": true,
+        "peakAboveWindowDemand": true
+      },
+      "small": {
+        "windows": 3,
+        "n": 2,
+        "qBank": "1/8",
+        "qPath": "1/4",
+        "rows": [
+          {
+            "capital": 0,
+            "bank": "0",
+            "path": "0",
+            "premium": "0",
+            "bankNumber": 0,
+            "pathNumber": 0,
+            "premiumNumber": 0
+          },
+          {
+            "capital": 1,
+            "bank": "129/64",
+            "path": "33/16",
+            "premium": "3/64",
+            "bankNumber": 2.015625,
+            "pathNumber": 2.0625,
+            "premiumNumber": 0.046875
+          },
+          {
+            "capital": 2,
+            "bank": "129/32",
+            "path": "33/8",
+            "premium": "3/32",
+            "bankNumber": 4.03125,
+            "pathNumber": 4.125,
+            "premiumNumber": 0.09375
+          },
+          {
+            "capital": 3,
+            "bank": "20705/4096",
+            "path": "1329/256",
+            "premium": "559/4096",
+            "bankNumber": 5.054931640625,
+            "pathNumber": 5.19140625,
+            "premiumNumber": 0.136474609375
+          },
+          {
+            "capital": 4,
+            "bank": "6",
+            "path": "6",
+            "premium": "0",
+            "bankNumber": 6,
+            "pathNumber": 6,
+            "premiumNumber": 0
+          }
+        ],
+        "peaks": [
+          3
+        ],
+        "reviewerMatched": true,
+        "peakAboveWindowDemand": true
+      }
+    },
+    "unsupportedPair045055": [
+      {
+        "windows": 3,
+        "n": 3,
+        "qBank": 0.45,
+        "qPath": 0.55,
+        "peaks": [
+          3
+        ],
+        "peakAtWindowDemand": true,
+        "presentInCorrectionJson": false,
+        "presentInCommittedSolver": false
+      },
+      {
+        "windows": 4,
+        "n": 2,
+        "qBank": 0.45,
+        "qPath": 0.55,
+        "peaks": [
+          2
+        ],
+        "peakAtWindowDemand": true,
+        "presentInCorrectionJson": false,
+        "presentInCommittedSolver": false
+      },
+      {
+        "windows": 5,
+        "n": 2,
+        "qBank": 0.45,
+        "qPath": 0.55,
+        "peaks": [
+          2
+        ],
+        "peakAtWindowDemand": true,
+        "presentInCorrectionJson": false,
+        "presentInCommittedSolver": false
+      },
+      {
+        "windows": 4,
+        "n": 3,
+        "qBank": 0.45,
+        "qPath": 0.55,
+        "peaks": [
+          3
+        ],
+        "peakAtWindowDemand": true,
+        "presentInCorrectionJson": false,
+        "presentInCommittedSolver": false
+      },
+      {
+        "windows": 3,
+        "n": 5,
+        "qBank": 0.45,
+        "qPath": 0.55,
+        "peaks": [
+          6
+        ],
+        "peakAtWindowDemand": false,
+        "presentInCorrectionJson": false,
+        "presentInCommittedSolver": false
+      }
+    ],
+    "committedGridNote": "correction.json uses only qBank=0.4 and qPath=0.7. The pair 0.45/0.55 is absent from the committed solver and from correction.json. On the committed small-n grids the 0.4/0.7 premium can still peak at K=n; that finite-n accident does not restore R10."
+  },
+  "solverAgreement": {
+    "checks": 20,
+    "failures": [],
+    "passed": true
+  },
+  "fluidClosedForm": {
+    "failures": [],
+    "passed": true,
+    "threeWindowPeakPremium": 0.4199999999999999,
+    "reviewerPeakPremium": 0.4199999999999999,
+    "peakPremiumMatched": true
+  },
+  "finiteVersusFluid": [
+    {
+      "n": 4,
+      "finitePeakCapital": 4,
+      "finitePeakOverN": 1,
+      "finitePeakPremiumOverN": 0.3299999999999996,
+      "fluidPeakK": 1.3,
+      "fluidPeakCapital": 5.2,
+      "fluidMaxPremium": 0.4199999999999999,
+      "absPeakLocationError": 0.30000000000000004,
+      "absPremiumError": 0.09000000000000025,
+      "atWindowDemand": {
+        "capital": 4,
+        "bank": 8.64,
+        "path": 9.959999999999999,
+        "premium": 1.3199999999999985,
+        "bankOverN": 2.16,
+        "pathOverN": 2.4899999999999998,
+        "premiumOverN": 0.3299999999999996
+      },
+      "atFluidPeakRounded": {
+        "capital": 5,
+        "bank": 9.895918080000001,
+        "path": 11.20198503,
+        "premium": 1.3060669499999982,
+        "bankOverN": 2.4739795200000003,
+        "pathOverN": 2.8004962575,
+        "premiumOverN": 0.32651673749999954
+      }
+    },
+    {
+      "n": 8,
+      "finitePeakCapital": 9,
+      "finitePeakOverN": 1.125,
+      "finitePeakPremiumOverN": 0.3546544476982114,
+      "fluidPeakK": 1.3,
+      "fluidPeakCapital": 10.4,
+      "fluidMaxPremium": 0.4199999999999999,
+      "absPeakLocationError": 0.17500000000000004,
+      "absPremiumError": 0.06534555230178846,
+      "atWindowDemand": {
+        "capital": 8,
+        "bank": 17.279999999999998,
+        "path": 19.919999999999998,
+        "premium": 2.6400000000000006,
+        "bankOverN": 2.1599999999999997,
+        "pathOverN": 2.4899999999999998,
+        "premiumOverN": 0.33000000000000007
+      },
+      "atFluidPeakRounded": {
+        "capital": 10,
+        "bank": 19.942252117662107,
+        "path": 22.707512819730677,
+        "premium": 2.76526070206857,
+        "bankOverN": 2.4927815147077634,
+        "pathOverN": 2.8384391024663347,
+        "premiumOverN": 0.34565758775857125
+      }
+    }
+  ],
+  "horizonScan": [
+    {
+      "windows": 2,
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "fluidPeakLocations": [
+        1,
+        1.01,
+        1.02,
+        1.03,
+        1.04,
+        1.05,
+        1.06,
+        1.07,
+        1.08,
+        1.09,
+        1.1,
+        1.11,
+        1.12,
+        1.13,
+        1.14,
+        1.15,
+        1.16,
+        1.17,
+        1.18,
+        1.19,
+        1.2,
+        1.21,
+        1.22,
+        1.23,
+        1.24,
+        1.25,
+        1.26,
+        1.27,
+        1.28,
+        1.29,
+        1.3
+      ],
+      "fluidPeakPremium": 0.30000000000000004,
+      "predictedPeak": 1.3,
+      "uniquePeak": false,
+      "peakAtPredicted": true,
+      "twoWindowInterval": true,
+      "formulaPremium": 0.29999999999999993
+    },
+    {
+      "windows": 3,
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "fluidPeakLocations": [
+        1.3
+      ],
+      "fluidPeakPremium": 0.41999999999999993,
+      "predictedPeak": 1.3,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.4199999999999999
+    },
+    {
+      "windows": 4,
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "fluidPeakLocations": [
+        1.3
+      ],
+      "fluidPeakPremium": 0.6479999999999997,
+      "predictedPeak": 1.3,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.6479999999999998
+    },
+    {
+      "windows": 2,
+      "qBank": 0.2,
+      "qPath": 0.8,
+      "fluidPeakLocations": [
+        1,
+        1.01,
+        1.02,
+        1.03,
+        1.04,
+        1.05,
+        1.06,
+        1.07,
+        1.08,
+        1.09,
+        1.1,
+        1.11,
+        1.12,
+        1.13,
+        1.14,
+        1.15,
+        1.16,
+        1.17,
+        1.18,
+        1.19,
+        1.2
+      ],
+      "fluidPeakPremium": 0.6000000000000001,
+      "predictedPeak": 1.2,
+      "uniquePeak": false,
+      "peakAtPredicted": true,
+      "twoWindowInterval": true,
+      "formulaPremium": 0.6000000000000001
+    },
+    {
+      "windows": 3,
+      "qBank": 0.2,
+      "qPath": 0.8,
+      "fluidPeakLocations": [
+        1.2
+      ],
+      "fluidPeakPremium": 0.7200000000000002,
+      "predictedPeak": 1.2,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.7200000000000001
+    },
+    {
+      "windows": 4,
+      "qBank": 0.2,
+      "qPath": 0.8,
+      "fluidPeakLocations": [
+        1.2
+      ],
+      "fluidPeakPremium": 1.2240000000000002,
+      "predictedPeak": 1.2,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 1.2240000000000002
+    },
+    {
+      "windows": 2,
+      "qBank": 0.1,
+      "qPath": 0.4,
+      "fluidPeakLocations": [
+        1,
+        1.01,
+        1.02,
+        1.03,
+        1.04,
+        1.05,
+        1.06,
+        1.07,
+        1.08,
+        1.09,
+        1.1,
+        1.11,
+        1.12,
+        1.13,
+        1.14,
+        1.15,
+        1.16,
+        1.17,
+        1.18,
+        1.19,
+        1.2,
+        1.21,
+        1.22,
+        1.23,
+        1.24,
+        1.25,
+        1.26,
+        1.27,
+        1.28,
+        1.29,
+        1.3,
+        1.31,
+        1.32,
+        1.33,
+        1.34,
+        1.35,
+        1.36,
+        1.37,
+        1.38,
+        1.39,
+        1.4,
+        1.41,
+        1.42,
+        1.43,
+        1.44,
+        1.45,
+        1.46,
+        1.47,
+        1.48,
+        1.49,
+        1.5,
+        1.51,
+        1.52,
+        1.53,
+        1.54,
+        1.55,
+        1.56,
+        1.57,
+        1.58,
+        1.59,
+        1.6
+      ],
+      "fluidPeakPremium": 0.2999999999999998,
+      "predictedPeak": 1.6,
+      "uniquePeak": false,
+      "peakAtPredicted": true,
+      "twoWindowInterval": true,
+      "formulaPremium": 0.30000000000000004
+    },
+    {
+      "windows": 3,
+      "qBank": 0.1,
+      "qPath": 0.4,
+      "fluidPeakLocations": [
+        1.6
+      ],
+      "fluidPeakPremium": 0.33000000000000007,
+      "predictedPeak": 1.6,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.33000000000000007
+    },
+    {
+      "windows": 4,
+      "qBank": 0.1,
+      "qPath": 0.4,
+      "fluidPeakLocations": [
+        1.6
+      ],
+      "fluidPeakPremium": 0.6029999999999998,
+      "predictedPeak": 1.6,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.6030000000000002
+    },
+    {
+      "windows": 2,
+      "qBank": 0,
+      "qPath": 0.5,
+      "fluidPeakLocations": [
+        1,
+        1.01,
+        1.02,
+        1.03,
+        1.04,
+        1.05,
+        1.06,
+        1.07,
+        1.08,
+        1.09,
+        1.1,
+        1.11,
+        1.12,
+        1.13,
+        1.14,
+        1.15,
+        1.16,
+        1.17,
+        1.18,
+        1.19,
+        1.2,
+        1.21,
+        1.22,
+        1.23,
+        1.24,
+        1.25,
+        1.26,
+        1.27,
+        1.28,
+        1.29,
+        1.3,
+        1.31,
+        1.32,
+        1.33,
+        1.34,
+        1.35,
+        1.36,
+        1.37,
+        1.38,
+        1.39,
+        1.4,
+        1.41,
+        1.42,
+        1.43,
+        1.44,
+        1.45,
+        1.46,
+        1.47,
+        1.48,
+        1.49,
+        1.5
+      ],
+      "fluidPeakPremium": 0.5,
+      "predictedPeak": 1.5,
+      "uniquePeak": false,
+      "peakAtPredicted": true,
+      "twoWindowInterval": true,
+      "formulaPremium": 0.5
+    },
+    {
+      "windows": 3,
+      "qBank": 0,
+      "qPath": 0.5,
+      "fluidPeakLocations": [
+        1.5
+      ],
+      "fluidPeakPremium": 0.5,
+      "predictedPeak": 1.5,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.5
+    },
+    {
+      "windows": 4,
+      "qBank": 0,
+      "qPath": 0.5,
+      "fluidPeakLocations": [
+        1.5
+      ],
+      "fluidPeakPremium": 1,
+      "predictedPeak": 1.5,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 1
+    },
+    {
+      "windows": 2,
+      "qBank": 0.5,
+      "qPath": 1,
+      "fluidPeakLocations": [
+        1
+      ],
+      "fluidPeakPremium": 0.5,
+      "predictedPeak": 1,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": false,
+      "formulaPremium": 0.5
+    },
+    {
+      "windows": 3,
+      "qBank": 0.5,
+      "qPath": 1,
+      "fluidPeakLocations": [
+        1
+      ],
+      "fluidPeakPremium": 0.75,
+      "predictedPeak": 1,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 0.75
+    },
+    {
+      "windows": 4,
+      "qBank": 0.5,
+      "qPath": 1,
+      "fluidPeakLocations": [
+        1
+      ],
+      "fluidPeakPremium": 1.125,
+      "predictedPeak": 1,
+      "uniquePeak": true,
+      "peakAtPredicted": true,
+      "twoWindowInterval": null,
+      "formulaPremium": 1.125
+    }
+  ],
+  "marginalMonotonicity": [
+    {
+      "windows": 2,
+      "mAt0": 1,
+      "mAt1": 1,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 3,
+      "mAt0": 1,
+      "mAt1": 2,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 4,
+      "mAt0": 2,
+      "mAt1": 3,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 5,
+      "mAt0": 2,
+      "mAt1": 4,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 6,
+      "mAt0": 3,
+      "mAt1": 5,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 7,
+      "mAt0": 3,
+      "mAt1": 6,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 8,
+      "mAt0": 4,
+      "mAt1": 7,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 9,
+      "mAt0": 4,
+      "mAt1": 8,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 10,
+      "mAt0": 5,
+      "mAt1": 9,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 11,
+      "mAt0": 5,
+      "mAt1": 10,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 12,
+      "mAt0": 6,
+      "mAt1": 11,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 13,
+      "mAt0": 6,
+      "mAt1": 12,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 14,
+      "mAt0": 7,
+      "mAt1": 13,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 15,
+      "mAt0": 7,
+      "mAt1": 14,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 16,
+      "mAt0": 8,
+      "mAt1": 15,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 17,
+      "mAt0": 8,
+      "mAt1": 16,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 18,
+      "mAt0": 9,
+      "mAt1": 17,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 19,
+      "mAt0": 9,
+      "mAt1": 18,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    },
+    {
+      "windows": 20,
+      "mAt0": 10,
+      "mAt1": 19,
+      "decreases": 0,
+      "strictlyIncreasingOnGrid": true
+    }
+  ],
+  "safetyCapital": {
+    "rows": [
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.4,
+        "alpha": 0.9,
+        "exact": 18,
+        "asymptotic": 18.528622326585342,
+        "conservative": 18,
+        "fluid": 16,
+        "exactMinusFluid": 2,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.4,
+        "alpha": 0.95,
+        "exact": 19,
+        "asymptotic": 19.027909473361028,
+        "conservative": 19,
+        "fluid": 16,
+        "exactMinusFluid": 3,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.4,
+        "alpha": 0.99,
+        "exact": 20,
+        "asymptotic": 19.98911628312199,
+        "conservative": 20,
+        "fluid": 16,
+        "exactMinusFluid": 4,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.4,
+        "alpha": 0.999,
+        "exact": 20,
+        "asymptotic": 21.0976045273363,
+        "conservative": 20,
+        "fluid": 16,
+        "exactMinusFluid": 4,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.4,
+        "alpha": 1,
+        "exact": 20,
+        "asymptotic": 20,
+        "conservative": 20,
+        "fluid": 16,
+        "exactMinusFluid": 4,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.7,
+        "alpha": 0.9,
+        "exact": 15,
+        "asymptotic": 15.36530960165739,
+        "conservative": 15,
+        "fluid": 13,
+        "exactMinusFluid": 2,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.7,
+        "alpha": 0.95,
+        "exact": 16,
+        "asymptotic": 15.832349961871023,
+        "conservative": 16,
+        "fluid": 13,
+        "exactMinusFluid": 3,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.7,
+        "alpha": 0.99,
+        "exact": 17,
+        "asymptotic": 16.731476601860905,
+        "conservative": 17,
+        "fluid": 13,
+        "exactMinusFluid": 4,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.7,
+        "alpha": 0.999,
+        "exact": 18,
+        "asymptotic": 17.76837240864004,
+        "conservative": 18,
+        "fluid": 13,
+        "exactMinusFluid": 5,
+        "conservativeAtLeastExact": true
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "q": 0.7,
+        "alpha": 1,
+        "exact": 20,
+        "asymptotic": 20,
+        "conservative": 20,
+        "fluid": 13,
+        "exactMinusFluid": 7,
+        "conservativeAtLeastExact": true
+      }
+    ],
+    "comparisons": [
+      {
+        "windows": 3,
+        "n": 10,
+        "alpha": 0.9,
+        "bank": 18,
+        "path": 15,
+        "saving": 3,
+        "firstOrderSaving": 3,
+        "bankSafetyTerm": 2,
+        "pathSafetyTerm": 2
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "alpha": 0.95,
+        "bank": 19,
+        "path": 16,
+        "saving": 3,
+        "firstOrderSaving": 3,
+        "bankSafetyTerm": 3,
+        "pathSafetyTerm": 3
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "alpha": 0.99,
+        "bank": 20,
+        "path": 17,
+        "saving": 3,
+        "firstOrderSaving": 3,
+        "bankSafetyTerm": 4,
+        "pathSafetyTerm": 4
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "alpha": 0.999,
+        "bank": 20,
+        "path": 18,
+        "saving": 2,
+        "firstOrderSaving": 3,
+        "bankSafetyTerm": 4,
+        "pathSafetyTerm": 5
+      },
+      {
+        "windows": 3,
+        "n": 10,
+        "alpha": 1,
+        "bank": 20,
+        "path": 20,
+        "saving": 0,
+        "firstOrderSaving": 3,
+        "bankSafetyTerm": 4,
+        "pathSafetyTerm": 7
+      }
+    ]
+  },
+  "fullFulfilmentRepresentation": {
+    "checks": 84,
+    "failures": [],
+    "passed": true
+  },
+  "serviceCriteria": {
+    "windows": 3,
+    "n": 8,
+    "sureFulfilment": {
+      "bank": 16,
+      "path": 16,
+      "equivalent": 0
+    },
+    "probabilityTargets": [
+      {
+        "alpha": 0.9,
+        "bank": 15,
+        "path": 13,
+        "equivalent": 2
+      },
+      {
+        "alpha": 0.95,
+        "bank": 15,
+        "path": 13,
+        "equivalent": 2
+      },
+      {
+        "alpha": 0.99,
+        "bank": 16,
+        "path": 14,
+        "equivalent": 2
+      },
+      {
+        "alpha": 0.999,
+        "bank": 16,
+        "path": 15,
+        "equivalent": 1
+      }
+    ],
+    "expectedThroughputTargets": [
+      {
+        "delta": 0.1,
+        "target": 21.6,
+        "bank": 12,
+        "path": 10,
+        "equivalent": 2
+      },
+      {
+        "delta": 0.05,
+        "target": 22.799999999999997,
+        "bank": 13,
+        "path": 11,
+        "equivalent": 2
+      },
+      {
+        "delta": 0.01,
+        "target": 23.759999999999998,
+        "bank": 14,
+        "path": 12,
+        "equivalent": 2
+      }
+    ],
+    "conditionalReliability": {
+      "note": "Under sufficient slack and accept-or-refuse funding, every accepted invoice is paid on time, so conditional reliability equals 1 at every capital stock.",
+      "value": 1
+    }
+  },
+  "orderOfLimits": {
+    "q": 0.4,
+    "windows": 3,
+    "fixedAlphaThenScale": [
+      {
+        "alpha": 0.9,
+        "ratios": [
+          {
+            "n": 20,
+            "capital": 35,
+            "ratio": 1.75,
+            "fluid": 1.6
+          },
+          {
+            "n": 40,
+            "capital": 69,
+            "ratio": 1.725,
+            "fluid": 1.6
+          }
+        ]
+      },
+      {
+        "alpha": 0.99,
+        "ratios": [
+          {
+            "n": 20,
+            "capital": 37,
+            "ratio": 1.85,
+            "fluid": 1.6
+          },
+          {
+            "n": 40,
+            "capital": 72,
+            "ratio": 1.8,
+            "fluid": 1.6
+          }
+        ]
+      }
+    ],
+    "sureFulfilmentThenScale": [
+      {
+        "n": 20,
+        "capital": 40,
+        "ratio": 2
+      },
+      {
+        "n": 40,
+        "capital": 80,
+        "ratio": 2
+      }
+    ],
+    "interpretation": "For every fixed alpha<1, K_alpha(n,q)/n tends to 2-q. For sure fulfilment and q<1, K_1(n,q)/n=2 for every n. The limits n->infinity and alpha->1 do not commute."
+  },
+  "r11": {
+    "recoveryChecks": 25,
+    "paymentChecks": 25,
+    "failures": [],
+    "failureCount": 0,
+    "passed": true
+  },
+  "boundaries": {
+    "perfectPathPeakAtWindowDemand": {
+      "windows": 3,
+      "n": 8,
+      "qBank": 0.4,
+      "qPath": 1,
+      "peaks": [
+        8
+      ]
+    },
+    "zeroRecovery": {
+      "q": 0,
+      "fluidSaturation": 2,
+      "sureCapitalForN5": 10,
+      "throughputK5": 10,
+      "throughputK10": 15
+    },
+    "unitRecovery": {
+      "q": 1,
+      "fluidSaturation": 1,
+      "sureCapitalForN5": 5,
+      "throughputK5": 15
+    }
+  },
+  "twoWindowFinite": {
+    "windows": 2,
+    "n": 6,
+    "qBank": 0.4,
+    "qPath": 0.7,
+    "rows": [
+      {
+        "capital": 0,
+        "bank": 0,
+        "path": 0,
+        "premium": 0
+      },
+      {
+        "capital": 1,
+        "bank": 1.4,
+        "path": 1.7,
+        "premium": 0.30000000000000004
+      },
+      {
+        "capital": 2,
+        "bank": 2.8,
+        "path": 3.4,
+        "premium": 0.6000000000000001
+      },
+      {
+        "capital": 3,
+        "bank": 4.2,
+        "path": 5.1,
+        "premium": 0.8999999999999995
+      },
+      {
+        "capital": 4,
+        "bank": 5.6000000000000005,
+        "path": 6.8,
+        "premium": 1.1999999999999993
+      },
+      {
+        "capital": 5,
+        "bank": 7,
+        "path": 8.499999999999998,
+        "premium": 1.4999999999999982
+      },
+      {
+        "capital": 6,
+        "bank": 8.4,
+        "path": 10.2,
+        "premium": 1.799999999999999
+      },
+      {
+        "capital": 7,
+        "bank": 9.395903999999998,
+        "path": 11.082351,
+        "premium": 1.6864470000000011
+      },
+      {
+        "capital": 8,
+        "bank": 10.354944,
+        "path": 11.662175999999999,
+        "premium": 1.307231999999999
+      },
+      {
+        "capital": 9,
+        "bank": 11.175743999999998,
+        "path": 11.917865999999998,
+        "premium": 0.7421220000000002
+      },
+      {
+        "capital": 10,
+        "bank": 11.720064,
+        "path": 11.988335999999999,
+        "premium": 0.26827199999999785
+      },
+      {
+        "capital": 11,
+        "bank": 11.953343999999998,
+        "path": 11.999270999999998,
+        "premium": 0.04592700000000072
+      },
+      {
+        "capital": 12,
+        "bank": 12,
+        "path": 12,
+        "premium": 0
+      }
+    ],
+    "peaks": [
+      6
+    ],
+    "fluidMaximumInterval": [
+      1,
+      1.3
+    ],
+    "note": "Finite two-window premiums peak at window demand and then decline. The fluid maximum is the interval [1, 2-q_path]."
+  },
+  "extraFinitePeaks": [
+    {
+      "windows": 3,
+      "n": 6,
+      "qBank": 0.1,
+      "qPath": 0.4,
+      "finitePeakCapital": 9,
+      "finitePeakPremium": 1.4673165446699983,
+      "fluidPeakCapital": 9.600000000000001
+    },
+    {
+      "windows": 3,
+      "n": 6,
+      "qBank": 0.2,
+      "qPath": 0.8,
+      "finitePeakCapital": 7,
+      "finitePeakPremium": 3.7657748889599993,
+      "fluidPeakCapital": 7.199999999999999
+    },
+    {
+      "windows": 3,
+      "n": 6,
+      "qBank": 0,
+      "qPath": 0.5,
+      "finitePeakCapital": 9,
+      "finitePeakPremium": 2.16650390625,
+      "fluidPeakCapital": 9
+    },
+    {
+      "windows": 3,
+      "n": 6,
+      "qBank": 0.5,
+      "qPath": 1,
+      "finitePeakCapital": 6,
+      "finitePeakPremium": 4.5,
+      "fluidPeakCapital": 6
+    },
+    {
+      "windows": 3,
+      "n": 6,
+      "qBank": 0.4,
+      "qPath": 0.7,
+      "finitePeakCapital": 7,
+      "finitePeakPremium": 2.102060532735001,
+      "fluidPeakCapital": 7.800000000000001
+    }
+  ],
+  "elapsedMs": 68
+}

@@ -38,6 +38,8 @@ pnpm research:paper
 | `pnpm research:phase1` | Phase 1 identification repairs on development seeds |
 | `pnpm research:identify` | Bounded identification checkpoint after Phase 1 |
 | `pnpm research:identify:smoke` | Two-seed smoke of the identification checkpoint |
+| `pnpm research:theory` | Exact many-window solver and correction checks |
+| `pnpm research:theory:extension` | Fluid, safety-capital and service-criterion verification |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
