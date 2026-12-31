@@ -376,8 +376,6 @@ export function Landing2Signup({
     )
   }
 
-  const lampOpen = desktop ? 44 : 36
-  const ghostOpen = desktop ? 30 : 25
   const lampStrip = desktop ? 36 : 30
   const ghostStrip = desktop ? 29 : 24
 
@@ -413,14 +411,7 @@ export function Landing2Signup({
           className={clsx(styles.tileContent, open && styles.tileContentVisible)}
           aria-hidden={!open}
         >
-          <span className={styles.markRow}>
-            <SideMark
-              side={item}
-              open={open}
-              lampSize={lampOpen}
-              ghostSize={ghostOpen}
-            />
-          </span>
+          <span className={styles.markRow} aria-hidden />
           <h1
             id={open ? headlineId : undefined}
             className={styles.headline}
