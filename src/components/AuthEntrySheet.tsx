@@ -271,7 +271,7 @@ export default function AuthEntrySheet() {
   } = useAuthStore()
   const { signInWithGoogle } = useFirebaseAuth()
   const pathname = usePathname()
-  const landing2 = pathname === '/landing2'
+  const landing2 = pathname === '/' || pathname === '/landing2'
   const sidedSignup = landing2 || SIGNUP_DESIGN === 'two-tile'
   const { pushNotification } = useNotificationStore()
   const phoneSignals = usePhoneSignals()
@@ -365,7 +365,7 @@ export default function AuthEntrySheet() {
         signupLocale: phoneSignals?.locale || null,
         geoAtSignup: phoneSignals?.geo || null,
         signupSide: sidedSignup ? signupSide : undefined,
-        signupEntry: landing2 ? 'landing2' : undefined,
+        signupEntry: pathname === '/landing2' ? 'landing2' : undefined,
         landing2Version: landing2 ? 2 : undefined,
       })
     }
