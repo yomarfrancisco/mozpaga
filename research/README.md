@@ -42,6 +42,8 @@ pnpm research:paper
 | `pnpm research:theory:extension` | Fluid, safety-capital and service-criterion verification |
 | `pnpm research:two-clock` | Exact two-clock dependence and information checkpoint |
 | `pnpm research:two-clock:learn` | Exact learnability, overlapping-distribution and regret checkpoint |
+| `pnpm research:two-clock:limit` | Learning-limit checkpoint after the Version 5.5 review |
+| `pnpm research:two-clock:limit:smoke` | Short smoke of the learning-limit checkpoint |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
@@ -72,6 +74,7 @@ No production credentials are required.
 - [Technical report](report/value-of-information.md)
 - [Two-clock checkpoint](report/two-clock-checkpoint.md)
 - [Two-clock learnability checkpoint](report/two-clock-learnability.md)
+- [Two-clock learning-limit checkpoint](report/two-clock-learning-limit.md)
 - [Pre-review replication report](report/pre-review-replication.md)
 - [Paper methodology](PAPER_METHODOLOGY.md)
 - [Manuscript evidence register](MANUSCRIPT_EVIDENCE_REGISTER.md)

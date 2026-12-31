@@ -1,0 +1,279 @@
+{
+  "baseline": {
+    "manuscript": "Two Clocks, One Float, Version 5.5",
+    "pdfSha256": "32d56d2aaf5eb4435ef5e031e7389a210c7eed9f209229f5b4e6b2ecb7a31d1a",
+    "researchParent": "a2fe90d96014c6ec3f49b2687110c1e652590673"
+  },
+  "proved": {
+    "affinityBound": "After k adaptive deployments the history affinity equals beta^k, and the posterior learner error is at most beta^k/2.",
+    "regretBound": "The Version 5.5 bound (a-b)n/(2(1-beta)) remains valid on the stated domain once the independence sentence is replaced.",
+    "fortyTenLimit": "25/96",
+    "symmetricLimit": "If a+b=1/2 and a-b>c, the concentrating posterior learner has limiting regret 1/[8(a-b)(2-a)] per unit of cash.",
+    "asymmetricLimitExists": "The limit exists and equals (a-b)/(2-a) times the expected lifetime number of incorrect deployments. No closed form is claimed."
+  },
+  "losses": [
+    {
+      "law": "40/10",
+      "rows": [
+        {
+          "T": 2,
+          "bayes": "3/20",
+          "votes": "3/20",
+          "bayesDecimal": 0.15,
+          "votesDecimal": 0.15
+        },
+        {
+          "T": 8,
+          "bayes": "4082853/20000000",
+          "votes": "4082853/20000000",
+          "bayesDecimal": 0.20414265,
+          "votesDecimal": 0.20414265
+        },
+        {
+          "T": 40,
+          "bayes": "519356310955350060632520492829609151013/2000000000000000000000000000000000000000",
+          "votes": "519356310955350060632520492829609151013/2000000000000000000000000000000000000000",
+          "bayesDecimal": 0.25967815547767503,
+          "votesDecimal": 0.25967815547767503
+        }
+      ]
+    },
+    {
+      "law": "45/20",
+      "rows": [
+        {
+          "T": 2,
+          "bayes": "1/8",
+          "votes": "1/8",
+          "bayesDecimal": 0.125,
+          "votesDecimal": 0.125
+        },
+        {
+          "T": 8,
+          "bayes": "94949017/512000000",
+          "votes": "100663117/512000000",
+          "bayesDecimal": 0.185447298828125,
+          "votesDecimal": 0.196607650390625
+        },
+        {
+          "T": 40,
+          "bayes": "55560778731372318308664992202375458635159160254169/219902325555200000000000000000000000000000000000000",
+          "votes": "76495572160955942932753712418709240249392595785869/219902325555200000000000000000000000000000000000000",
+          "bayesDecimal": 0.2526611694128056,
+          "votesDecimal": 0.3478615879473907
+        }
+      ]
+    },
+    {
+      "law": "45/5",
+      "rows": [
+        {
+          "T": 2,
+          "bayes": "1/5",
+          "votes": "1/5",
+          "bayesDecimal": 0.2,
+          "votesDecimal": 0.2
+        },
+        {
+          "T": 8,
+          "bayes": "62541751/320000000",
+          "votes": "62541751/320000000",
+          "bayesDecimal": 0.195442971875,
+          "votesDecimal": 0.195442971875
+        },
+        {
+          "T": 40,
+          "bayes": "27709369896249588864713059771718300131457330616791/137438953472000000000000000000000000000000000000000",
+          "votes": "27709369896249588864713059771718300131457330616791/137438953472000000000000000000000000000000000000000",
+          "bayesDecimal": 0.20161220088084222,
+          "votesDecimal": 0.20161220088084222
+        }
+      ]
+    },
+    {
+      "law": "50/0",
+      "rows": [
+        {
+          "T": 2,
+          "bayes": "1/4",
+          "votes": "1/4",
+          "bayesDecimal": 0.25,
+          "votesDecimal": 0.25
+        },
+        {
+          "T": 8,
+          "bayes": "43/256",
+          "votes": "43/256",
+          "bayesDecimal": 0.16796875,
+          "votesDecimal": 0.16796875
+        },
+        {
+          "T": 40,
+          "bayes": "183251937963/1099511627776",
+          "votes": "183251937963/1099511627776",
+          "bayesDecimal": 0.16666666666696983,
+          "votesDecimal": 0.16666666666696983
+        }
+      ]
+    },
+    {
+      "law": "35/20",
+      "rows": [
+        {
+          "T": 2,
+          "bayes": "3/40",
+          "votes": "3/40",
+          "bayesDecimal": 0.075,
+          "votesDecimal": 0.075
+        },
+        {
+          "T": 8,
+          "bayes": "391273299/2560000000",
+          "votes": "393684399/2560000000",
+          "bayesDecimal": 0.152841132421875,
+          "votesDecimal": 0.153782968359375
+        },
+        {
+          "T": 40,
+          "bayes": "413927381539166970745620809979449369079720107460819/1099511627776000000000000000000000000000000000000000",
+          "votes": "426587836175320119113621401490054267028087158279919/1099511627776000000000000000000000000000000000000000",
+          "bayesDecimal": 0.3764647604286138,
+          "votesDecimal": 0.3879793768422316
+        }
+      ]
+    }
+  ],
+  "affinity": [
+    {
+      "law": "40/10",
+      "beta": 0.8,
+      "checks": [
+        {
+          "k": 0,
+          "affinity": 1,
+          "betaPower": 1,
+          "error": 0.5
+        },
+        {
+          "k": 1,
+          "affinity": 0.8,
+          "betaPower": 0.8,
+          "error": 0.2
+        },
+        {
+          "k": 2,
+          "affinity": 0.64,
+          "betaPower": 0.6400000000000001,
+          "error": 0.2
+        },
+        {
+          "k": 3,
+          "affinity": 0.5120000000000002,
+          "betaPower": 0.5120000000000001,
+          "error": 0.10400000000000004
+        },
+        {
+          "k": 4,
+          "affinity": 0.40960000000000013,
+          "betaPower": 0.4096000000000001,
+          "error": 0.10399999999999994
+        }
+      ]
+    },
+    {
+      "law": "45/20",
+      "beta": 0.8449489742783178,
+      "checks": [
+        {
+          "k": 0,
+          "affinity": 1,
+          "betaPower": 1,
+          "error": 0.5
+        },
+        {
+          "k": 1,
+          "affinity": 0.8449489742783178,
+          "betaPower": 0.8449489742783178,
+          "error": 0.25
+        },
+        {
+          "k": 2,
+          "affinity": 0.7139387691339814,
+          "betaPower": 0.7139387691339815,
+          "error": 0.175
+        },
+        {
+          "k": 3,
+          "affinity": 0.6032418306772824,
+          "betaPower": 0.6032418306772823,
+          "error": 0.1375
+        },
+        {
+          "k": 4,
+          "affinity": 0.5097085660725442,
+          "betaPower": 0.5097085660725444,
+          "error": 0.10450000000000001
+        }
+      ]
+    }
+  ],
+  "symmetric": [
+    {
+      "a": "7/20",
+      "b": "3/20",
+      "errors": "25/8",
+      "limit": "25/66"
+    },
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "errors": "25/18",
+      "limit": "25/96"
+    },
+    {
+      "a": "9/20",
+      "b": "1/20",
+      "errors": "25/32",
+      "limit": "25/124"
+    },
+    {
+      "a": "1/2",
+      "b": "0",
+      "errors": "1/2",
+      "limit": "1/6"
+    }
+  ],
+  "fortyTen": {
+    "errors": "25/18",
+    "slope": "5/8",
+    "limit": "25/96",
+    "horizon": 40,
+    "loss": "519356310955350060632520492829609151013/2000000000000000000000000000000000000000",
+    "lossDecimal": 0.25967815547767503,
+    "gapToLimit": 0.0007385111889916363
+  },
+  "asymmetricNumerical": [],
+  "comparison": {
+    "n1": {
+      "T": 12,
+      "learner": "300283513791/40000000000",
+      "optimal": "300283513791/40000000000",
+      "equal": true
+    },
+    "n2": [
+      {
+        "n": 2,
+        "T": 12,
+        "informed": "755260236/48828125",
+        "optimal": "74160363265169138521/4882812500000000000",
+        "split": "139330020775224696817/9765625000000000000",
+        "learner": "300283513791/20000000000",
+        "gapsPerUnit": {
+          "optimal": 0.13984361828668024,
+          "learner": 0.226776971865,
+          "split": 0.6001677529484956
+        }
+      }
+    ]
+  }
+}
