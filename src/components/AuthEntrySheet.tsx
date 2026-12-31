@@ -366,7 +366,7 @@ export default function AuthEntrySheet() {
         geoAtSignup: phoneSignals?.geo || null,
         signupSide: sidedSignup ? signupSide : undefined,
         signupEntry: pathname === '/landing2' ? 'landing2' : undefined,
-        landing2Version: landing2 ? 2 : undefined,
+        landing2Version: landing2 ? 3 : undefined,
       })
     }
 

@@ -67,7 +67,7 @@
 }
 
 .switchedOff .tileTint {
-  background: rgba(14, 12, 10, 0.93);
+  background: rgba(14, 12, 10, 0.85);
 }
 
 .switchedOff .tileOpen .tileTint {
@@ -197,7 +197,7 @@
 }
 
 .switchedOff .stripMark {
-  opacity: 0.3;
+  opacity: 0.55;
 }
 
 .phoneFieldWrap {

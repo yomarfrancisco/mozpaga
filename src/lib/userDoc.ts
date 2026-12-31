@@ -38,7 +38,7 @@ export interface UserDocument {
   geoAtSignup?: { lat: number; lng: number; accuracyM?: number } | null
   signupSide?: 'settle' | 'supply' | null
   signupEntry?: 'landing2' | null
-  landing2Version?: 2 | null
+  landing2Version?: 2 | 3 | null
   // Trust scoring
   trustLevel: number // 0-100
   trustFlags?: string[] | null
@@ -156,7 +156,7 @@ export async function ensureUserDocument(user: User): Promise<void> {
     geoAtSignup: { lat: number; lng: number; accuracyM?: number } | null
     signupSide?: 'settle' | 'supply'
     signupEntry?: 'landing2'
-    landing2Version?: 2
+    landing2Version?: 2 | 3
   } | null = null
 
   if (typeof window !== 'undefined') {

@@ -38,8 +38,8 @@ interface AuthState {
     signupSide?: 'settle' | 'supply'
     /** Present when the visitor signed up through /landing2 */
     signupEntry?: 'landing2'
-    /** Dimmed-strip two-tile sign-up layout. 2 is the current version. */
-    landing2Version?: 2
+    /** Dimmed-strip two-tile sign-up layout. 3 is the current version. */
+    landing2Version?: 2 | 3
   } | null
   openAuth: () => void // Opens entry sheet
   closeAuth: () => void // Closes entry sheet
