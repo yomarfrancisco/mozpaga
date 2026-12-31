@@ -97,7 +97,7 @@ The checkpoint theorems use levels 1 and 2, and a common shock that makes every 
 
 The central comparison is path-level marginal information against path-level joint information, on the same physical network.
 
-A marginal-informed agent is not denied feedback that the physical system would reveal. The known-parameter comparison used below withholds the latent assignment before any paired outcome is observed. If paired outcomes are later observed, dependence can be learned even by an agent whose current summary uses only marginal means. That later learning question belongs to the next stage.
+A marginal-informed agent is not denied feedback that the physical system would reveal. The known-parameter comparison withholds the latent assignment before any paired outcome is observed. If the assignment is renewed on every deployment, that comparison gives rate \(4/7\) against \(2/3\). If the assignment is persistent and paired outcomes are observed, a rational agent can learn, and a non-learning restriction is not the optimal policy. The learnability checkpoint records that later comparison.
 
 ## 8. Reduction to Version 4
 

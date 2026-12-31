@@ -78,7 +78,7 @@ Status. Established single-resource result.
 
 What it proves. For bivariate laws with fixed marginals, greater concordance is equivalent to pointwise dominance of the joint distribution functions (Theorem 1). Expectations of superadditive functions are monotone in that order.
 
-Overlap. \(\max(c,r)\) is supermodular, hence superadditive. With fixed marginals, greater concordance of \((C,R)\) lowers \(\mathbb E[\max(C,R)]\).
+Overlap. \(\max(c,r)\) is submodular and \(\min(c,r)\) is supermodular. With fixed marginals, greater concordance of \((C,R)\) lowers \(\mathbb E[\max(C,R)]\).
 
 Does it imply our results? It implies the single-unit dependence ranking. It does not by itself give the finite-inventory mismatch formula or the information value.
 
@@ -150,7 +150,7 @@ These are the candidate distinctive claims. They are specialised applications of
 | Claim | Classification |
 |---|---|
 | \(L=\lambda W\) | Established |
-| Concordance lowers \(\mathbb E[\max(C,R)]\) for fixed marginals | Straightforward corollary of Tchen / supermodular order |
+| Concordance lowers \(\mathbb E[\max(C,R)]\) for fixed marginals | Straightforward corollary of Tchen, using submodularity of \(\max\) |
 | Single-unit rates \(2/3\) and \(1/2\) | Straightforward corollary |
 | Simultaneous consumption of two resources | Established in loss networks and multi-resource reusable allocation |
 | Two-window identity \(\mathbb E[Y]=(\mathbb E X_C+\mathbb E X_R-\mathbb E\|X_C-X_R\|)/2\) | Elementary identity; the settlement interpretation is the application |

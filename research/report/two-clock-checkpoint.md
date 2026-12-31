@@ -2,6 +2,8 @@
 
 Sections 0–4 only. Private research record. Not a public performance claim.
 
+Correction note. The learnability checkpoint corrects four statements in the original text: the rate increment is \(2/21\), not \(1/21\); \(\max(C,R)\) is submodular; the five information structures are distinct; and \(\rho\) selects an environment rather than a fraction of transactions. Historical numerical files `checkpoint.json` and `checkpoint-smoke.json` are preserved. Corrected denominators and the regime-flip valuation error are in `research/results/two-clock/learnability.json`.
+
 Branch: `research/two-clock-information`, created from the fluid extension `903acf67da05816f093fc32d65af719f963cc0a2`.
 
 Ancestry, oldest to newest:
@@ -37,7 +39,7 @@ Supporting notes:
 
 The strongest proved result is the combination of T2, T6, T7 and T10.
 
-Identical marginal customer and recovery clocks do not determine throughput. With \(K=H=1\), the aligned environment settles at rate \(2/3\) and the crossed environment at rate \(1/2\). In the two-window model, independent invoice shocks make the relative gap vanish as \(O(n^{-1/2})\), while a common crossed shock keeps window-2 throughput at 0 and the relative gap at \(1/2\). On a common network with identical known marginals and hidden path types, joint-clock information raises the optimal single-unit rate from \(4/7\) to \(2/3\).
+Identical marginal customer and recovery clocks do not determine throughput. With \(K=H=1\), the aligned environment settles at rate \(2/3\) and the crossed environment at rate \(1/2\). In the two-window model, independent invoice shocks make the window-2 gap divided by opening capital vanish as \(O(n^{-1/2})\), while a common crossed shock keeps window-2 throughput at 0. Against aligned window-2 throughput the shortfall is then \(100\%\). On a common network with identical known marginals and a hidden assignment renewed on every deployment, joint-clock information raises the optimal single-unit rate from \(4/7\) to \(2/3\). The increment is \(2/21\), a \(16.67\%\) improvement over \(4/7\).
 
 Proofs are in Section 3 below. The exact solver reproduces the numerical identities.
 
@@ -59,7 +61,7 @@ Relative gap: \((2/3-1/2)/(1/2)=1/3\).
 
 Both environments have \(\mathbb E[C]=\mathbb E[R]=1.5\) and the same marginal laws.
 
-Because \(\max(c,r)\) is supermodular, Tchen’s concordance order yields T4.
+The function \(\max(c,r)\) is submodular and \(\min(c,r)\) is supermodular. Tchen’s concordance order therefore lowers \(\mathbb E[\max(C,R)]\) when the marginals are fixed and concordance rises. Under the established two-window assumptions, positive dependence weakly improves throughput. The improvement can be zero when one resource is sufficiently slack. This ranking is not extended here to arbitrary dynamic networks.
 
 ### 3.2 Two-window mismatch
 
@@ -77,7 +79,7 @@ so
 
 Aligned independent law: \(X_C=X_R\sim\mathrm{Bin}(n,1/2)\), so \(\mathbb E[Y]=n/2\).
 Crossed independent law: \(X_R=n-X_C\), so \(Y=\min(B_n,n-B_n)\) with \(B_n\sim\mathrm{Bin}(n,1/2)\).
-The mismatch \(\mathbb E|2B_n-n|\) is \(\Theta(\sqrt n)\). Hence the absolute window-2 gap is \(\Theta(\sqrt n)\) and the relative gap is \(O(n^{-1/2})\).
+The mismatch \(\mathbb E|2B_n-n|\) is \(\Theta(\sqrt n)\). Hence the absolute window-2 gap is \(\Theta(\sqrt n)\). Dividing that gap by opening capital \(n\) gives a quantity of order \(O(n^{-1/2})\). That ratio is not the only relative comparison. The same absolute gap must also be reported against informed window-2 throughput, uninformed window-2 throughput where that denominator is positive, total informed horizon throughput, and total uninformed horizon throughput.
 
 Exact values from the solver:
 
@@ -89,9 +91,9 @@ Exact values from the solver:
 | 128 | 64 | 59.495 | 0.035 | 0 |
 
 Common aligned shock: with probability \(1/2\) every unit releases, otherwise none do, so \(\mathbb E[Y]=n/2\).
-Common crossed shock: one clock releases all units and the other releases none, so \(Y=0\). The relative gap remains \(1/2\).
+Common crossed shock: one clock releases all units and the other releases none, so \(Y=0\). The absolute window-2 gap is \(n/2\). Divided by opening capital the gap is \(1/2\). Divided by informed window-2 throughput the shortfall is \(100\%\). The uninformed window-2 denominator is zero, so that ratio is undefined. Divided by total informed horizon throughput \(1.5n\) the gap is \(1/3\). Relative improvement over total uninformed horizon throughput \(n\) is \(1/2\).
 
-If a common shock occurs with probability \(\rho\) and otherwise invoices are independent, the window-2 gap is the corresponding mixture. At \(n=64\), the relative gap rises from \(0.050\) at \(\rho=0\) to \(0.500\) at \(\rho=1\).
+The parameter \(\rho\) is the probability that a common-shock environment is selected instead of an independent-invoice environment. The window-2 gap is the linear mixture of the two environment gaps. This is not a model in which a fraction \(\rho\) of transactions experiences a shared shock. At \(n=64\), the gap divided by opening capital rises from \(0.050\) at \(\rho=0\) to \(0.500\) at \(\rho=1\).
 
 ### 3.3 Unequal resources
 
@@ -108,10 +110,18 @@ The conjecture is not proved for many windows, routing, or endogenous congestion
 Physical network: two paths, \(K=H=1\), continuous demand. One path has the aligned law and one has the crossed law. The assignment is random and independent of path labels. Both paths have the same marginals.
 
 The joint-informed agent selects the aligned path and earns rate \(2/3\).
-The marginal-informed agent knows the two identical marginal laws and the prior, but not the assignment. Every path choice has expected holding time \(1.75\), hence rate \(4/7\).
-The incremental rate is \(2/3-4/7=1/21\).
 
-This is a known-parameter comparison before paired outcomes are observed. It is not a comparison of two heuristics. If the agent later observes paired \((C,R)\) outcomes, the joints become learnable. The permanent value of a joint model after complete paired observation is a later question.
+Five information structures must be kept distinct.
+
+1. Known aligned path: rate \(2/3\).
+2. Hidden assignment independently renewed on every deployment: every path choice has expected holding time \(1.75\), hence rate \(4/7\).
+3. Persistent assignment, one permanently selected unknown path, and no learning: the expected long-run rate is \(\frac12(2/3+1/2)=7/12\).
+4. Persistent assignment, independent uniform path selection on every deployment, and no learning: rate \(4/7\).
+5. Persistent assignment, observable fully revealing paired outcomes, and rational learning: after identification the long-run rate is \(2/3\).
+
+The increment \(2/3-4/7=2/21\) compares the known aligned path with the renewed hidden assignment. A restricted non-learning policy is not the optimal marginal-informed agent once paired outcomes are observable.
+
+This checkpoint’s original comparison is a known-parameter comparison before paired outcomes are observed. The later learnability checkpoint studies what happens after those outcomes arrive.
 
 When \(K=2n\) and \(H=n\), both agents face the same customer-release law, and the incremental value is zero.
 
@@ -125,7 +135,7 @@ When \(K=2n\) and \(H=n\), both agents face the same customer-release law, and t
 
 4. **Does the dependence effect disappear as the desk grows?** The relative effect disappears under independent invoice shocks. The absolute mismatch still grows like \(\sqrt n\).
 
-5. **Can common bank shocks preserve a first-order effect?** Yes. Under a common crossed shock the relative window-2 gap remains \(1/2\) for every \(n\).
+5. **Can common bank shocks preserve a first-order effect?** Yes. Under a common crossed shock, window-2 throughput is 0 against aligned throughput \(n/2\). The shortfall relative to aligned window-2 throughput is \(100\%\). The gap divided by opening capital remains \(1/2\).
 
 6. **Binding-clock conjecture.** It holds in the two-window model under the slack conditions in Section 3.3. It is not established for many windows or routing. A counterexample to a naive always-binding rule is the balanced case \(K=H=n\), where neither clock is slack and both joints matter.
 
