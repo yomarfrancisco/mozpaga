@@ -39,7 +39,7 @@ const LANDING2_COPY = {
     rest: "Dollars delivered where banks and stablecoins can't.",
   },
   supply: {
-    headline: ['Stablecoins in.', 'US$ deployed.'] as const,
+    headline: ['USDC in.', 'USD deployed.'] as const,
     lead: 'For agents.',
     rest: 'Programmable liquidity for closed-currency markets.',
   },
