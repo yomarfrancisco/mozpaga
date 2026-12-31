@@ -5,6 +5,7 @@
   "specification": "manuscript-v2-ledger",
   "version3FrozenAt": "b0a7d049",
   "phase1Commit": "81baa8ee",
+  "identifyCommit": "39406b4e",
   "streams": 24,
   "orders": 24,
   "note": "Version 3 paper outputs and Phase 1 results are unchanged. This pass explains the 80.88 interaction, repairs informed benchmarks, and separates information from policy quality on development seeds only.",

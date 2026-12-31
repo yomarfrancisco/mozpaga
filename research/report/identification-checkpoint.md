@@ -22,7 +22,7 @@ pnpm research:identify:smoke
 |---|---|
 | Version 3 manuscript evidence | `b0a7d049` |
 | Phase 1 identification repairs | `81baa8ee` |
-| This additional pass | recorded after this note is committed on `research/identification-checkpoint` |
+| This additional pass | `39406b4e` |
 
 ## 1. The 80.88 interaction
 
