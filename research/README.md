@@ -52,6 +52,8 @@ pnpm research:paper
 | `pnpm research:two-clock:v58:smoke` | Short smoke of the Version 5.8 verification |
 | `pnpm research:two-clock:capital` | Two-window float theorem, capital equivalence and bounded recycling check |
 | `pnpm research:two-clock:capital:smoke` | Short smoke of the capital-equivalence checkpoint |
+| `pnpm research:two-clock:v61` | Version 6.1 dependent-path, long-run capital and certificate checkpoint |
+| `pnpm research:two-clock:v61:smoke` | Short smoke of the Version 6.1 checkpoint |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.

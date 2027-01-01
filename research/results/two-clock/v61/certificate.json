@@ -1,0 +1,73 @@
+{
+  "smoke": false,
+  "late_table": {
+    "0,0": 4,
+    "0,1": 17,
+    "0,2": 4,
+    "1,0": 17,
+    "1,1": 16,
+    "1,2": 17,
+    "2,0": 4,
+    "2,1": 17,
+    "2,2": 4
+  },
+  "contraction": "71/100",
+  "reviewer_script_used_as_sole_check": false,
+  "certificates": [
+    {
+      "K": "119867/100000",
+      "N": 100000,
+      "scale": 10000000000000,
+      "iterations": 57,
+      "lower": "24999990732679/40000000000000",
+      "upper": "19531242761323/31250000000000",
+      "lower_float": 0.624999768316975,
+      "upper_float": 0.624999768362336
+    },
+    {
+      "K": "29967/25000",
+      "N": 100000,
+      "scale": 10000000000000,
+      "iterations": 57,
+      "lower": "25000062713109/40000000000000",
+      "upper": "62500156787309/100000000000000",
+      "lower_float": 0.625001567827725,
+      "upper_float": 0.62500156787309
+    }
+  ],
+  "linearity_witness": {
+    "K": "599/500",
+    "N": 500,
+    "scale": 1000000000,
+    "iterations": 40,
+    "lower": "15621978809/25000000000",
+    "upper": "312439601/500000000",
+    "lower_float": 0.62487915236,
+    "upper_float": 0.624879202,
+    "midpoint": {
+      "knot_min": "15621978809/25000000000",
+      "knot_max": "312439601/500000000",
+      "half_min": "62487915271/100000000000",
+      "half_max": "999806723/1600000000",
+      "half_inside_knot_range": true
+    },
+    "breakpoints": {
+      "crossings": [
+        "99/500",
+        "99/250"
+      ],
+      "crossings_on_knot_grid": true,
+      "branch_preimages_on_knot_grid": true
+    }
+  },
+  "saving": {
+    "K_U_lower_strict": "119867/100000",
+    "K_U_upper": "119868/100000",
+    "saving_above": "19867/119867",
+    "saving_at_most": "4967/29967",
+    "saving_above_percent": 16.574203075074873,
+    "saving_at_most_percent": 16.574899055627856,
+    "rounded_percent": "16.57"
+  },
+  "classification": "computer-assisted enclosure at target 5/8"
+}

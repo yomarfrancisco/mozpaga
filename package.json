@@ -42,6 +42,8 @@
     "research:two-clock:v58:smoke": "python3 research/scripts/two-clock-v58.py --smoke && python3 research/scripts/two-clock-v58-general.py --smoke && python3 research/scripts/two-clock-v58-desk.py --smoke",
     "research:two-clock:capital": "python3 research/scripts/two-clock-capital.py && python3 research/scripts/two-clock-capital-recycle.py && python3 research/scripts/two-clock-capital-figures.py",
     "research:two-clock:capital:smoke": "python3 research/scripts/two-clock-capital.py --smoke && python3 research/scripts/two-clock-capital-recycle.py --smoke && python3 research/scripts/two-clock-capital-figures.py --smoke",
+    "research:two-clock:v61": "python3 research/scripts/two-clock-v61.py",
+    "research:two-clock:v61:smoke": "python3 research/scripts/two-clock-v61.py --smoke",
     "replay:cycle": "tsx functions/src/vault/replayCapitalCycleCli.ts",
     "test:payout-journey": "tsx --test functions/src/treasury/payoutJourneyPlan.test.ts src/lib/payoutJourney/journeyStream.test.ts",
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",

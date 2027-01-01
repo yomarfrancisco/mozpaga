@@ -1,0 +1,295 @@
+{
+  "smoke": false,
+  "state_reduction": [
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "667/100",
+      "smaller_balance": "667/100"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "5267/800",
+      "smaller_balance": "5267/800"
+    },
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "162/25",
+      "smaller_balance": "162/25"
+    },
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "2491/400",
+      "smaller_balance": "2491/400"
+    },
+    {
+      "K": 5,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "4201/625",
+      "smaller_balance": "4201/625"
+    },
+    {
+      "K": 5,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "4201/625",
+      "smaller_balance": "4201/625"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 2,
+      "informed": true,
+      "pair": "28/5",
+      "smaller_balance": "28/5"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 2,
+      "informed": false,
+      "pair": "129/25",
+      "smaller_balance": "129/25"
+    },
+    {
+      "K": 2,
+      "H": 3,
+      "T": 4,
+      "informed": true,
+      "pair": "1423309/250000",
+      "smaller_balance": "1423309/250000"
+    },
+    {
+      "K": 2,
+      "H": 3,
+      "T": 4,
+      "informed": false,
+      "pair": "1423309/250000",
+      "smaller_balance": "1423309/250000"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 4,
+      "informed": true,
+      "pair": "169447/20000",
+      "smaller_balance": "169447/20000"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 4,
+      "informed": false,
+      "pair": "1324211/160000",
+      "smaller_balance": "1324211/160000"
+    },
+    {
+      "K": 6,
+      "H": 4,
+      "T": 3,
+      "informed": true,
+      "pair": "11179/1250",
+      "smaller_balance": "11179/1250"
+    },
+    {
+      "K": 6,
+      "H": 4,
+      "T": 3,
+      "informed": false,
+      "pair": "11179/1250",
+      "smaller_balance": "11179/1250"
+    }
+  ],
+  "prior_equal_split_full_deployment": [
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "value": "2491/400"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "value": "5267/800"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 3,
+      "value": "20841/2500"
+    }
+  ],
+  "three_window": {
+    "opening_value": "667/100",
+    "free_balances": [
+      2,
+      2
+    ],
+    "split_last_two_windows": "99/25",
+    "concentrate_last_two_windows": "39/10",
+    "repeated_current_rule": "16629/2500",
+    "failing_decision": "At free balances (2,2) with two windows left, the current-balance rule sends both units to A. Splitting one unit to each path funds 99/25 rather than 39/10."
+  },
+  "imbalance_bound": {
+    "checked": 1210,
+    "smallest_gap": "0",
+    "worst": [
+      "A-then-B",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "funding_bound_checks": 486,
+  "long_run_implications": [
+    {
+      "K": "99/100",
+      "bound": "1241/2000"
+    },
+    {
+      "K": "9/10",
+      "bound": "29/50"
+    },
+    {
+      "K": "1/2",
+      "bound": "2/5"
+    }
+  ],
+  "frontier": [
+    {
+      "K": "1",
+      "prior_lower": "29239700889/50000000000",
+      "prior_upper": "584797157/1000000000",
+      "prior_lower_float": 0.58479401778,
+      "prior_upper_float": 0.584797157,
+      "informed_concentration_lower": "781249997/1250000000",
+      "informed_concentration_upper": "156250001/250000000",
+      "informed_concentration_lower_float": 0.6249999976,
+      "informed_concentration_diagnostic": 0.630859374992168,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "21/20",
+      "prior_lower": "29779380671/50000000000",
+      "prior_upper": "59558981/100000000",
+      "prior_lower_float": 0.59558761342,
+      "prior_upper_float": 0.59558981,
+      "informed_concentration_lower": "6272147233/10000000000",
+      "informed_concentration_upper": "196004603/312500000",
+      "informed_concentration_lower_float": 0.6272147233,
+      "informed_concentration_diagnostic": 0.6330491980418261,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "11/10",
+      "prior_lower": "30302781029/50000000000",
+      "prior_upper": "303028433/500000000",
+      "prior_lower_float": 0.60605562058,
+      "prior_upper_float": 0.606056866,
+      "informed_concentration_lower": "6294294491/10000000000",
+      "informed_concentration_upper": "3147147271/5000000000",
+      "informed_concentration_lower_float": 0.6294294491,
+      "informed_concentration_diagnostic": 0.6352390210914829,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "23/20",
+      "prior_lower": "61597388229/100000000000",
+      "prior_upper": "615974459/1000000000",
+      "prior_lower_float": 0.61597388229,
+      "prior_upper_float": 0.615974459,
+      "informed_concentration_lower": "3158220873/5000000000",
+      "informed_concentration_upper": "631644179/1000000000",
+      "informed_concentration_lower_float": 0.6316441746,
+      "informed_concentration_diagnostic": 0.6374288440179738,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "6/5",
+      "prior_lower": "976935809/1562500000",
+      "prior_upper": "625239159/1000000000",
+      "prior_lower_float": 0.62523891776,
+      "prior_upper_float": 0.625239159,
+      "informed_concentration_lower": "198080903/312500000",
+      "informed_concentration_upper": "3169294467/5000000000",
+      "informed_concentration_lower_float": 0.6338588896,
+      "informed_concentration_diagnostic": 0.6396186599563978,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "5/4",
+      "prior_lower": "7925097343/12500000000",
+      "prior_upper": "634007887/1000000000",
+      "prior_lower_float": 0.63400778744,
+      "prior_upper_float": 0.634007887,
+      "informed_concentration_lower": "636073423/1000000000",
+      "informed_concentration_upper": "1272146851/2000000000",
+      "informed_concentration_lower_float": 0.636073423,
+      "informed_concentration_diagnostic": 0.64180834313461,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "13/10",
+      "prior_lower": "32078520787/50000000000",
+      "prior_upper": "641570441/1000000000",
+      "prior_lower_float": 0.64157041574,
+      "prior_upper_float": 0.641570441,
+      "informed_concentration_lower": "6382858709/10000000000",
+      "informed_concentration_upper": "398928671/625000000",
+      "informed_concentration_lower_float": 0.6382858709,
+      "informed_concentration_diagnostic": 0.6439963570202678,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "27/20",
+      "prior_lower": "6480177207/10000000000",
+      "prior_upper": "25920709/40000000",
+      "prior_lower_float": 0.6480177207,
+      "prior_upper_float": 0.648017725,
+      "informed_concentration_lower": "6404906349/10000000000",
+      "informed_concentration_upper": "51239251/80000000",
+      "informed_concentration_lower_float": 0.6404906349,
+      "informed_concentration_diagnostic": 0.646177695739572,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "7/5",
+      "prior_lower": "130609392129/200000000000",
+      "prior_upper": "653046963/1000000000",
+      "prior_lower_float": 0.653046960645,
+      "prior_upper_float": 0.653046963,
+      "informed_concentration_lower": "3213400157/5000000000",
+      "informed_concentration_upper": "6426800329/10000000000",
+      "informed_concentration_lower_float": 0.6426800314,
+      "informed_concentration_diagnostic": 0.6483456841261707,
+      "grid": 400,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    }
+  ],
+  "informed_rate_at_capital_one": "5/8",
+  "frontier_limit": "Concentration is feasible, so its residual lower bound is a lower bound on informed throughput. It is not proved optimal for K>1. The grid rollout is retained only as a diagnostic.",
+  "claude_long_run_script_supplied": false
+}

@@ -1,0 +1,955 @@
+{
+  "smoke": true,
+  "claude_script_supplied": false,
+  "cases": 534,
+  "formula_failures": 0,
+  "premium_or_selection_failures": 0,
+  "partial_deployment_strictly_better": 0,
+  "largest_discrepancy": "0",
+  "discrepancies": [],
+  "tie": {
+    "K": "150",
+    "H": "100",
+    "shortfall_25": "0",
+    "shortfall_40": "0",
+    "shortfall_50": "0",
+    "optimal_y_min": "25",
+    "optimal_y_max": "50",
+    "informed_value": "150",
+    "reviewer_claim_both_40_and_50": true,
+    "complete_informed_interval": "[25,50]",
+    "curve": [
+      {
+        "y": "0",
+        "shortfall": "5"
+      },
+      {
+        "y": "5",
+        "shortfall": "4"
+      },
+      {
+        "y": "10",
+        "shortfall": "3"
+      },
+      {
+        "y": "15",
+        "shortfall": "2"
+      },
+      {
+        "y": "20",
+        "shortfall": "1"
+      },
+      {
+        "y": "25",
+        "shortfall": "0"
+      },
+      {
+        "y": "30",
+        "shortfall": "0"
+      },
+      {
+        "y": "35",
+        "shortfall": "0"
+      },
+      {
+        "y": "40",
+        "shortfall": "0"
+      },
+      {
+        "y": "45",
+        "shortfall": "0"
+      },
+      {
+        "y": "50",
+        "shortfall": "0"
+      },
+      {
+        "y": "55",
+        "shortfall": "3/2"
+      },
+      {
+        "y": "60",
+        "shortfall": "3"
+      },
+      {
+        "y": "65",
+        "shortfall": "9/2"
+      },
+      {
+        "y": "70",
+        "shortfall": "6"
+      },
+      {
+        "y": "75",
+        "shortfall": "15/2"
+      },
+      {
+        "y": "80",
+        "shortfall": "10"
+      },
+      {
+        "y": "85",
+        "shortfall": "25/2"
+      },
+      {
+        "y": "90",
+        "shortfall": "15"
+      },
+      {
+        "y": "95",
+        "shortfall": "35/2"
+      },
+      {
+        "y": "100",
+        "shortfall": "20"
+      }
+    ]
+  },
+  "outside_assumptions": [
+    {
+      "law": "unequal-margins",
+      "clock_exchange": false,
+      "imbalance_symmetry": false,
+      "margin_A": {
+        "(1, 1)": "1/5",
+        "(1, 0)": "2/5",
+        "(0, 1)": "1/5",
+        "(0, 0)": "1/5"
+      },
+      "shortfall_enum": "3/10",
+      "independent_formula": "7/25",
+      "formula_holds": false
+    },
+    {
+      "law": "asymmetric-dependence",
+      "clock_exchange": false,
+      "imbalance_symmetry": false,
+      "margin_A": {
+        "(1, 1)": "2/5",
+        "(1, 0)": "1/10",
+        "(0, 1)": "1/10",
+        "(0, 0)": "2/5"
+      },
+      "shortfall_enum": "1/10",
+      "independent_formula": "7/25",
+      "formula_holds": false
+    }
+  ],
+  "records": [
+    {
+      "law": "independent-40-10",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "2/3",
+      "H": "1",
+      "informed": "74/75",
+      "prior": "74/75",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "3/4",
+      "H": "1",
+      "informed": "11/10",
+      "prior": "17/16",
+      "premium": "3/80",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "1/4"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "1",
+      "H": "1",
+      "informed": "7/5",
+      "prior": "129/100",
+      "premium": "11/100",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "4/3",
+      "H": "1",
+      "informed": "22/15",
+      "prior": "17/12",
+      "premium": "1/20",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "3/2",
+      "H": "1",
+      "informed": "37/25",
+      "prior": "37/25",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "independent-40-10",
+      "K": "3/2",
+      "H": "1",
+      "informed": "37/25",
+      "prior": "37/25",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "2/3",
+      "H": "1",
+      "informed": "1",
+      "prior": "1",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/6",
+        "2/9",
+        "1/4",
+        "1/3"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "3/4",
+      "H": "1",
+      "informed": "9/8",
+      "prior": "87/80",
+      "premium": "3/80",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "1/4"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "1",
+      "H": "1",
+      "informed": "7/5",
+      "prior": "27/20",
+      "premium": "1/20",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "4/3",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "29/20",
+      "premium": "1/20",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "chatgpt-40-10",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "2/3",
+      "H": "1",
+      "informed": "59/60",
+      "prior": "59/60",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/6",
+        "2/9",
+        "1/4",
+        "1/3"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "3/4",
+      "H": "1",
+      "informed": "11/10",
+      "prior": "17/16",
+      "premium": "3/80",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "1/4"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "1",
+      "H": "1",
+      "informed": "7/5",
+      "prior": "13/10",
+      "premium": "1/10",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "4/3",
+      "H": "1",
+      "informed": "22/15",
+      "prior": "17/12",
+      "premium": "1/20",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "3/2",
+      "H": "1",
+      "informed": "59/40",
+      "prior": "59/40",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "positive-dependence",
+      "K": "3/2",
+      "H": "1",
+      "informed": "59/40",
+      "prior": "59/40",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "2/3",
+      "H": "1",
+      "informed": "1",
+      "prior": "1",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "3/4",
+      "H": "1",
+      "informed": "179/160",
+      "prior": "173/160",
+      "premium": "3/80",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "1/4"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "1",
+      "H": "1",
+      "informed": "7/5",
+      "prior": "53/40",
+      "premium": "3/40",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "4/3",
+      "H": "1",
+      "informed": "179/120",
+      "prior": "173/120",
+      "premium": "1/20",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "negative-dependence",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "2/3",
+      "H": "1",
+      "informed": "1",
+      "prior": "1",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "0",
+        "1/12",
+        "1/6",
+        "2/9",
+        "1/4",
+        "1/3"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "3/4",
+      "H": "1",
+      "informed": "9/8",
+      "prior": "17/16",
+      "premium": "1/16",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "3/32",
+        "3/16",
+        "1/4"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "1",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "5/4",
+      "premium": "1/4",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "4/3",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "17/12",
+      "premium": "1/12",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "degenerate-half-zero",
+      "K": "3/2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "0",
+      "H": "1",
+      "informed": "0",
+      "prior": "0",
+      "premium": "0",
+      "selected_y": "0",
+      "optimal_y": [
+        "0"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "1/2",
+      "H": "1",
+      "informed": "3/4",
+      "prior": "3/4",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "0",
+        "1/16",
+        "1/8",
+        "1/6",
+        "3/16",
+        "1/4",
+        "5/16",
+        "1/3",
+        "3/8",
+        "7/16",
+        "1/2"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "2/3",
+      "H": "1",
+      "informed": "59/60",
+      "prior": "59/60",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "3/4",
+      "H": "1",
+      "informed": "17/16",
+      "prior": "17/16",
+      "premium": "0",
+      "selected_y": "1/4",
+      "optimal_y": [
+        "1/4",
+        "9/32",
+        "3/8",
+        "15/32",
+        "1/2"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "1",
+      "H": "1",
+      "informed": "13/10",
+      "prior": "13/10",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "4/3",
+      "H": "1",
+      "informed": "17/12",
+      "prior": "17/12",
+      "premium": "0",
+      "selected_y": "1/3",
+      "optimal_y": [
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "3/2",
+      "H": "1",
+      "informed": "59/40",
+      "prior": "59/40",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "2",
+      "H": "1",
+      "informed": "3/2",
+      "prior": "3/2",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "0",
+        "1/8",
+        "1/4",
+        "1/3",
+        "3/8",
+        "1/2",
+        "5/8",
+        "2/3",
+        "3/4",
+        "7/8",
+        "1"
+      ]
+    },
+    {
+      "law": "equal-types",
+      "K": "3/2",
+      "H": "1",
+      "informed": "59/40",
+      "prior": "59/40",
+      "premium": "0",
+      "selected_y": "1/2",
+      "optimal_y": [
+        "1/2"
+      ]
+    }
+  ]
+}

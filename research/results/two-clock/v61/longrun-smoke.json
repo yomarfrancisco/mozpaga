@@ -1,0 +1,169 @@
+{
+  "smoke": true,
+  "state_reduction": [
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "667/100",
+      "smaller_balance": "667/100"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "5267/800",
+      "smaller_balance": "5267/800"
+    },
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "162/25",
+      "smaller_balance": "162/25"
+    },
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "2491/400",
+      "smaller_balance": "2491/400"
+    },
+    {
+      "K": 5,
+      "H": 3,
+      "T": 3,
+      "informed": true,
+      "pair": "4201/625",
+      "smaller_balance": "4201/625"
+    },
+    {
+      "K": 5,
+      "H": 3,
+      "T": 3,
+      "informed": false,
+      "pair": "4201/625",
+      "smaller_balance": "4201/625"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 2,
+      "informed": true,
+      "pair": "28/5",
+      "smaller_balance": "28/5"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 2,
+      "informed": false,
+      "pair": "129/25",
+      "smaller_balance": "129/25"
+    }
+  ],
+  "prior_equal_split_full_deployment": [
+    {
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "value": "2491/400"
+    },
+    {
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "value": "5267/800"
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "T": 3,
+      "value": "20841/2500"
+    }
+  ],
+  "three_window": {
+    "opening_value": "667/100",
+    "free_balances": [
+      2,
+      2
+    ],
+    "split_last_two_windows": "99/25",
+    "concentrate_last_two_windows": "39/10",
+    "repeated_current_rule": "16629/2500",
+    "failing_decision": "At free balances (2,2) with two windows left, the current-balance rule sends both units to A. Splitting one unit to each path funds 99/25 rather than 39/10."
+  },
+  "imbalance_bound": {
+    "checked": 1210,
+    "smallest_gap": "0",
+    "worst": [
+      "A-then-B",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "funding_bound_checks": 486,
+  "long_run_implications": [
+    {
+      "K": "99/100",
+      "bound": "1241/2000"
+    },
+    {
+      "K": "9/10",
+      "bound": "29/50"
+    },
+    {
+      "K": "1/2",
+      "bound": "2/5"
+    }
+  ],
+  "frontier": [
+    {
+      "K": "1",
+      "prior_lower": "730894919/1250000000",
+      "prior_upper": "58490713/100000000",
+      "prior_lower_float": 0.5847159352,
+      "prior_upper_float": 0.58490713,
+      "informed_concentration_lower": "156249733/250000000",
+      "informed_concentration_upper": "31250089/50000000",
+      "informed_concentration_lower_float": 0.624998932,
+      "informed_concentration_diagnostic": 0.6367183215439332,
+      "grid": 200,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "6/5",
+      "prior_lower": "6252257987/10000000000",
+      "prior_upper": "62525893/100000000",
+      "prior_lower_float": 0.6252257987,
+      "prior_upper_float": 0.62525893,
+      "informed_concentration_lower": "633858303/1000000000",
+      "informed_concentration_upper": "63385989/100000000",
+      "informed_concentration_lower_float": 0.633858303,
+      "informed_concentration_diagnostic": 0.6453781662193596,
+      "grid": 200,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    },
+    {
+      "K": "7/5",
+      "prior_lower": "3265233719/5000000000",
+      "prior_upper": "32652367/50000000",
+      "prior_lower_float": 0.6530467438,
+      "prior_upper_float": 0.65304734,
+      "informed_concentration_lower": "160669947/250000000",
+      "informed_concentration_upper": "32134023/50000000",
+      "informed_concentration_lower_float": 0.642679788,
+      "informed_concentration_diagnostic": 0.6540112068581967,
+      "grid": 200,
+      "status": "prior residual enclosure; concentration residual is a lower bound on informed throughput"
+    }
+  ],
+  "informed_rate_at_capital_one": "5/8",
+  "frontier_limit": "Concentration is feasible, so its residual lower bound is a lower bound on informed throughput. It is not proved optimal for K>1. The grid rollout is retained only as a diagnostic.",
+  "claude_long_run_script_supplied": false
+}
