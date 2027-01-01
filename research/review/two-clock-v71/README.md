@@ -21,9 +21,11 @@ The smoke command reruns the archive checks that fit in a short pass, the indepe
 - `research/report/two-clock-v71-figure3.md` — Figure 3 diagnosis
 - `research/report/two-clock-v71-literature.md` — access record
 - `research/report/two-clock-v71-reconciliation.md` — recommended manuscript edits
+- `research/report/two-clock-v71-followup.md` — observation, threshold, residual, Theorem 4 and Figure 3 follow-up
+- `research/report/two-clock-since-v61.md` — where the results since Version 6.1 are stored
 - `research/baseline/two-clock-v70/` — immutable Version 7.0 archive
 - `research/results/two-clock/v71/` — machine-readable results
 
 ## Status
 
-Headline two-window cash figures reproduce. The unlimited-history values round as printed, but the archive width test does not certify the `λ = 0.05` value. Figure 3 reproduces as an estimate and overstates the capital of a policy that keeps both paths observed. No production system was changed.
+Headline two-window cash figures reproduce. The unlimited-history values round as printed, but the archive width test does not certify the `λ = 0.05` value. Figure 3 reproduces as a full-deployment estimate. The earlier both-path correction is withdrawn in the follow-up note. No production system was changed.

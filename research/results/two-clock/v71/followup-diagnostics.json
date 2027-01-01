@@ -1,0 +1,68 @@
+{
+  "status": "numerical estimates and whole-unit checks, not continuum certificates",
+  "lambda": 0.1,
+  "reviewer_residual_float64": {
+    "K_1_127": {
+      "stop_iteration": 46,
+      "min": 0.6250806834301522,
+      "max": 0.6250810415341324,
+      "rounded_10_decimals": [0.6250806834, 0.6250810415],
+      "claimed": [0.6250806835, 0.6250810416],
+      "converged_gain_after_400": 0.625080828911232
+    },
+    "K_1_128": {
+      "min": 0.6252139246867215,
+      "max": 0.625214289630659,
+      "rounded_10_decimals": [0.6252139247, 0.6252142896],
+      "claimed": [0.6252139248, 0.6252142897]
+    }
+  },
+  "unit_grid_rates_K_1_127": {
+    "original_physical_full": 0.6246248826868005,
+    "deployed_window_both_paths": 0.6246248826868005,
+    "forced_probe": 0.6246248826868005,
+    "physical_reserve_1e-5": 0.6246241998038659,
+    "strong_observation_including_empty_windows": 0.6250820615005941,
+    "reviewer_grid": 0.6250809003883611
+  },
+  "coarse_grid_mechanism_K_1_127": {
+    "grid": [40, 40, 16],
+    "physical_full": 0.6243996515030712,
+    "physical_reserve": 0.6243987445250255,
+    "strong_full": 0.6249066133676485,
+    "clip_small_balances_physical": 0.6244002567406298,
+    "reviewer_grid_physical": 0.6249052279255299,
+    "reviewer_grid_strong": 0.6249052279255308
+  },
+  "partial_deployment_coarse": {
+    "K": 1.127,
+    "partial_rate": 0.6228168094511863,
+    "full_rate": 0.6228168094511863,
+    "note": "coarse action set, not a certificate"
+  },
+  "simulation_20000_windows_seeds_3_9_15_21": {
+    "1.1264": {"original": 0.6245624764818188, "reviewer": 0.6248835650438939},
+    "1.127": {"original": 0.624640, "reviewer": 0.624953},
+    "1.128": {"original": 0.624744, "reviewer": 0.625078},
+    "1.129": {"original": 0.624875, "reviewer": 0.625202},
+    "1.1296": {"original": 0.6249821569052346, "reviewer": 0.6252943707956082},
+    "1.1305": {"original": 0.625102, "reviewer": 0.625411}
+  },
+  "whole_unit_threshold": {
+    "K": 5,
+    "H": 4,
+    "horizon": 6,
+    "belief_grid": "1/6",
+    "tau_units": 1,
+    "costless": 16.254070758800005,
+    "threshold": 16.254070758800005,
+    "deployed_window_benchmark": 16.25499771220001,
+    "gap": 0.000926953400004038
+  },
+  "theorem4_grid_check": {
+    "K": 4,
+    "H": 3,
+    "shortfall_by_horizon": {"4": 0.1356428125, "8": 0.1233747853, "12": 0.1221163049, "16": 0.1220247787},
+    "bound": 7.5
+  }
+}

@@ -36,9 +36,9 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(5.6, 3.3))
     ax.plot([r["lam"] for r in frontier], [r["original_K"] for r in frontier], color="black", lw=1.6, marker="o", ms=3.5, label="Original full-deployment estimate")
     if all("reviewer_K" in r for r in frontier):
-        ax.plot([r["lam"] for r in frontier], [r["reviewer_K"] for r in frontier], color="black", lw=1.1, ls="--", marker="s", ms=3, label="Both-path reserve estimate")
+        ax.plot([r["lam"] for r in frontier], [r["reviewer_K"] for r in frontier], color="black", lw=1.1, ls="--", marker="s", ms=3, label="Reviewer-grid estimate")
     if all("exogenous_K" in r for r in frontier):
-        ax.plot([r["lam"] for r in frontier], [r["exogenous_K"] for r in frontier], color="0.35", lw=1.0, ls=":", marker="^", ms=3, label="Exogenous both-path estimate")
+        ax.plot([r["lam"] for r in frontier], [r["exogenous_K"] for r in frontier], color="0.35", lw=1.0, ls=":", marker="^", ms=3, label="Strong both-path estimate")
     ax.axhline(1.19868, color="0.4", lw=0.8, ls="--")
     ax.axhline(1.0, color="0.4", lw=0.8, ls=":")
     ax.set_xlabel("Chance that the ranking switches")

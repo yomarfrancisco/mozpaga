@@ -54,6 +54,8 @@ pnpm research:paper
 | `pnpm research:two-clock:capital:smoke` | Short smoke of the capital-equivalence checkpoint |
 | `pnpm research:two-clock:v61` | Version 6.1 dependent-path, long-run capital and certificate checkpoint |
 | `pnpm research:two-clock:v61:smoke` | Short smoke of the Version 6.1 checkpoint |
+| `pnpm research:two-clock:v71` | Version 7.0 archive check and Version 7.1 independent verification |
+| `pnpm research:two-clock:v71:smoke` | Short smoke of the Version 7.1 verification |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
@@ -93,6 +95,14 @@ No production credentials are required.
 - [Two-clock Version 5.8 evidence register](report/two-clock-v58-evidence.md)
 - [Two-clock Version 5.8 literature register](report/two-clock-v58-literature.md)
 - [Two-clock Version 5.8 manuscript reconciliation](report/two-clock-v58-reconciliation.md)
+- [Two-clock Version 6.1 checkpoint](report/two-clock-v61.md)
+- [Two-clock Version 6.1 literature register](report/two-clock-v61-literature.md)
+- [Two-clock Version 6.1 manuscript reconciliation](report/two-clock-v61-reconciliation.md)
+- [Results since Version 6.1](report/two-clock-since-v61.md)
+- [Two-clock Version 7.1 verification](report/two-clock-v71.md)
+- [Two-clock Version 7.1 theorem register](report/two-clock-v71-theorems.md)
+- [Two-clock Version 7.1 Figure 3 diagnosis](report/two-clock-v71-figure3.md)
+- [Two-clock Version 7.1 follow-up](report/two-clock-v71-followup.md)
 - [Pre-review replication report](report/pre-review-replication.md)
 - [Paper methodology](PAPER_METHODOLOGY.md)
 - [Manuscript evidence register](MANUSCRIPT_EVIDENCE_REGISTER.md)

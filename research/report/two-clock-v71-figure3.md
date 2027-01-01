@@ -1,5 +1,7 @@
 # Figure 3 diagnosis
 
+Correction. The both-path column below is the reviewer-grid estimate. That grid never represents an empty window, and it matches a benchmark that observes both paths even when nothing is sent. It is not the payment-model minimum. The follow-up note withdraws the recommendation to replace Figure 3 with that column. The published curve remains the full-deployment estimate.
+
 The published Figure 3 curve is a numerical estimate from a full-deployment grid. It is not a certificate.
 
 ## Reproduction
@@ -31,7 +33,7 @@ The measured gain of the reviewer policy matches exogenous observation of both p
 
 ## Corrected frontier
 
-Use the both-path column as the corrected numerical frontier, and describe every interior point as an estimate. Keep the endpoints `K = 1` at `λ = 0` and the certified even-split enclosure at `λ = 0.5`. Do not present the published curve as the minimum capital once routing determines future observations.
+Withdrawn. Do not use the both-path column as the corrected numerical frontier. Keep the published full-deployment estimates, and describe every interior point as an estimate. Keep the endpoints `K = 1` at `λ = 0` and the certified even-split enclosure at `λ = 0.5`. The earlier both-path recommendation is recorded only as the reviewer-grid calculation.
 
 The research figure shows the original and both-path curves separately. Latin Modern was not installed for Matplotlib, so the research plot uses Times New Roman. A manuscript figure should return to the Latin Modern layout, show one estimated curve, and state in the caption that interior points are numerical estimates without a certified error bound.
 

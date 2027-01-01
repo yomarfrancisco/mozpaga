@@ -109,6 +109,8 @@ The exact two-unit limit remains `(9765 − 1925√17)/12192 ≈ 0.149936160653`
 
 ## Figure 3
 
+Correction. The both-path crossing is the reviewer-grid estimate. That grid does not represent an empty window. The follow-up note withdraws it as a replacement for Figure 3. The published curve remains the full-deployment estimate.
+
 **The published curve reproduces as a numerical estimate. It is not a certificate, and it is not the lowest feasible capital.**
 
 The archive solver converges on the published coarse point: 47 iterations, residual span below `2×10^−7`, average-reward estimate 0.625009 at `K = 1.1298` and `λ = 0.10`. The default archive check reruns only two switching rates. The independent coarse frontier matches the printed coarse column to about `0.0001`. The independent fine grid reproduces the published fine crossings at `λ = 0.10`, `0.20` and `0.50`: `1.129609`, `1.165190` and `1.198721`, which round to `1.1296`, `1.1652` and `1.1987`. Every recorded solve reached the residual tolerance before the iteration cap.
@@ -194,17 +196,17 @@ There is a substantive reason to correct Figure 3 and the rounding certificate b
 
 ## Twenty answers
 
-1. The two-window cash figures, Table 1 finite-history values, and the fair-redraw enclosure reproduce. The headline Figure 3 curve reproduces as an estimate and overstates the capital of a both-path policy. The abstract’s 118.8 does not match Table 1.
+1. The two-window cash figures, Table 1 finite-history values, and the fair-redraw enclosure reproduce. The headline Figure 3 curve reproduces as an estimate. The earlier claim that it overstates a both-path capital requirement is withdrawn in the follow-up note. The abstract’s 118.8 does not match Table 1.
 2. Theorem 1 holds for arbitrary posterior beliefs under sign symmetry, identical separate clocks and a ranking reversal that transposes the path law. The blocker sentence does not.
 3. Equation (4) is correct on its stated domain for the independent and dependent couplings used in Theorem 1.
 4. Yes. On `4H/3 ≤ K ≤ 3H/2`, `K_h*/H = 1 + (Q/H − V_U(H)/H − δ̄/2)/(κ − δ̄)` when `κ > δ̄`. For the informed balance target this is `1 + (d − c − δ̄)/(2(κ − δ̄))`.
 5. The printed unlimited-history values are the correctly rounded values. The archive width test does not certify 115.99 at `λ = 0.05`. Adaptive certification does.
-6. The cumulative bound is supported for the stated learner. The written long-run cash implication needs an explicit criterion. The proof constructs one infinite-horizon learner and does not merely compare finite-horizon values.
-7. Exact full deployment is not established when routing determines future observations. A tiny reserve that keeps both paths observed reaches the target at lower estimated capital. Material idling was not shown to help.
-8. Yes. The reviewer residuals reproduce. The physical policy is feasible. The restricted grid is not closed.
-9. Yes, relative to a feasible both-path policy. The published curve remains an estimate of the full-deployment solver.
-10. Use the both-path estimates: about 1.1264 at `λ = 0.10` and 1.1636 at `λ = 0.20`, with endpoints 1 and the certified even-split enclosure. These are estimates, not certificates.
-11. The endogenous supremum can approach the value of observing both paths on every deployed window. It does not equal a model that reveals both paths when nothing is sent.
+6. The cumulative bound is supported for the stated learner. The follow-up note completes the passage with a liminf capital requirement. The proof constructs one infinite-horizon learner and does not merely compare finite-horizon values.
+7. Exact full deployment is not established as a certificate when routing determines future observations. The follow-up note finds that a physical reserve does not raise the unit-grid estimate, and that the earlier reserve gain came from a grid that omits the empty window. Material idling was not shown to help.
+8. The reviewer residual band reproduces above `0.625`. The last printed digit does not. The physical policy is feasible. The restricted grid is not closed, and it estimates the strong observation benchmark.
+9. Not on the payment-model benchmark. The published curve remains an estimate of the full-deployment solver. The both-path grid overstates the information a payment can reveal.
+10. Keep the published full-deployment estimates, including about 1.1296 at `λ = 0.10` and 1.1652 at `λ = 0.20`, with endpoints 1 and the certified even-split enclosure. These are estimates, not certificates. Do not replace them with 1.1264 or 1.1636.
+11. On each finite horizon, vanishing probes attain the value of observing both paths on every deployed window. They do not equal a model that reveals both paths when nothing is sent. The average-reward agreement is a grid result, not a certificate.
 12. A threshold of `0.05H` reduces two-path observation and lowers simulated throughput at the published capital. The capital crossing under that threshold was not reoptimised. The advantage shrinks; it is not shown to disappear.
 13. Yes. 16.57% and 22.45% do not use the Figure 3 solver.
 14. Yes, for a desk that does not see today’s ranking, for the long-run target `5/8` on independent 40/10 paths. Not for every target, and not for a desk that sees today’s ranking.
