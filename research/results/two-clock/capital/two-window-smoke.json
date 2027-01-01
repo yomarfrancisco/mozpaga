@@ -1603,9 +1603,180 @@
       ]
     }
   },
+  "exact_capital": {
+    "40/10": {
+      "rows": [
+        {
+          "Q_over_H": "3/4",
+          "K_I": "1/2",
+          "K_U": "1/2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "74/75",
+          "K_I": "2/3",
+          "K_U": "2/3",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "17/16",
+          "K_I": "393/544",
+          "K_U": "3/4",
+          "delta_K": "15/544",
+          "saving_fraction": "5/136"
+        },
+        {
+          "Q_over_H": "11/10",
+          "K_I": "3/4",
+          "K_U": "72/91",
+          "delta_K": "15/364",
+          "saving_fraction": "5/96"
+        },
+        {
+          "Q_over_H": "129/100",
+          "K_I": "109/120",
+          "K_U": "1",
+          "delta_K": "11/120",
+          "saving_fraction": "11/120"
+        },
+        {
+          "Q_over_H": "7/5",
+          "K_I": "1",
+          "K_U": "49/38",
+          "delta_K": "11/38",
+          "saving_fraction": "11/49"
+        },
+        {
+          "Q_over_H": "17/12",
+          "K_I": "13/12",
+          "K_U": "4/3",
+          "delta_K": "1/4",
+          "saving_fraction": "3/16"
+        },
+        {
+          "Q_over_H": "22/15",
+          "K_I": "4/3",
+          "K_U": "167/114",
+          "delta_K": "5/38",
+          "saving_fraction": "15/167"
+        },
+        {
+          "Q_over_H": "37/25",
+          "K_I": "3/2",
+          "K_U": "3/2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "3/2",
+          "K_I": "2",
+          "K_U": "2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        }
+      ],
+      "max_absolute": {
+        "delta_K": "11/38",
+        "Q_over_H": "7/5",
+        "K_I": "1",
+        "K_U": "49/38",
+        "saving_fraction": "11/49"
+      },
+      "max_percentage": {
+        "saving_fraction": "11/49",
+        "Q_over_H": "7/5",
+        "K_I": "1",
+        "K_U": "49/38",
+        "delta_K": "11/38"
+      }
+    },
+    "30/20": {
+      "rows": [
+        {
+          "Q_over_H": "3/4",
+          "K_I": "1/2",
+          "K_U": "1/2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "49/50",
+          "K_I": "2/3",
+          "K_U": "2/3",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "17/16",
+          "K_I": "337/456",
+          "K_U": "3/4",
+          "delta_K": "5/456",
+          "saving_fraction": "5/342"
+        },
+        {
+          "Q_over_H": "43/40",
+          "K_I": "3/4",
+          "K_U": "151/198",
+          "delta_K": "5/396",
+          "saving_fraction": "5/302"
+        },
+        {
+          "Q_over_H": "131/100",
+          "K_I": "1",
+          "K_U": "1",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "17/12",
+          "K_I": "143/111",
+          "K_U": "4/3",
+          "delta_K": "5/111",
+          "saving_fraction": "5/148"
+        },
+        {
+          "Q_over_H": "43/30",
+          "K_I": "4/3",
+          "K_U": "133/96",
+          "delta_K": "5/96",
+          "saving_fraction": "5/133"
+        },
+        {
+          "Q_over_H": "147/100",
+          "K_I": "3/2",
+          "K_U": "3/2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        },
+        {
+          "Q_over_H": "3/2",
+          "K_I": "2",
+          "K_U": "2",
+          "delta_K": "0",
+          "saving_fraction": "0"
+        }
+      ],
+      "max_absolute": {
+        "delta_K": "5/96",
+        "Q_over_H": "43/30",
+        "K_I": "4/3",
+        "K_U": "133/96",
+        "saving_fraction": "5/133"
+      },
+      "max_percentage": {
+        "saving_fraction": "5/133",
+        "Q_over_H": "43/30",
+        "K_I": "4/3",
+        "K_U": "133/96",
+        "delta_K": "5/96"
+      }
+    }
+  },
   "classification": {
-    "two_window_symmetric": "proved by funding identity, shortfall formula and breakpoint comparison",
-    "capital_examples": "proved from the piecewise throughput curves",
+    "two_window_symmetric": "proved from the funding identity, imbalance shortfall and slope comparison",
+    "capital_examples": "proved from the piecewise throughput curves and the breakpoint inverse",
     "continuous_recycling": "see recycle record"
   }
 }

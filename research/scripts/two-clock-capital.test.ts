@@ -20,6 +20,8 @@ describe('two-clock capital equivalence', () => {
     assert.equal(report.capital_examples_40_10.Q_1_29.K_I, '109/120')
     assert.equal(report.capital_examples_40_10.VI_balance, '7/5')
     assert.equal(report.capital_examples_40_10.VU_balance, '129/100')
+    assert.equal(report.exact_capital['40/10'].max_absolute.delta_K, '11/38')
+    assert.equal(report.exact_capital['30/20'].max_absolute.delta_K, '5/96')
     assert.equal(report.relative_maximisers_grid['40/10'].G.value, '11/100')
     assert.deepEqual(report.relative_maximisers_grid['30/20'].G['K_over_H'], ['4/3'])
   })

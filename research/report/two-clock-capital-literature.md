@@ -11,7 +11,7 @@ The settlement problem sits between liquidity timing and complementary reusable 
 ### Li and Xu (2000)
 
 - H. Li and S. H. Xu, Journal of Applied Probability 37(4):1020–1043, 2000. https://doi.org/10.1017/S0021900200018209
-- Full text: not accessed. Cambridge and JSTOR records give the abstract only. A Columbia file named `dependence.pdf` was a different paper, by Fendick, Saksena and Whitt.
+- Full text: not accessed. Cambridge and JSTOR records give the abstract only. The Columbia URL `https://www.columbia.edu/~ww2040/dependence.pdf` was fetched again in this pass and is still Fendick, Saksena and Whitt, not Li and Xu.
 - What remains unknown: the orthant and supermodular theorems, and whether any bound specialises to two complementary release clocks with unequal stocks.
 - The float theorem does not follow from the accessed abstract.
 

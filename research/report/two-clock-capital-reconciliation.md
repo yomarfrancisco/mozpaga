@@ -33,7 +33,7 @@ The introduction asks which payment, on which account and rail, should be sent. 
 | Result | Volume | Assignment | Shocks | Resources | Status |
 |---|---|---|---|---|---|
 | Version 5.9 allocation identity | Divisible or integer | Known or hidden | Shared path shocks | `K = H`, two windows | Exact |
-| Two-window float theorem | Divisible | Known or symmetric prior | Symmetric independent shared shocks | `K` and `H` may differ | Funding identity proved; shortfall and premium checked exactly |
+| Two-window float theorem | Divisible | Known or symmetric prior | Symmetric independent shared shocks | `K` and `H` may differ | Proved in the proof note |
 | Capital inverse at 40/10 and 30/20 | Divisible | Same | Same | Same | Proved from the piecewise curves |
 | Integer invoices | Whole units | Same | Same | Same | Exact on the tested small desks |
 | Recycling | Integer in this pass | Known or fresh redraw | Same | Unequal `K`, `H` | Exact finite-horizon values on small desks; no long-run theorem |

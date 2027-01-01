@@ -44,6 +44,10 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(5.4, 3.2))
     ax.plot([float(r["K_over_H"]) for r in rows], [float(r["40_10"]) for r in rows], color="black", lw=1.4, label="40/10")
     ax.plot([float(r["K_over_H"]) for r in rows], [float(r["30_20"]) for r in rows], color="black", lw=1.0, ls="--", label="30/20")
+    marked = {0.0, 2 / 3, 0.75, 1.0, 4 / 3, 1.5, 2.0}
+    marks = [r for r in rows if any(abs(float(r["K_over_H"]) - x) < 1e-9 for x in marked)]
+    ax.scatter([float(r["K_over_H"]) for r in marks], [float(r["40_10"]) for r in marks], color="black", s=12, zorder=3)
+    ax.scatter([float(r["K_over_H"]) for r in marks], [float(r["30_20"]) for r in marks], facecolors="none", edgecolors="black", s=16, zorder=3)
     for x, label in ((2 / 3, "2/3"), (1, "1"), (4 / 3, "4/3"), (3 / 2, "3/2")):
         ax.axvline(x, color="0.7", lw=0.6)
         ax.text(x, ax.get_ylim()[1] if ax.get_ylim()[1] else 0.12, label, ha="center", va="bottom", fontsize=7, color="0.3")
@@ -75,8 +79,8 @@ def main() -> None:
     ax.plot([float(r["K_over_H"]) for r in rows], [float(r["30_20"]) for r in rows], color="black", lw=1.0, ls="--", label="30/20")
     for x in (2 / 3, 1, 4 / 3, 3 / 2):
         ax.axvline(x, color="0.7", lw=0.6)
-    ax.axvspan(0, 2 / 3, color="0.92", zorder=0)
-    ax.axvspan(3 / 2, 2, color="0.92", zorder=0)
+    ax.axvspan(0, 2 / 3 - 1e-6, color="0.92", zorder=0)
+    ax.axvspan(3 / 2 + 1e-6, 2, color="0.92", zorder=0)
     style(ax, "K/H", "selected share on the lower path")
     ax.set_ylim(-0.02, 0.62)
     ax.text(0.33, 0.56, "all splits tie", ha="center", fontsize=7, color="0.3")

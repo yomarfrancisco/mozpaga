@@ -25,11 +25,11 @@ Setting: two windows, divisible flow, shared path shocks, independent paths, sym
 
 **Proved.** If the first window deploys `m`, second-window funding is `min(X_C, s + X_R)` when `K ≥ H`, and `min(X_R, s + X_C)` when `K ≤ H`. Both expressions respect the second-window demand cap, because the scarce release count cannot exceed `m ≤ H`.
 
-**Proved.** Some optimal policy deploys `m` in the first window. Adding one unit of deployment raises first-window funding by one and cannot reduce second-window funding by more than one. On the tested rational desks the inequality is strict.
+**Proved.** Some optimal policy deploys `m` in the first window. Adding one unit of deployment raises first-window funding by one and cannot reduce second-window funding by more than one. If `max(a,b)>0`, every optimal policy deploys `m`: the remaining volume can be placed on a path that releases both resources with positive probability.
 
-**Computer-assisted proof.** Under the symmetric independent law, expected second-window funding equals `m/2` minus the reviewer's shortfall `S`. The same shortfall equals the expected positive imbalance after the surplus `s`. This was checked by exact enumeration on 448 allocations. The formula is a shortfall relative to `m/2`, the expected release of either clock, and not relative to `m`.
+**Proved.** Under the symmetric independent law, expected second-window funding equals `m/2` minus the reviewer's shortfall `S`. The same shortfall equals the expected positive imbalance after the surplus `s`. The formula is a shortfall relative to `m/2`, the expected release of either clock, and not relative to `m`.
 
-The proposed informed allocation is optimal on every tested law and ratio. It is not always unique.
+The proposed informed allocation is optimal. It is not always unique. The slope comparison is in `two-clock-capital-proof.md`.
 
 Complete correspondence under the symmetric independent law, with path `B` the lower joint-release path:
 
@@ -41,7 +41,7 @@ Complete correspondence under the symmetric independent law, with path `B` the l
 - If `d < c` and `m/3 ≤ s ≤ m/2`, allocating `s` to `B` is optimal.
 - The uninformed desk always has an optimal equal split. The split is unique at exact balance for 40/10, and not unique for several unequal-capital desks. If `a = 1/2` and `K = H`, every allocation ties for the uninformed desk.
 
-The premium formula `G(K,H) = m g(σ)` matched every tested law and ratio.
+**Proved.** The premium formula `G(K,H) = m g(σ)` follows from the optimal shortfalls. The zero-premium boundaries `K ≤ 2H/3` and `K ≥ 3H/2` are the region `σ ≥ 1/2`.
 
 `K = 0` or `H = 0` gives zero throughput. `a = b` gives a zero premium. Degenerate members of the symmetric family, including `a = 1/2` and `b = 0`, keep the premium formula and enlarge the tie sets.
 
@@ -68,23 +68,25 @@ At 40/10:
 - For `Q = 129H/100`, `K_U* = H` and `K_I* = 109H/120`. The informed desk needs `11/120 ≈ 9.17%` less float.
 - A capital just below each stated level misses the target.
 
-Among the throughput breakpoints, both absolute capital saving and percentage capital saving are maximised at `Q = 7H/5`. The information-value peak at `K = H` is the capital point that supports that target for the informed desk. The two peaks coincide in this example because the informed desk first reaches `7H/5` at balance.
+Both absolute capital saving and percentage capital saving are maximised at `Q = 7H/5`. Absolute saving is piecewise linear in the target, and percentage saving is monotone on each linear piece of the inverse, so both maxima occur at a throughput breakpoint. The information-value peak at `K = H` is the capital point that supports that target for the informed desk. The two peaks coincide in this example because the informed desk first reaches `7H/5` at balance.
 
 At 30/20, information saves no capital for the balance target `131H/100`. For `Q = 43H/30`, the informed desk needs `4H/3` and the uninformed desk needs `133H/96`, a saving of `5H/96`. Diversification at exact balance does not make information worthless at every capital level. Off balance, the informed desk uses the mismatch hedge rather than an equal split.
 
 ## 5. Recycling
 
-The lag-2 state map `C' = K - m + X_R` and `E' = H - m + X_C` holds after every older cohort has returned. The smaller-balance reduction from the equal-resource proof is not assumed.
+The lag-2 state map `C' = K - m_t + X_R,t` and `E' = H - m_t + X_C,t` holds from the opening desk. An early release returns before the next decision, and a late release returns one window later. The smaller-balance reduction from the equal-resource proof is not assumed. When `K` and `H` differ, cash and exposure remain separate balances.
 
 Exact integer dynamic programming on small desks gives these findings.
 
 - Full deployment and the two-window hedge remain optimal at horizon 2 on the tested desks.
-- From horizon 3, the two-window hedge is not always optimal. The smallest counterexample in this pass is 40/10, `K = 4`, `H = 3`, `T = 3`.
-- At 30/20 and `K = H`, the two-window premium is zero, but the recycling premium is positive from horizon 3. Continuation value depends on more than the two-window shortfall.
-- On the tested desks with `K/H = 3/2`, the finite-horizon premium stayed zero.
+- From horizon 3, the two-window hedge is not always optimal. The smallest counterexample in this pass is 40/10, `K = 4`, `H = 3`, `T = 3`. The same failure appears for the `d = c` and `d = 3c/2` laws on unequal desks.
+- At 30/20 and at `d = c`, the two-window premium is zero at `K = H`, but the recycling premium is positive from horizon 3 on the smaller balanced desks and from horizon 4 at `H = 4`. Continuation value depends on more than the two-window shortfall.
+- On the tested desks with `K/H = 2/3` or `K/H = 3/2`, the finite-horizon premium stayed zero through horizon 8, including the degenerate law `a = 1/2`, `b = 0`.
+- At 40/10 and `K = H = 4`, the average premium per window was about `0.169` at horizon 8, `0.168` at horizon 16 and `0.170` at horizon 32. The premium remains positive. The averages have not settled enough to quote a long-run rate.
+- Concentration matches the informed optimum at 40/10 balance and fails on the unequal desks, where the two-window hedge is already not concentration. Equal splitting matched the uninformed integer optimum on the tested desks.
 - The relevant reported criterion is the finite-horizon average. No infinite-horizon theorem is claimed.
 
-The reported continuous figure of about 20% more float was not reproduced. On the integer desk `H = 4`, horizon 8, matching the informed 40/10 average requires the uninformed desk to move from `K = 4` to `K = 5`, an extra `25%`. A linear interpolation between those integer rates is a diagnostic only. The continuous-recycling capital claim remains unproved.
+The reported continuous figure of about 20% more float was not reproduced. On the integer desk `H = 4`, horizon 8, matching the informed 40/10 average requires the uninformed desk to move from `K = 4` to `K = 5`, an extra `25%`. A divisible grid of step `1/6`, horizon 4, gives a different diagnostic: the uninformed desk misses the informed balance target at `K = 7H/6` and first reaches it at `K = 4H/3`. That grid excludes off-grid actions, so the `1/3` gap is not a capital theorem. The continuous-recycling capital claim remains unproved.
 
 Persistent learning is outside this benchmark. A desk that can learn a fixed assignment is not permanently uninformed.
 

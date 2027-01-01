@@ -1,5 +1,5 @@
 {
-  "state_map": "C' = K - m + X_R and E' = H - m + X_C, valid after every older cohort has returned",
+  "state_map": "C' = K - m_t + X_R,t and E' = H - m_t + X_C,t. Early releases return before the next decision and late releases return one window later, so the map holds from the opening desk onward.",
   "criterion": "finite-horizon total deployments and their average per window",
   "learning": "excluded; uninformed means fresh symmetric reassignment",
   "rows": [
@@ -17,6 +17,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "129/50",
       "split_matches_optimal": true,
+      "concentrate_informed": "14/5",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         2,
         0
@@ -40,6 +42,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "20741/5000",
       "split_matches_optimal": true,
+      "concentrate_informed": "108/25",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         2,
         0
@@ -63,6 +67,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "2509489/500000",
       "split_matches_optimal": true,
+      "concentrate_informed": "676/125",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         2,
         0
@@ -86,6 +92,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "74/25",
       "split_matches_optimal": true,
+      "concentrate_informed": "29/10",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         2,
         1
@@ -109,6 +117,8 @@
       "myopic_matches_optimal": false,
       "split_uninformed": "11179/2500",
       "split_matches_optimal": true,
+      "concentrate_informed": "441/100",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         2,
         1
@@ -132,6 +142,8 @@
       "myopic_matches_optimal": false,
       "split_uninformed": "1423309/250000",
       "split_matches_optimal": true,
+      "concentrate_informed": "698/125",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         2,
         1
@@ -155,6 +167,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "383/100",
       "split_matches_optimal": true,
+      "concentrate_informed": "21/5",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         3,
         0
@@ -178,6 +192,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "2491/400",
       "split_matches_optimal": true,
+      "concentrate_informed": "162/25",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         3,
         0
@@ -201,6 +217,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "7499247/1000000",
       "split_matches_optimal": true,
+      "concentrate_informed": "1014/125",
+      "concentrate_matches_optimal": true,
       "opening_action_informed": [
         3,
         0
@@ -224,6 +242,8 @@
       "myopic_matches_optimal": true,
       "split_uninformed": "17/4",
       "split_matches_optimal": true,
+      "concentrate_informed": "43/10",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         3,
         1
@@ -247,6 +267,8 @@
       "myopic_matches_optimal": false,
       "split_uninformed": "5267/800",
       "split_matches_optimal": true,
+      "concentrate_informed": "657/100",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         3,
         1
@@ -270,6 +292,8 @@
       "myopic_matches_optimal": false,
       "split_uninformed": "1324211/160000",
       "split_matches_optimal": true,
+      "concentrate_informed": "1036/125",
+      "concentrate_matches_optimal": false,
       "opening_action_informed": [
         3,
         1
@@ -281,5 +305,7 @@
     }
   ],
   "capital": [],
+  "long_horizon": [],
+  "divisible_grid": [],
   "classification": "independently verified numerical result on small integer desks; not a continuous-horizon theorem"
 }

@@ -261,7 +261,7 @@ def expected_second_laws(K: F, H: F, x: F, y: F, law_x, law_y) -> F:
 
 def run() -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
-    laws = [(A40, B40), (A30, B30), (ADC, BDC), (A32, B32), (F(1, 2), F(1, 10)), (F(2, 5), F(0)), (F(1, 4), F(1, 4))]
+    laws = [(A40, B40), (A30, B30), (ADC, BDC), (A32, B32), (F(1, 2), F(1, 10)), (F(2, 5), F(0)), (F(1, 4), F(1, 4)), (F(0), F(0))]
     ratios = [F(0), F(1, 2), F(2, 3), F(3, 4), F(5, 6), F(1), F(7, 6), F(4, 3), F(3, 2), F(5, 3), F(2)]
     if SMOKE:
         laws = [(A40, B40), (A30, B30)]
@@ -575,6 +575,82 @@ def run() -> dict:
         )
     generality.append({"case": "deterministic_opposite_releases", "rows": joint_rows})
 
+    # Exact capital inverse on the throughput values attained at the capital breakpoints.
+    exact_capital = {}
+    knot_k = [F(0), F(1, 2), F(2, 3), F(3, 4), F(1), F(4, 3), F(3, 2), F(2)]
+
+    def invert_knots(a: F, b: F, informed: bool, target: F):
+        if target <= 0:
+            return F(0)
+        values = [
+            (K, informed_value(K, H, a, b) if informed else uninformed_value(K, H, a, b))
+            for K in knot_k
+        ]
+        if target > values[-1][1]:
+            return None
+        for (k0, v0), (k1, v1) in zip(values, values[1:]):
+            if v1 >= target:
+                if v1 == v0:
+                    return k1
+                return k0 + (target - v0) * (k1 - k0) / (v1 - v0)
+        return values[-1][0]
+
+    for name, a, b in (("40/10", A40, B40), ("30/20", A30, B30)):
+        targets = sorted(
+            {
+                informed_value(K, H, a, b)
+                for K in knot_k
+                if K > 0
+            }
+            | {
+                uninformed_value(K, H, a, b)
+                for K in knot_k
+                if K > 0
+            }
+        )
+        rows = []
+        best_abs = None
+        best_pct = None
+        for target in targets:
+            ki = invert_knots(a, b, True, target)
+            ku = invert_knots(a, b, False, target)
+            delta = ku - ki
+            pct = F(0) if ku == 0 else 1 - ki / ku
+            rows.append(
+                {
+                    "Q_over_H": show(target),
+                    "K_I": show(ki),
+                    "K_U": show(ku),
+                    "delta_K": show(delta),
+                    "saving_fraction": show(pct),
+                }
+            )
+            if best_abs is None or delta > best_abs[0]:
+                best_abs = (delta, target, ki, ku, pct)
+            if best_pct is None or pct > best_pct[0]:
+                best_pct = (pct, target, ki, ku, delta)
+        exact_capital[name] = {
+            "rows": rows,
+            "max_absolute": {
+                "delta_K": show(best_abs[0]),
+                "Q_over_H": show(best_abs[1]),
+                "K_I": show(best_abs[2]),
+                "K_U": show(best_abs[3]),
+                "saving_fraction": show(best_abs[4]),
+            },
+            "max_percentage": {
+                "saving_fraction": show(best_pct[0]),
+                "Q_over_H": show(best_pct[1]),
+                "K_I": show(best_pct[2]),
+                "K_U": show(best_pct[3]),
+                "delta_K": show(best_pct[4]),
+            },
+        }
+    check(exact_capital["40/10"]["max_absolute"]["Q_over_H"] == "7/5", "40/10 absolute capital peak")
+    check(exact_capital["40/10"]["max_percentage"]["saving_fraction"] == "11/49", "40/10 percentage capital peak")
+    check(exact_capital["30/20"]["max_absolute"]["delta_K"] == "5/96", "30/20 absolute capital peak")
+    check(exact_capital["30/20"]["max_percentage"]["Q_over_H"] == "43/30", "30/20 percentage capital peak")
+
     # Figure source data.
     figure_a = []
     figure_c = []
@@ -638,9 +714,10 @@ def run() -> dict:
         "generality": generality,
         "correspondence": correspondence,
         "curves": curves,
+        "exact_capital": exact_capital,
         "classification": {
-            "two_window_symmetric": "proved by funding identity, shortfall formula and breakpoint comparison",
-            "capital_examples": "proved from the piecewise throughput curves",
+            "two_window_symmetric": "proved from the funding identity, imbalance shortfall and slope comparison",
+            "capital_examples": "proved from the piecewise throughput curves and the breakpoint inverse",
             "continuous_recycling": "see recycle record",
         },
     }

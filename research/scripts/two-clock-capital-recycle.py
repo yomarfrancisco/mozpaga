@@ -23,6 +23,9 @@ SMOKE = "--smoke" in sys.argv
 LAWS = {
     "40/10": (F(2, 5), F(1, 10)),
     "30/20": (F(3, 10), F(1, 5)),
+    "d=c": (F(1, 3), F(1, 4)),
+    "3c/2": (F(2, 5), F(5, 14)),
+    "degenerate": (F(1, 2), F(0)),
 }
 
 
@@ -149,6 +152,65 @@ def state_map_holds() -> bool:
     return next_cash == 2 and next_exposure == 2
 
 
+def divisible_diagnostic() -> list[dict]:
+    """Grid dynamic programme for divisible recycling. Actions are restricted to the grid."""
+    scale = 6
+    horizon = 4
+    a, b = LAWS["40/10"]
+    atoms_ab = outcomes(a, b)
+    atoms_ba = outcomes(b, a)
+
+    def solve(k_units: int, informed: bool) -> F:
+        h_units = scale
+        value = [[F(0) for _ in range(h_units + 1)] for _ in range(k_units + 1)]
+        for _ in range(horizon):
+            nxt = [[F(0) for _ in range(h_units + 1)] for _ in range(k_units + 1)]
+            for cash in range(k_units + 1):
+                for exposure in range(h_units + 1):
+                    cap = min(cash, exposure, h_units)
+                    best = F(0)
+                    for deploy in range(cap + 1):
+                        for y in range(deploy + 1):
+                            x = deploy - y
+                            expected = F(0)
+                            pairs = [(atoms_ab, F(1))] if informed else [(atoms_ab, F(1, 2)), (atoms_ba, F(1, 2))]
+                            for atoms, prior in pairs:
+                                for left, right, weight in atoms:
+                                    customer, recovered = step_release(x, y, left if x else None, right if y else None)
+                                    next_cash = min(k_units, max(0, k_units - deploy + recovered))
+                                    next_exposure = min(h_units, max(0, h_units - deploy + customer))
+                                    expected += prior * weight * (F(deploy, scale) + value[next_cash][next_exposure])
+                            if expected > best:
+                                best = expected
+                    nxt[cash][exposure] = best
+            value = nxt
+        return value[k_units][h_units]
+
+    rows = []
+    informed_balance = solve(scale, True)
+    target = informed_balance / horizon
+    for informed in (True, False):
+        rates = []
+        chosen = None
+        for k_units in range(scale, 2 * scale + 1):
+            rate = solve(k_units, informed) / horizon
+            rates.append({"K_over_H": show(F(k_units, scale)), "average_over_H": float(rate)})
+            if chosen is None and rate >= target:
+                chosen = F(k_units, scale)
+        rows.append(
+            {
+                "informed": informed,
+                "grid": f"1/{scale}",
+                "H": 1,
+                "T": horizon,
+                "target_average": float(target),
+                "smallest_grid_K_over_H": None if chosen is None else show(chosen),
+                "rates": rates,
+            }
+        )
+    return rows
+
+
 def run() -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     check(state_map_holds(), "state map arithmetic")
@@ -163,6 +225,7 @@ def run() -> dict:
                 uninformed, pol_u = solve_integer(K, H, horizon, a, b, False, "optimal")
                 myopic_i, _ = solve_integer(K, H, horizon, a, b, True, "myopic")
                 split_u, _ = solve_integer(K, H, horizon, a, b, False, "split")
+                concentrate_i, _ = solve_integer(K, H, horizon, a, b, True, "concentrate")
                 rows.append(
                     {
                         "law": name,
@@ -178,6 +241,8 @@ def run() -> dict:
                         "myopic_matches_optimal": myopic_i == informed,
                         "split_uninformed": show(split_u),
                         "split_matches_optimal": split_u == uninformed,
+                        "concentrate_informed": show(concentrate_i),
+                        "concentrate_matches_optimal": concentrate_i == informed,
                         "opening_action_informed": pol_i.get(f"{K},{H}"),
                         "opening_action_uninformed": pol_u.get(f"{K},{H}"),
                     }
@@ -216,12 +281,34 @@ def run() -> dict:
                 }
             )
 
+    long_horizon = []
+    divisible = []
+    if not SMOKE:
+        a, b = LAWS["40/10"]
+        for horizon in (16, 32):
+            informed, _ = solve_integer(4, 4, horizon, a, b, True, "optimal")
+            uninformed, _ = solve_integer(4, 4, horizon, a, b, False, "optimal")
+            long_horizon.append(
+                {
+                    "law": "40/10",
+                    "K": 4,
+                    "H": 4,
+                    "T": horizon,
+                    "informed_average": float(informed / horizon),
+                    "uninformed_average": float(uninformed / horizon),
+                    "premium_average": float((informed - uninformed) / horizon),
+                }
+            )
+        divisible = divisible_diagnostic()
+
     result = {
-        "state_map": "C' = K - m + X_R and E' = H - m + X_C, valid after every older cohort has returned",
+        "state_map": "C' = K - m_t + X_R,t and E' = H - m_t + X_C,t. Early releases return before the next decision and late releases return one window later, so the map holds from the opening desk onward.",
         "criterion": "finite-horizon total deployments and their average per window",
         "learning": "excluded; uninformed means fresh symmetric reassignment",
         "rows": rows,
         "capital": capital,
+        "long_horizon": long_horizon,
+        "divisible_grid": divisible,
         "classification": "independently verified numerical result on small integer desks; not a continuous-horizon theorem",
     }
     suffix = "-smoke" if SMOKE else ""
