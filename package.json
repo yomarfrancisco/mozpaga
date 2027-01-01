@@ -36,6 +36,8 @@
     "research:two-clock:limit:smoke": "tsx research/scripts/two-clock-learning-limit.ts --smoke",
     "research:two-clock:two-unit": "tsx research/scripts/two-clock-two-unit.ts",
     "research:two-clock:two-unit:smoke": "tsx research/scripts/two-clock-two-unit.ts --smoke",
+    "research:two-clock:v57": "python3 research/scripts/two-clock-v57.py",
+    "research:two-clock:v57:smoke": "python3 research/scripts/two-clock-v57.py --smoke",
     "replay:cycle": "tsx functions/src/vault/replayCapitalCycleCli.ts",
     "test:payout-journey": "tsx --test functions/src/treasury/payoutJourneyPlan.test.ts src/lib/payoutJourney/journeyStream.test.ts",
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",

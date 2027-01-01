@@ -46,6 +46,8 @@ pnpm research:paper
 | `pnpm research:two-clock:limit:smoke` | Short smoke of the learning-limit checkpoint |
 | `pnpm research:two-clock:two-unit` | Exact two-unit optimal-regret checkpoint |
 | `pnpm research:two-clock:two-unit:smoke` | Short smoke of the two-unit checkpoint |
+| `pnpm research:two-clock:v57` | Version 5.7 consolidation of history, breadth and persistent-learning checks |
+| `pnpm research:two-clock:v57:smoke` | Short smoke of the Version 5.7 consolidation |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
@@ -78,6 +80,9 @@ No production credentials are required.
 - [Two-clock learnability checkpoint](report/two-clock-learnability.md)
 - [Two-clock learning-limit checkpoint](report/two-clock-learning-limit.md)
 - [Two-clock two-unit checkpoint](report/two-clock-two-unit.md)
+- [Two-clock Version 5.7 consolidation](report/two-clock-v57.md)
+- [Two-clock Version 5.7 evidence register](report/two-clock-v57-evidence.md)
+- [Two-clock Version 5.7 manuscript reconciliation](report/two-clock-v57-reconciliation.md)
 - [Pre-review replication report](report/pre-review-replication.md)
 - [Paper methodology](PAPER_METHODOLOGY.md)
 - [Manuscript evidence register](MANUSCRIPT_EVIDENCE_REGISTER.md)
