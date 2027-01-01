@@ -4,7 +4,7 @@ The published Figure 3 curve is a numerical estimate from a full-deployment grid
 
 ## Reproduction
 
-At `λ = 0.10`, the independent coarse solve at the published capital `1.1298` converged in 47 iterations. The average-reward estimate is 0.625009. The independent coarse crossings, rounded to four decimals, match the archive coarse column.
+At `λ = 0.10`, the independent coarse solve at the published capital `1.1298` converged in 47 iterations. The average-reward estimate is 0.625009. The independent coarse crossings, rounded to four decimals, match the archive coarse column. The independent fine grid at `λ = 0.10`, `0.20` and `0.50` returns `1.129609`, `1.165190` and `1.198721`, matching the published fine column after rounding to four decimals. Every fine solve converged before the iteration cap.
 
 | `λ` | Archive coarse | Independent original | Both-path estimate |
 |---|---:|---:|---:|
@@ -38,3 +38,5 @@ The research figure shows the original and both-path curves separately. Latin Mo
 ## Unrestricted control
 
 A coarse programme over deployment and allocation converged to throughput estimates near 0.621 at `K = 1.13`. That value is below the finer full-deployment estimates, so the coarse grid does not identify the unrestricted optimum. No certified unrestricted optimum is claimed.
+
+On a whole-unit desk with `K = H = 2`, horizon 6 and switching probability `0.10`, allowing idle units did not raise the unknown-ranking value. Exogenous observation of both paths did. That comparison uses whole units, so it does not settle the continuum question of a vanishing probe.

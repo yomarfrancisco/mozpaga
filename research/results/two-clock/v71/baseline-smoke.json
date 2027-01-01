@@ -62,13 +62,13 @@
   "supplement_sha256": "c7dbf5391b3a9e54858fa90417f3cf3c3fee0f44463b75f877fc25113119d19d",
   "runs": {
     "exact": {
-      "seconds": 36.842,
+      "seconds": 104.524,
       "returncode": 0,
       "stdout_tail": "Theorems 1 and 2: exact on 11000 cases\nswitch 0.0 ['118.75', '116.76', '110.27', '103.81', '100.00'] bracket width 0.0000\nswitch 0.05 ['120.41', '119.23', '116.80', '116.03', '115.99'] bracket width 0.0049\nswitch 0.1 ['121.91', '121.19', '120.32', '120.22', '120.22'] bracket width 0.0000\nswitch 0.2 ['124.49', '124.15', '124.09', '124.09', '124.09'] bracket width 0.0000\nswitch 0.4 ['127.64', '127.64', '127.64', '127.64', '127.64'] bracket width 0.0000\nbreadth at balance: certified on [0.087, 157/450) with 18 intervals\ncash at target 140, switching 0.2: both paths once 123.53, unlimited one path at least 124.09\nswitching 0.1: both once 120.53, twelve events of one path 120.22\npersistence: learner within the bound at equal and unequal limits\ninvoice shocks: premium 0.0160 at 32, 0.00279 at 1024\nPASS\n",
       "stderr_tail": ""
     },
     "switching-smoke": {
-      "seconds": 26.914,
+      "seconds": 78.403,
       "returncode": 0,
       "stdout_tail": "0.1 1.1298 ['0.1', '1.1298', '1.1296']\n0.5 1.1987 ['0.5', '1.1987', '1.1987']\nPASS\n",
       "stderr_tail": ""
@@ -83,7 +83,7 @@
     "python": "3.10.16",
     "numpy": "1.25.2"
   },
-  "seconds": 63.823,
+  "seconds": 183.346,
   "discrepancies": [
     "The abstract prints 118.8 where Table 1 prints 118.75.",
     "exact.py checks beliefs 1/2, 3/5, 4/5 and 1 only, and uses integer allocations in the random cases.",

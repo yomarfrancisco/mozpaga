@@ -4,15 +4,15 @@ No accessed source states the two-clock cash formulae or the Figure 3 capital cu
 
 | Source | Access | What was used |
 |---|---|---|
-| Feldman (1962), Ann. Math. Statist. 33:847–856 | Full text of the publisher page, including the principal result | The posterior-leader rule is optimal in that two-armed design. It does not allocate a common float. |
+| Feldman (1962), Ann. Math. Statist. 33(3):847–856 | Publisher page, abstract and principal result. The journal PDF is subscription-only. | The posterior-leader rule is optimal in that two-armed design. It does not allocate a common float. |
 | Bubeck, Perchet and Rigollet (2013), arXiv:1302.1611 | Full text | Theorem 1 gives bounded regret when the best mean and the gap are known. The two-clock learner is a different loss. |
-| Keller and Rady (1999), working paper | Full text of the 1998 working paper | Theorem 4.1 and Propositions 4.1 and 4.2 separate extreme and moderate experimentation in a changing demand environment. No cash-stock theorem is taken from it. |
-| Bech and Garratt (2003), J. Econ. Theory 109:198–219 | Working-paper PDF and the 2008 New York Fed exposition | Intraday liquidity timing. No path-ranking theorem. |
-| Martin and McAndrews (2008), working paper for J. Monet. Econ. 55:554–567 | Full text of the 2006 conference PDF | Propositions 1 to 11 concern liquidity-saving mechanisms. |
-| Li and Xu (2000) | Bibliographic record and abstract | Dependence bounds for correlated queues. Full text not re-read in this pass. |
-| Xu (2002) | Bibliographic record only | Priority remains open. |
-| Song, Xu and Liu (1999) | Abstract and bibliographic record | Assemble-to-order fill rates. Full text not accessed. |
-| Lu, Song and Yao (2003) | Abstract and bibliographic record | Fill-rate bounds. Full text not accessed. |
+| Keller and Rady (1999), Review of Economic Studies 66(3):475–507 | Full text of the 1998 working paper | Theorem 4.1 and Propositions 4.1 and 4.2 separate extreme and moderate experimentation in a changing demand environment. No cash-stock theorem is taken from it. |
+| Bech and Garratt (2003), J. Econ. Theory 109:198–219 | Full text of the Danmarks Nationalbank working paper | Propositions 1 to 4 concern intraday settlement timing. No path-ranking theorem. |
+| Martin and McAndrews (2008), J. Monet. Econ. 55:554–567 | Full text of New York Fed Staff Report 282 | Propositions 1 to 12 concern liquidity-saving mechanisms. |
+| Li and Xu (2000), J. Appl. Probab. 37:1020–1043 | Abstract and bibliographic record | Dependence bounds for correlated queues. Full text not accessed. |
+| Xu (2002), chapter in Supply Chain Structures | Bibliographic record only | Priority remains open. |
+| Song, Xu and Liu (1999), Oper. Res. 47:131–149 | Abstract and bibliographic record | Assemble-to-order fill rates. Full text not accessed. |
+| Lu, Song and Yao (2003), Oper. Res. 51:292–308 | Abstract and bibliographic record | Fill-rate bounds. Full text not accessed. |
 | Hernández-Lerma and collaborators, weakly continuous POMDP existence results, arXiv:2301.11244 and arXiv:1401.2168 | Full text of the arXiv pages | Existence under weak continuity. The observation kernel here is discontinuous at a zero allocation, so those hypotheses are not automatic. |
 | Krishnamurthy and Wahlberg (2009) | Abstract | POMDP bandits with observations from the active arm. |
 | Bandits with additional costly observations, SIGMETRICS 2018 | Abstract | Extra observations have a cost. The present vanishing-probe limit is the opposite regime. |

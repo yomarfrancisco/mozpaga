@@ -565,6 +565,28 @@ def theorem3(report: dict) -> None:
     }
     if high_inv != second_cash:
         raise SystemExit("second-piece cash formula failed on the higher target")
+    # A record can also need the second piece. At target 1.44 and switching 0.4,
+    # one observation still leaves the cash requirement above 4/3.
+    weak_record = record_law(F(2, 5), 1)
+    weak_inv = invert(lambda k: informed_or_record_value(k, F(1), a, b, weak_record), high, [F(0), F(1), F(4, 3), F(3, 2), F(2)])
+    weak_delta = sum(w * d * z for z, w in weak_record.items())
+    weak_eta = sum(w * pos(d * z - c) for z, w in weak_record.items())
+    weak_second = 1 + (high - vu_h - weak_delta / 2) / (kappa - weak_delta)
+    # General first piece for an arbitrary target, valid only through 4H/3.
+    weak_first = 1 + (high - vu_h - weak_eta / 2) / (kappa + weak_delta / 2 - F(3, 2) * weak_eta)
+    report["theorem3"]["record_second_piece"] = {
+        "target": frac_text(high),
+        "lam": "2/5",
+        "observations": 1,
+        "inverted_cash": frac_text(weak_inv),
+        "first_piece_cash": frac_text(weak_first),
+        "second_piece_cash": frac_text(weak_second),
+        "above_four_thirds": weak_inv > F(4, 3),
+        "second_match": weak_inv == weak_second,
+        "first_piece_outside_domain": weak_first > F(4, 3) and weak_first != weak_inv,
+    }
+    if weak_inv != weak_second or weak_inv <= F(4, 3) or weak_first == weak_inv:
+        raise SystemExit("record second-piece cash formula failed")
     if not mono or not part_b:
         raise SystemExit("Theorem 3 monotonicity or error identity failed")
     if finite["0"]["1"]["cash_exact"] != "19/16":

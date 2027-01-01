@@ -10,7 +10,7 @@ pnpm research:two-clock:v71
 python3 research/scripts/two-clock-v71-test.py
 ```
 
-The smoke command reruns the archive checks that fit in a short pass, the independent mathematical checks, the reviewer residual comparison, and the figures. The full command adds the adaptive rounding certificates, the switching frontier, and the observation-threshold diagnostic.
+The smoke command reruns the archive checks that fit in a short pass, the independent mathematical checks, the reviewer residual comparison, and the figures. The full command adds the adaptive rounding certificates, the switching frontier, the fine-grid crossings, and the observation-threshold diagnostic.
 
 ## What to read
 

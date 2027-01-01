@@ -2383,6 +2383,44 @@
     "opening_value": 6.670000000000002,
     "states": 49
   },
+  "discrete_learning": {
+    "K": 2,
+    "H": 2,
+    "horizon": 6,
+    "lam": 0.1,
+    "unknown_full_deployment": 7.561048101662502,
+    "unknown_idle_allowed": 7.561048101662502,
+    "known_idle_allowed": 7.946880000000004,
+    "exogenous_both_idle_allowed": 7.621040241100003,
+    "idle_raised_unknown_value": false,
+    "status": "whole-unit finite-horizon comparison, not a continuum certificate"
+  },
+  "fine_original": [
+    {
+      "lam": 0.1,
+      "fine_K": 1.129609375,
+      "converged": true,
+      "iterations": 47,
+      "hit_iteration_cap": false,
+      "average_reward_estimate": 0.6249942639689148
+    },
+    {
+      "lam": 0.2,
+      "fine_K": 1.1651904296874998,
+      "converged": true,
+      "iterations": 41,
+      "hit_iteration_cap": false,
+      "average_reward_estimate": 0.6249946836573518
+    },
+    {
+      "lam": 0.5,
+      "fine_K": 1.1987207031249998,
+      "converged": true,
+      "iterations": 37,
+      "hit_iteration_cap": false,
+      "average_reward_estimate": 0.6249979796872875
+    }
+  ],
   "threshold_sensitivity": [
     {
       "lam": 0.05,
@@ -2595,6 +2633,68 @@
       "windows": 20000
     }
   ],
+  "threshold_at_published_capital": [
+    {
+      "lam": 0.1,
+      "tau": 0.0,
+      "K": 1.1298,
+      "smaller_payments": "permitted but uninformative",
+      "throughput": 0.625039540172272,
+      "two_path_frequency": 0.9588875,
+      "one_path_frequency": 0.0,
+      "zero_resource_frequency": 0.0413875,
+      "bellman_without_threshold": 0.6250087732321365,
+      "status": "feasible policy simulation, not a reoptimised capital crossing"
+    },
+    {
+      "lam": 0.1,
+      "tau": 0.001,
+      "K": 1.1298,
+      "smaller_payments": "permitted but uninformative",
+      "throughput": 0.6248973356603016,
+      "two_path_frequency": 0.9425125000000001,
+      "one_path_frequency": 0.014787499999999999,
+      "zero_resource_frequency": 0.041350000000000005,
+      "bellman_without_threshold": 0.6250087732321365,
+      "status": "feasible policy simulation, not a reoptimised capital crossing"
+    },
+    {
+      "lam": 0.1,
+      "tau": 0.01,
+      "K": 1.1298,
+      "smaller_payments": "permitted but uninformative",
+      "throughput": 0.6248928821735173,
+      "two_path_frequency": 0.94165,
+      "one_path_frequency": 0.0121625,
+      "zero_resource_frequency": 0.0412125,
+      "bellman_without_threshold": 0.6250087732321365,
+      "status": "feasible policy simulation, not a reoptimised capital crossing"
+    },
+    {
+      "lam": 0.1,
+      "tau": 0.025,
+      "K": 1.1298,
+      "smaller_payments": "permitted but uninformative",
+      "throughput": 0.6247037353525746,
+      "two_path_frequency": 0.9158999999999999,
+      "one_path_frequency": 0.0161875,
+      "zero_resource_frequency": 0.0408375,
+      "bellman_without_threshold": 0.6250087732321365,
+      "status": "feasible policy simulation, not a reoptimised capital crossing"
+    },
+    {
+      "lam": 0.1,
+      "tau": 0.05,
+      "K": 1.1298,
+      "smaller_payments": "permitted but uninformative",
+      "throughput": 0.6243486778740535,
+      "two_path_frequency": 0.8023875,
+      "one_path_frequency": 0.1288,
+      "zero_resource_frequency": 0.040575,
+      "bellman_without_threshold": 0.6250087732321365,
+      "status": "feasible policy simulation, not a reoptimised capital crossing"
+    }
+  ],
   "infeasible_small_payments": "not separately optimised; recorded as a distinct experiment that was not required for the permitted-but-uninformative diagnostic",
-  "seconds": 389.648
+  "seconds": 1475.973
 }

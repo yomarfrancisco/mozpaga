@@ -20,7 +20,9 @@ def main() -> None:
     assert math["theorem1"]["blocker_example"]["second_exposure"] == 40
     assert math["theorem2"]["formula"] == "49/38"
     assert math["theorem3"]["one_observation_stable_cash"] == 118.75
+    assert math["theorem3"]["record_second_piece"]["second_match"] is True
     assert math["theorem4"]["two_unit_matches_printed"] is True
+    assert switch["discrete_learning"]["idle_raised_unknown_value"] is False
     reviewer = switch["reviewer"]["1.127"]["archive_pair"]
     assert abs(reviewer[0] - 0.6250810415) < 1e-9
     assert abs(reviewer[1] - 0.6250806834) < 1e-9

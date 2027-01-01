@@ -279,6 +279,17 @@
       "second_piece_cash": "53/38",
       "match": true,
       "above_four_thirds": true
+    },
+    "record_second_piece": {
+      "target": "36/25",
+      "lam": "2/5",
+      "observations": 1,
+      "inverted_cash": "119/86",
+      "first_piece_cash": "274/199",
+      "second_piece_cash": "119/86",
+      "above_four_thirds": true,
+      "second_match": true,
+      "first_piece_outside_domain": true
     }
   },
   "rounding": {
@@ -326,7 +337,7 @@
             "certified_display": "115.99"
           }
         ],
-        "seconds": 4.182
+        "seconds": 12.788
       },
       {
         "lam": "1/10",
@@ -371,7 +382,7 @@
             "certified_display": "120.22"
           }
         ],
-        "seconds": 0.058
+        "seconds": 0.161
       },
       {
         "lam": "1/5",
@@ -416,7 +427,7 @@
             "certified_display": "124.09"
           }
         ],
-        "seconds": 0.005
+        "seconds": 0.016
       },
       {
         "lam": "2/5",
@@ -479,5 +490,5 @@
     "unstable_sentence_needs_qualification": true,
     "fair_redraw_worst_case_argument": "An even split has a ranking-independent law under the symmetric margins, so every exogenous ranking process can attain the even-split rate. Fair redrawing leaves the past uninformative, and the manuscript's concavity argument makes the even split optimal. The worst-case claim is therefore about desks that do not observe today's ranking before routing."
   },
-  "seconds": 32.715
+  "seconds": 106.161
 }

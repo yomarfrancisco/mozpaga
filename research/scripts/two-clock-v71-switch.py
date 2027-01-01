@@ -459,6 +459,78 @@ def unrestricted_value(K, lam, NR=16, NP=12, NZ=5, NF=5, iters=80, exogenous=Fal
     }
 
 
+def discrete_learning_check(K_units=2, horizon=6, lam=0.1):
+    """Whole-unit desk with separate cash and exposure. Idle actions are allowed.
+
+    Beliefs are stored on a grid of 1/20. This is an exact transition model on
+    whole units, with a rounded posterior. It is not a continuum certificate.
+    """
+    from functools import lru_cache
+    from itertools import product
+
+    H = 2
+    grid = 20
+    la = {(1, 1): 0.4, (1, 0): 0.1, (0, 1): 0.1, (0, 0): 0.4}
+    lb = {(1, 1): 0.1, (1, 0): 0.4, (0, 1): 0.4, (0, 0): 0.1}
+
+    def solve(allow_idle, known, exogenous):
+        @lru_cache(None)
+        def value(cash, exposure, pnum, left):
+            if left == 0:
+                return 0.0
+            free = min(cash, exposure)
+            best = 0.0
+            sends = range(free + 1) if allow_idle else (free,)
+            for sent in sends:
+                for x in range(sent + 1):
+                    y = sent - x
+                    expected = 0.0
+                    belief = 1.0 if known else pnum / grid
+                    for first, second in product(O, O):
+                        if known:
+                            weight = la[first] * lb[second]
+                            post = 1.0
+                        else:
+                            weight = belief * la[first] * lb[second] + (1.0 - belief) * lb[first] * la[second]
+                            seen1 = exogenous or x > 0
+                            seen2 = exogenous or y > 0
+                            if seen1 and seen2:
+                                post = belief * la[first] * lb[second] / weight
+                            elif seen1:
+                                post = belief * la[first] / (belief * la[first] + (1.0 - belief) * lb[first])
+                            elif seen2:
+                                post = belief * lb[second] / (belief * lb[second] + (1.0 - belief) * la[second])
+                            else:
+                                post = belief
+                            post = lam + (1.0 - 2.0 * lam) * post
+                        nxt_cash = K_units - sent + x * first[1] + y * second[1]
+                        nxt_exp = H - sent + x * first[0] + y * second[0]
+                        nxt_p = grid if known else min(grid, max(0, int(round(post * grid))))
+                        expected += weight * value(nxt_cash, nxt_exp, nxt_p, left - 1)
+                    best = max(best, sent + expected)
+            return best
+
+        start = grid if known else grid // 2
+        return value(K_units, H, start, horizon)
+
+    unknown_full = solve(False, False, False)
+    unknown_idle = solve(True, False, False)
+    known_idle = solve(True, True, False)
+    exogenous_idle = solve(True, False, True)
+    return {
+        "K": K_units,
+        "H": H,
+        "horizon": horizon,
+        "lam": lam,
+        "unknown_full_deployment": unknown_full,
+        "unknown_idle_allowed": unknown_idle,
+        "known_idle_allowed": known_idle,
+        "exogenous_both_idle_allowed": exogenous_idle,
+        "idle_raised_unknown_value": unknown_idle > unknown_full + 1e-12,
+        "status": "whole-unit finite-horizon comparison, not a continuum certificate",
+    }
+
+
 def discrete_crosscheck(K_units, horizon=6):
     """Separate cash and exposure balances on a small whole-unit desk. Known ranking."""
     # H=3, K=K_units, whole units, independent 40/10, ranking known, path 1 is A.
@@ -572,6 +644,31 @@ def main() -> None:
             "lambda_0_10_exogenous_K_1_13": unrestricted_value(1.13, 0.10, NR=8, NP=6, NZ=3, NF=3, iters=25, exogenous=True),
         }
         report["discrete_crosscheck"] = discrete_crosscheck(4, horizon=3)
+        report["discrete_learning"] = discrete_learning_check()
+        print("discrete learning", report["discrete_learning"], flush=True)
+        fine = []
+        for lam in (0.10, 0.20, 0.50):
+            lo, hi = 1.0, 1.21
+            solved = None
+            for _ in range(12):
+                mid = 0.5 * (lo + hi)
+                solved = original_solve(mid, lam, 80, 160, 24)
+                if not solved["converged"]:
+                    raise SystemExit(f"fine grid failed to converge at lambda={lam} K={mid}")
+                if solved["average_reward_estimate"] >= TARGET:
+                    hi = mid
+                else:
+                    lo = mid
+            fine.append({
+                "lam": lam,
+                "fine_K": hi,
+                "converged": solved["converged"],
+                "iterations": solved["iterations"],
+                "hit_iteration_cap": solved["hit_iteration_cap"],
+                "average_reward_estimate": solved["average_reward_estimate"],
+            })
+            print("fine", fine[-1], flush=True)
+        report["fine_original"] = fine
         sensitivity = []
         for lam in (0.05, 0.10, 0.20):
             table = greedy_table(1.15, lam, 40, 30, 16, mode="forced", iters=250)
@@ -587,10 +684,30 @@ def main() -> None:
                 })
                 print("threshold", lam, tau, allowed["throughput"], allowed["two_path_frequency"], flush=True)
         report["threshold_sensitivity"] = sensitivity
+        published = []
+        table = greedy_table(1.1298, 0.10, 60, 80, 24, mode="forced", iters=400)
+        policy = table_policy(table, 1.1298)
+        for tau in (0.0, 0.001, 0.01, 0.025, 0.05):
+            runs = [simulate(1.1298, 0.10, policy, windows, seed=s, threshold=tau) for s in (3, 9, 15, 21)]
+            published.append({
+                "lam": 0.10,
+                "tau": tau,
+                "K": 1.1298,
+                "smaller_payments": "permitted but uninformative",
+                "throughput": sum(run["throughput"] for run in runs) / len(runs),
+                "two_path_frequency": sum(run["two_path_frequency"] for run in runs) / len(runs),
+                "one_path_frequency": sum(run["one_path_frequency"] for run in runs) / len(runs),
+                "zero_resource_frequency": sum(run["zero_resource_frequency"] for run in runs) / len(runs),
+                "bellman_without_threshold": table["average_reward_estimate"],
+                "status": "feasible policy simulation, not a reoptimised capital crossing",
+            })
+            print("published threshold", tau, published[-1]["throughput"], flush=True)
+        report["threshold_at_published_capital"] = published
         report["infeasible_small_payments"] = "not separately optimised; recorded as a distinct experiment that was not required for the permitted-but-uninformative diagnostic"
     else:
         report["unrestricted_smoke"] = unrestricted_value(1.13, 0.10, NR=6, NP=4, NZ=3, NF=3, iters=12)
         report["discrete_crosscheck"] = discrete_crosscheck(3, horizon=3)
+        report["discrete_learning"] = discrete_learning_check(horizon=4)
     report["seconds"] = round(time.time() - started, 3)
     write_json("switch", report)
     print("switch checks recorded", report["seconds"])

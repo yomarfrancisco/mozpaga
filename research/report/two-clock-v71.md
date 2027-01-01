@@ -65,7 +65,7 @@ provided `κ > δ̄` and the solution lies in that interval. For the informed ba
 K_h*/H = 1 + (d − c − δ̄) / (2(κ − δ̄)).
 ```
 
-The two pieces agree at `4H/3`. Beyond `3H/2` the information premium is zero, so any remaining gap is the uninformed gap. In the independent 40/10 case the uninformed desk reaches 1.44 only at `K/H = 53/38`, and the second piece matches direct inversion. Table 1 itself does not need the extension.
+The two pieces agree at `4H/3`. Beyond `3H/2` the information premium is zero, so any remaining gap is the uninformed gap. In the independent 40/10 case the uninformed desk reaches 1.44 only at `K/H = 53/38`, and the second piece matches direct inversion. The same second piece also matches a record: at switching probability `0.4` and target `36/25`, one observation requires `119/86`, above `4/3`, while the first-piece formula returns `274/199`. Table 1 itself does not need the extension.
 
 A test at balance can miss value. At `λ = 0.4`, balance information is worthless, while the cash requirement for 140 is 127.64. That comparison reproduced.
 
@@ -100,7 +100,7 @@ The exact two-unit limit remains `(9765 − 1925√17)/12192 ≈ 0.149936160653`
 
 **The published curve reproduces as a numerical estimate. It is not a certificate, and it is not the lowest feasible capital.**
 
-The archive solver converges on the published coarse point: 47 iterations, residual span below `2×10^−7`, average-reward estimate 0.625009 at `K = 1.1298` and `λ = 0.10`. The default archive check reruns only two switching rates. The independent coarse frontier matches the printed coarse column to about `0.0001`. Every recorded solve reached the residual tolerance before the iteration cap.
+The archive solver converges on the published coarse point: 47 iterations, residual span below `2×10^−7`, average-reward estimate 0.625009 at `K = 1.1298` and `λ = 0.10`. The default archive check reruns only two switching rates. The independent coarse frontier matches the printed coarse column to about `0.0001`. The independent fine grid reproduces the published fine crossings at `λ = 0.10`, `0.20` and `0.50`: `1.129609`, `1.165190` and `1.198721`, which round to `1.1296`, `1.1652` and `1.1987`. Every recorded solve reached the residual tolerance before the iteration cap.
 
 The reviewer’s residuals reproduce exactly on the stated grid. At `λ = 0.10`, `K = 1.127`, the residual range is 0.6250806834 to 0.6250810415. At `K = 1.128` it is 0.6252139247 to 0.6252142896.
 
@@ -117,6 +117,8 @@ At `λ = 0.10`, the original Bellman crossing is 1.1298 and the exogenous or rev
 
 The coarse unrestricted programme, which allowed partial deployment, produced throughput estimates near 0.621 at `K = 1.13`. That grid is too coarse to identify an optimum. It is recorded as an unsuccessful coarse estimate, not as evidence that idling raises throughput.
 
+A whole-unit desk with `K = H = 2`, switching probability `0.10` and horizon 6 gives a different check. Allowing idle units did not raise the unknown-ranking value, `7.561`. Knowing the ranking raised it to `7.947`. Seeing both paths exogenously raised it to `7.621`. On that indivisible desk, a one-unit probe is not a vanishing probe.
+
 ## Costless observation
 
 **Conjecture, partly supported and partly limited.** If every positive send reveals the path outcome, a desk that keeps a strictly positive free balance and places a vanishing probe on both paths can obtain the same paired observations as a policy that is guaranteed both outcomes whenever it deploys. The funding loss of a vanishing probe can be made small. The original Figure 3 solver does not attain that observation rate, because it sometimes reaches a zero free balance and then observes nothing.
@@ -129,7 +131,9 @@ This does not by itself produce a certified Figure 3. It does explain why a both
 
 **Independently verified numerical diagnostic.** Payments at or below `τ` were permitted and uninformative. The infeasible-small-payment experiment was not separately optimised.
 
-At fixed `K = 1.15`, raising `τ/H` from 0 to 0.05 reduced the two-path observation frequency, from about 0.96 to 0.92 at `λ = 0.05`, while throughput changed by less than 0.001. This fixed-capital diagnostic does not show that the minimum cash requirement is unchanged. It does show that a small positive threshold reduces observation without, at this capital, producing a large throughput loss. A production minimum payment was not assumed.
+At fixed `K = 1.15`, raising `τ/H` from 0 to 0.05 reduced the two-path observation frequency, from about 0.96 to 0.92 at `λ = 0.05`, while throughput changed by less than 0.001. This fixed-capital diagnostic does not show that the minimum cash requirement is unchanged.
+
+At the published capital `K = 1.1298` and `λ = 0.10`, the same forced-probe policy simulated throughput `0.62504` with no threshold and `0.62435` at `τ/H = 0.05`. Two-path observation fell from `0.959` to `0.802`. The reviewer reserve policy at that capital still simulated `0.62532` with no threshold. A positive observation threshold therefore reduces the both-path advantage. The capital crossing under the threshold was not reoptimised. A production minimum payment was not assumed.
 
 ## Theorem 5
 
@@ -176,3 +180,26 @@ Change the blocker sentence, the hedge sentence, the abstract’s 118.8, the unl
 Remove any implication that the switching curve is certified, and any implication that historical exclusivity is durable when a rival can probe.
 
 There is a substantive reason to correct Figure 3 and the rounding certificate before treating Version 7.0 as ready. The two-window cash theorems can be retained after the wording corrections. Drafting can proceed once those corrections are accepted. The manuscript itself was not revised in this checkpoint.
+
+## Twenty answers
+
+1. The two-window cash figures, Table 1 finite-history values, and the fair-redraw enclosure reproduce. The headline Figure 3 curve reproduces as an estimate and overstates the capital of a both-path policy. The abstract’s 118.8 does not match Table 1.
+2. Theorem 1 holds for arbitrary posterior beliefs under sign symmetry, identical separate clocks and a ranking reversal that transposes the path law. The blocker sentence does not.
+3. Equation (4) is correct on its stated domain for the independent and dependent couplings used in Theorem 1.
+4. Yes. On `4H/3 ≤ K ≤ 3H/2`, `K_h*/H = 1 + (Q/H − V_U(H)/H − δ̄/2)/(κ − δ̄)` when `κ > δ̄`. For the informed balance target this is `1 + (d − c − δ̄)/(2(κ − δ̄))`.
+5. The printed unlimited-history values are the correctly rounded values. The archive width test does not certify 115.99 at `λ = 0.05`. Adaptive certification does.
+6. The cumulative bound is supported for the stated learner. The written long-run cash implication needs an explicit criterion. The proof constructs one infinite-horizon learner and does not merely compare finite-horizon values.
+7. Exact full deployment is not established when routing determines future observations. A tiny reserve that keeps both paths observed reaches the target at lower estimated capital. Material idling was not shown to help.
+8. Yes. The reviewer residuals reproduce. The physical policy is feasible. The restricted grid is not closed.
+9. Yes, relative to a feasible both-path policy. The published curve remains an estimate of the full-deployment solver.
+10. Use the both-path estimates: about 1.1264 at `λ = 0.10` and 1.1636 at `λ = 0.20`, with endpoints 1 and the certified even-split enclosure. These are estimates, not certificates.
+11. The endogenous supremum can approach the value of observing both paths on every deployed window. It does not equal a model that reveals both paths when nothing is sent.
+12. A threshold of `0.05H` reduces two-path observation and lowers simulated throughput at the published capital. The capital crossing under that threshold was not reoptimised. The advantage shrinks; it is not shown to disappear.
+13. Yes. 16.57% and 22.45% do not use the Figure 3 solver.
+14. Yes, for a desk that does not see today’s ranking, for the long-run target `5/8` on independent 40/10 paths. Not for every target, and not for a desk that sees today’s ranking.
+15. Copied rules, uninformative averages, cash as a substitute up to the zero-premium region, and a fading head start when rivals can observe the same pairs.
+16. Durable exclusivity, the claim that an unstable ranking costs cash in every window, and any reading of Figure 3 as a certified minimum.
+17. The record-to-cash formula, including the second piece, is the strongest new mathematical contribution that survives verification. The costless-observation comparison is a limited approximation, not a completed theorem.
+18. Feldman’s posterior-leader rule, bounded regret with known permuted laws, experimentation in a changing environment, and intraday liquidity timing are prior literature. The cash formulae were not found in the accessed texts. Unread assemble-to-order texts remain open.
+19. Yes. Figure 3 and the unlimited-history certificate should be corrected before Version 7.1 is treated as ready. The manuscript was not revised here.
+20. Retain the two-window structure and the 40/10 cash figures. Change the blocker, hedge, abstract, rounding, Figure 3, instability and exclusivity wording. Remove any claim that the switching curve is certified.

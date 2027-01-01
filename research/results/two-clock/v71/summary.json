@@ -13,5 +13,8 @@
   "figure3_certified": false,
   "fair_redraw_enclosure_unaffected": true,
   "saving_22_45_unaffected": true,
-  "saving_16_57_unaffected": true
+  "saving_16_57_unaffected": true,
+  "fine_lambda_0_10": 1.129609375,
+  "record_second_piece_cash": "119/86",
+  "threshold_0_05_throughput_at_published_K": 0.6243486778740535
 }
