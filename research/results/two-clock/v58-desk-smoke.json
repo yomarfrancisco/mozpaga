@@ -1,0 +1,149 @@
+{
+  "model": "40/10 persistent assignment, joint predictive mixture, shared path shocks",
+  "capacities": [
+    1,
+    2,
+    3
+  ],
+  "mixture": {
+    "both_paths_both_early": "1/25",
+    "product_of_predictive_marginals": "1/16",
+    "joint_not_product": true
+  },
+  "rows": [
+    {
+      "capacity": 1,
+      "regret_per_unit": 0.2604166666584158,
+      "regret_forced_full": 0.2604166666584158,
+      "idling_changes_value": false,
+      "idling_changes_displayed_policy": false,
+      "reduction_vs_concentration": 3.1683433654450255e-11,
+      "absolute_saving_per_unit": 8.250899963258007e-12,
+      "equivalent_informed_windows": 1.3201439941212811e-11,
+      "displayed_actions": {
+        "0": "0:1",
+        "1": "1:0",
+        "2": "1:0",
+        "3": "1:0"
+      },
+      "action_gaps": {
+        "0": 0.0,
+        "1": 0.18,
+        "2": 0.2647058823529411,
+        "3": 0.2907692307692308
+      },
+      "clip20": 0.26041666664857943,
+      "clip24": 0.2604166666584158,
+      "clip28": 0.260416666658112,
+      "clip_gap_20_28": 9.532541422885288e-12,
+      "wrong_product_posterior_regret": 0.26041666664857943,
+      "fallback_unweighted": 0.41666666665346525,
+      "optimal_unweighted": 0.41666666665346525,
+      "fallback_minus_optimal": 0.0,
+      "finite_horizon": 4,
+      "finite_horizon_unweighted_lower": 0.22965,
+      "finite_horizon_limiting_style": 0.14353125,
+      "vi_residual": 7.92088616918818e-12,
+      "vi_sweeps": 51,
+      "one_unit_probe_stable": null,
+      "balance_check": {
+        "checked": 819,
+        "mismatches": 0,
+        "full_stock_identity": true
+      },
+      "classification": "independently verified numerical result"
+    },
+    {
+      "capacity": 2,
+      "regret_per_unit": 0.14993616065034174,
+      "regret_forced_full": 0.14993616065034174,
+      "idling_changes_value": false,
+      "idling_changes_displayed_policy": false,
+      "reduction_vs_concentration": 0.4242451431026878,
+      "absolute_saving_per_unit": 0.11048050601632495,
+      "equivalent_informed_windows": 0.1767688096261199,
+      "displayed_actions": {
+        "0": "1:1",
+        "1": "2:0",
+        "2": "2:0",
+        "3": "2:0"
+      },
+      "action_gaps": {
+        "0": 0.2121225715440505,
+        "1": 0.027060849654927444,
+        "2": 0.14193360361324195,
+        "3": 0.19698250901391
+      },
+      "clip20": 0.14993616068540558,
+      "clip24": 0.14993616065034174,
+      "clip28": 0.14993616065003523,
+      "clip_gap_20_28": 3.537034554135232e-11,
+      "wrong_product_posterior_regret": 0.15674240693927005,
+      "fallback_unweighted": 0.47979571408109356,
+      "optimal_unweighted": 0.47979571408109356,
+      "fallback_minus_optimal": 0.0,
+      "finite_horizon": 4,
+      "finite_horizon_unweighted_lower": 0.34001008,
+      "finite_horizon_limiting_style": 0.10625314999999999,
+      "vi_residual": 7.0980443744872446e-12,
+      "vi_sweeps": 51,
+      "one_unit_probe_stable": null,
+      "balance_check": {
+        "checked": 37059,
+        "mismatches": 0,
+        "full_stock_identity": true
+      },
+      "classification": "independently verified numerical result"
+    },
+    {
+      "capacity": 3,
+      "regret_per_unit": 0.15236430666305167,
+      "regret_forced_full": 0.15236430666305167,
+      "idling_changes_value": false,
+      "idling_changes_displayed_policy": false,
+      "reduction_vs_concentration": 0.4149210624138816,
+      "absolute_saving_per_unit": 0.10805236000361501,
+      "equivalent_informed_windows": 0.17288377600578403,
+      "displayed_actions": {
+        "0": "1:2",
+        "1": "2:1",
+        "2": "3:0",
+        "3": "3:0"
+      },
+      "action_gaps": {
+        "0": 3.008704396734174e-14,
+        "1": 0.03776082073712905,
+        "2": 0.12447694668711806,
+        "3": 0.18819546673130055
+      },
+      "clip20": 0.15236430670544018,
+      "clip24": 0.15236430666305167,
+      "clip28": 0.15236430666275647,
+      "clip_gap_20_28": 4.2683717671465615e-11,
+      "wrong_product_posterior_regret": 0.16311729656980636,
+      "fallback_unweighted": 0.7650668338957782,
+      "optimal_unweighted": 0.7313486719826481,
+      "fallback_minus_optimal": 0.03371816191313015,
+      "finite_horizon": 4,
+      "finite_horizon_unweighted_lower": 0.54335192,
+      "finite_horizon_limiting_style": 0.11319831666666667,
+      "vi_residual": 6.65034693980715e-12,
+      "vi_sweeps": 50,
+      "one_unit_probe_stable": true,
+      "balance_check": {
+        "checked": 394419,
+        "mismatches": 0,
+        "full_stock_identity": true
+      },
+      "classification": "independently verified numerical result"
+    }
+  ],
+  "nonmonotonic_2_3": true,
+  "precision": {
+    "arithmetic": "IEEE float value iteration",
+    "residual_is_not_an_error_bound": true,
+    "finite_horizon_is_a_lower_bound_on_unweighted_cost": true,
+    "fallback_is_an_upper_bound_on_unweighted_cost": true
+  },
+  "not_a_general_capacity_theorem": true
+}

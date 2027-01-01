@@ -1,0 +1,60 @@
+{
+  "identity_checks": 1716,
+  "allocation_checks": 296,
+  "premium_checks": 296,
+  "weakest_identity_assumptions": [
+    "shared path shocks within a window",
+    "full deployment of the batch, or an arbitrary split of a fixed deployed volume",
+    "pooled cash and exposure",
+    "no requirement of identical margins or release probability 1/2"
+  ],
+  "premium_requires_common_c_under_exchange": true,
+  "posterior_rule_requires_common_c_under_exchange": true,
+  "asymmetric_example": {
+    "a": "1/2",
+    "b": "1/5",
+    "c": "9/100"
+  },
+  "assignment_dependent": {
+    "c_first": "9/100",
+    "c_second": "23/200",
+    "a_second": "19/40",
+    "b_second": "7/40"
+  },
+  "general_c_bounds": {
+    "lower": {
+      "feasible": true,
+      "c": "0",
+      "bound": "0",
+      "attained": true
+    },
+    "upper": {
+      "feasible": true,
+      "c": "3/10",
+      "bound": "3/10",
+      "attained": true
+    }
+  },
+  "symmetric_bound_recovered": "0 <= c <= 1-2a",
+  "equality": {
+    "even": [
+      2,
+      3,
+      4
+    ],
+    "odd": [
+      3,
+      4,
+      5
+    ]
+  },
+  "recycling_redraw_extend_if_swap_preserves_c": true,
+  "still_require_symmetric_specification": [
+    "concordance likelihood ratio and beta",
+    "signed vote learning bound as stated",
+    "40/10 exact two-unit solution",
+    "independent-invoice Fourier theorem as stated",
+    "history symmetry Pi(lambda)=Pi(1-lambda)",
+    "observation-breadth certificate at 40/10"
+  ]
+}

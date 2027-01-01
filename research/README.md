@@ -48,6 +48,8 @@ pnpm research:paper
 | `pnpm research:two-clock:two-unit:smoke` | Short smoke of the two-unit checkpoint |
 | `pnpm research:two-clock:v57` | Version 5.7 consolidation of history, breadth and persistent-learning checks |
 | `pnpm research:two-clock:v57:smoke` | Short smoke of the Version 5.7 consolidation |
+| `pnpm research:two-clock:v58` | Version 5.8 verification of the generalised allocation rule, breadth certificate and larger desks |
+| `pnpm research:two-clock:v58:smoke` | Short smoke of the Version 5.8 verification |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
@@ -83,6 +85,10 @@ No production credentials are required.
 - [Two-clock Version 5.7 consolidation](report/two-clock-v57.md)
 - [Two-clock Version 5.7 evidence register](report/two-clock-v57-evidence.md)
 - [Two-clock Version 5.7 manuscript reconciliation](report/two-clock-v57-reconciliation.md)
+- [Two-clock Version 5.8 verification](report/two-clock-v58.md)
+- [Two-clock Version 5.8 evidence register](report/two-clock-v58-evidence.md)
+- [Two-clock Version 5.8 literature register](report/two-clock-v58-literature.md)
+- [Two-clock Version 5.8 manuscript reconciliation](report/two-clock-v58-reconciliation.md)
 - [Pre-review replication report](report/pre-review-replication.md)
 - [Paper methodology](PAPER_METHODOLOGY.md)
 - [Manuscript evidence register](MANUSCRIPT_EVIDENCE_REGISTER.md)

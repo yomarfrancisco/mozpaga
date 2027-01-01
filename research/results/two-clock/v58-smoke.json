@@ -1,0 +1,101 @@
+{
+  "baseline": {
+    "manuscript": "Two Clocks, One Float, Version 5.8",
+    "pdfSha256": "9daf080ab864324e9e3909aeea94b8f15351ec1144972809cc816b3007df0c41",
+    "latexZipSha256": "107c58b42e0f3873bc46db0a739f6803f60a8d69c6dd996489568e9aec0458d0",
+    "certificateSha256": "c50005c5be65451555079164931a75acd4aac627c24e8618f1b20dcfdb788804",
+    "parentCommit": "f9f701f9382e761798e5ab45532093e936d57905"
+  },
+  "theorem1": {
+    "random_identities_checked": 56,
+    "asymmetric_example": {
+      "a": "1/2",
+      "b": "1/5",
+      "c": "9/100",
+      "path1_customer_early": "7/10",
+      "path2_cash_early": "3/5"
+    },
+    "identical_marginals_required": false,
+    "symmetric_prior_premium_requires_swapped_coupling": true
+  },
+  "breadth": {
+    "formula": "max(0, 157/2500 - 9 lambda / 50)",
+    "points": {
+      "87/1000": {
+        "both_once": "2357/50000",
+        "both_once_decimal": 0.04714,
+        "one_path_upper": "471182669718752028860877591/10000000000000000000000000000",
+        "one_path_upper_decimal": 0.047118266971875204,
+        "separated": true
+      },
+      "1/10": {
+        "both_once": "28/625",
+        "both_once_decimal": 0.0448,
+        "one_path_upper": "16977926953/390625000000",
+        "one_path_upper_decimal": 0.04346349299968,
+        "separated": true
+      },
+      "1/5": {
+        "both_once": "67/2500",
+        "both_once_decimal": 0.0268,
+        "one_path_upper": "4797267/244140625",
+        "one_path_upper_decimal": 0.019649605632,
+        "separated": true
+      }
+    },
+    "subintervals_checked": 2,
+    "sufficient_interval": "[87/1000, 157/450)",
+    "one_path_zero_from": "209/650",
+    "crossover_bracket": {
+      "43/500": {
+        "both_once": "1183/25000",
+        "one_path_h14": "144790828803065128198863437358347134347/3051757812500000000000000000000000000000",
+        "one_path_upper": "92698084685244025797693/1953125000000000000000000"
+      },
+      "87/1000": {
+        "both_once": "2357/50000",
+        "one_path_h14": "588809650084341650033973480573568895323473/12500000000000000000000000000000000000000000",
+        "one_path_upper": "471182669718752028860877591/10000000000000000000000000000"
+      }
+    },
+    "exact_crossover_located": false,
+    "garbling_checked": false,
+    "classification": "computer-assisted proof of a sufficient interval, not an exact crossover"
+  },
+  "shocks": {
+    "common_even_share": "11/100",
+    "independent": {
+      "8": {
+        "premium": "1341081/5000000",
+        "share": 0.033527025
+      },
+      "32": {
+        "premium": "639675098649193359657489526137/1250000000000000000000000000000",
+        "share": 0.015991877466229834
+      }
+    }
+  },
+  "economics": {
+    "concentrating_limit": "25/96",
+    "concentrating_decimal": 0.2604166666666667,
+    "two_unit_limit_decimal": 0.14993616065337959,
+    "absolute_saving_per_unit": 0.1104805060132871,
+    "relative_reduction": 0.42424514309102246,
+    "informed_rate_per_unit_per_window": 0.625,
+    "equivalent_informed_windows": 0.17676880962125935,
+    "concentrating_finite_horizon": {
+      "2": {
+        "cumulative_per_unit": "3/20",
+        "average_per_unit": 0.075
+      },
+      "8": {
+        "cumulative_per_unit": "4082853/20000000",
+        "average_per_unit": 0.02551783125
+      }
+    }
+  },
+  "asymmetricHistory": {
+    "lambda_0.1": "87/2000",
+    "lambda_0.9": "2987/80000"
+  }
+}
