@@ -2,6 +2,8 @@
 
 This directory is the reviewer entry point for the Version 7.1 research checkpoint. The Version 7.0 manuscript was not edited.
 
+Evidence commit: [`6edf39ee4e68965604d04e1198c30015e72e4803`](https://github.com/yomarfrancisco/mozpaga/commit/6edf39ee4e68965604d04e1198c30015e72e4803).
+
 ## Reproduce
 
 ```bash

@@ -4,6 +4,17 @@ Private research record. The Version 7.0 manuscript was not edited. Evaluation s
 
 Branch: `research/two-clock-v71`.
 Parent checkpoint: `3edc26891bdfb3237f515d87db99d76a34c157ec`.
+Evidence commit: [`6edf39ee4e68965604d04e1198c30015e72e4803`](https://github.com/yomarfrancisco/mozpaga/commit/6edf39ee4e68965604d04e1198c30015e72e4803).
+
+Pinned files:
+
+- [Verification note](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/report/two-clock-v71.md)
+- [Theorem register](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/report/two-clock-v71-theorems.md)
+- [Figure 3 diagnosis](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/report/two-clock-v71-figure3.md)
+- [Math checks](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/scripts/two-clock-v71-math.py)
+- [Switching checks](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/scripts/two-clock-v71-switch.py)
+- [Figure](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/figures/two-clock-v71/figure3-comparison.pdf)
+- [Reviewer package](https://github.com/yomarfrancisco/mozpaga/blob/6edf39ee4e68965604d04e1198c30015e72e4803/research/review/two-clock-v71/two-clock-v71-reviewer.zip)
 
 The Version 7.0 archive is preserved unchanged in `research/baseline/two-clock-v70`. Independent checks do not import the archive programs.
 
