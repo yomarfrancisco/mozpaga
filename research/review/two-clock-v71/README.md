@@ -1,0 +1,27 @@
+# Version 7.1 reviewer package
+
+This directory is the reviewer entry point for the Version 7.1 research checkpoint. The Version 7.0 manuscript was not edited.
+
+## Reproduce
+
+```bash
+pnpm research:two-clock:v71:smoke
+pnpm research:two-clock:v71
+python3 research/scripts/two-clock-v71-test.py
+```
+
+The smoke command reruns the archive checks that fit in a short pass, the independent mathematical checks, the reviewer residual comparison, and the figures. The full command adds the adaptive rounding certificates, the switching frontier, and the observation-threshold diagnostic.
+
+## What to read
+
+- `research/report/two-clock-v71.md` — verification note and the twenty answers
+- `research/report/two-clock-v71-theorems.md` — claim register
+- `research/report/two-clock-v71-figure3.md` — Figure 3 diagnosis
+- `research/report/two-clock-v71-literature.md` — access record
+- `research/report/two-clock-v71-reconciliation.md` — recommended manuscript edits
+- `research/baseline/two-clock-v70/` — immutable Version 7.0 archive
+- `research/results/two-clock/v71/` — machine-readable results
+
+## Status
+
+Headline two-window cash figures reproduce. The unlimited-history values round as printed, but the archive width test does not certify the `λ = 0.05` value. Figure 3 reproduces as an estimate and overstates the capital of a policy that keeps both paths observed. No production system was changed.

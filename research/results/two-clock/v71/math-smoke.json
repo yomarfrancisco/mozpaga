@@ -1,0 +1,469 @@
+{
+  "smoke": true,
+  "theorem1": {
+    "cases": 81,
+    "failures": [],
+    "formula_failures": 0,
+    "gain_failures": 0,
+    "rule_failures": 0,
+    "even_split_failures": 0,
+    "boundaries": {
+      "q=1/2": {
+        "gain": "0",
+        "predicted": "0",
+        "match": true
+      },
+      "q=1": {
+        "gain": "11/100",
+        "predicted": "11/100",
+        "match": true
+      },
+      "delta=c": {
+        "gain": "0",
+        "predicted": "0",
+        "match": true
+      },
+      "delta=3c/2": {
+        "gain": "1/50",
+        "predicted": "1/50",
+        "match": true
+      },
+      "sigma=0": {
+        "gain": "11/100",
+        "predicted": "11/100",
+        "match": true
+      },
+      "sigma=1/3": {
+        "gain": "1/20",
+        "predicted": "1/20",
+        "match": true
+      },
+      "sigma=1/2": {
+        "gain": "0",
+        "predicted": "0",
+        "match": true
+      },
+      "sigma=1": {
+        "gain": "0",
+        "predicted": "0",
+        "match": true
+      }
+    },
+    "dependent_tie_at_three_halves": {
+      "optimal_y_grid": [
+        "1/4",
+        "1/2"
+      ],
+      "even_split_optimal": true,
+      "every_split_optimal": false
+    },
+    "blocker_example": {
+      "K": 60,
+      "H": 100,
+      "K_over_H": "3/5",
+      "second_cash": 60,
+      "second_exposure": 40,
+      "binding": "exposure",
+      "cash_always_binds": false
+    },
+    "effective_difference_requires_c_fixed": true,
+    "independent_d_0_18_c": "7/125",
+    "forty_ten_c": "2/25",
+    "smaller_difference_same_c_feasible": true
+  },
+  "theorem2": {
+    "kappa": "19/50",
+    "denominator_positive": true,
+    "formula": "49/38",
+    "formula_equals_49_over_38": true,
+    "K_U_at_140": "49/38",
+    "K_U_decimal": 128.94736842105263,
+    "extra_cash_percent": 28.94736842105263,
+    "saving_percent_from_uninformed": 22.448979591836736,
+    "K_I_at_129": "109/120",
+    "K_U_at_129": "1",
+    "saving_at_129_percent": 9.166666666666666,
+    "max_absolute_saving": "11/38",
+    "max_absolute_at": "7/5",
+    "max_percent_saving": "11/49",
+    "max_percent_at": "7/5",
+    "slope_matches_kappa": true,
+    "informed_value_at_0_99": "347/250",
+    "informed_target": "7/5",
+    "d_equals_c_formula_returns_H": true
+  },
+  "theorem3": {
+    "finite_history": {
+      "0": {
+        "0": {
+          "cash_exact": "49/38",
+          "cash_times_100": 128.94736842105263,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "1": {
+          "cash_exact": "19/16",
+          "cash_times_100": 118.75,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "2": {
+          "cash_exact": "411/352",
+          "cash_times_100": 116.76136363636364,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "4": {
+          "cash_exact": "8407/7624",
+          "cash_times_100": 110.27019937040923,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "8": {
+          "cash_exact": "869803/837896",
+          "cash_times_100": 103.8079904904666,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        }
+      },
+      "1/20": {
+        "0": {
+          "cash_exact": "49/38",
+          "cash_times_100": 128.94736842105263,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "1": {
+          "cash_exact": "407/338",
+          "cash_times_100": 120.41420118343196,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "2": {
+          "cash_exact": "36912/30959",
+          "cash_times_100": 119.22865725637133,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "4": {
+          "cash_exact": "34614331/29636192",
+          "cash_times_100": 116.79749881496247,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "8": {
+          "cash_exact": "135442245465633/116729435041961",
+          "cash_times_100": 116.03092691825782,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        }
+      },
+      "1/10": {
+        "0": {
+          "cash_exact": "49/38",
+          "cash_times_100": 128.94736842105263,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "1": {
+          "cash_exact": "217/178",
+          "cash_times_100": 121.91011235955057,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "2": {
+          "cash_exact": "5073/4186",
+          "cash_times_100": 121.18967988533205,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "4": {
+          "cash_exact": "619988/515291",
+          "cash_times_100": 120.31803388764796,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "8": {
+          "cash_exact": "30915118183/25715977603",
+          "cash_times_100": 120.21754980605316,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        }
+      },
+      "1/5": {
+        "0": {
+          "cash_exact": "49/38",
+          "cash_times_100": 128.94736842105263,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "1": {
+          "cash_exact": "61/49",
+          "cash_times_100": 124.48979591836735,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "2": {
+          "cash_exact": "5856/4717",
+          "cash_times_100": 124.14670341318634,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "4": {
+          "cash_exact": "727232/586049",
+          "cash_times_100": 124.09064771034504,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "8": {
+          "cash_exact": "454494288/366261341",
+          "cash_times_100": 124.09016107435701,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        }
+      },
+      "2/5": {
+        "0": {
+          "cash_exact": "49/38",
+          "cash_times_100": 128.94736842105263,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "1": {
+          "cash_exact": "254/199",
+          "cash_times_100": 127.63819095477388,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "2": {
+          "cash_exact": "254/199",
+          "cash_times_100": 127.63819095477388,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "4": {
+          "cash_exact": "254/199",
+          "cash_times_100": 127.63819095477388,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        },
+        "8": {
+          "cash_exact": "254/199",
+          "cash_times_100": 127.63819095477388,
+          "inverse_matches": true,
+          "within_four_thirds": true
+        }
+      }
+    },
+    "monotone_in_length": true,
+    "part_b_error_identity": true,
+    "part_c_revealed_gain_at_most_ceiling": true,
+    "one_observation_stable_cash": 118.75,
+    "first_observation_share_of_advantage": 0.3522727272727273,
+    "first_observation_cash_reduction": 0.07908163265306123,
+    "extension": [
+      {
+        "weak_record_second_piece": "109/86",
+        "funding_at_four_thirds": "1067/750",
+        "second_piece_denominator_positive": true
+      }
+    ],
+    "uninformed_cash_above_four_thirds": "155/114",
+    "piecewise_rule": "Use H[1+(d-c-eta)/(2 kappa+delta-3 eta)] when that value is at most 4H/3; otherwise H[1+(d-c-delta)/(2(kappa-delta))] when that value is at most 3H/2 and the denominator is positive.",
+    "near_half_first_piece": "499/389",
+    "near_half_inverted": "499/389",
+    "near_half_match": true,
+    "higher_target": {
+      "target": "36/25",
+      "inverted_cash": "53/38",
+      "second_piece_cash": "53/38",
+      "match": true,
+      "above_four_thirds": true
+    }
+  },
+  "rounding": {
+    "certificates": [
+      {
+        "lam": "1/20",
+        "observations": 8,
+        "certificate": {
+          "h": 8,
+          "lo": "540253865312339/465924749066648",
+          "hi": "135442245465633/116729435041961",
+          "lo_times_100": "13506346632808475/116481187266662",
+          "hi_times_100": "13544224546563300/116729435041961",
+          "lo_display": "115.95",
+          "hi_display": "116.03"
+        },
+        "certified": false,
+        "history_tail": [
+          {
+            "h": 6,
+            "lo": "538154621728/464503885745",
+            "hi": "136043779314/117103989533",
+            "lo_times_100": "10763092434560/92900777149",
+            "hi_times_100": "13604377931400/117103989533",
+            "lo_display": "115.86",
+            "hi_display": "116.17"
+          },
+          {
+            "h": 7,
+            "lo": "26981694745001/23275926252772",
+            "hi": "2716436948300/2340037575259",
+            "lo_times_100": "674542368625025/5818981563193",
+            "hi_times_100": "271643694830000/2340037575259",
+            "lo_display": "115.92",
+            "hi_display": "116.09"
+          },
+          {
+            "h": 8,
+            "lo": "540253865312339/465924749066648",
+            "hi": "135442245465633/116729435041961",
+            "lo_times_100": "13506346632808475/116481187266662",
+            "hi_times_100": "13544224546563300/116729435041961",
+            "lo_display": "115.95",
+            "hi_display": "116.03"
+          }
+        ],
+        "seconds": 0.061
+      },
+      {
+        "lam": "1/10",
+        "observations": 6,
+        "certificate": {
+          "h": 6,
+          "lo": "618109893/514202549",
+          "hi": "309237107/257210569",
+          "lo_times_100": "61810989300/514202549",
+          "hi_times_100": "30923710700/257210569",
+          "lo_display": "120.21",
+          "hi_display": "120.23"
+        },
+        "certified": false,
+        "history_tail": [
+          {
+            "h": 4,
+            "lo": "1234083/1027243",
+            "hi": "619988/515291",
+            "lo_times_100": "123408300/1027243",
+            "hi_times_100": "61998800/515291",
+            "lo_display": "120.14",
+            "hi_display": "120.32"
+          },
+          {
+            "h": 5,
+            "lo": "6177795/5140163",
+            "hi": "6185175/5144111",
+            "lo_times_100": "617779500/5140163",
+            "hi_times_100": "618517500/5144111",
+            "lo_display": "120.19",
+            "hi_display": "120.24"
+          },
+          {
+            "h": 6,
+            "lo": "618109893/514202549",
+            "hi": "309237107/257210569",
+            "lo_times_100": "61810989300/514202549",
+            "hi_times_100": "30923710700/257210569",
+            "lo_display": "120.21",
+            "hi_display": "120.23"
+          }
+        ],
+        "seconds": 0.016
+      },
+      {
+        "lam": "1/5",
+        "observations": 4,
+        "certificate": {
+          "h": 4,
+          "lo": "726864/585773",
+          "hi": "727232/586049",
+          "lo_times_100": "72686400/585773",
+          "hi_times_100": "72723200/586049",
+          "lo_display": "124.09",
+          "hi_display": "124.09",
+          "certified_display": "124.09"
+        },
+        "history_tail": [
+          {
+            "h": 2,
+            "lo": "5744/4633",
+            "hi": "5856/4717",
+            "lo_times_100": "574400/4633",
+            "hi_times_100": "585600/4717",
+            "lo_display": "123.98",
+            "hi_display": "124.15"
+          },
+          {
+            "h": 3,
+            "lo": "36241/29212",
+            "hi": "7297/5879",
+            "lo_times_100": "906025/7303",
+            "hi_times_100": "729700/5879",
+            "lo_display": "124.06",
+            "hi_display": "124.12"
+          },
+          {
+            "h": 4,
+            "lo": "726864/585773",
+            "hi": "727232/586049",
+            "lo_times_100": "72686400/585773",
+            "hi_times_100": "72723200/586049",
+            "lo_display": "124.09",
+            "hi_display": "124.09",
+            "certified_display": "124.09"
+          }
+        ],
+        "seconds": 0.005
+      },
+      {
+        "lam": "2/5",
+        "observations": 1,
+        "certificate": {
+          "h": 1,
+          "lo": "254/199",
+          "hi": "254/199",
+          "lo_times_100": "25400/199",
+          "hi_times_100": "25400/199",
+          "lo_display": "127.64",
+          "hi_display": "127.64",
+          "certified_display": "127.64"
+        },
+        "history_tail": [
+          {
+            "h": 1,
+            "lo": "254/199",
+            "hi": "254/199",
+            "lo_times_100": "25400/199",
+            "hi_times_100": "25400/199",
+            "lo_display": "127.64",
+            "hi_display": "127.64",
+            "certified_display": "127.64"
+          }
+        ],
+        "seconds": 0.001
+      }
+    ],
+    "twelve_event_lambda_0_05": {
+      "skipped_in_smoke": true
+    }
+  },
+  "theorem4": {
+    "beta_40_10": 0.8,
+    "bound_coefficient": 2.5000000000000004,
+    "two_unit_limit": 0.14993616065337959,
+    "two_unit_matches_printed": true,
+    "concentrating_limit_25_over_96": 0.2604166666666667,
+    "two_unit_differs_from_concentrating_limit": true,
+    "supplement_recursions_hold": true,
+    "long_run_cash_passage": "A uniform cumulative shortfall implies that the learner's long-run average, when it exists, equals the informed average at the same cash. Equality of minimum cash requirements also needs the informed rate to be maximal at that cash and a criterion that does not depend on an unattained limsup. The manuscript states the implication without that extra definition."
+  },
+  "theorem5": {
+    "fair_redraw_certificate_source": "archive longrun.py, rerun by the baseline step",
+    "figure3_not_used_in_enclosure": true,
+    "lambda_1_predictable_after_identification": true,
+    "unstable_sentence_needs_qualification": true,
+    "fair_redraw_worst_case_argument": "An even split has a ranking-independent law under the symmetric margins, so every exogenous ranking process can attain the even-split rate. Fair redrawing leaves the past uninformative, and the manuscript's concavity argument makes the even split optimal. The worst-case claim is therefore about desks that do not observe today's ranking before routing."
+  },
+  "seconds": 0.436
+}

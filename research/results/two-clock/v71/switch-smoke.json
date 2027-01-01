@@ -1,0 +1,171 @@
+{
+  "smoke": true,
+  "target": 0.625,
+  "status": "numerical estimates, not certificates",
+  "original_at_published_coarse": {
+    "iterations": 47,
+    "converged": true,
+    "residual_span": 1.551065080818148e-07,
+    "average_reward_estimate": 0.6250087732321365,
+    "archive_pair": [
+      0.6250089285397576,
+      0.6250086183267415
+    ],
+    "hit_iteration_cap": false
+  },
+  "reviewer": {
+    "1.127": {
+      "iterations": 46,
+      "converged": true,
+      "residual_span": 1.790519900679577e-07,
+      "average_reward_estimate": 0.6250809003883611,
+      "archive_pair": [
+        0.6250810415341324,
+        0.6250806834301522
+      ],
+      "hit_iteration_cap": false
+    },
+    "1.128": {
+      "iterations": 46,
+      "converged": true,
+      "residual_span": 1.8247196870158078e-07,
+      "average_reward_estimate": 0.6252141456554589,
+      "archive_pair": [
+        0.625214289630659,
+        0.6252139246867215
+      ],
+      "hit_iteration_cap": false
+    }
+  },
+  "paired_lambda_0_10_K_1_127": [
+    {
+      "mode": "original",
+      "K": 1.127,
+      "lam": 0.1,
+      "bellman": 0.6246248826868005,
+      "converged": true,
+      "iterations": 47,
+      "sim_mean": 0.6258345405181898,
+      "sim_runs": [
+        0.6282169529783483,
+        0.6234521280580312
+      ],
+      "two_path_frequency": 0.951125,
+      "one_path_frequency": 0.0035,
+      "zero_resource_frequency": 0.0455,
+      "idle_per_window": 2.4147350785597153e-18,
+      "status": "feasible policy simulation, not a certified optimum"
+    },
+    {
+      "mode": "forced",
+      "K": 1.127,
+      "lam": 0.1,
+      "bellman": 0.6246248826868005,
+      "converged": true,
+      "iterations": 47,
+      "sim_mean": 0.6258977649147244,
+      "sim_runs": [
+        0.6283122642253147,
+        0.6234832656041341
+      ],
+      "two_path_frequency": 0.9550000000000001,
+      "one_path_frequency": 0.0,
+      "zero_resource_frequency": 0.045125,
+      "idle_per_window": 2.400857290751901e-18,
+      "status": "feasible policy simulation, not a certified optimum"
+    },
+    {
+      "mode": "reviewer",
+      "K": 1.127,
+      "lam": 0.1,
+      "bellman": 0.6250809003883611,
+      "converged": true,
+      "iterations": 46,
+      "sim_mean": 0.62642433717362,
+      "sim_runs": [
+        0.6292170464180608,
+        0.6236316279291794
+      ],
+      "two_path_frequency": 1.0,
+      "one_path_frequency": 0.0,
+      "zero_resource_frequency": 0.0,
+      "idle_per_window": 1.810389657194683e-06,
+      "status": "feasible policy simulation, not a certified optimum"
+    },
+    {
+      "mode": "exogenous",
+      "K": 1.127,
+      "lam": 0.1,
+      "bellman": 0.6250820615005941,
+      "converged": true,
+      "iterations": 46,
+      "sim_mean": 0.6264300681574482,
+      "sim_runs": [
+        0.6292007836812435,
+        0.6236593526336527
+      ],
+      "two_path_frequency": 1.0,
+      "one_path_frequency": 0.0,
+      "zero_resource_frequency": 0.0495,
+      "idle_per_window": 2.1094237467877978e-18,
+      "status": "feasible policy simulation, not a certified optimum"
+    }
+  ],
+  "controls": {
+    "F_even_K_1_19868_lam_0_5": {
+      "throughput": 0.6249676590424517,
+      "deployment_rate": 0.6249676590424517,
+      "idle_per_window": 0.0,
+      "zero_resource_frequency": 0.02875,
+      "one_path_frequency": 0.0,
+      "two_path_frequency": 0.97125,
+      "mean_posterior_uncertainty": 0.5,
+      "windows": 4000
+    },
+    "G_perfect_K_1_lam_0_1": {
+      "throughput": 0.6235,
+      "deployment_rate": 0.6235,
+      "idle_per_window": 0.0,
+      "zero_resource_frequency": 0.3765,
+      "one_path_frequency": 0.6235,
+      "two_path_frequency": 0.0,
+      "mean_posterior_uncertainty": 0.2733594139754519,
+      "windows": 4000
+    },
+    "lambda_1_perfect_K_1": {
+      "throughput": 0.625,
+      "deployment_rate": 0.625,
+      "idle_per_window": 0.0,
+      "zero_resource_frequency": 0.375,
+      "one_path_frequency": 0.625,
+      "two_path_frequency": 0.0,
+      "mean_posterior_uncertainty": 0.0004830029153917199,
+      "windows": 4000
+    },
+    "lambda_1_even_K_1_19868": {
+      "throughput": 0.6249740875786177,
+      "deployment_rate": 0.6249740875786177,
+      "idle_per_window": 0.0,
+      "zero_resource_frequency": 0.02875,
+      "one_path_frequency": 0.0,
+      "two_path_frequency": 0.97125,
+      "mean_posterior_uncertainty": 0.0004526228506327874,
+      "windows": 4000
+    }
+  },
+  "unrestricted_smoke": {
+    "iterations": 12,
+    "converged": false,
+    "residual_span": 0.0095042331537194,
+    "average_reward_estimate": 0.6222317200193052,
+    "status": "numerical estimate of a coarse optimum, not a certificate"
+  },
+  "discrete_crosscheck": {
+    "K": 3,
+    "H": 3,
+    "horizon": 3,
+    "opening_value": 6.480000000000003,
+    "states": 49
+  },
+  "seconds": 9.232
+}

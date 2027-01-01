@@ -1,0 +1,91 @@
+{
+  "smoke": false,
+  "checksums": {
+    "README.md": {
+      "expected": "3045e361d605677783449def72bb172472c4e6211a1a5dd2ef43b8538881e57d",
+      "actual": "3045e361d605677783449def72bb172472c4e6211a1a5dd2ef43b8538881e57d",
+      "ok": true
+    },
+    "Two_Clocks_One_Float_v7_0.pdf": {
+      "expected": "b514612161886a118e7467a3b32f399295ac256b4fc48aea81060ab38dd06dda",
+      "actual": "b514612161886a118e7467a3b32f399295ac256b4fc48aea81060ab38dd06dda",
+      "ok": true
+    },
+    "replication/exact.py": {
+      "expected": "cfff4df222b6bcfe39366a71cd624d46bb6107e9e9cf67884263c8df9baaebf1",
+      "actual": "cfff4df222b6bcfe39366a71cd624d46bb6107e9e9cf67884263c8df9baaebf1",
+      "ok": true
+    },
+    "replication/inverse.csv": {
+      "expected": "6c109d4b1c527c0bcbcd288d86c97ac3907534d37904c0d59ecf477d9c4d3f2a",
+      "actual": "6c109d4b1c527c0bcbcd288d86c97ac3907534d37904c0d59ecf477d9c4d3f2a",
+      "ok": true
+    },
+    "replication/longrun.py": {
+      "expected": "61fbc9d74adcdc89d1f4714d943ca81066d0cf3e9982ccdfe84025fdad4e8248",
+      "actual": "61fbc9d74adcdc89d1f4714d943ca81066d0cf3e9982ccdfe84025fdad4e8248",
+      "ok": true
+    },
+    "replication/premium.csv": {
+      "expected": "133f6f99acd2fae9945643e74562a006540d9aa1e318653acbf1999e92a37a2f",
+      "actual": "133f6f99acd2fae9945643e74562a006540d9aa1e318653acbf1999e92a37a2f",
+      "ok": true
+    },
+    "replication/record.csv": {
+      "expected": "91abfc9d50201267961ca936dfee87ea54cffb4fc80dbc3d700239a2ecfb1ff4",
+      "actual": "91abfc9d50201267961ca936dfee87ea54cffb4fc80dbc3d700239a2ecfb1ff4",
+      "ok": true
+    },
+    "replication/switching.csv": {
+      "expected": "0530412d677ff9f33d423eb43bb98b7e3c03ccd02502ae3746bda910c60c66fa",
+      "actual": "0530412d677ff9f33d423eb43bb98b7e3c03ccd02502ae3746bda910c60c66fa",
+      "ok": true
+    },
+    "replication/switching.py": {
+      "expected": "ef2bdf37f0869fc6a9995046b16607e0b677039beaa859c2e636d79055ae9a04",
+      "actual": "ef2bdf37f0869fc6a9995046b16607e0b677039beaa859c2e636d79055ae9a04",
+      "ok": true
+    },
+    "two_clocks.tex": {
+      "expected": "9719d226401e291fa5286acfa15a6d92d4100e0c6408c4c74384779512d5d3b4",
+      "actual": "9719d226401e291fa5286acfa15a6d92d4100e0c6408c4c74384779512d5d3b4",
+      "ok": true
+    },
+    "verify.py": {
+      "expected": "940c1418e8f8462131d175620cf1f10f093382a7358bf056331f9d8cf7753537",
+      "actual": "940c1418e8f8462131d175620cf1f10f093382a7358bf056331f9d8cf7753537",
+      "ok": true
+    }
+  },
+  "zip_sha256": "81e21a837e1ca7ab76ca6c2ae724fac3b109efec0d1b92a63feb4e7aca4ad44d",
+  "pdf_sha256": "b514612161886a118e7467a3b32f399295ac256b4fc48aea81060ab38dd06dda",
+  "supplement_sha256": "c7dbf5391b3a9e54858fa90417f3cf3c3fee0f44463b75f877fc25113119d19d",
+  "runs": {
+    "verify": {
+      "seconds": 70.538,
+      "returncode": 0,
+      "stdout_tail": "== exact.py\nTheorems 1 and 2: exact on 11000 cases\nswitch 0.0 ['118.75', '116.76', '110.27', '103.81', '100.00'] bracket width 0.0000\nswitch 0.05 ['120.41', '119.23', '116.80', '116.03', '115.99'] bracket width 0.0049\nswitch 0.1 ['121.91', '121.19', '120.32', '120.22', '120.22'] bracket width 0.0000\nswitch 0.2 ['124.49', '124.15', '124.09', '124.09', '124.09'] bracket width 0.0000\nswitch 0.4 ['127.64', '127.64', '127.64', '127.64', '127.64'] bracket width 0.0000\nbreadth at balance: certified on [0.087, 157/450) with 18 intervals\ncash at target 140, switching 0.2: both paths once 123.53, unlimited one path at least 124.09\nswitching 0.1: both once 120.53, twelve events of one path 120.22\npersistence: learner within the bound at equal and unequal limits\ninvoice shocks: premium 0.0160 at 32, 0.00279 at 1024\nPASS\n== longrun.py\nK/H 119867/100000 residual range 312499884158479/500000000000000 1562499420963/2500000000000 (0.624999768316958, 0.6249997683852)\nK/H 29967/25000 residual range 62500156782773/100000000000000 78125195987/125000000000 (0.62500156782773, 0.625001567896)\nSaving in percent at specified target: 16.574203075074873 16.574899055627856\nPASS\n== switching.py\n0.1 1.1298 ['0.1', '1.1298', '1.1296']\n0.5 1.1987 ['0.5', '1.1987', '1.1987']\nPASS\nAll checks passed.\n",
+      "stderr_tail": ""
+    }
+  },
+  "latex": {
+    "compiler": "/tmp/tectonic-bin/tectonic",
+    "compiled_twice": true,
+    "pdf_sha256": "f24810b5f3c75ed7c79438ff336d189df10c09f595a617ffdd7a177a2e49b055",
+    "supplied_pdf_sha256": "b514612161886a118e7467a3b32f399295ac256b4fc48aea81060ab38dd06dda",
+    "pages": 12,
+    "note": "pdflatex was not installed. tectonic 0.15.0 compiled the archive source twice. The rebuilt PDF hash differs from the supplied PDF, as expected for a different engine. An overfull hbox remains at the cash-formula display."
+  },
+  "versions": {
+    "python": "3.10.16",
+    "numpy": "1.25.2"
+  },
+  "seconds": 70.627,
+  "discrepancies": [
+    "The abstract prints 118.8 where Table 1 prints 118.75.",
+    "exact.py checks beliefs 1/2, 3/5, 4/5 and 1 only, and uses integer allocations in the random cases.",
+    "The unlimited-history printer accepts a bracket narrower than 0.01 even when the endpoints round differently.",
+    "switching.py default verification reruns only lambda 0.1 and 0.5, and does not assert convergence.",
+    "README timing and verify.py timing differ; both are recorded from this run."
+  ]
+}

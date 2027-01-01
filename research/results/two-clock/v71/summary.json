@@ -1,0 +1,17 @@
+{
+  "checkpoint": "research/two-clock-v71",
+  "parent": "3edc26891bdfb3237f515d87db99d76a34c157ec",
+  "manuscript_edited": false,
+  "theorem1_blocker_counterexample": true,
+  "theorem2_KU_140": "49/38",
+  "table1_unlimited_lambda_0_05": "115.99",
+  "twelve_event_bracket_certifies_115_99": false,
+  "sixteen_event_bracket": [115.98543549549294, 115.98574039890272],
+  "figure3_original_lambda_0_10": 1.1298,
+  "figure3_both_path_lambda_0_10": 1.1264,
+  "reviewer_residual_reproduced": true,
+  "figure3_certified": false,
+  "fair_redraw_enclosure_unaffected": true,
+  "saving_22_45_unaffected": true,
+  "saving_16_57_unaffected": true
+}

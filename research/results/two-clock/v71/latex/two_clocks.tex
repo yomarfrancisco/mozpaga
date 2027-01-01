@@ -1,0 +1,635 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\half}{\tfrac12}
+\pgfplotsset{paga/.style={width=0.9\textwidth,height=0.41\textwidth,grid=none,
+  tick label style={font=\footnotesize},label style={font=\footnotesize},
+  legend style={font=\footnotesize,draw=none,fill=none},legend cell align=left}}
+\hypersetup{pdftitle={Two Clocks, One Float},pdfauthor={Ygor Francisco},pdfsubject={How much cash can payment-path information replace?}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Two Clocks, One Float}\\[6pt]
+{\large How Much Cash Can Payment-Path Information Replace?}\\[14pt]
+{\large Ygor Francisco}\\
+PAGA, Johannesburg, South Africa\\[8pt]
+January 2027\\
+{\small Technical working paper. Version 7.0, private review}
+\end{center}
+
+\vspace{4pt}
+\begin{abstract}
+\noindent
+A settlement desk stops for one of two reasons. Its cash has not come back, or too many
+beneficiaries are still unpaid. We ask how much cash it can save by knowing which payment path
+releases both constraints together. When payments on a path share a shock, we solve for the best
+split at any float and any state of knowledge. Partial knowledge is worth exactly what full
+knowledge would be worth on two paths that are closer together. Knowledge has no value when float is
+below two thirds or above one and a half times the exposure limit. Between those bounds we price it
+in cash. In a synthetic example with an exposure limit of 100, a desk without it needs 128.9 to
+fund what an informed desk funds with 100. One past outcome lowers that to 118.8. When
+cash circulates indefinitely, a desk that can learn a stable ranking needs no more than the informed
+desk. In the same example, however the ranking changes, it never needs more than 119.9 where the informed desk needs 100. These results
+identify what a rival can copy, what it can buy with cash, and what it must observe for itself.
+\end{abstract}
+
+\section{Introduction}
+
+A desk in Johannesburg pays South African suppliers for importers in Mozambique. It commits rand
+from its own float and waits for a matching credit. In the morning a supplier is paid, but the
+credit has not arrived and the desk has no cash for the next instruction. In the afternoon the cash
+is back, but earlier suppliers are still waiting and the desk has reached its limit on unpaid
+commitments. Instructions are queuing in both cases. Each stoppage costs volume.
+
+More float cures the first problem and does nothing for the second. The desk can also choose where
+to send each batch. Two accounts may pay suppliers equally often by the next cutoff, and return
+cash equally often, yet differ in how often both happen together. Only the second fact decides
+whether the desk can go again. An average of each clock cannot reveal it.
+
+Earlier work on PAGA asks where a payment can settle when bank liquidity is hidden
+\cite{francisco}. This paper starts after that question is answered. Given paths that will all
+settle, how little cash can the desk run on, and how much of that cash can knowledge replace?
+
+\paragraph{Results.}
+\begin{enumerate}\itemsep1pt
+\item \emph{A routing rule for any float and any belief} (Theorem~\ref{thm:float}). The desk sends the
+weaker path a hedge that depends on the gap between its float and its exposure limit. A belief $q$
+that a path is the better one acts exactly like certainty about two paths whose difference is
+smaller by the factor $|2q-1|$.
+\item \emph{A price in cash} (Theorem~\ref{thm:cash}). A single formula gives the extra float an
+uninformed desk needs to match an informed one.
+\item \emph{The value of a record} (Theorem~\ref{thm:record}). When float equals the limit, a weak
+record is worth nothing. At any other float in the relevant range, every informative record saves
+cash. Older outcomes lose value geometrically as bank treatment changes.
+\item \emph{Cash that keeps circulating} (Theorems~\ref{thm:learn} and~\ref{thm:cont}). A stable
+ranking is learnt at a bounded total cost. An unstable one costs the desk cash in every window, and
+we bound that cash for any pattern of change.
+\end{enumerate}
+Section~\ref{sec:moat} uses these results to separate an advantage that can be copied from one that
+cannot.
+
+\paragraph{Closest work.}
+Systems that assemble an order from several components also wait for the last one. Li and
+Xu~\cite{lixu} bound the effect of dependence in such systems and Xu~\cite{xu} applies it to
+assembly. There the dependence is given and the question is performance. Here the desk chooses how
+much volume to expose to each dependent pair, and the output is a cash requirement. We have not
+completed a theorem-level comparison with those two papers and make no claim of priority over them.
+
+\section{Two clocks}\label{sec:model}
+
+Let $K$ be the desk's cash and $H$ its limit on funded but unpaid instructions. One unit sent uses one
+unit of each. Payment to the beneficiary releases exposure. A credit the desk can spend again
+releases cash. Each release is \emph{early} if it occurs by the next funding window and
+\emph{late} if it occurs by the one after. At least $H$ of identical demand arrives each window and
+unserved demand leaves. Every payment settles within its deadline. There are no fees, defaults or
+queues, volume does not affect timing, and flow is divisible unless stated.
+
+A path is an originating account, a receiving account and a rail. All units sent on one path in
+one window share a release pair. A common cutoff, a batch review or a shortage at the bank would
+produce such a shock. This assumption sets the scale of everything below. If instead each invoice
+drew its own pair, the premium in our main example would fall from $11\%$ of opening cash to
+$1.60\%$ at 32 units and $0.279\%$ at 1,024 (Appendix~\ref{app:invoice}).
+
+If the desk sends $z\le m:=\min(K,H)$ and $X_C,X_R$ are the volumes of exposure and cash released
+early, it can next fund
+\begin{equation}\label{eq:next}
+\min\{H-z+X_C,\;K-z+X_R\}.
+\end{equation}
+Suppose four payments use all of both resources, three beneficiaries are paid and one credit
+returns. The desk can fund one payment. A second credit adds a unit of capacity. A fourth
+beneficiary payment adds nothing.
+
+Over two windows, sending one more unit first earns one and lowers \eqref{eq:next} by at most one.
+Full initial deployment $z=m$ is therefore optimal at every $K$ and $H$.
+
+\paragraph{When float equals the limit.}
+Let $a\ge b$ be the probabilities that paths A and B release both resources early. Let $c$ be the
+probability that one releases only cash while the other releases only exposure.
+
+\begin{proposition}\label{prop:balance}
+Let $K=H=n$. For any joint law of the two release pairs, sending $x$ to A and $n-x$ to B gives expected
+second-window funding $ax+b(n-x)+c\min(x,n-x)$. An informed desk strictly prefers all volume on A to
+an even split exactly when $a-b>c$.
+\end{proposition}
+\begin{proof}
+Second-window funding is $\min(X_C,X_R)$. A path that releases both contributes its full
+volume. The only other usable pairs arise when the two paths release opposite resources alone,
+which contributes the smaller volume with probability $c$. All on A earns $an$ and an even split
+earns $(a+b+c)n/2$.
+\end{proof}
+
+Concentration gains $a-b$ in pairs completed on the same path. It gives up $c$ in pairs completed
+across paths. The result needs no symmetry and no independence.
+
+\paragraph{Isolating joint timing.}
+From here each path releases each resource early with probability one half, so the separate
+clocks are identical and carry no information about which path is which. A type with parameter $u$
+releases both or neither with probability $u$ each, and either resource alone with probability
+$\half-u$ each. Path A has $u=a$ and B has $u=b$, with $0<b<a<\half$. Write $d=a-b$. In the main
+example, \emph{40/10}, $a=0.4$ and $b=0.1$. In the second, \emph{30/20}, $a=0.3$ and $b=0.2$.
+
+Paths may be dependent. Let $D$ be $+1$ for a path that releases exposure alone, $-1$ for cash alone
+and $0$ otherwise. We assume that $(D_A,D_B)$ and $(-D_A,-D_B)$ have the same law, and write $p$ for
+$\Pr(D_A=D_B=1)$. With independent paths $c=2p=2(\half-a)(\half-b)$. Swapping which physical path
+is A transposes the law and leaves $c$ and $p$ unchanged.
+
+\section{Routing at any float and any belief}\label{sec:float}
+
+Let $s=|K-H|$ be the surplus of one resource and $\sigma=s/m$. Suppose the desk believes with
+probability $q\ge\half$ that path~1 is A. Define
+\[
+\delta=(2q-1)\,d,\qquad
+g(\sigma;\delta)=
+\begin{cases}
+\half\bigl[\delta\sigma+(\delta-c)^+(1-3\sigma)\bigr], & 0\le\sigma\le\frac13,\\[2pt]
+\delta\,(\half-\sigma), & \frac13\le\sigma\le\half,\\[2pt]
+0, & \sigma\ge\half .
+\end{cases}
+\]
+
+\begin{theorem}[Float and belief]\label{thm:float}
+An even split is optimal at $q=\half$, for every $K$ and $H$. At belief $q$ the desk can optimally send
+path~2 the volume
+\[
+y=\begin{cases}
+m/2, & \sigma\ge\half \text{ or } \delta=0,\\
+(m-s)/2, & \sigma<\frac13 \text{ and } \delta<c,\\
+s, & \text{otherwise,}
+\end{cases}
+\]
+and the rest to path~1. Its gain over the even split is exactly $m\,g(\sigma;\delta)$.
+\end{theorem}
+\begin{proof}
+Take $K\ge H$, so $m=H$ and second-window funding is $\min(X_C,s+X_R)$. Since $\E X_C=m/2$ for every split,
+the desk minimises the expected shortfall $\E(X_C-X_R-s)^+$. For $K<H$ exchange the two resources; the
+assumed symmetry leaves the problem unchanged. In sign order $+,0,-$ the joint law of
+$(D_A,D_B)$ is
+\[
+\begin{pmatrix}p&r&c/2\\ r+d&t&r+d\\ c/2&r&p\end{pmatrix},\qquad r=\half-a-p-\tfrac c2 ,
+\]
+because B is positive with probability $d$ more than A. With $x$ on path~1 and $y=m-x$ on path~2,
+averaging the two assignments gives the shortfall
+\begin{equation}\label{eq:short}
+p(m-s)^++\tfrac c2(|x-y|-s)^++\rho\,(x-s)^++(\rho+\delta)(y-s)^+,\qquad \rho=r+(1-q)d .
+\end{equation}
+The belief enters only through $\rho$ and $\delta$. At $q=\half$ the expression is convex and symmetric in
+$(x,y)$, so an even split is optimal. For $q>\half$ take $x\ge y$ and raise $x$ from $m/2$. If $s<m/2$ the slope
+is $-\delta$ while $y>s$ and $x-y<s$. It is $c-\delta$ while $y>s$ and $x-y>s$. It is nonnegative once
+$y<s$. The first two breakpoints are $x=(m+s)/2$ and $x=m-s$, in that order when $3s\le m$.
+Stopping where the slope turns gives $y$, and integrating the negative part gives $m\,g$. If $s\ge m/2$
+an even split removes every term except the first, which no split can reduce.
+\end{proof}
+
+\paragraph{What the theorem says.}
+\emph{Knowledge matters only near balance.} The gain is zero for $K\le\frac23H$ and for $K\ge\frac32H$,
+whatever the paths. Below that range cash is always the blocker, and above it exposure always is.
+
+\emph{The hedge is the gap.} When the better path is clear ($\delta\ge c$), the desk sends the weaker path
+exactly the difference between its float and its limit. With no gap it concentrates fully.
+
+\emph{Partial knowledge has an exact equivalent.} Being $80\%$ sure of the 40/10 ranking gives $\delta=0.18$.
+It is worth what certainty would be worth if the two paths differed by $0.18$ instead of $0.30$, with
+$c$ unchanged.
+
+\emph{The peak can move.} For $K\ge H$ the gain is linear from $(\delta-c)^+H/2$ at $K=H$ to $\delta H/6$ at
+$K=\frac43H$, then falls to zero. The value of knowledge is greatest at balance when $\delta>\frac32c$ and at
+$\frac43H$ when $\delta<\frac32c$. At 30/20, $\delta=0.10<c=0.12$. Full knowledge is worth nothing at
+balance and most when float is a third above the limit (Figure~\ref{fig:premium}).
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[paga,xmin=.5,xmax=1.65,ymin=0,ymax=.122,
+xlabel={Float relative to exposure limit, $K/H$},ylabel={Extra volume funded, share of $H$},
+xtick={.5,.666667,.75,1,1.33333,1.5},xticklabels={$\frac12$,$\frac23$,$\frac34$,$1$,$\frac43$,$\frac32$},
+ytick={0,.05,.1},yticklabels={0,5\%,10\%},legend columns=2,legend style={at={(.5,-.27)},anchor=north,/tikz/every even column/.append style={column sep=14pt}}]
+\addplot[very thick] table[col sep=comma,x=k,y=known]{replication/premium.csv};
+\addlegendentry{40/10, ranking known}
+\addplot[thick,densely dashed] table[col sep=comma,x=k,y=one]{replication/premium.csv};
+\addlegendentry{40/10, one past outcome}
+\addplot[thick,dotted] table[col sep=comma,x=k,y=close]{replication/premium.csv};
+\addlegendentry{30/20, ranking known}
+\addplot[thick,gray] table[col sep=comma,x=k,y=weak]{replication/premium.csv};
+\addlegendentry{40/10, one outcome, switching 0.4}
+\end{axis}
+\end{tikzpicture}
+\caption{Gain over an even split across two windows, independent paths. The two lower curves are zero
+at balance and positive on either side of it.}\label{fig:premium}
+\end{figure}
+
+\section{The price in cash}\label{sec:cash}
+
+Let $V_I(K)$ and $V_U(K)$ be optimal expected funding over two windows with the ranking known and at even
+odds. From \eqref{eq:short} and Theorem~\ref{thm:float},
+\begin{equation}\label{eq:VU}
+V_U=\tfrac32m-p(m-s)^+-(\kappa-p)\bigl(\tfrac m2-s\bigr)^+,\quad \kappa=1-a-b-c-p,\qquad
+V_I=V_U+m\,g(\sigma;d).
+\end{equation}
+For a target $Q$ let $K^*_U(Q)$ and $K^*_I(Q)$ be the least cash that reaches $Q$ in expectation. A desk may
+leave cash idle, so both functions are nondecreasing in $K$.
+
+\begin{theorem}[Cash equivalent]\label{thm:cash}
+Let $d>c$. An informed desk with $K=H$ funds $(1+a)H$. To match it the uninformed desk needs
+\begin{equation}\label{eq:equiv}
+K^*_U=H\left[1+\frac{a-b-c}{2(1-a-b-c-p)}\right],
+\end{equation}
+which never exceeds $\frac32H$. No informed desk reaches this target with less than $H$.
+\end{theorem}
+\begin{proof}
+By Proposition~\ref{prop:balance} the informed desk funds $H+aH$, and $V_U(H)$ falls short by $(d-c)H/2$. On
+$H\le K\le\frac32H$, \eqref{eq:VU} gives $V_U$ a slope of $\kappa$ in $K$. Dividing gives \eqref{eq:equiv}. The
+solution lies in this range when $d-c\le\kappa$, that is $2a\le1-p$, which holds since $p\le\half-a$.
+Finally, take $K<H$ with surplus exposure $s$. Since $\E X_R=\E X_C$, cash is strictly the scarcer resource with
+positive probability, so a little more cash, held idle at first, strictly raises expected funding.
+Hence $V_I(K)<V_I(H)$.
+\end{proof}
+
+With independent 40/10 paths the formula gives $K^*_U=\frac{49}{38}H$. An informed desk with 100 in cash and a
+limit of 100 funds 140. Without knowledge of the ranking, 140 requires 128.95. Starting from the larger
+figure, knowledge saves $22.45\%$ of cash.
+
+\begin{proposition}\label{prop:max}
+With independent 40/10 paths, $\frac{11}{38}H$ is the largest absolute saving over all targets and
+$\frac{11}{49}$ the largest proportional saving.
+\end{proposition}
+\begin{proof}
+With $H=1$ both value functions are linear between the following knots.
+\begin{center}\small
+\begin{tabular}{lcccccccc}\toprule
+$K$ & 0 & 1/2 & 2/3 & 3/4 & 1 & 4/3 & 3/2 & 2\\\midrule
+$V_U$ & 0 & 3/4 & 74/75 & 17/16 & 129/100 & 17/12 & 37/25 & 3/2\\
+$V_I$ & 0 & 3/4 & 74/75 & 11/10 & 7/5 & 22/15 & 37/25 & 3/2\\\bottomrule
+\end{tabular}
+\end{center}
+Both increase strictly. Between successive target knots the difference of inverses is affine and its
+ratio to $K^*_U$ is monotone, so both maxima occur at a knot. Comparing them gives $Q=\frac75$.
+\end{proof}
+
+Other targets save less. At 129 the requirements are 100 and 90.83, a saving of $9.17\%$. At 30/20
+knowledge saves nothing at the target a balanced desk reaches, and $\frac5{96}H$ at $Q=\frac{43}{30}H$. The
+saving belongs to the target as well as to the paths. These are targets in expectation, and they do not
+give the probability of reaching the volume on a particular day.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[paga,xmin=1.2,xmax=1.482,ymin=.8,ymax=1.52,
+xlabel={Expected volume funded over two windows, $Q/H$},ylabel={Least cash, $K^*/H$},
+xtick={1.2,1.29,1.4,1.48},xticklabels={1.20,1.29,1.40,1.48},ytick={.908,1,1.1875,1.2895,1.5},
+yticklabels={0.908,1,1.188,1.289,1.5},legend pos=north west]
+\addplot[very thick] table[col sep=comma,x=q,y=none]{replication/inverse.csv};
+\addlegendentry{No record}
+\addplot[thick,densely dashed] table[col sep=comma,x=q,y=one]{replication/inverse.csv};
+\addlegendentry{One past outcome}
+\addplot[thick,gray] table[col sep=comma,x=q,y=known]{replication/inverse.csv};
+\addlegendentry{Ranking known}
+\end{axis}
+\end{tikzpicture}
+\caption{Least cash for a given target with independent 40/10 paths and a ranking that does not change.
+The vertical distance between curves is the cash that knowledge replaces.}\label{fig:cash}
+\end{figure}
+
+\section{What a record is worth}\label{sec:record}
+
+No desk is told the ranking. It infers it from payments already made. Consider a sequence of two-window
+batches, each starting with cash $K$ and limit $H$. Path~1 starts as A with probability one half. Between
+batches the ranking switches with probability $\lambda$. Given the rankings, release pairs are independent
+across batches. A \emph{record} of length $h$ holds, for each of the last $h$ batches, the release pair of a path
+or paths fixed in advance. Let $P_h$ be the resulting probability that path~1 is A today, and $\Pi_h$ the
+expected gain from the record over no record at all.
+
+A path that is concordant, releasing both resources or neither, is evidence for A. The overlap between
+the two hypotheses from one path is measured by
+$\beta=2\sqrt{ab}+\sqrt{(1-2a)(1-2b)}<1$.
+
+\begin{theorem}[Value of a record]\label{thm:record}
+For every $K$ and $H$, $\;\Pi_h=m\,\E\bigl[g(\sigma;\,d\,|2P_h-1|)\bigr]$, nondecreasing in $h$. Moreover:
+\begin{enumerate}\itemsep1pt
+\item[(a)] At $K=H$ the record is worthless if $|2P_h-1|\le c/d$ always. For $0<\sigma<\half$ it has strictly positive
+value unless $P_h=\half$ always.
+\item[(b)] For $\frac13\le\sigma\le\half$, $\;\Pi_h=m(\half-\sigma)\,d\,(1-2\varepsilon_h)$, where $\varepsilon_h$ is the
+probability that the best guess of the ranking is wrong.
+\item[(c)] No record of any length or kind is worth more than $m\,g(\sigma;|1-2\lambda|d)$.
+\item[(d)] For $\sigma<\half$ and $0<\lambda<1$, outcomes older than $h$ batches add at most
+$\half m(\half-\sigma)\,d\,\bigl|\log\frac{1-\lambda}\lambda\bigr|\,|1-2\lambda|^h$. If $\lambda=0$ they add at most $m(\half-\sigma)\,d\,\beta^h$.
+\item[(e)] Let $d>c$ and $Q=(1+a)H$. With $\bar\delta=d\,\E|2P_h-1|$ and $\bar\eta=\E(d|2P_h-1|-c)^+$, the least cash is
+\begin{equation}\label{eq:recordcash}
+K^*_h=H\left[1+\frac{d-c-\bar\eta}{2\kappa+\bar\delta-3\bar\eta}\right]
+\end{equation}
+whenever this is at most $\frac43H$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The first claim is Theorem~\ref{thm:float} averaged over $P_h$. A longer record refines a shorter one, so its
+value cannot be smaller \cite{blackwell}. (a) and (b) read off $g$, using
+$\varepsilon_h=\E\min(P_h,1-P_h)$. (c) Whatever is known about the previous batch, the probability that path~1 is A
+today is $\lambda+(1-2\lambda)q'$ for some $q'\in[0,1]$, so $|2P_h-1|\le|1-2\lambda|$, and $g$ is nondecreasing in $\delta$.
+(d) Compare a desk holding the whole past with one holding $h$ outcomes. Both apply the same $h$
+likelihood ratios and the same switches, to different starting beliefs. An outcome shifts log-odds by the same
+amount for both. A switch maps a belief $q$ to $q'=\lambda+(1-2\lambda)q$, whose derivative in log-odds is
+$(1-2\lambda)\,q(1-q)/[q'(1-q')]$. This is at most $|1-2\lambda|$ in size because $q'$ is no further from $\half$ than $q$.
+After one switch the two log-odds differ by at most $|\log\frac{1-\lambda}\lambda|$, and by that times
+$|1-2\lambda|^h$ after $h$ more. A belief moves at most a quarter as fast as its log-odds, and $g$ has slope
+at most $\half-\sigma$ in $\delta$. If $\lambda=0$ the loss is at most $m(\half-\sigma)d\,\E(1-|2P_h-1|)=2m(\half-\sigma)d\,\varepsilon_h$, and
+$\varepsilon_h\le\half\beta^h$. (e) On $H\le K\le\frac43H$ expected funding is
+$V_U(H)+\kappa s+\half[\bar\delta s+\bar\eta(H-3s)]$. Set it equal to $V_U(H)+\half(d-c)H$.
+\end{proof}
+
+\begin{table}[t]\centering\small
+\pgfplotstabletypeset[col sep=comma,string type,
+columns/lam/.style={column name={Chance of a switch}},columns/h1/.style={column name={1 outcome}},
+columns/h2/.style={column name={2}},columns/h4/.style={column name={4}},columns/h8/.style={column name={8}},
+columns/unlimited/.style={column name={Unlimited}},
+every head row/.style={before row=\toprule,after row=\midrule},every last row/.style={after row=\bottomrule}]{replication/record.csv}
+\caption{Least cash to fund 140 over two windows with an exposure limit of 100, given past outcomes of one path.
+Independent 40/10 paths. No record requires 128.95 and full knowledge 100. Values are exact before rounding. The last
+column is bracketed between a 12-batch record and the same record with the earlier ranking revealed.}\label{tab:record}
+\end{table}
+
+\paragraph{One outcome is already worth cash.}
+Table~\ref{tab:record} evaluates \eqref{eq:recordcash}. If the ranking never changes, one observed pair lowers the
+requirement from 128.95 to 118.75. If it switches one time in ten, an unlimited history gets the desk to
+120.22 and four outcomes get it to 120.32.
+
+\paragraph{A test at balance can mislead.}
+At a switching probability of 0.4 no record is worth anything when $K=H$. The same record still lowers the cash
+needed for 140 to 127.64. A desk that tested its data only when float matched its limit would
+conclude that the data were useless.
+
+\paragraph{Breadth against length.}
+A record of both paths can beat a longer record of one. At balance, one outcome from each path is worth
+strictly more than unlimited history of a single path for every $\lambda$ from $0.087$ up to $157/450$
+(Appendix~\ref{app:breadth}). The same holds in cash at $\lambda=0.2$, where one look at both paths needs 123.53 and
+unlimited history of one needs 124.09. It is not a general rule. At $\lambda=0.1$ the order reverses, with 120.53
+against 120.22. And when $\sigma\ge\frac13$, Theorem~\ref{thm:record}(b) shows that only the error rate matters. At 40/10
+two equally reliable signals that may disagree guess no better than one, so the second path adds nothing there.
+
+\section{When cash keeps circulating}\label{sec:cont}
+
+Now carry balances forward. Every window the desk sends from what is free, and late releases arrive one
+window after early ones. Let $r$ be the smaller free balance. By \eqref{eq:next} the next value of $r$ after a send
+of $z\le r$ is
+\begin{equation}\label{eq:state}
+r'=\min\{K-z+X_R,\;H-z+X_C\}\le m,
+\end{equation}
+because everything sent earlier has been released by then. So $r$ is all the desk needs to know about its
+balances. The same fact is a warning. Free balances are not resource limits. Take
+$K=4$, $H=3$, three windows, known 40/10 paths and whole units. The best opening puts two units on A and one on
+B. If A then releases only exposure and B only cash, both free balances are two. A desk that treated this as a fresh
+balanced start would put both units on A and expect 3.90 more. Splitting them gives 3.96, because the older
+units are about to come back.
+
+\begin{lemma}\label{lem:full}
+Fix the ranking and let the desk know it. At every horizon, sending all of $r$ is optimal, and the optimal value
+$W(r)$ is nondecreasing and rises by at most one per unit of $r$.
+\end{lemma}
+\begin{proof}
+Induct on the horizon. Adding a unit to either path earns one and lowers $r'$ by at most one, so the
+continuation loses at most one. A larger $r$ only enlarges the choice set. From a smaller balance, copy the
+optimal allocation at the larger one with the difference removed. The reward falls by that difference
+and $r'$ does not fall.
+\end{proof}
+
+\subsection{A stable ranking is learnt at bounded cost}
+
+\begin{theorem}[Learning while cash circulates]\label{thm:learn}
+Let the ranking be fixed and unknown with even prior odds, shocks independent across windows, and the release pair of
+every used path observed before the next decision. Consider the desk that each window uses the informed policy for the
+ranking it finds more likely. For any $K$, $H$ and horizon, its total expected funding falls short of the informed desk's by
+at most
+\[
+\frac{m}{2(1-\beta)} .
+\]
+Its shortfall per window tends to zero, so its long-run cash requirement equals the informed desk's.
+\end{theorem}
+\begin{proof}
+Subtract the value of the learner's action, followed by informed play, from the informed value, and sum along the
+learner's path. The differences telescope to its total shortfall. A window in which it holds the right ranking adds zero.
+Otherwise it still sends all of $r$, by Lemma~\ref{lem:full}, so only $r'$ differs. Both possible values of $r'$ lie in
+an interval of length $r\le m$, so the loss is at most $m$. A window with $r=0$ adds nothing.
+
+It remains to count wrong windows. Given its history, the learner acts in the same way under either ranking. Every
+deployment therefore multiplies the overlap
+\[
+\sum_{\text{histories}}\sqrt{\Pr(\text{history}\mid\text{ranking 1})\,\Pr(\text{history}\mid\text{ranking 2})}
+\]
+by at most $\beta$, whichever path is used.
+Seeing both paths cannot raise it. After $k$ deployments the probability of holding the wrong ranking is at most $\half\beta^k$.
+Sum over $k\ge0$.
+\end{proof}
+
+At 40/10, $\beta=0.8$ and the bound is $2.5m$ for the whole future. The actual loss is smaller: in exact
+calculations at whole-unit sizes up to five it stays well inside the bound. With one unit the rule reduces to choosing the
+likelier arm in Feldman's two-armed bandit \cite{feldman}.
+
+\subsection{An unstable ranking costs cash in every window}
+
+\begin{theorem}[Cash under any pattern of change]\label{thm:cont}
+Set $H=1$ with independent 40/10 paths and a target of $5/8$ per window in the long run. Let the ranking follow any process
+that does not depend on release shocks or routing. Then the least cash $K^*$ of a desk that knows the past, and possibly today's
+ranking, satisfies
+\[
+1\le K^*\le1.19868 .
+\]
+A desk that always knows today's ranking attains $1$. If the ranking is redrawn by a fair coin each window and only the
+past is known, $K^*>1.19867$.
+\end{theorem}
+\begin{proof}
+\emph{Lower bound.} Give the desk today's ranking. Put $K=1-s$ and let it send $z$ with $y$ on B. Proposition~\ref{prop:balance}
+gives $\E\min(X_C,X_R)\le0.4z-0.22y$. The surplus exposure adds at most $\min\{s,(X_R-X_C)^+\}$. A releases cash alone with
+probability $0.1$, which contributes at most $0.1s$. Otherwise cash exceeds exposure only if B releases cash alone, which
+contributes at most $0.4\min(y,s)$. Since $0.4\min(y,s)-0.22y\le0.18s$,
+\[
+\E[z_{\text{next}}]\le\E[r']\le K-0.6z+0.28s .
+\]
+Averaging over time bounds the rate by $\frac58-0.45s$. This holds for any ranking in each window, so no process helps.
+\emph{Attainment.} At $K=1$ send everything to A. Then $\E[r']=1-0.6r$ and the rate is $\frac58$.
+
+\emph{Upper bound.} A desk that always sends everything and splits evenly has the same law of $r$ under either ranking, so
+its rate does not depend on the process. Appendix~\ref{app:cert} certifies that this rate exceeds $\frac58$ at $K=1.19868$ and is below
+it at $K=1.19867$.
+
+\emph{Fair redraws.} The past says nothing about today, so beliefs are always even. Suppose the continuation value is
+nondecreasing, concave and rises by at most one per unit. For fixed shocks $r'$ is a minimum of affine functions of the two
+volumes, so expected continuation is concave in them, and it is symmetric because the ranking is even. An even split is
+then optimal for each $z$. Full deployment follows as in Lemma~\ref{lem:full}, and the three properties carry to the next
+horizon. So the even split is the best this desk can do.
+\end{proof}
+
+The theorem covers rankings that persist, drift, alternate or jump. Up to the fifth digit, none is worse than
+independent redrawing, where
+knowledge of today's ranking saves $16.57\%$ of cash. A stable ranking is the best case, where the
+record eventually saves all of it.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[paga,xmin=0,xmax=.5,ymin=.99,ymax=1.215,
+xlabel={Chance that the ranking switches between windows},ylabel={Least cash, $K^*/H$},
+xtick={0,.1,.2,.3,.4,.5},ytick={1,1.05,1.1,1.15,1.1987},yticklabels={1,1.05,1.10,1.15,1.199},legend style={at={(.97,.30)},anchor=east}]
+\addplot[gray,densely dashed,domain=0:.5,samples=2]{1.19868};
+\addlegendentry{No use of the past}
+\addplot[very thick,mark=*,mark size=1.4pt] table[col sep=comma,x=lam,y=fine]{replication/switching.csv};
+\addlegendentry{Learns from past outcomes}
+\addplot[gray,dotted,thick,domain=0:.5,samples=2]{1};
+\addlegendentry{Today's ranking known}
+\end{axis}
+\end{tikzpicture}
+\caption{Least cash for a long-run rate of $0.625H$ at 40/10. The two horizontal lines are from Theorem~\ref{thm:cont} and the
+left end of the curve from Theorem~\ref{thm:learn}. The points between are numerical estimates (Appendix~\ref{app:switch}).}\label{fig:switch}
+\end{figure}
+
+Figure~\ref{fig:switch} fills in the range for a ranking that switches with a constant probability. Rare changes
+are already costly. At one switch in fifty windows the desk needs about 106, at one in twenty about 110, and at one in
+five about 117. By one switch in twenty, half of the cash that knowledge could replace has to be held anyway.
+
+\section{What can a rival copy?}\label{sec:moat}
+
+Suppose two desks face the same demand, limit and paths. One has an advantage only if it needs less cash for the
+same volume. The results say where such an advantage can come from and how long it can last.
+
+\paragraph{The rule can be copied.}
+Theorem~\ref{thm:float} is a formula. Given the same data, any rival routes as well.
+
+\paragraph{Averages do not help.}
+In this model each path's two clocks have the same averages, so a rival that buys or estimates average payment and
+recovery times learns nothing about the ranking. The evidence is the \emph{pair}: what happened to the beneficiary and to the cash on
+the same payment.
+
+\paragraph{Cash can buy parity, up to a point.}
+A rival without the record can match the output by holding more cash. Equation \eqref{eq:equiv} is the price, and it never
+exceeds half the exposure limit. At $K\ge\frac32H$ knowledge is worth nothing, so a rival with ample cash has
+no need of it. The advantage is worth the cost of carrying the cash it replaces. It matters most to desks for which rand
+is scarce, and it grows in proportion to the exposure limit.
+
+\paragraph{A head start fades.}
+An entrant that sees the same payments catches up one bank event at a time. In Table~\ref{tab:record}, with a switch one time in ten, an
+unlimited history saves 8.73 per 100 of exposure. An entrant with one outcome is 1.69 behind, and with four it
+is 0.10 behind. Sending more invoices does not speed this up, since invoices that share a shock supply one outcome.
+
+\paragraph{Current, exclusive, paired evidence does not fade.}
+An entrant that cannot see paired outcomes stays 8.73 behind for as long as that is true, and in the same
+example it has to carry that cash in every batch. The comparison depends on how often treatment changes. If it never
+changes, a few observations are enough for anyone who can get them. If it changes constantly, the past is worth nothing to
+anyone. Evidence is hardest to replace in between, when the ranking lasts long enough to use and not long enough to buy once.
+
+In this model, then, a durable advantage needs three things: access to paired outcomes that rivals lack, flow on
+enough paths to keep those outcomes current, and float between two thirds and one and a half times the exposure limit. The model does
+not show that PAGA has them.
+
+\section{What to measure}\label{sec:measure}
+
+The results turn into an order of work. Each step can end the exercise.
+
+\begin{center}\small
+\begin{tabular}{p{0.05\textwidth}p{0.40\textwidth}p{0.43\textwidth}}\toprule
+ & Measure & Stop if\\\midrule
+1 & Float against the exposure limit, and how often each one blocks an instruction & One of them is almost always the blocker ($K/H$ outside $\frac23$ to $\frac32$)\\
+2 & Whether payments on a path in the same window move together & They do not. The premium then shrinks with volume\\
+3 & How often both releases are early on each path, and how often two paths release opposite resources & $a-b$ is negligible\\
+4 & How often the ranking of paths changes & It changes about as often as a coin toss\\\bottomrule
+\end{tabular}
+\end{center}
+
+The record needed is small. For each payment part it joins the time the beneficiary was paid and the time the rand became
+spendable to the accounts, the rail and the processing batch, together with the time the desk learnt of each. Payments held by
+one bank event should be counted once. A fair test forecasts both times when the instruction is given and compares the cash
+actually needed with that of an even split.
+
+The model leaves out fees, amount-dependent delay, deadlines and bank limits. Its invoices are identical, so it allocates volume and
+cannot say which invoice to decline. It values an unfunded instruction as one lost unit, although a desk that
+stops often may also lose the customer. Theorem~\ref{thm:float} assumes identical separate clocks. Where they differ,
+Proposition~\ref{prop:balance} still holds, but averages then carry some information. All numbers use synthetic release laws and
+none estimates PAGA's savings.
+
+\section{Conclusion}
+
+Cash and knowledge are substitutes for a settlement desk, within limits that can be stated exactly. Too little float or
+too much, and knowledge is worth nothing. In between, a desk that knows which path brings both resources back together can
+fund the same volume with less cash. The gap between its float and its limit tells it how much to hedge. A stable
+ranking is soon learnt by anyone who can see it. An unstable one rewards the desk that keeps seeing it.
+
+\appendix
+\section{Certificate for the even split}\label{app:cert}
+Let $K=1+s$ and let $i,j\in\{0,1,2\}$ count the paths that are late on payment and on cash. Under an even split
+\[
+r'=F(r)=1-\max\{ir/2,\;jr/2-s\},\qquad
+\Pr(i,j)=\tfrac1{100}\begin{pmatrix}4&17&4\\17&16&17\\4&17&4\end{pmatrix}.
+\]
+Two starting values driven by the same shocks approach each other by an expected factor of at most $\E\max(i,j)/2=0.71$, so the mean
+of $r$ has a unique limit. It is nondecreasing and continuous in $s$. For any bounded function $\phi$, the expected changes in
+$\phi$ telescope, so the limit lies between the smallest and largest values of $r+\E\phi(F(r))-\phi(r)$. Take $\phi$ linear
+between multiples of $1/N$ with $N=100{,}000$, and $s$ a multiple of $1/N$. Each branch of $F$ has slope $0$, $-\half$ or $-1$ and
+branches change at $r=s$ or $2s$. Every breakpoint of the expression is then a multiple of $1/N$, so checking those
+points bounds it everywhere. Integer arithmetic gives
+\[
+K=1.19867:\ \text{at most }0.624999769,\qquad K=1.19868:\ \text{at least }0.625001567 .
+\]
+
+\section{One look at both paths}\label{app:breadth}
+At balance and 40/10, for $\lambda\le\half$, two signals from the last batch agree with probability $\frac{17}{25}$ and give confidence
+$\frac{15}{17}(1-2\lambda)$. Otherwise they cancel. By Theorem~\ref{thm:record} their value per unit is
+$B(\lambda)=\bigl(\frac{157}{2500}-\frac{9\lambda}{50}\bigr)^+$.
+
+For unlimited history of one path, reveal the ranking just before the last eight batches. Earlier outcomes then add nothing,
+and enumerating $2^8$ histories gives an upper bound $U_8(\lambda)$. The true one-path value is nonincreasing on $[0,\half]$. To see
+this, run the chain backwards from today and let $l<l'\le\half$. Starting from zero, flip a mask at each backward step with probability
+$(l'-l)/(1-2l)$, and reverse each outcome where the mask is one. The masked ranking switches with probability $l'$ and the error
+rate of each outcome is unchanged. So the record at $l'$ is a garbled version of the record at $l$ \cite{blackwell}.
+It is then enough to verify $U_8(l)<B(l')$ on adjacent intervals $[l,l']$. The accompanying program does so in rational
+arithmetic from $0.087$ to $\frac{209}{650}$. Beyond that point the most confident one-path belief stays at or below
+$\frac{19}{30}$, where concentration begins, so one path is worth nothing, while $B$ stays positive up to
+$\frac{157}{450}$. The cash comparisons in Section~\ref{sec:record} use the same revealed-ranking bound and \eqref{eq:recordcash}.
+
+\section{Independent invoices}\label{app:invoice}
+Let $K=H=n$ and give each invoice its own release pair. Let $M_u=\E|S_u|$, where $S_u$ is a sum of $n$ independent variables equal to
+$0$ with probability $2u$ and $\pm1$ with probability $\half-u$ each. Second-window funding on one path is
+$\half(n-M_u)$ in expectation.
+
+\begin{proposition}
+If $a+b\ge\half$, both desks optimally concentrate, and knowing the ranking is worth
+$\frac14(M_b-M_a)\sim\frac{\sqrt{2n}}{4\sqrt\pi}\bigl(\sqrt{1-2b}-\sqrt{1-2a}\bigr)$.
+\end{proposition}
+\begin{proof}
+For an integer $k$, $|k|=\frac1{2\pi}\int_{-\pi}^{\pi}\frac{1-\cos kt}{1-\cos t}\,dt$. A symmetric integer sum with a pointwise larger
+characteristic function therefore has a smaller expected absolute value. One invoice on A and on B has characteristic functions
+$f=2a+(1-2a)\cos t$ and $f_B=2b+(1-2b)\cos t$. Here $f-f_B\ge0$ and $f+f_B\ge4(a+b)-2\ge0$, so $f\ge|f_B|$. Hence
+$f^n\ge f^xf_B^{\,n-x}$, and the informed desk concentrates. For the other,
+$f^n+f_B^{\,n}-f^xf_B^{\,n-x}-f_B^{\,x}f^{n-x}=(f^x-f_B^{\,x})(f^{n-x}-f_B^{\,n-x})\ge0$. The rate follows from the central limit theorem with uniform
+integrability.
+\end{proof}
+At 40/10 exact convolution gives $0.0160n$ at $n=32$ and $0.00279n$ at $n=1{,}024$.
+
+\section{Numerical method and reproduction}\label{app:switch}
+The interior points of Figure~\ref{fig:switch} solve the average-reward problem by value iteration on a grid of $r$ and the belief,
+with linear interpolation and bisection on $K$. The desk may send a vanishing amount to a path to observe it, so these values
+are infima. Two grids agree within $0.0005$, and the value at $\lambda=\half$ matches the certified
+endpoint. They carry no certified error.
+
+The archive holds the source and three programs. \texttt{exact.py} checks Theorems~\ref{thm:float} to~\ref{thm:record} against brute-force
+enumeration in rational arithmetic, including dependent paths, and regenerates the tables and the first two figures. It also checks the
+bound of Theorem~\ref{thm:learn} at small sizes and Appendix~\ref{app:breadth}. \texttt{longrun.py} runs the certificate of
+Appendix~\ref{app:cert}. \texttt{switching.py} produces Figure~\ref{fig:switch}. Finite checks support the proofs and do not
+replace them.
+
+\paragraph{Disclosure.} Ygor Francisco is a co-founder of PAGA. All release laws are synthetic.
+
+\begin{thebibliography}{9}\small
+\bibitem{blackwell} D. Blackwell. Equivalent comparisons of experiments. \emph{Annals of Mathematical Statistics}, 24(2):265--272, 1953.
+\bibitem{feldman} D. Feldman. Contributions to the ``two-armed bandit'' problem. \emph{Annals of Mathematical Statistics}, 33(3):847--856, 1962.
+\bibitem{francisco} Y. Francisco. Settlement under hidden liquidity. PAGA working paper, Zenodo record 24773733, 2026.
+\bibitem{lixu} H. Li and S. H. Xu. On the dependence structure and bounds of correlated parallel queues and their applications to synchronized stochastic systems. \emph{Journal of Applied Probability}, 37(4):1020--1043, 2000.
+\bibitem{xu} S. H. Xu. Dependence analysis of assemble-to-order systems. In J.-S. Song and D. D. Yao (eds.), \emph{Supply Chain Structures: Coordination, Information and Optimization}, Kluwer, 2002.
+\end{thebibliography}
+\end{document}
