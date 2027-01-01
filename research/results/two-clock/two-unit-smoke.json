@@ -1,0 +1,98 @@
+{
+  "baseline": {
+    "manuscript": "Two Clocks, One Float, Version 5.5",
+    "researchBranch": "research/two-clock-learning-limit",
+    "parentCheckpoint": "research/report/two-clock-learning-limit.md"
+  },
+  "proved": {
+    "infinitePolicy": "For the infinite unweighted problem at n=2 and 40/10, deploy every free unit, split on a two-unit tie, and otherwise concentrate on the posterior leader.",
+    "infiniteCost": "J(2,0) = x/2, with x = (1953 - 385*sqrt(17))/381.",
+    "limitingRegretPerUnit": "(9765 - 1925*sqrt(17))/12192",
+    "splitStageCost": "11/50 for every posterior",
+    "bothConcordantAtPrior": "4/25",
+    "bothEarlyAtPrior": "1/25",
+    "finiteHorizonOptimality": "Not claimed. The stationary rule is the infinite unweighted optimum."
+  },
+  "values": {
+    "x": "651/127 - 385/381*sqrt(17)",
+    "y": "703/1016 - 175/1016*sqrt(17)",
+    "infiniteCost": "651/254 - 385/762*sqrt(17)",
+    "infiniteCostPerUnit": "651/508 - 385/1524*sqrt(17)",
+    "limitingRegretPerUnit": "3255/4064 - 1925/12192*sqrt(17)",
+    "limitingRegretDecimal": 0.14993616065337956,
+    "concentratingLimit": "25/96",
+    "relativeReductionApprox": 0.42424514309102257
+  },
+  "boundaries": {
+    "fullOrZeroAtTie": "4/25",
+    "oneAtTie": "4/25",
+    "fullOrZeroAtTwo": "17/50",
+    "oneAtTwo": "17/50",
+    "bothConcordant": "4/25",
+    "bothEarly": "1/25",
+    "productOfPredictiveConcordance": "1/4",
+    "productOfPredictiveBothEarly": "1/16"
+  },
+  "margins": [
+    {
+      "k": 0,
+      "r": 2,
+      "action": [
+        2,
+        0
+      ],
+      "excess": "-659/635 + 77/254*sqrt(17)",
+      "approx": 0.21212257154551128
+    },
+    {
+      "k": 1,
+      "r": 1,
+      "action": [
+        0,
+        1
+      ],
+      "excess": "4853/3175 - 42/127*sqrt(17)",
+      "approx": 0.16495719467762404
+    },
+    {
+      "k": 1,
+      "r": 2,
+      "action": [
+        0,
+        2
+      ],
+      "excess": "9/25",
+      "approx": 0.36
+    },
+    {
+      "k": 1,
+      "r": 2,
+      "action": [
+        1,
+        1
+      ],
+      "excess": "292/125 - 14/25*sqrt(17)",
+      "approx": 0.02706084965410982
+    }
+  ],
+  "checks": {
+    "explicitActions": 180,
+    "reduction": {
+      "states": 111,
+      "mismatches": 0,
+      "unequal": 62
+    },
+    "unweightedHorizon": 6,
+    "unweightedOptimalCost": "6015234927/15625000000",
+    "unweightedOptimalCostPerUnit": 0.192487517664,
+    "unweightedRuleMatches": true,
+    "weightedHorizon": 6,
+    "weightedOptimalRegretPerUnit": "79098911/625000000",
+    "weightedOptimalRegretDecimal": 0.1265582576,
+    "weightedRuleMatches": true
+  },
+  "unresolved": [
+    "Finite-horizon optimality of the stationary rule is not proved for every horizon.",
+    "The closed form is not claimed for capacities other than two, asymmetric laws, other shock couplings, or delayed evidence."
+  ]
+}
