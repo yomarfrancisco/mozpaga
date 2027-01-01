@@ -32,7 +32,7 @@
 | `research/figures/two-clock-capital/figure-a.pdf` | `research/scripts/two-clock-capital-figures.py` |
 | Figure B and Figure C | same figure script |
 
-Figure A is the capital value of information. Figure B is the minimum float for a throughput target. Figure C is the informed share on the lower path. No recycling figure is proposed for the main text.
+Figure A is the capital value of information. Figure B is the minimum float for a throughput target. Figure C is one optimal informed share on the lower path. The shaded regions mark the tie set in which every split is optimal. No recycling figure is proposed for the main text.
 
 ## Environment
 
