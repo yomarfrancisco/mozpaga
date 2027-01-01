@@ -1,0 +1,1611 @@
+{
+  "baseline": {
+    "manuscript": "Two Clocks, One Float, Version 5.9",
+    "parentCommit": "9263c6cb5c50106d1b3746f0a8bd548c415742ef",
+    "pdfDownloadsSha256": "6ceb29c3338fcc91a2ddf996fd344ddb2372b4f9a76920327d5ee9e43d50912f",
+    "pdfPackSha256": "1db3e55127a607cf3e6a26d1de78c06b1cc3de4ec529f7ebd5272ed067d0c9d8",
+    "reviewPackSha256": "e84f24840fd200a7de3999a74f8ea5713c64b497364d4a16dd49c988cff61c3e",
+    "reviewerCheckerSupplied": false
+  },
+  "checks": {
+    "funding_identities": 58,
+    "shortfall_identities": 58,
+    "premium_identities": 10,
+    "full_deployment": 10
+  },
+  "capital_examples_40_10": {
+    "VI_balance": "7/5",
+    "VU_balance": "129/100",
+    "Q_1_40": {
+      "K_I": "1",
+      "K_U": "49/38",
+      "uninformed_extra": "11/38",
+      "informed_saving": "11/49"
+    },
+    "Q_1_29": {
+      "K_U": "1",
+      "K_I": "109/120",
+      "informed_saving": "11/120"
+    }
+  },
+  "relative_maximisers_grid": {
+    "40/10": {
+      "G": {
+        "value": "11/100",
+        "K_over_H": [
+          "1"
+        ]
+      },
+      "G_over_K": {
+        "value": "11/100",
+        "K_over_H": [
+          "1"
+        ]
+      },
+      "G_over_H": {
+        "value": "11/100",
+        "K_over_H": [
+          "1"
+        ]
+      },
+      "G_over_VU": {
+        "value": "11/129",
+        "K_over_H": [
+          "1"
+        ]
+      }
+    },
+    "30/20": {
+      "G": {
+        "value": "1/60",
+        "K_over_H": [
+          "4/3"
+        ]
+      },
+      "G_over_K": {
+        "value": "1/60",
+        "K_over_H": [
+          "3/4"
+        ]
+      },
+      "G_over_H": {
+        "value": "1/60",
+        "K_over_H": [
+          "4/3"
+        ]
+      },
+      "G_over_VU": {
+        "value": "1/85",
+        "K_over_H": [
+          "3/4",
+          "4/3"
+        ]
+      }
+    },
+    "3c/2": {
+      "G": {
+        "value": "1/140",
+        "K_over_H": [
+          "1",
+          "25/24",
+          "13/12",
+          "9/8",
+          "7/6",
+          "29/24",
+          "5/4",
+          "31/24",
+          "4/3"
+        ]
+      },
+      "G_over_K": {
+        "value": "1/140",
+        "K_over_H": [
+          "3/4",
+          "19/24",
+          "5/6",
+          "7/8",
+          "11/12",
+          "23/24",
+          "1"
+        ]
+      },
+      "G_over_H": {
+        "value": "1/140",
+        "K_over_H": [
+          "1",
+          "25/24",
+          "13/12",
+          "9/8",
+          "7/6",
+          "29/24",
+          "5/4",
+          "31/24",
+          "4/3"
+        ]
+      },
+      "G_over_VU": {
+        "value": "1/195",
+        "K_over_H": [
+          "1"
+        ]
+      }
+    }
+  },
+  "plateau_d_equals_3c_over_2": [
+    "1/140",
+    "1/140",
+    "1/140",
+    "1/140",
+    "1/140"
+  ],
+  "savings": {
+    "40/10": {
+      "rows": [
+        {
+          "Q_over_H": "3/40",
+          "K_I": "1/20",
+          "K_U": "1/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/20",
+          "K_I": "1/10",
+          "K_U": "1/10",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/40",
+          "K_I": "3/20",
+          "K_U": "3/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/10",
+          "K_I": "1/5",
+          "K_U": "1/5",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/8",
+          "K_I": "1/4",
+          "K_U": "1/4",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/20",
+          "K_I": "3/10",
+          "K_U": "3/10",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "21/40",
+          "K_I": "7/20",
+          "K_U": "7/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/5",
+          "K_I": "2/5",
+          "K_U": "2/5",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "27/40",
+          "K_I": "9/20",
+          "K_U": "9/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/4",
+          "K_I": "1/2",
+          "K_U": "1/2",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "33/40",
+          "K_I": "157/284",
+          "K_U": "157/284",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/10",
+          "K_I": "43/71",
+          "K_U": "43/71",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "39/40",
+          "K_I": "187/284",
+          "K_U": "187/284",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "21/20",
+          "K_I": "97/136",
+          "K_U": "67/91",
+          "delta_K": "285/12376",
+          "saving_fraction": "285/9112",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/8",
+          "K_I": "37/48",
+          "K_U": "149/182",
+          "delta_K": "209/4368",
+          "saving_fraction": "209/3576",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "6/5",
+          "K_I": "5/6",
+          "K_U": "82/91",
+          "delta_K": "37/546",
+          "saving_fraction": "37/492",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "51/40",
+          "K_I": "43/48",
+          "K_U": "179/182",
+          "delta_K": "383/4368",
+          "saving_fraction": "383/4296",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "27/20",
+          "K_I": "23/24",
+          "K_U": "22/19",
+          "delta_K": "91/456",
+          "saving_fraction": "91/528",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "57/40",
+          "K_I": "9/8",
+          "K_U": "103/76",
+          "delta_K": "35/152",
+          "saving_fraction": "35/206",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/2",
+          "K_I": "2",
+          "K_U": "2",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "129/100",
+          "K_I": "109/120",
+          "K_U": "1",
+          "delta_K": "11/120",
+          "saving_fraction": "11/120",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "7/5",
+          "K_I": "1",
+          "K_U": "49/38",
+          "delta_K": "11/38",
+          "saving_fraction": "11/49",
+          "attainable": true
+        }
+      ],
+      "max_absolute": {
+        "delta_K": "11/38",
+        "Q_over_H": "7/5",
+        "K_I": "1",
+        "K_U": "49/38",
+        "saving_fraction": "11/49"
+      },
+      "max_percentage": {
+        "saving_fraction": "11/49",
+        "Q_over_H": "7/5",
+        "K_I": "1",
+        "K_U": "49/38",
+        "delta_K": "11/38"
+      }
+    },
+    "30/20": {
+      "rows": [
+        {
+          "Q_over_H": "3/40",
+          "K_I": "1/20",
+          "K_U": "1/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/20",
+          "K_I": "1/10",
+          "K_U": "1/10",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/40",
+          "K_I": "3/20",
+          "K_U": "3/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/10",
+          "K_I": "1/5",
+          "K_U": "1/5",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/8",
+          "K_I": "1/4",
+          "K_U": "1/4",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/20",
+          "K_I": "3/10",
+          "K_U": "3/10",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "21/40",
+          "K_I": "7/20",
+          "K_U": "7/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/5",
+          "K_I": "2/5",
+          "K_U": "2/5",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "27/40",
+          "K_I": "9/20",
+          "K_U": "9/20",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/4",
+          "K_I": "1/2",
+          "K_U": "1/2",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "33/40",
+          "K_I": "51/92",
+          "K_U": "51/92",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/10",
+          "K_I": "14/23",
+          "K_U": "14/23",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "39/40",
+          "K_I": "61/92",
+          "K_U": "61/92",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "21/20",
+          "K_I": "83/114",
+          "K_U": "73/99",
+          "delta_K": "35/3762",
+          "saving_fraction": "35/2774",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "9/8",
+          "K_I": "151/188",
+          "K_U": "161/198",
+          "delta_K": "185/18612",
+          "saving_fraction": "185/15134",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "6/5",
+          "K_I": "83/94",
+          "K_U": "8/9",
+          "delta_K": "5/846",
+          "saving_fraction": "5/752",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "51/40",
+          "K_I": "181/188",
+          "K_U": "191/198",
+          "delta_K": "35/18612",
+          "saving_fraction": "35/17954",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "27/20",
+          "K_I": "41/37",
+          "K_U": "9/8",
+          "delta_K": "5/296",
+          "saving_fraction": "5/333",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "57/40",
+          "K_I": "97/74",
+          "K_U": "87/64",
+          "delta_K": "115/2368",
+          "saving_fraction": "115/3219",
+          "attainable": true
+        },
+        {
+          "Q_over_H": "3/2",
+          "K_I": "2",
+          "K_U": "2",
+          "delta_K": "0",
+          "saving_fraction": "0",
+          "attainable": true
+        }
+      ],
+      "max_absolute": {
+        "delta_K": "115/2368",
+        "Q_over_H": "57/40",
+        "K_I": "97/74",
+        "K_U": "87/64",
+        "saving_fraction": "115/3219"
+      },
+      "max_percentage": {
+        "saving_fraction": "115/3219",
+        "Q_over_H": "57/40",
+        "K_I": "97/74",
+        "K_U": "87/64",
+        "delta_K": "115/2368"
+      }
+    }
+  },
+  "integer": [
+    {
+      "K": 2,
+      "H": 2,
+      "integer_VI": "14/5",
+      "integer_VU": "129/50",
+      "divisible_VI": "14/5",
+      "divisible_VU": "129/50",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          2,
+          2,
+          0
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          2,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "K": 3,
+      "H": 3,
+      "integer_VI": "21/5",
+      "integer_VU": "383/100",
+      "divisible_VI": "21/5",
+      "divisible_VU": "387/100",
+      "informed_loss": "0",
+      "uninformed_loss": "1/25",
+      "informed_actions": [
+        [
+          3,
+          3,
+          0
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          3,
+          2,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "K": 2,
+      "H": 3,
+      "integer_VI": "74/25",
+      "integer_VU": "74/25",
+      "divisible_VI": "74/25",
+      "divisible_VU": "74/25",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          2,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "K": 3,
+      "H": 4,
+      "integer_VI": "22/5",
+      "integer_VU": "17/4",
+      "divisible_VI": "22/5",
+      "divisible_VU": "17/4",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          3,
+          2,
+          1
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          3,
+          2,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "K": 4,
+      "H": 4,
+      "integer_VI": "28/5",
+      "integer_VU": "129/25",
+      "divisible_VI": "28/5",
+      "divisible_VU": "129/25",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          4,
+          4,
+          0
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          4,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "K": 4,
+      "H": 5,
+      "integer_VI": "29/5",
+      "integer_VU": "277/50",
+      "divisible_VI": "29/5",
+      "divisible_VU": "277/50",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          4,
+          3,
+          1
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          4,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "K": 4,
+      "H": 6,
+      "integer_VI": "148/25",
+      "integer_VU": "148/25",
+      "divisible_VI": "148/25",
+      "divisible_VU": "148/25",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          4,
+          2,
+          2
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          4,
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "K": 6,
+      "H": 6,
+      "integer_VI": "42/5",
+      "integer_VU": "387/50",
+      "divisible_VI": "42/5",
+      "divisible_VU": "387/50",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          6,
+          6,
+          0
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          6,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "K": 8,
+      "H": 6,
+      "integer_VI": "44/5",
+      "integer_VU": "17/2",
+      "divisible_VI": "44/5",
+      "divisible_VU": "17/2",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          6,
+          4,
+          2
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          6,
+          4,
+          2
+        ],
+        [
+          6,
+          3,
+          3
+        ],
+        [
+          6,
+          2,
+          4
+        ]
+      ]
+    },
+    {
+      "K": 9,
+      "H": 6,
+      "integer_VI": "222/25",
+      "integer_VU": "222/25",
+      "divisible_VI": "222/25",
+      "divisible_VU": "222/25",
+      "informed_loss": "0",
+      "uninformed_loss": "0",
+      "informed_actions": [
+        [
+          6,
+          3,
+          3
+        ]
+      ],
+      "uninformed_actions": [
+        [
+          6,
+          3,
+          3
+        ]
+      ]
+    }
+  ],
+  "generality": [
+    {
+      "case": "dependent_common_customer",
+      "rho": "0",
+      "law": "30/20",
+      "rows": [
+        {
+          "K_over_H": "2/3",
+          "best_y": "1/3",
+          "best": "49/50",
+          "equal": "49/50"
+        },
+        {
+          "K_over_H": "3/4",
+          "best_y": "1/4",
+          "best": "43/40",
+          "equal": "17/16"
+        },
+        {
+          "K_over_H": "1",
+          "best_y": "1/2",
+          "best": "131/100",
+          "equal": "131/100"
+        },
+        {
+          "K_over_H": "4/3",
+          "best_y": "1/3",
+          "best": "43/30",
+          "equal": "17/12"
+        },
+        {
+          "K_over_H": "3/2",
+          "best_y": "1/2",
+          "best": "147/100",
+          "equal": "147/100"
+        }
+      ]
+    },
+    {
+      "case": "dependent_common_customer",
+      "rho": "1/6",
+      "law": "30/20",
+      "rows": [
+        {
+          "K_over_H": "2/3",
+          "best_y": "1/3",
+          "best": "703/720",
+          "equal": "703/720"
+        },
+        {
+          "K_over_H": "3/4",
+          "best_y": "1/4",
+          "best": "205/192",
+          "equal": "203/192"
+        },
+        {
+          "K_over_H": "1",
+          "best_y": "1/2",
+          "best": "13/10",
+          "equal": "13/10"
+        },
+        {
+          "K_over_H": "4/3",
+          "best_y": "1/3",
+          "best": "205/144",
+          "equal": "203/144"
+        },
+        {
+          "K_over_H": "3/2",
+          "best_y": "1/2",
+          "best": "703/480",
+          "equal": "703/480"
+        }
+      ]
+    },
+    {
+      "case": "dependent_common_customer",
+      "rho": "1/2",
+      "law": "30/20",
+      "rows": [
+        {
+          "K_over_H": "2/3",
+          "best_y": "1/3",
+          "best": "1163/1200",
+          "equal": "1163/1200"
+        },
+        {
+          "K_over_H": "3/4",
+          "best_y": "1/4",
+          "best": "337/320",
+          "equal": "67/64"
+        },
+        {
+          "K_over_H": "1",
+          "best_y": "1/2",
+          "best": "32/25",
+          "equal": "32/25"
+        },
+        {
+          "K_over_H": "4/3",
+          "best_y": "1/3",
+          "best": "337/240",
+          "equal": "67/48"
+        },
+        {
+          "K_over_H": "3/2",
+          "best_y": "1/2",
+          "best": "1163/800",
+          "equal": "1163/800"
+        }
+      ]
+    },
+    {
+      "case": "dependent_common_customer",
+      "rho": "1",
+      "law": "30/20",
+      "rows": [
+        {
+          "K_over_H": "2/3",
+          "best_y": "1/3",
+          "best": "23/24",
+          "equal": "23/24"
+        },
+        {
+          "K_over_H": "3/4",
+          "best_y": "1/4",
+          "best": "33/32",
+          "equal": "33/32"
+        },
+        {
+          "K_over_H": "1",
+          "best_y": "0",
+          "best": "5/4",
+          "equal": "5/4"
+        },
+        {
+          "K_over_H": "4/3",
+          "best_y": "1/3",
+          "best": "11/8",
+          "equal": "11/8"
+        },
+        {
+          "K_over_H": "3/2",
+          "best_y": "1/2",
+          "best": "23/16",
+          "equal": "23/16"
+        }
+      ]
+    },
+    {
+      "case": "unequal_margins",
+      "rows": [
+        {
+          "K_over_H": "2/3",
+          "informed_y": [
+            "0"
+          ],
+          "uninformed_y": [
+            "1/3"
+          ],
+          "VI": "29/30",
+          "VU": "287/300",
+          "G": "1/100"
+        },
+        {
+          "K_over_H": "1",
+          "informed_y": [
+            "0"
+          ],
+          "uninformed_y": [
+            "1/2"
+          ],
+          "VI": "7/5",
+          "VU": "129/100",
+          "G": "11/100"
+        },
+        {
+          "K_over_H": "3/2",
+          "informed_y": [
+            "0"
+          ],
+          "uninformed_y": [
+            "1/2"
+          ],
+          "VI": "3/2",
+          "VU": "143/100",
+          "G": "7/100"
+        },
+        {
+          "K_over_H": "2",
+          "informed_y": [
+            "0"
+          ],
+          "uninformed_y": [
+            "0",
+            "1/12",
+            "1/6",
+            "1/4",
+            "1/3",
+            "5/12",
+            "1/2",
+            "7/12",
+            "2/3",
+            "3/4",
+            "5/6",
+            "11/12",
+            "1"
+          ],
+          "VI": "8/5",
+          "VU": "29/20",
+          "G": "3/20"
+        }
+      ]
+    },
+    {
+      "case": "deterministic_opposite_releases",
+      "rows": [
+        {
+          "K_over_H": "1",
+          "best": "3/2",
+          "best_y": [
+            "1/2"
+          ],
+          "equal": "3/2",
+          "concentrate": "1"
+        },
+        {
+          "K_over_H": "3/2",
+          "best": "7/4",
+          "best_y": [
+            "1/4"
+          ],
+          "equal": "3/2",
+          "concentrate": "3/2"
+        },
+        {
+          "K_over_H": "2",
+          "best": "2",
+          "best_y": [
+            "0"
+          ],
+          "equal": "3/2",
+          "concentrate": "2"
+        }
+      ]
+    }
+  ],
+  "correspondence": [
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "K_over_H": "2/3",
+      "proposed_y": "2",
+      "informed_grid_y": [
+        "2"
+      ],
+      "uninformed_grid_y": [
+        "2"
+      ],
+      "VI": "148/25",
+      "VU": "148/25",
+      "G": "0"
+    },
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "K_over_H": "3/4",
+      "proposed_y": "3/2",
+      "informed_grid_y": [
+        "3/2"
+      ],
+      "uninformed_grid_y": [
+        "3/2",
+        "27/16",
+        "9/4",
+        "45/16",
+        "3"
+      ],
+      "VI": "33/5",
+      "VU": "51/8",
+      "G": "9/40"
+    },
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "K_over_H": "1",
+      "proposed_y": "0",
+      "informed_grid_y": [
+        "0"
+      ],
+      "uninformed_grid_y": [
+        "3"
+      ],
+      "VI": "42/5",
+      "VU": "387/50",
+      "G": "33/50"
+    },
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "K_over_H": "4/3",
+      "proposed_y": "2",
+      "informed_grid_y": [
+        "2"
+      ],
+      "uninformed_grid_y": [
+        "2",
+        "9/4",
+        "3",
+        "15/4",
+        "4"
+      ],
+      "VI": "44/5",
+      "VU": "17/2",
+      "G": "3/10"
+    },
+    {
+      "a": "2/5",
+      "b": "1/10",
+      "K_over_H": "3/2",
+      "proposed_y": "3",
+      "informed_grid_y": [
+        "3"
+      ],
+      "uninformed_grid_y": [
+        "3"
+      ],
+      "VI": "222/25",
+      "VU": "222/25",
+      "G": "0"
+    },
+    {
+      "a": "3/10",
+      "b": "1/5",
+      "K_over_H": "2/3",
+      "proposed_y": "2",
+      "informed_grid_y": [
+        "2"
+      ],
+      "uninformed_grid_y": [
+        "2"
+      ],
+      "VI": "147/25",
+      "VU": "147/25",
+      "G": "0"
+    },
+    {
+      "a": "3/10",
+      "b": "1/5",
+      "K_over_H": "3/4",
+      "proposed_y": "3/2",
+      "informed_grid_y": [
+        "3/2"
+      ],
+      "uninformed_grid_y": [
+        "3/2",
+        "27/16",
+        "9/4",
+        "45/16",
+        "3"
+      ],
+      "VI": "129/20",
+      "VU": "51/8",
+      "G": "3/40"
+    },
+    {
+      "a": "3/10",
+      "b": "1/5",
+      "K_over_H": "1",
+      "proposed_y": "3",
+      "informed_grid_y": [
+        "3"
+      ],
+      "uninformed_grid_y": [
+        "3"
+      ],
+      "VI": "393/50",
+      "VU": "393/50",
+      "G": "0"
+    },
+    {
+      "a": "3/10",
+      "b": "1/5",
+      "K_over_H": "4/3",
+      "proposed_y": "2",
+      "informed_grid_y": [
+        "2"
+      ],
+      "uninformed_grid_y": [
+        "2",
+        "9/4",
+        "3",
+        "15/4",
+        "4"
+      ],
+      "VI": "43/5",
+      "VU": "17/2",
+      "G": "1/10"
+    },
+    {
+      "a": "3/10",
+      "b": "1/5",
+      "K_over_H": "3/2",
+      "proposed_y": "3",
+      "informed_grid_y": [
+        "3"
+      ],
+      "uninformed_grid_y": [
+        "3"
+      ],
+      "VI": "441/50",
+      "VU": "441/50",
+      "G": "0"
+    }
+  ],
+  "curves": {
+    "40/10": {
+      "informed": [
+        {
+          "K_over_H": "0",
+          "V_over_H": "0"
+        },
+        {
+          "K_over_H": "1/12",
+          "V_over_H": "1/8"
+        },
+        {
+          "K_over_H": "1/6",
+          "V_over_H": "1/4"
+        },
+        {
+          "K_over_H": "1/4",
+          "V_over_H": "3/8"
+        },
+        {
+          "K_over_H": "1/3",
+          "V_over_H": "1/2"
+        },
+        {
+          "K_over_H": "5/12",
+          "V_over_H": "5/8"
+        },
+        {
+          "K_over_H": "1/2",
+          "V_over_H": "3/4"
+        },
+        {
+          "K_over_H": "7/12",
+          "V_over_H": "521/600"
+        },
+        {
+          "K_over_H": "2/3",
+          "V_over_H": "74/75"
+        },
+        {
+          "K_over_H": "3/4",
+          "V_over_H": "11/10"
+        },
+        {
+          "K_over_H": "5/6",
+          "V_over_H": "6/5"
+        },
+        {
+          "K_over_H": "11/12",
+          "V_over_H": "13/10"
+        },
+        {
+          "K_over_H": "1",
+          "V_over_H": "7/5"
+        },
+        {
+          "K_over_H": "13/12",
+          "V_over_H": "17/12"
+        },
+        {
+          "K_over_H": "7/6",
+          "V_over_H": "43/30"
+        },
+        {
+          "K_over_H": "5/4",
+          "V_over_H": "29/20"
+        },
+        {
+          "K_over_H": "4/3",
+          "V_over_H": "22/15"
+        },
+        {
+          "K_over_H": "17/12",
+          "V_over_H": "221/150"
+        },
+        {
+          "K_over_H": "3/2",
+          "V_over_H": "37/25"
+        },
+        {
+          "K_over_H": "19/12",
+          "V_over_H": "89/60"
+        },
+        {
+          "K_over_H": "5/3",
+          "V_over_H": "223/150"
+        },
+        {
+          "K_over_H": "7/4",
+          "V_over_H": "149/100"
+        },
+        {
+          "K_over_H": "11/6",
+          "V_over_H": "112/75"
+        },
+        {
+          "K_over_H": "23/12",
+          "V_over_H": "449/300"
+        },
+        {
+          "K_over_H": "2",
+          "V_over_H": "3/2"
+        }
+      ],
+      "uninformed": [
+        {
+          "K_over_H": "0",
+          "V_over_H": "0"
+        },
+        {
+          "K_over_H": "1/12",
+          "V_over_H": "1/8"
+        },
+        {
+          "K_over_H": "1/6",
+          "V_over_H": "1/4"
+        },
+        {
+          "K_over_H": "1/4",
+          "V_over_H": "3/8"
+        },
+        {
+          "K_over_H": "1/3",
+          "V_over_H": "1/2"
+        },
+        {
+          "K_over_H": "5/12",
+          "V_over_H": "5/8"
+        },
+        {
+          "K_over_H": "1/2",
+          "V_over_H": "3/4"
+        },
+        {
+          "K_over_H": "7/12",
+          "V_over_H": "521/600"
+        },
+        {
+          "K_over_H": "2/3",
+          "V_over_H": "74/75"
+        },
+        {
+          "K_over_H": "3/4",
+          "V_over_H": "17/16"
+        },
+        {
+          "K_over_H": "5/6",
+          "V_over_H": "683/600"
+        },
+        {
+          "K_over_H": "11/12",
+          "V_over_H": "1457/1200"
+        },
+        {
+          "K_over_H": "1",
+          "V_over_H": "129/100"
+        },
+        {
+          "K_over_H": "13/12",
+          "V_over_H": "793/600"
+        },
+        {
+          "K_over_H": "7/6",
+          "V_over_H": "203/150"
+        },
+        {
+          "K_over_H": "5/4",
+          "V_over_H": "277/200"
+        },
+        {
+          "K_over_H": "4/3",
+          "V_over_H": "17/12"
+        },
+        {
+          "K_over_H": "17/12",
+          "V_over_H": "869/600"
+        },
+        {
+          "K_over_H": "3/2",
+          "V_over_H": "37/25"
+        },
+        {
+          "K_over_H": "19/12",
+          "V_over_H": "89/60"
+        },
+        {
+          "K_over_H": "5/3",
+          "V_over_H": "223/150"
+        },
+        {
+          "K_over_H": "7/4",
+          "V_over_H": "149/100"
+        },
+        {
+          "K_over_H": "11/6",
+          "V_over_H": "112/75"
+        },
+        {
+          "K_over_H": "23/12",
+          "V_over_H": "449/300"
+        },
+        {
+          "K_over_H": "2",
+          "V_over_H": "3/2"
+        }
+      ]
+    },
+    "30/20": {
+      "informed": [
+        {
+          "K_over_H": "0",
+          "V_over_H": "0"
+        },
+        {
+          "K_over_H": "1/12",
+          "V_over_H": "1/8"
+        },
+        {
+          "K_over_H": "1/6",
+          "V_over_H": "1/4"
+        },
+        {
+          "K_over_H": "1/4",
+          "V_over_H": "3/8"
+        },
+        {
+          "K_over_H": "1/3",
+          "V_over_H": "1/2"
+        },
+        {
+          "K_over_H": "5/12",
+          "V_over_H": "5/8"
+        },
+        {
+          "K_over_H": "1/2",
+          "V_over_H": "3/4"
+        },
+        {
+          "K_over_H": "7/12",
+          "V_over_H": "173/200"
+        },
+        {
+          "K_over_H": "2/3",
+          "V_over_H": "49/50"
+        },
+        {
+          "K_over_H": "3/4",
+          "V_over_H": "43/40"
+        },
+        {
+          "K_over_H": "5/6",
+          "V_over_H": "173/150"
+        },
+        {
+          "K_over_H": "11/12",
+          "V_over_H": "739/600"
+        },
+        {
+          "K_over_H": "1",
+          "V_over_H": "131/100"
+        },
+        {
+          "K_over_H": "13/12",
+          "V_over_H": "1609/1200"
+        },
+        {
+          "K_over_H": "7/6",
+          "V_over_H": "823/600"
+        },
+        {
+          "K_over_H": "5/4",
+          "V_over_H": "561/400"
+        },
+        {
+          "K_over_H": "4/3",
+          "V_over_H": "43/30"
+        },
+        {
+          "K_over_H": "17/12",
+          "V_over_H": "871/600"
+        },
+        {
+          "K_over_H": "3/2",
+          "V_over_H": "147/100"
+        },
+        {
+          "K_over_H": "19/12",
+          "V_over_H": "59/40"
+        },
+        {
+          "K_over_H": "5/3",
+          "V_over_H": "37/25"
+        },
+        {
+          "K_over_H": "7/4",
+          "V_over_H": "297/200"
+        },
+        {
+          "K_over_H": "11/6",
+          "V_over_H": "149/100"
+        },
+        {
+          "K_over_H": "23/12",
+          "V_over_H": "299/200"
+        },
+        {
+          "K_over_H": "2",
+          "V_over_H": "3/2"
+        }
+      ],
+      "uninformed": [
+        {
+          "K_over_H": "0",
+          "V_over_H": "0"
+        },
+        {
+          "K_over_H": "1/12",
+          "V_over_H": "1/8"
+        },
+        {
+          "K_over_H": "1/6",
+          "V_over_H": "1/4"
+        },
+        {
+          "K_over_H": "1/4",
+          "V_over_H": "3/8"
+        },
+        {
+          "K_over_H": "1/3",
+          "V_over_H": "1/2"
+        },
+        {
+          "K_over_H": "5/12",
+          "V_over_H": "5/8"
+        },
+        {
+          "K_over_H": "1/2",
+          "V_over_H": "3/4"
+        },
+        {
+          "K_over_H": "7/12",
+          "V_over_H": "173/200"
+        },
+        {
+          "K_over_H": "2/3",
+          "V_over_H": "49/50"
+        },
+        {
+          "K_over_H": "3/4",
+          "V_over_H": "17/16"
+        },
+        {
+          "K_over_H": "5/6",
+          "V_over_H": "229/200"
+        },
+        {
+          "K_over_H": "11/12",
+          "V_over_H": "491/400"
+        },
+        {
+          "K_over_H": "1",
+          "V_over_H": "131/100"
+        },
+        {
+          "K_over_H": "13/12",
+          "V_over_H": "401/300"
+        },
+        {
+          "K_over_H": "7/6",
+          "V_over_H": "409/300"
+        },
+        {
+          "K_over_H": "5/4",
+          "V_over_H": "139/100"
+        },
+        {
+          "K_over_H": "4/3",
+          "V_over_H": "17/12"
+        },
+        {
+          "K_over_H": "17/12",
+          "V_over_H": "433/300"
+        },
+        {
+          "K_over_H": "3/2",
+          "V_over_H": "147/100"
+        },
+        {
+          "K_over_H": "19/12",
+          "V_over_H": "59/40"
+        },
+        {
+          "K_over_H": "5/3",
+          "V_over_H": "37/25"
+        },
+        {
+          "K_over_H": "7/4",
+          "V_over_H": "297/200"
+        },
+        {
+          "K_over_H": "11/6",
+          "V_over_H": "149/100"
+        },
+        {
+          "K_over_H": "23/12",
+          "V_over_H": "299/200"
+        },
+        {
+          "K_over_H": "2",
+          "V_over_H": "3/2"
+        }
+      ]
+    }
+  },
+  "classification": {
+    "two_window_symmetric": "proved by funding identity, shortfall formula and breakpoint comparison",
+    "capital_examples": "proved from the piecewise throughput curves",
+    "continuous_recycling": "see recycle record"
+  }
+}

@@ -1,0 +1,285 @@
+{
+  "state_map": "C' = K - m + X_R and E' = H - m + X_C, valid after every older cohort has returned",
+  "criterion": "finite-horizon total deployments and their average per window",
+  "learning": "excluded; uninformed means fresh symmetric reassignment",
+  "rows": [
+    {
+      "law": "40/10",
+      "K": 2,
+      "H": 2,
+      "T": 2,
+      "informed": "14/5",
+      "uninformed": "129/50",
+      "premium": "11/50",
+      "informed_average": 1.4,
+      "uninformed_average": 1.29,
+      "myopic_informed": "14/5",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "129/50",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        0
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 2,
+      "H": 2,
+      "T": 3,
+      "informed": "108/25",
+      "uninformed": "20741/5000",
+      "premium": "859/5000",
+      "informed_average": 1.44,
+      "uninformed_average": 1.3827333333333334,
+      "myopic_informed": "108/25",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "20741/5000",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        0
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 2,
+      "H": 2,
+      "T": 4,
+      "informed": "676/125",
+      "uninformed": "2509489/500000",
+      "premium": "194511/500000",
+      "informed_average": 1.352,
+      "uninformed_average": 1.2547445,
+      "myopic_informed": "676/125",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "2509489/500000",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        0
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 2,
+      "T": 2,
+      "informed": "74/25",
+      "uninformed": "74/25",
+      "premium": "0",
+      "informed_average": 1.48,
+      "uninformed_average": 1.48,
+      "myopic_informed": "74/25",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "74/25",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        1
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 2,
+      "T": 3,
+      "informed": "11179/2500",
+      "uninformed": "11179/2500",
+      "premium": "0",
+      "informed_average": 1.4905333333333333,
+      "uninformed_average": 1.4905333333333333,
+      "myopic_informed": "22307/5000",
+      "myopic_matches_optimal": false,
+      "split_uninformed": "11179/2500",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        1
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 2,
+      "T": 4,
+      "informed": "1423309/250000",
+      "uninformed": "1423309/250000",
+      "premium": "0",
+      "informed_average": 1.423309,
+      "uninformed_average": 1.423309,
+      "myopic_informed": "1420799/250000",
+      "myopic_matches_optimal": false,
+      "split_uninformed": "1423309/250000",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        2,
+        1
+      ],
+      "opening_action_uninformed": [
+        2,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 3,
+      "T": 2,
+      "informed": "21/5",
+      "uninformed": "383/100",
+      "premium": "37/100",
+      "informed_average": 2.1,
+      "uninformed_average": 1.915,
+      "myopic_informed": "21/5",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "383/100",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        0
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 3,
+      "T": 3,
+      "informed": "162/25",
+      "uninformed": "2491/400",
+      "premium": "101/400",
+      "informed_average": 2.16,
+      "uninformed_average": 2.075833333333333,
+      "myopic_informed": "162/25",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "2491/400",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        0
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 3,
+      "H": 3,
+      "T": 4,
+      "informed": "1014/125",
+      "uninformed": "7499247/1000000",
+      "premium": "612753/1000000",
+      "informed_average": 2.028,
+      "uninformed_average": 1.87481175,
+      "myopic_informed": "1014/125",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "7499247/1000000",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        0
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 4,
+      "H": 3,
+      "T": 2,
+      "informed": "22/5",
+      "uninformed": "17/4",
+      "premium": "3/20",
+      "informed_average": 2.2,
+      "uninformed_average": 2.125,
+      "myopic_informed": "22/5",
+      "myopic_matches_optimal": true,
+      "split_uninformed": "17/4",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        1
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 4,
+      "H": 3,
+      "T": 3,
+      "informed": "667/100",
+      "uninformed": "5267/800",
+      "premium": "69/800",
+      "informed_average": 2.223333333333333,
+      "uninformed_average": 2.1945833333333336,
+      "myopic_informed": "16629/2500",
+      "myopic_matches_optimal": false,
+      "split_uninformed": "5267/800",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        1
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    },
+    {
+      "law": "40/10",
+      "K": 4,
+      "H": 3,
+      "T": 4,
+      "informed": "169447/20000",
+      "uninformed": "1324211/160000",
+      "premium": "6273/32000",
+      "informed_average": 2.1180875,
+      "uninformed_average": 2.0690796875,
+      "myopic_informed": "4226023/500000",
+      "myopic_matches_optimal": false,
+      "split_uninformed": "1324211/160000",
+      "split_matches_optimal": true,
+      "opening_action_informed": [
+        3,
+        1
+      ],
+      "opening_action_uninformed": [
+        3,
+        1
+      ]
+    }
+  ],
+  "capital": [],
+  "classification": "independently verified numerical result on small integer desks; not a continuous-horizon theorem"
+}

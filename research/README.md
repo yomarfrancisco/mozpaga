@@ -50,6 +50,8 @@ pnpm research:paper
 | `pnpm research:two-clock:v57:smoke` | Short smoke of the Version 5.7 consolidation |
 | `pnpm research:two-clock:v58` | Version 5.8 verification of the generalised allocation rule, breadth certificate and larger desks |
 | `pnpm research:two-clock:v58:smoke` | Short smoke of the Version 5.8 verification |
+| `pnpm research:two-clock:capital` | Two-window float theorem, capital equivalence and bounded recycling check |
+| `pnpm research:two-clock:capital:smoke` | Short smoke of the capital-equivalence checkpoint |
 | `pnpm compare` | Historical unpaired 20.7% table |
 
 `pnpm research:reproduce` writes the raw files. A fresh checkout does not need pre-existing output files.
