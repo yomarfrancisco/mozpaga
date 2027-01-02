@@ -1,5 +1,7 @@
 /** Browser verifier for a cycle-statement bundle. Calls only the chosen Solana RPC. */
 
+import { explorerUrlForCheckedTx } from './cycleVerifyTrust'
+
 const DOMAIN_STATEMENT = 'paga.cycle.statement.v1'
 const DOMAIN_LEAF = 'paga.cycle.leaf.v1'
 const DOMAIN_NODE = 'paga.cycle.node.v1'
@@ -451,14 +453,7 @@ export async function verifyCycleBundleInBrowser(params: {
   const reasons: string[] = []
   const bundle = params.bundle
   const statement = (bundle.statement || {}) as Record<string, unknown>
-  const explorerUrl =
-    typeof bundle.explorerUrl === 'string'
-      ? bundle.explorerUrl
-      : bundle.signature
-        ? `https://explorer.solana.com/tx/${bundle.signature}${
-            params.expectedNetwork === 'mainnet-beta' ? '' : `?cluster=${params.expectedNetwork}`
-          }`
-        : null
+  const explorerUrl = explorerUrlForCheckedTx(bundle.signature, params.expectedNetwork)
   const finish = (
     status: BrowserStatementStatus,
     extra: string[],
@@ -474,6 +469,9 @@ export async function verifyCycleBundleInBrowser(params: {
     discovered,
   })
 
+  if (!String(params.expectedPublisher || '').trim()) {
+    return finish('invalid', ['a publishing key must be PAGA’s published key or one you enter'], 'unchecked')
+  }
   if (bundle.schema !== 'paga.cycle.statement.bundle.v1') reasons.push('unsupported bundle schema')
   if (bundle.network !== params.expectedNetwork) {
     reasons.push('bundle network does not match the expected network')

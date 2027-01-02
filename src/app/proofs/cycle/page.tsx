@@ -5,6 +5,11 @@ import {
   verifyCycleBundleInBrowser,
   type BrowserVerifyResult,
 } from '@/lib/vault/cycleVerifyBrowser'
+import {
+  explorerUrlForCheckedTx,
+  PAGA_PUBLISHED_PUBLISHER,
+  resolveExpectedPublisher,
+} from '@/lib/vault/cycleVerifyTrust'
 import styles from '../proofs.module.css'
 
 type Statement = Record<string, string | number>
@@ -112,6 +117,7 @@ export default function CycleProofPage() {
   const [bindingSecret, setBindingSecret] = useState('')
   const [rpcUrl, setRpcUrl] = useState('https://api.devnet.solana.com')
   const [publisher, setPublisher] = useState('')
+  const [publishedAuthority, setPublishedAuthority] = useState(PAGA_PUBLISHED_PUBLISHER)
   const [network, setNetwork] = useState('devnet')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -138,7 +144,19 @@ export default function CycleProofPage() {
       setError('')
       setResult(null)
       try {
-        const expectedPublisher = pub.trim() || String(nextBundle.publisher || '')
+        const expectedPublisher = resolveExpectedPublisher(pub, publishedAuthority)
+        if (!expectedPublisher) {
+          const refused = {
+            status: 'invalid' as const,
+            reasons: ['a publishing key must be PAGA’s published key or one you enter'],
+            explorerUrl: explorerUrlForCheckedTx(nextBundle.signature, net),
+            binding: 'unchecked' as const,
+            historyComplete: false,
+            discovered: [],
+          }
+          setResult(refused)
+          return refused
+        }
         const out = await verifyCycleBundleInBrowser({
           bundle: nextBundle,
           rpcUrl: rpc.trim(),
@@ -152,7 +170,7 @@ export default function CycleProofPage() {
         setResult({
           status: 'inconclusive',
           reasons: [err instanceof Error ? err.message : 'The Solana RPC could not be reached'],
-          explorerUrl: typeof nextBundle.explorerUrl === 'string' ? nextBundle.explorerUrl : null,
+          explorerUrl: explorerUrlForCheckedTx(nextBundle.signature, net),
           binding: 'unchecked',
           historyComplete: false,
           discovered: [],
@@ -162,7 +180,7 @@ export default function CycleProofPage() {
         setBusy(false)
       }
     },
-    [],
+    [publishedAuthority],
   )
 
   const loadDemo = useCallback(
@@ -224,6 +242,12 @@ export default function CycleProofPage() {
   useEffect(() => {
     const isDemo = new URLSearchParams(window.location.search).get('demo') === 'true'
     setDemo(isDemo)
+    void fetch('/cycle-commitment/publisher-public.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((pub: { publisher?: string } | null) => {
+        if (pub?.publisher) setPublishedAuthority(pub.publisher)
+      })
+      .catch(() => undefined)
     if (isDemo) void loadDemo('partial-r2', true)
     // Demo auto-load runs once on entry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -281,7 +305,7 @@ export default function CycleProofPage() {
 
   const explorer =
     (typeof result?.explorerUrl === 'string' && result.explorerUrl) ||
-    (typeof bundle?.explorerUrl === 'string' && bundle.explorerUrl) ||
+    explorerUrlForCheckedTx(bundle?.signature, network) ||
     ''
 
   return (

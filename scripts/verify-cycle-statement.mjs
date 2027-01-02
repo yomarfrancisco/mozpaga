@@ -390,6 +390,14 @@ function analyze(publications, cycleDay) {
   return { conflict, reasons, byRevision }
 }
 
+function explorerUrlForCheckedTx(signature, network) {
+  const sig = String(signature || '').trim()
+  if (!sig || sig.length < 64 || sig.length > 128 || !/^[1-9A-HJ-NP-Za-km-z]+$/.test(sig)) return null
+  if (!['devnet', 'testnet', 'mainnet-beta'].includes(network)) return null
+  const cluster = network === 'mainnet-beta' ? '' : `?cluster=${network}`
+  return `https://explorer.solana.com/tx/${sig}${cluster}`
+}
+
 function finish(status, payload) {
   process.stdout.write(JSON.stringify({ status, ...payload }, null, 2) + '\n')
   process.exit(status === 'current' || status === 'superseded' ? 0 : 2)
@@ -572,7 +580,7 @@ async function main() {
       discovered,
       memo: expectedMemo,
       signature: bundle.signature,
-      explorerUrl: bundle.explorerUrl,
+      explorerUrl: explorerUrlForCheckedTx(bundle.signature, network),
     })
   }
   if (later.length > 0) {
@@ -611,7 +619,7 @@ async function main() {
     discovered,
     memo: expectedMemo,
     signature: bundle.signature,
-    explorerUrl: bundle.explorerUrl,
+    explorerUrl: explorerUrlForCheckedTx(bundle.signature, network),
   })
 }
 
