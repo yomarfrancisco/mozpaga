@@ -1730,7 +1730,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revision\": 1,\n  \"latestRevision\": 1,\n  \"statement\": {\n    \"schema\": \"paga.cycle.statement.v1\",\n    \"version\": 1,\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"currency\": \"USDC\",\n    \"decimals\": 6,\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"feesAndDeductionsUnits\": \"0\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"adjustmentsUnits\": \"0\"\n  },\n  \"publication\": \"finalized\",\n  \"signature\": \"DEVNET_SIGNATURE\",\n  \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n  \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousRoot\": null,\n  \"publisher\": \"PUBLISHER_AUTHORITY\",\n  \"network\": \"devnet\",\n  \"history\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"correctionReason\": null\n    }\n  ]\n}"
+        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revision\": 1,\n  \"latestRevision\": 1,\n  \"statement\": {\n    \"schema\": \"paga.cycle.statement.v1\",\n    \"version\": 1,\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"currency\": \"USDC\",\n    \"decimals\": 6,\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"feesAndDeductionsUnits\": \"0\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"adjustmentsUnits\": \"0\",\n    \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n  },\n  \"publication\": \"finalized\",\n  \"signature\": \"DEVNET_SIGNATURE\",\n  \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n  \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousRoot\": null,\n  \"publisher\": \"PUBLISHER_AUTHORITY\",\n  \"network\": \"devnet\",\n  \"history\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"correctionReason\": null\n    }\n  ]\n}"
       }
     ],
     "isError": false,
@@ -1756,7 +1756,8 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "withdrawalsUnits": "0",
         "closingCapitalUnits": "8017142857",
         "outstandingUnits": "0",
-        "adjustmentsUnits": "0"
+        "adjustmentsUnits": "0",
+        "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
       },
       "publication": "finalized",
       "signature": "DEVNET_SIGNATURE",
@@ -1788,7 +1789,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_cycle_statement_proof
 
-Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC.
+Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement.
 
 - **Scope:** `vault.allocate`
 - **REST equivalent:** `GET /api/vault/rest/v1/cycles/{cycleDay}/proof`
@@ -1837,7 +1838,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"bundle\": {\n    \"schema\": \"paga.cycle.statement.bundle.v1\",\n    \"version\": 1,\n    \"network\": \"devnet\",\n    \"genesisHash\": \"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG\",\n    \"publisher\": \"PUBLISHER_AUTHORITY\",\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"previousRoot\": null,\n    \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"signature\": \"DEVNET_SIGNATURE\",\n    \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n    \"statement\": {\n      \"schema\": \"paga.cycle.statement.v1\",\n      \"version\": 1,\n      \"cycleDay\": \"2026-12-21\",\n      \"revision\": 1,\n      \"currency\": \"USDC\",\n      \"decimals\": 6,\n      \"openingCapitalUnits\": \"8000000000\",\n      \"committedUnits\": \"8000000000\",\n      \"deployedUnits\": \"3000000000\",\n      \"capitalReturnedUnits\": \"3000000000\",\n      \"realisedMarginUnits\": \"42857143\",\n      \"contractualShareUnits\": \"17142857\",\n      \"feesAndDeductionsUnits\": \"0\",\n      \"withdrawalsUnits\": \"0\",\n      \"closingCapitalUnits\": \"8017142857\",\n      \"outstandingUnits\": \"0\",\n      \"adjustmentsUnits\": \"0\"\n    },\n    \"blindingHex\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"merklePath\": [],\n    \"publication\": \"finalized\"\n  },\n  \"note\": \"Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result.\"\n}"
+        "text": "{\n  \"ok\": true,\n  \"bundle\": {\n    \"schema\": \"paga.cycle.statement.bundle.v1\",\n    \"version\": 1,\n    \"network\": \"devnet\",\n    \"genesisHash\": \"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG\",\n    \"publisher\": \"PUBLISHER_AUTHORITY\",\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"previousRoot\": null,\n    \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"signature\": \"DEVNET_SIGNATURE\",\n    \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n    \"statement\": {\n      \"schema\": \"paga.cycle.statement.v1\",\n      \"version\": 1,\n      \"cycleDay\": \"2026-12-21\",\n      \"revision\": 1,\n      \"currency\": \"USDC\",\n      \"decimals\": 6,\n      \"openingCapitalUnits\": \"8000000000\",\n      \"committedUnits\": \"8000000000\",\n      \"deployedUnits\": \"3000000000\",\n      \"capitalReturnedUnits\": \"3000000000\",\n      \"realisedMarginUnits\": \"42857143\",\n      \"contractualShareUnits\": \"17142857\",\n      \"feesAndDeductionsUnits\": \"0\",\n      \"withdrawalsUnits\": \"0\",\n      \"closingCapitalUnits\": \"8017142857\",\n      \"outstandingUnits\": \"0\",\n      \"adjustmentsUnits\": \"0\",\n      \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n    },\n    \"blindingHex\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"merklePath\": [],\n    \"publication\": \"finalized\"\n  },\n  \"note\": \"Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result.\"\n}"
       }
     ],
     "isError": false,
@@ -1872,7 +1873,8 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
           "withdrawalsUnits": "0",
           "closingCapitalUnits": "8017142857",
           "outstandingUnits": "0",
-          "adjustmentsUnits": "0"
+          "adjustmentsUnits": "0",
+          "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
         },
         "blindingHex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "merklePath": [],
@@ -1956,6 +1958,77 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
           "correctionReason": null
         }
       ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## register_cycle_binding
+
+Register a cycle-scoped binding commitment before settlement. Submit only the hash. Retain the secret independently.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** `POST /api/vault/rest/v1/cycle-binding`
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cycleDay": {
+      "type": "string",
+      "description": "Cycle day YYYY-MM-DD."
+    },
+    "commitmentHex": {
+      "type": "string",
+      "description": "32-byte lowercase hex commitment to the provider-retained secret."
+    }
+  },
+  "required": [
+    "cycleDay",
+    "commitmentHex"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"register_cycle_binding","arguments":{"cycleDay":"2026-12-21","commitmentHex":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"commitmentHex\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "cycleDay": "2026-12-21",
+      "commitmentHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     },
     "_meta": {
       "httpStatus": 200,

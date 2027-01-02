@@ -767,7 +767,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "withdrawalsUnits": "0",
     "closingCapitalUnits": "8017142857",
     "outstandingUnits": "0",
-    "adjustmentsUnits": "0"
+    "adjustmentsUnits": "0",
+    "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   },
   "publication": "finalized",
   "signature": "DEVNET_SIGNATURE",
@@ -914,7 +915,8 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
       "withdrawalsUnits": "0",
       "closingCapitalUnits": "8017142857",
       "outstandingUnits": "0",
-      "adjustmentsUnits": "0"
+      "adjustmentsUnits": "0",
+      "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     },
     "blindingHex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "merklePath": [],
@@ -1077,6 +1079,88 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
   "ok": false,
   "error": "Withdrawal not found",
   "id": "WITHDRAWAL_ID"
+}
+```
+
+## POST /cycle-binding
+
+Register a provider cycle binding commitment
+
+- **Method and URL:** `POST https://www.mozpaga.xyz/api/vault/rest/v1/cycle-binding`
+- **Scope:** `vault.allocate`
+- **Authentication:** Bearer `api_key`
+- **Idempotency:** send `Idempotency-Key` on retries
+
+#### Request
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `cycleDay` | string | required | Cycle day YYYY-MM-DD. |
+| `commitmentHex` | string | required | 32-byte lowercase hex commitment to the provider-retained secret. |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/cycle-binding \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -H 'idempotency-key: example-1' \
+  -d '{"cycleDay":"2026-12-21","commitmentHex":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}'
+```
+
+#### Example request body
+
+```json
+{
+  "cycleDay": "2026-12-21",
+  "commitmentHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "cycleDay": "2026-12-21",
+  "commitmentHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}
+```
+
+#### Response fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
 }
 ```
 

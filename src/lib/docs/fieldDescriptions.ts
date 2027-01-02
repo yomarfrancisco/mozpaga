@@ -303,6 +303,9 @@ const BY_NAME: Record<string, string> = {
   closingCapitalUnits: 'Closing capital. Unit: micro-USDC.',
   outstandingUnits: 'Outstanding obligations. Unit: micro-USDC.',
   adjustmentsUnits: 'Adjustments. Unit: micro-USDC.',
+  providerBindingCommitment:
+    '32-byte lowercase hex commitment to the secret this provider retained before settlement.',
+  commitmentHex: '32-byte lowercase hex commitment to the provider-retained secret.',
   genesisHash: 'Solana genesis hash for the expected network.',
   blindingHex: '32-byte blinding value for this statement commitment.',
   merklePath: 'Merkle inclusion path from the statement leaf to the cycle root.',

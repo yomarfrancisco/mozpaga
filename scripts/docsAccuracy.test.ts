@@ -359,7 +359,7 @@ describe('docs accuracy against implementation', () => {
       assert.ok(markdown.includes(`## ${name}`), `MCP docs missing ${name}`)
       assert.ok(MCP_TOOL_TO_EXAMPLE[name], `fixture missing ${name}`)
     }
-    assert.equal(catalog.length, 25)
+    assert.equal(catalog.length, 26)
     for (const restOnly of ['get_data_catalog', 'get_float_series', 'get_market_risk']) {
       assert.equal(catalog.includes(restOnly), false)
       assert.equal(markdown.includes(`## ${restOnly}`), false)
