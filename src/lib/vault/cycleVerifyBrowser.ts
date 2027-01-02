@@ -1,5 +1,8 @@
 /** Browser verifier for a cycle-statement bundle. Calls only the chosen Solana RPC. */
 
+export const CYCLE_MAINNET_RPC = 'https://solana-rpc.publicnode.com'
+export const CYCLE_MAINNET_RPC_BACKUP = 'https://moltnode.ag/solana'
+
 import { explorerUrlForCheckedTx } from './cycleVerifyTrust'
 
 const DOMAIN_STATEMENT = 'paga.cycle.statement.v1'
@@ -187,7 +190,12 @@ async function rootFromPath(
   return hex(await sha256(concat([utf8(DOMAIN_ROOT), new Uint8Array([0]), u32be(1), fromHex(hash)])))
 }
 
-async function rpcCall(url: string, method: string, params: unknown[]): Promise<unknown> {
+function rpcUrls(url: string | string[]): string[] {
+  const urls = (Array.isArray(url) ? url : [url]).map((value) => String(value || '').trim()).filter(Boolean)
+  return Array.from(new Set(urls))
+}
+
+async function rpcCallOnce(url: string, method: string, params: unknown[]): Promise<unknown> {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -197,6 +205,27 @@ async function rpcCall(url: string, method: string, params: unknown[]): Promise<
   const json = (await res.json()) as { result?: unknown; error?: { message?: string } }
   if (json.error) throw new Error(json.error.message || 'Solana RPC error')
   return json.result
+}
+
+async function rpcCall(url: string | string[], method: string, params: unknown[]): Promise<unknown> {
+  const urls = rpcUrls(url)
+  if (!urls.length) throw new Error('Solana RPC URL missing')
+  let lastError: unknown
+  for (let i = 0; i < urls.length; i += 1) {
+    try {
+      const result = await rpcCallOnce(urls[i]!, method, params)
+      if (result == null && i < urls.length - 1) continue
+      return result
+    } catch (err) {
+      lastError = err
+      if (i === urls.length - 1) throw err
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Solana RPC unavailable')
+}
+
+export function cycleRpcList(primary: string, backup?: string | null): string[] {
+  return rpcUrls([primary, backup || ''])
 }
 
 function parseMemo(text: string): {
@@ -245,7 +274,7 @@ function feePayer(tx: {
 }
 
 async function scanHistory(params: {
-  rpcUrl: string
+  rpcUrl: string | string[]
   address: string
   publisher: string
   network: string
@@ -276,7 +305,7 @@ async function scanHistory(params: {
         if (row.err) continue
         const tx = (await rpcCall(params.rpcUrl, 'getTransaction', [
           row.signature,
-          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
         ])) as {
           meta?: { err?: unknown }
           transaction?: {
@@ -359,7 +388,7 @@ function mergeHistory(
 }
 
 async function discover(params: {
-  rpcUrl: string
+  rpcUrl: string | string[]
   publisher: string
   network: string
   cycleDay: string
@@ -446,10 +475,12 @@ function analyze(publications: Discovered[], cycleDay: string) {
 export async function verifyCycleBundleInBrowser(params: {
   bundle: Record<string, unknown>
   rpcUrl: string
+  rpcFallbackUrl?: string | null
   expectedPublisher: string
   expectedNetwork: string
   bindingSecretHex?: string | null
 }): Promise<BrowserVerifyResult> {
+  const rpcUrl = cycleRpcList(params.rpcUrl, params.rpcFallbackUrl)
   const reasons: string[] = []
   const bundle = params.bundle
   const statement = (bundle.statement || {}) as Record<string, unknown>
@@ -532,7 +563,7 @@ export async function verifyCycleBundleInBrowser(params: {
 
   let genesis: unknown
   try {
-    genesis = await rpcCall(params.rpcUrl, 'getGenesisHash', [])
+    genesis = await rpcCall(rpcUrl, 'getGenesisHash', [])
   } catch (err) {
     return finish('inconclusive', [err instanceof Error ? err.message : 'RPC unavailable'], binding)
   }
@@ -550,9 +581,9 @@ export async function verifyCycleBundleInBrowser(params: {
     }
   } | null
   try {
-    tx = (await rpcCall(params.rpcUrl, 'getTransaction', [
+    tx = (await rpcCall(rpcUrl, 'getTransaction', [
       bundle.signature,
-      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
     ])) as typeof tx
   } catch (err) {
     return finish('inconclusive', [err instanceof Error ? err.message : 'RPC unavailable'], binding)
@@ -562,7 +593,7 @@ export async function verifyCycleBundleInBrowser(params: {
   }
   if (tx.meta?.err) reasons.push('transaction failed')
   try {
-    const statuses = (await rpcCall(params.rpcUrl, 'getSignatureStatuses', [
+    const statuses = (await rpcCall(rpcUrl, 'getSignatureStatuses', [
       [bundle.signature],
       { searchTransactionHistory: true },
     ])) as { value?: Array<{ confirmationStatus?: string } | null> }
@@ -600,7 +631,7 @@ export async function verifyCycleBundleInBrowser(params: {
     String(bundle.cycleDay || '')
   )
   const history = await discover({
-    rpcUrl: params.rpcUrl,
+    rpcUrl,
     publisher: params.expectedPublisher,
     network: params.expectedNetwork,
     cycleDay: String(bundle.cycleDay || ''),

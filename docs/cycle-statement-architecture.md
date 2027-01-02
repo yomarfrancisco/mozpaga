@@ -1,6 +1,6 @@
 # Cycle statement architecture
 
-This note holds the publication detail that sits behind [Check your statement](https://docs.mozpaga.xyz/concepts/cycle-statement-verification). The public demonstration runs on Solana Devnet with synthetic capital.
+This note holds the publication detail that sits behind [Check your statement](https://docs.mozpaga.xyz/concepts/cycle-statement-verification). The public demonstration runs on Solana mainnet with synthetic capital.
 
 ## What is published
 
@@ -16,9 +16,11 @@ A correction is a new revision. The earlier transaction stays on Solana.
 
 ## Publishing key, Squads, and the treasury
 
-The demonstration publishing authority is `3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY`. It is a publishing key. It is not the treasury wallet.
+The demonstration publishing authority is `4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN`. It is used only for the public demonstration. It is not the treasury wallet, and it is not the key for real statements.
 
-This release does not put the publishing key in a Squads vault. Squads custody is a later mainnet control: the publishing key must not be able to move treasury funds. The public demo stays on Devnet.
+This release does not put the publishing key in a Squads vault. Squads custody is a later control for the real publishing key. The demonstration key cannot move treasury funds.
+
+The browser asks Solana directly. It does not send the check through a PAGA server. The page uses `https://solana-rpc.publicnode.com`, and if that provider does not answer it tries `https://moltnode.ag/solana`. You can choose your own Solana RPC.
 
 ## Solana program
 
@@ -26,7 +28,7 @@ This release does not add a custom Solana program. Publication is a signed Memo 
 
 ## Cost
 
-Each cycle revision is one Memo transaction paid by the publishing key. There is no per-provider on-chain write. The public Devnet demonstration uses Devnet fees. Mainnet publication cost is the Solana fee for that one memo, plus the later revisions if a statement is corrected.
+Each cycle revision is one Memo transaction paid by the publishing key. There is no per-provider on-chain write. The two public demonstration revisions cost 0.00001 SOL in Solana fees.
 
 ## What a match does not prove
 

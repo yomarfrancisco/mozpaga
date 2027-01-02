@@ -1,6 +1,6 @@
 /** Trust rules for the public cycle-statement checker. */
 
-export const PAGA_PUBLISHED_PUBLISHER = '3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY'
+export const PAGA_PUBLISHED_PUBLISHER = '4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN'
 
 const NETWORKS = new Set(['devnet', 'testnet', 'mainnet-beta'])
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/

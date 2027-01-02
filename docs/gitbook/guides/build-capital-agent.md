@@ -158,7 +158,7 @@ Poll `GET /withdrawals` or `GET /withdrawals/{id}`.
 
 After a cycle closes, an agent should not treat a PAGA response as the verification result. Download the opened statement, retain the binding secret from before settlement, and check the commitment against a Solana RPC.
 
-The current public capability is the synthetic Devnet demonstration:
+The current public capability is the synthetic mainnet demonstration:
 
 ```bash
 curl -sS -o verify-cycle-statement.mjs https://www.mozpaga.xyz/cycle-commitment/verify-cycle-statement.mjs

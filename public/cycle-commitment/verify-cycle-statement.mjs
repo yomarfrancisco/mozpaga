@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Standalone verifier for a PAGA cycle-statement bundle.
- * Calls only the Solana RPC you pass. Does not call PAGA.
+ * Calls only the Solana RPC you pass. Does not call PAGA. You can choose your own Solana RPC.
  * Discovers later revisions from the cycle lookup address when the publication
  * includes it, and from publishing-authority signatures after the original
  * transaction. Legacy publications without the lookup account scan the
@@ -9,9 +9,9 @@
  *
  *   node scripts/verify-cycle-statement.mjs \
  *     --bundle demo/cycle-commitment/provider-partial-proof-r1.json \
- *     --rpc https://api.devnet.solana.com \
+ *     --rpc https://solana-rpc.publicnode.com \
  *     --publisher <base58> \
- *     --network devnet \
+ *     --network mainnet-beta \
  *     --binding-secret <64 hex chars retained by the provider>
  */
 import * as crypto from 'node:crypto'
@@ -247,7 +247,7 @@ async function scanHistory(rpcUrl, address, publisher, network, cycleDay, histor
         if (row.err) continue
         const tx = await rpcCall(rpcUrl, 'getTransaction', [
           row.signature,
-          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
         ])
         if (!tx) {
           return {
@@ -407,11 +407,11 @@ async function main() {
   const bundlePath = arg('bundle')
   const rpcUrl = arg('rpc')
   const publisher = arg('publisher')
-  const network = arg('network', 'devnet')
+  const network = arg('network', 'mainnet-beta')
   const bindingSecretHex = arg('binding-secret')
   if (!bundlePath || !rpcUrl || !publisher) {
     process.stderr.write(
-      'usage: --bundle FILE --rpc URL --publisher PUBKEY --network devnet --binding-secret HEX\n'
+      'usage: --bundle FILE --rpc URL --publisher PUBKEY --network mainnet-beta --binding-secret HEX\n'
     )
     process.exit(1)
   }
@@ -482,7 +482,7 @@ async function main() {
   try {
     tx = await rpcCall(rpcUrl, 'getTransaction', [
       bundle.signature,
-      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
     ])
   } catch (err) {
     finish('inconclusive', {

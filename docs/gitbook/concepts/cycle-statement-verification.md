@@ -6,7 +6,7 @@ description: "After each cycle, PAGA puts a fingerprint of your statement on Sol
 
 After each cycle, PAGA puts a fingerprint of your statement on Solana. If the statement ever changes, the fingerprint won’t match.
 
-Running on Solana devnet with demo figures.
+Running on Solana mainnet with demo figures.
 
 ## Only the fingerprint is public
 
@@ -18,7 +18,7 @@ No names, bank accounts or amounts go on Solana.
 
 1. **Before the cycle,** make a secret and keep it. Register it with `register_cycle_binding`. Coming soon.
 2. **After it settles,** download your proof with `get_cycle_statement_proof`. Coming soon.
-3. **Check it** on the [proofs page](https://www.mozpaga.xyz/proofs/cycle?demo=true). It runs in your browser.
+3. **Check it** on the [proofs page](https://www.mozpaga.xyz/proofs/cycle?demo=true). Your browser asks Solana directly.
 
 No account needed. [Try the demo](https://www.mozpaga.xyz/proofs/cycle?demo=true).
 
@@ -27,11 +27,13 @@ Or run it yourself:
 ```bash
 node scripts/verify-cycle-statement.mjs \
   --bundle proof.json \
-  --rpc https://api.devnet.solana.com \
+  --rpc https://solana-rpc.publicnode.com \
   --publisher PUBLISHER_AUTHORITY \
-  --network devnet \
+  --network mainnet-beta \
   --binding-secret YOUR_SECRET
 ```
+
+You can choose your own Solana RPC. The checker calls only the address you pass.
 
 The public demonstration files and standalone verifier are available without GitHub access:
 

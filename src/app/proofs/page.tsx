@@ -67,7 +67,7 @@ export default function ProofsPage() {
             <br />
             See it caught.
           </h2>
-          <p>A demo statement, published on Solana devnet.</p>
+          <p>A demo statement, published on Solana mainnet.</p>
           <a className={styles.try} href="/proofs/cycle?demo=true">
             Try it
           </a>
