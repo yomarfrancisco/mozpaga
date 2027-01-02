@@ -19,10 +19,13 @@ describe('public cycle-statement demonstration assets', () => {
       publisher?: string
       network?: string
       rpcUrl?: string
+      rpcFallbackUrl?: string
     }
     assert.equal(publisher.network, 'mainnet-beta')
     assert.equal(publisher.publisher, '4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN')
-    assert.equal(publisher.rpcUrl, '/api/public/cycle-rpc')
+    assert.equal(publisher.rpcUrl, 'https://solana-rpc.publicnode.com')
+    assert.equal(publisher.rpcFallbackUrl, 'https://moltnode.ag/solana')
+    assert.doesNotMatch(JSON.stringify(publisher), /mozpaga\.xyz|cycle-rpc/)
     const script = fs.readFileSync(`${PUBLIC}/verify-cycle-statement.mjs`, 'utf8')
     assert.match(script, /Calls only the Solana RPC you pass/)
     assert.doesNotMatch(script, /functions\/src\/vault/)

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Standalone verifier for a PAGA cycle-statement bundle.
- * Calls only the Solana RPC you pass. Does not call PAGA.
+ * Calls only the Solana RPC you pass. Does not call PAGA. You can choose your own Solana RPC.
  * Discovers later revisions from the cycle lookup address when the publication
  * includes it, and from publishing-authority signatures after the original
  * transaction. Legacy publications without the lookup account scan the
@@ -9,7 +9,7 @@
  *
  *   node scripts/verify-cycle-statement.mjs \
  *     --bundle demo/cycle-commitment/provider-partial-proof-r1.json \
- *     --rpc https://www.mozpaga.xyz/api/public/cycle-rpc \
+ *     --rpc https://solana-rpc.publicnode.com \
  *     --publisher <base58> \
  *     --network mainnet-beta \
  *     --binding-secret <64 hex chars retained by the provider>

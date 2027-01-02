@@ -20,7 +20,7 @@ The demonstration publishing authority is `4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4
 
 This release does not put the publishing key in a Squads vault. Squads custody is a later control for the real publishing key. The demonstration key cannot move treasury funds.
 
-The browser checks Solana through this site’s mainnet connection at `/api/public/cycle-rpc`. That connection is served only from our domain, and no RPC key is placed in the page.
+The browser asks Solana directly. It does not send the check through a PAGA server. The page uses `https://solana-rpc.publicnode.com`, and if that provider does not answer it tries `https://moltnode.ag/solana`. You can choose your own Solana RPC.
 
 ## Solana program
 

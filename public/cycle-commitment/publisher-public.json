@@ -1,7 +1,8 @@
 {
   "network": "mainnet-beta",
   "publisher": "4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN",
-  "rpcUrl": "/api/public/cycle-rpc",
+  "rpcUrl": "https://solana-rpc.publicnode.com",
+  "rpcFallbackUrl": "https://moltnode.ag/solana",
   "cycleDay": "2026-12-29",
   "note": "Public publishing authority only. This key is used only for the demonstration. Provider binding secrets are retained separately."
 }

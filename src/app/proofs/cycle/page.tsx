@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  CYCLE_MAINNET_RPC,
+  CYCLE_MAINNET_RPC_BACKUP,
   verifyCycleBundleInBrowser,
   type BrowserVerifyResult,
 } from '@/lib/vault/cycleVerifyBrowser'
@@ -171,7 +173,8 @@ export default function CycleProofPage() {
   const cardRef = useRef<HTMLElement | null>(null)
   const [bundleText, setBundleText] = useState('')
   const [bindingSecret, setBindingSecret] = useState('')
-  const [rpcUrl, setRpcUrl] = useState('/api/public/cycle-rpc')
+  const [rpcUrl, setRpcUrl] = useState(CYCLE_MAINNET_RPC)
+  const [rpcFallbackUrl, setRpcFallbackUrl] = useState(CYCLE_MAINNET_RPC_BACKUP)
   const [publisher, setPublisher] = useState('')
   const [publishedAuthority, setPublishedAuthority] = useState(PAGA_PUBLISHED_PUBLISHER)
   const [network, setNetwork] = useState('mainnet-beta')
@@ -227,9 +230,11 @@ export default function CycleProofPage() {
           })
           return
         }
+        const chosen = rpc.trim()
         const out = await verifyCycleBundleInBrowser({
           bundle: nextBundle,
-          rpcUrl: rpc.trim(),
+          rpcUrl: chosen,
+          rpcFallbackUrl: chosen === CYCLE_MAINNET_RPC ? rpcFallbackUrl : null,
           expectedPublisher,
           expectedNetwork: net,
           bindingSecretHex: secret.trim() || null,
@@ -277,11 +282,17 @@ export default function CycleProofPage() {
           )
         }
         if (pubRes.ok) {
-          const pub = (await pubRes.json()) as { publisher?: string; rpcUrl?: string; network?: string }
+          const pub = (await pubRes.json()) as {
+            publisher?: string
+            rpcUrl?: string
+            rpcFallbackUrl?: string
+            network?: string
+          }
           if (pub.publisher) {
             setPublishedAuthority(pub.publisher)
           }
           if (pub.rpcUrl) setRpcUrl(pub.rpcUrl)
+          if (pub.rpcFallbackUrl) setRpcFallbackUrl(pub.rpcFallbackUrl)
           if (pub.network) setNetwork(pub.network)
         }
         if (secretRes.ok) {
