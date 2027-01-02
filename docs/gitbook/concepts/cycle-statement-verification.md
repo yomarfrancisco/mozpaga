@@ -16,8 +16,8 @@ No names, bank accounts or amounts go on Solana.
 
 ## Three steps
 
-1. **Before the cycle,** make a secret and keep it. Register it with `register_cycle_binding`.
-2. **After it settles,** download your proof with `get_cycle_statement_proof`.
+1. **Before the cycle,** make a secret and keep it. Register it with `register_cycle_binding`. Coming soon.
+2. **After it settles,** download your proof with `get_cycle_statement_proof`. Coming soon.
 3. **Check it** on the [proofs page](https://www.mozpaga.xyz/proofs/cycle?demo=true). It runs in your browser.
 
 No account needed. [Try the demo](https://www.mozpaga.xyz/proofs/cycle?demo=true).

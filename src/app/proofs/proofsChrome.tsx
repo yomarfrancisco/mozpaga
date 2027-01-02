@@ -19,7 +19,7 @@ export function ProofsChrome({ children }: { children: ReactNode }) {
   return (
     <div className={`${styles.shell} proofsShell`}>
       <header className={styles.header}>
-        <a href="/" aria-label="PAGA">
+        <a className={styles.logo} href="/" aria-label="PAGA">
           <PagaMark />
         </a>
         <a className={styles.docsBtn} href="https://docs.mozpaga.xyz/">
