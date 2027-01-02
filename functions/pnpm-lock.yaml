@@ -11,6 +11,9 @@ importers:
       '@google-cloud/functions-framework':
         specifier: ^4.0.1
         version: 4.0.1
+      '@noble/curves':
+        specifier: ^1.4.2
+        version: 1.4.2
       '@types/pdfkit':
         specifier: ^0.17.4
         version: 0.17.4
