@@ -31,20 +31,22 @@ export type BrowserVerifyResult = {
   explorerUrl: string | null
 }
 
+type Bytes = Uint8Array<ArrayBuffer>
+
 function hex(bytes: ArrayBuffer | Uint8Array): string {
   return Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
-function fromHex(value: string): Uint8Array {
+function fromHex(value: string): Bytes {
   const clean = value.trim()
   const out = new Uint8Array(clean.length / 2)
   for (let i = 0; i < out.length; i += 1) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16)
   return out
 }
 
-function concat(parts: Uint8Array[]): Uint8Array {
+function concat(parts: Uint8Array[]): Bytes {
   const total = parts.reduce((n, p) => n + p.length, 0)
   const out = new Uint8Array(total)
   let offset = 0
@@ -55,35 +57,35 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out
 }
 
-function u32be(n: number): Uint8Array {
+function u32be(n: number): Bytes {
   return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255])
 }
 
-function i64be(units: string): Uint8Array {
+function i64be(units: string): Bytes {
   let value = BigInt(units)
   const out = new Uint8Array(8)
   for (let i = 7; i >= 0; i -= 1) {
-    out[i] = Number(value & 0xffn)
-    value >>= 8n
+    out[i] = Number(value & BigInt(255))
+    value >>= BigInt(8)
   }
   return out
 }
 
-function utf8(text: string): Uint8Array {
-  return new TextEncoder().encode(text)
+function utf8(text: string): Bytes {
+  return new Uint8Array(new TextEncoder().encode(text))
 }
 
-function lenPrefixed(text: string): Uint8Array {
+function lenPrefixed(text: string): Bytes {
   const body = utf8(text)
   return concat([new Uint8Array([(body.length >> 8) & 255, body.length & 255]), body])
 }
 
-async function sha256(data: Uint8Array): Promise<Uint8Array> {
+async function sha256(data: Bytes): Promise<Bytes> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', data))
 }
 
-async function commitStatement(statement: Record<string, unknown>, blinding: Uint8Array): Promise<string> {
-  const parts: Uint8Array[] = [
+async function commitStatement(statement: Record<string, unknown>, blinding: Bytes): Promise<string> {
+  const parts: Bytes[] = [
     lenPrefixed(DOMAIN_STATEMENT),
     u32be(Number(statement.version)),
     lenPrefixed(String(statement.cycleDay)),
