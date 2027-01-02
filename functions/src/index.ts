@@ -173,4 +173,9 @@ export {
 } from './vault/goalProofsOps'
 export { vault_writeFloatSnapshot } from './vault/vaultFloatSnapshot'
 export { vault_collectMarketData } from './vault/marketDataCollectors'
+export {
+  vault_publishCycleCommitments,
+  vault_runCycleCommitmentPublish,
+  vault_correctCycleCommitment,
+} from './vault/cycleCommitmentJobs'
 

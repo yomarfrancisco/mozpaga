@@ -159,3 +159,4 @@ Poll `GET /withdrawals` or `GET /withdrawals/{id}`.
 - [Vault REST](../rest/vault.md)
 - [MCP tools](../mcp/tools.md)
 - [Replay a settlement cycle](replay-settlement-cycle.md)
+- [Cycle statement verification](../concepts/cycle-statement-verification.md)

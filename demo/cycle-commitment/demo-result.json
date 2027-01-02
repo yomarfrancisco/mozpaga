@@ -1,0 +1,173 @@
+{
+  "cycleDay": "2026-12-21",
+  "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+  "revision1": {
+    "signature": "5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9",
+    "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet",
+    "merkleRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+    "verify": {
+      "status": "valid",
+      "reasons": [],
+      "memo": "paga.cycle.v1|devnet|2026-12-21|1|5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89|-",
+      "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet"
+    }
+  },
+  "tamperedClosingCapital": {
+    "status": "invalid",
+    "reasons": [
+      "reconstructed Merkle root does not match the bundle root",
+      "on-chain Merkle root does not match the reconstructed root"
+    ],
+    "memo": "paga.cycle.v1|devnet|2026-12-21|1|5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89|-",
+    "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet"
+  },
+  "revision2": {
+    "signature": "3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk",
+    "explorerUrl": "https://explorer.solana.com/tx/3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk?cluster=devnet",
+    "merkleRoot": "b360b3da7bf51a4d820adecf4b761ada99a31b1f51e8ae42bec9581648a4cd51",
+    "previousRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+    "verify": {
+      "status": "valid",
+      "reasons": [],
+      "memo": "paga.cycle.v1|devnet|2026-12-21|2|b360b3da7bf51a4d820adecf4b761ada99a31b1f51e8ae42bec9581648a4cd51|5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+      "explorerUrl": "https://explorer.solana.com/tx/3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk?cluster=devnet"
+    },
+    "historicalRevision1": {
+      "status": "superseded",
+      "reasons": [
+        "a later revision references this commitment; this historical statement still verifies"
+      ],
+      "memo": "paga.cycle.v1|devnet|2026-12-21|1|5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89|-",
+      "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet"
+    }
+  },
+  "history": [
+    {
+      "cycleDay": "2026-12-21",
+      "revision": 1,
+      "merkleRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+      "previousRoot": null,
+      "leafCount": 3,
+      "network": "devnet",
+      "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+      "publication": "finalized",
+      "signature": "5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9",
+      "lastError": null,
+      "createdAtMs": 1798879495836,
+      "publishedAtMs": 1798879497518,
+      "correctionReason": null
+    },
+    {
+      "cycleDay": "2026-12-21",
+      "revision": 2,
+      "merkleRoot": "b360b3da7bf51a4d820adecf4b761ada99a31b1f51e8ae42bec9581648a4cd51",
+      "previousRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+      "leafCount": 3,
+      "network": "devnet",
+      "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+      "publication": "finalized",
+      "signature": "3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk",
+      "lastError": null,
+      "createdAtMs": 1798879497599,
+      "publishedAtMs": 1798879499255,
+      "correctionReason": "Late vault-leg evidence revised realised vault margin from 100 to 120 USDC."
+    }
+  ],
+  "isolation": {
+    "partialProofUid": "provider-partial",
+    "leakedOtherProvider": false,
+    "idleProofOk": true
+  },
+  "mcpRestExamples": {
+    "statement": {
+      "ok": true,
+      "cycleDay": "2026-12-21",
+      "revision": 1,
+      "latestRevision": 1,
+      "statement": {
+        "schema": "paga.cycle.statement.v1",
+        "version": 1,
+        "cycleDay": "2026-12-21",
+        "revision": 1,
+        "currency": "USDC",
+        "decimals": 6,
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "feesAndDeductionsUnits": "0",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "adjustmentsUnits": "0"
+      },
+      "publication": "finalized",
+      "signature": "5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9",
+      "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet",
+      "merkleRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+      "previousRoot": null,
+      "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+      "network": "devnet",
+      "history": [
+        {
+          "revision": 1,
+          "merkleRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+          "previousRoot": null,
+          "publication": "finalized",
+          "signature": "5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9",
+          "correctionReason": null
+        }
+      ]
+    },
+    "proof": {
+      "ok": true,
+      "bundle": {
+        "schema": "paga.cycle.statement.bundle.v1",
+        "version": 1,
+        "network": "devnet",
+        "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+        "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+        "cycleDay": "2026-12-21",
+        "revision": 1,
+        "previousRoot": null,
+        "merkleRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+        "signature": "5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9",
+        "explorerUrl": "https://explorer.solana.com/tx/5hu2zVigPR3Gs4mnVNCsuNJFoCGRnA3TZeA2atLp7qwzrGtEtGSW7koaBRvdJKMXnza1qgZ39FWyipYQrkbdMXc9?cluster=devnet",
+        "statement": {
+          "schema": "paga.cycle.statement.v1",
+          "version": 1,
+          "cycleDay": "2026-12-21",
+          "revision": 1,
+          "currency": "USDC",
+          "decimals": 6,
+          "openingCapitalUnits": "8000000000",
+          "committedUnits": "8000000000",
+          "deployedUnits": "3000000000",
+          "capitalReturnedUnits": "3000000000",
+          "realisedMarginUnits": "42857143",
+          "contractualShareUnits": "17142857",
+          "feesAndDeductionsUnits": "0",
+          "withdrawalsUnits": "0",
+          "closingCapitalUnits": "8017142857",
+          "outstandingUnits": "0",
+          "adjustmentsUnits": "0"
+        },
+        "blindingHex": "5a268f658e29ec7571a0e37da37fb75c97d226776c00db3cfc5bf69efe705233",
+        "merklePath": [
+          {
+            "side": "right",
+            "hash": "4c912638ae78e9dede1e784e8a2bc179e688f899acf85be6622ceaa07179ac9e"
+          },
+          {
+            "side": "left",
+            "hash": "224e79f50a7182fd5e0db552fffa215af9cea222fe40c2c232b6ea0e7549b1c2"
+          }
+        ],
+        "publication": "finalized"
+      },
+      "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result."
+    }
+  }
+}

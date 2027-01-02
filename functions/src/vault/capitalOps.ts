@@ -26,6 +26,7 @@ import {
   providerPoolFromVaultMargin,
   vaultAttributableMarginUsdc,
 } from './vaultFloatPolicy'
+import { recordCycleOpenings, snapshotSettledCycleSafe } from './cycleCommitmentOps'
 
 function db() {
   return admin.firestore()
@@ -425,6 +426,12 @@ export async function capitalCommitCycle(params: {
     demandUsdc,
   }
   const fills = fillOffersFifo(offers, cycle)
+  try {
+    const openingUids = [...new Set(offers.map((o) => o.uid).filter(Boolean))]
+    await recordCycleOpenings(cycleDay, openingUids)
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] opening snapshot failed', err)
+  }
   const byUid = new Map<string, Array<{ offerId: string; fillUsdc: number; offerAmt: number }>>()
   for (const f of fills) {
     const list = byUid.get(f.offer.uid) || []
@@ -690,6 +697,10 @@ export async function capitalSettleCycle(params: {
     { merge: true }
   )
 
+  if (!rewardsPending) {
+    void snapshotSettledCycleSafe(cycleDay)
+  }
+
   return {
     cycleDay,
     totalUsedUsdc,
@@ -815,6 +826,8 @@ export async function capitalPayPendingRewards(params: {
     },
     { merge: true }
   )
+
+  void snapshotSettledCycleSafe(cycleDay)
 
   return { cycleDay, providerPoolUsdc, paidUids }
 }

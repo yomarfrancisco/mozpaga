@@ -416,6 +416,18 @@ export const sandboxVault: Record<string, unknown> = {
     ...vaultExamples.get_cycle_history,
     sandbox: true,
   },
+  statement: {
+    ...vaultExamples.get_cycle_statement,
+    sandbox: true,
+  },
+  proof: {
+    ...vaultExamples.get_cycle_statement_proof,
+    sandbox: true,
+  },
+  commitments: {
+    ...vaultExamples.get_cycle_commitments,
+    sandbox: true,
+  },
   opportunity: {
     ...vaultExamples.get_opportunity,
     sandbox: true,

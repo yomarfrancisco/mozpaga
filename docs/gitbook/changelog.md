@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02
+
+- Closed vault cycles can publish a versioned Merkle commitment to Solana. A provider can download a blinded statement proof and verify it against an independent RPC. Demonstration is Solana devnet with synthetic capital only.
+
 ## 2026-12-29
 
 - Sandbox `GET /api/sandbox/scenario` publishes the allocator odds for every split of the synthetic R22 000 payment, including the reallocation before and after the declines.

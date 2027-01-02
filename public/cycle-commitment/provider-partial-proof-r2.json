@@ -1,0 +1,44 @@
+{
+  "schema": "paga.cycle.statement.bundle.v1",
+  "version": 1,
+  "network": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+  "cycleDay": "2026-12-21",
+  "revision": 2,
+  "previousRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
+  "merkleRoot": "b360b3da7bf51a4d820adecf4b761ada99a31b1f51e8ae42bec9581648a4cd51",
+  "signature": "3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk",
+  "explorerUrl": "https://explorer.solana.com/tx/3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk?cluster=devnet",
+  "statement": {
+    "schema": "paga.cycle.statement.v1",
+    "version": 1,
+    "cycleDay": "2026-12-21",
+    "revision": 2,
+    "currency": "USDC",
+    "decimals": 6,
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "51428571",
+    "contractualShareUnits": "20571429",
+    "feesAndDeductionsUnits": "0",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8020571429",
+    "outstandingUnits": "0",
+    "adjustmentsUnits": "0"
+  },
+  "blindingHex": "69fa7811750bb2eaaee34d837ff86606882c49bef98c40e3e42781cd213a2f85",
+  "merklePath": [
+    {
+      "side": "right",
+      "hash": "4c912638ae78e9dede1e784e8a2bc179e688f899acf85be6622ceaa07179ac9e"
+    },
+    {
+      "side": "left",
+      "hash": "61bdfe3087b607c37383456cf46d4e79119559e103d8f00ab04d4452d66c0649"
+    }
+  ],
+  "publication": "finalized"
+}

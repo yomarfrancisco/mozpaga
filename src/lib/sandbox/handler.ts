@@ -130,6 +130,27 @@ export function handleSandboxVault(params: {
   if ((params.method === 'GET' || params.method === 'POST') && head && sandboxVault[head]) {
     return { status: 200, json: sandboxVault[head] as Record<string, unknown> }
   }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'statement'
+  ) {
+    return { status: 200, json: sandboxVault.statement as Record<string, unknown> }
+  }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'proof'
+  ) {
+    return { status: 200, json: sandboxVault.proof as Record<string, unknown> }
+  }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'commitments'
+  ) {
+    return { status: 200, json: sandboxVault.commitments as Record<string, unknown> }
+  }
   if (params.method === 'POST' && head === 'wallet' && next === 'register') {
     return {
       status: 200,
@@ -280,6 +301,12 @@ export function handleSandboxMcp(params: {
                     ? ['terms']
                     : name === 'get_cycle_history'
                       ? ['cycles']
+                      : name === 'get_cycle_statement'
+                        ? ['cycles', String(args.cycleDay || '2026-12-21'), 'statement']
+                        : name === 'get_cycle_statement_proof'
+                          ? ['cycles', String(args.cycleDay || '2026-12-21'), 'proof']
+                          : name === 'get_cycle_commitments'
+                            ? ['cycles', String(args.cycleDay || '2026-12-21'), 'commitments']
                       : name === 'get_opportunity'
                         ? ['opportunity']
                         : name === 'register_agent_wallet'

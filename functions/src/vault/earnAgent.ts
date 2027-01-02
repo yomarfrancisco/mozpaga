@@ -922,6 +922,9 @@ export const vault_mcpEarnAgent = functions
         'get_withdrawals',
         'get_withdrawal',
         'get_cycle_history',
+        'get_cycle_statement',
+        'get_cycle_statement_proof',
+        'get_cycle_commitments',
         'get_cycle_risk',
         'get_opportunity',
         'get_data_catalog',
@@ -1038,6 +1041,51 @@ export const vault_mcpEarnAgent = functions
         const limit =
           body.limit != null && Number(body.limit) > 0 ? Number(body.limit) : 14
         res.status(200).json(await cycleHistoryPayload(limit))
+        return
+      }
+
+      if (
+        tool === 'get_cycle_statement' ||
+        tool === 'get_cycle_statement_proof' ||
+        tool === 'get_cycle_commitments'
+      ) {
+        const cycleDay = String(body.cycleDay || req.query.cycleDay || '').trim()
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cycleDay)) {
+          res.status(400).json({ ok: false, error: 'cycleDay must be YYYY-MM-DD' })
+          return
+        }
+        const revisionRaw = body.revision ?? req.query.revision
+        const revision =
+          revisionRaw != null && Number(revisionRaw) > 0 ? Number(revisionRaw) : undefined
+        const {
+          FirestoreCycleStore,
+          providerProofPayload,
+          providerStatementPayload,
+        } = await import('./cycleCommitmentOps')
+        const store = new FirestoreCycleStore()
+        if (tool === 'get_cycle_commitments') {
+          const revisions = await store.listRevisions(cycleDay)
+          res.status(200).json({
+            ok: true,
+            cycleDay,
+            revisions: revisions.map((r) => ({
+              revision: r.revision,
+              merkleRoot: r.merkleRoot,
+              previousRoot: r.previousRoot,
+              publication: r.publication,
+              signature: r.signature,
+              publisher: r.publisher,
+              network: r.network,
+              correctionReason: r.correctionReason,
+            })),
+          })
+          return
+        }
+        const payload =
+          tool === 'get_cycle_statement_proof'
+            ? await providerProofPayload({ store, uid, cycleDay, revision })
+            : await providerStatementPayload({ store, uid, cycleDay, revision })
+        res.status(payload.ok === true ? 200 : 404).json(payload)
         return
       }
 
@@ -1363,6 +1411,9 @@ export const vault_mcpEarnAgent = functions
           'get_withdrawal_status',
           'get_withdrawal',
           'get_cycle_history',
+          'get_cycle_statement',
+          'get_cycle_statement_proof',
+          'get_cycle_commitments',
           'get_cycle_risk',
           'get_risk_disclosure',
           'get_opportunity',

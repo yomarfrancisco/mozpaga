@@ -165,6 +165,47 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
     },
   },
   {
+    name: 'get_cycle_statement',
+    description:
+      'This provider’s closed-cycle capital statement. Other providers’ statements are not returned.',
+    scope: SCOPE_VAULT_ALLOCATE,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        revision: { type: 'number', description: 'Statement revision. Default: latest.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
+    name: 'get_cycle_statement_proof',
+    description:
+      'Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC.',
+    scope: SCOPE_VAULT_ALLOCATE,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        revision: { type: 'number', description: 'Statement revision. Default: latest.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
+    name: 'get_cycle_commitments',
+    description:
+      'Revision history for a cycle commitment. Roots and publication signatures only. No provider amounts.',
+    scope: SCOPE_VAULT_ALLOCATE,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
     name: 'get_cycle_risk',
     description:
       'Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands.',

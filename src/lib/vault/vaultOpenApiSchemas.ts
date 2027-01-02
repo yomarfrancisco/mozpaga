@@ -228,6 +228,43 @@ const success: Record<string, Schema> = {
       },
     },
   },
+  get_cycle_statement: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      cycleDay: { type: 'string' },
+      revision: { type: 'number' },
+      latestRevision: { type: 'number' },
+      statement: { type: 'object', additionalProperties: true },
+      publication: { type: 'string' },
+      signature: { type: ['string', 'null'] },
+      explorerUrl: { type: ['string', 'null'] },
+      merkleRoot: { type: 'string' },
+      previousRoot: { type: ['string', 'null'] },
+      publisher: { type: 'string' },
+      network: { type: 'string' },
+      history: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    },
+  },
+  get_cycle_statement_proof: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      bundle: { type: 'object', additionalProperties: true },
+      note: { type: 'string' },
+    },
+  },
+  get_cycle_commitments: {
+    type: 'object',
+    additionalProperties: true,
+    properties: {
+      ok: { type: 'boolean' },
+      cycleDay: { type: 'string' },
+      revisions: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    },
+  },
   get_cycle_risk: {
     type: 'object',
     additionalProperties: true,
@@ -508,6 +545,14 @@ export function vaultOpenApiResponses(tool: string): Record<string, unknown> {
     responses['400'] = errorResponses['400']
   }
   if (tool === 'get_withdrawal') responses['404'] = errorResponses['404']
+  if (
+    tool === 'get_cycle_statement' ||
+    tool === 'get_cycle_statement_proof' ||
+    tool === 'get_cycle_commitments'
+  ) {
+    responses['400'] = errorResponses['400']
+    responses['404'] = errorResponses['404']
+  }
   return responses
 }
 

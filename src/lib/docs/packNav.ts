@@ -47,6 +47,7 @@ export function loadDocsPackNav(): DocsPackNavGroup[] {
         { title: 'Rates and fees', href: 'concepts/rates-and-fees' },
         { title: 'Payments and guarantees', href: 'payments-and-guarantees' },
         { title: 'Vault and cycle', href: 'concepts/vault-and-cycle' },
+        { title: 'Cycle statement verification', href: 'concepts/cycle-statement-verification' },
         { title: 'PAG rewards', href: 'concepts/pag-rewards' },
         { title: 'FAQ', href: 'faq' },
       ],

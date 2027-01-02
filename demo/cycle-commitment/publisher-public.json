@@ -1,0 +1,6 @@
+{
+  "network": "devnet",
+  "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
+  "rpcUrl": "https://api.devnet.solana.com",
+  "note": "Public publishing authority only. The demo secret is not written."
+}
