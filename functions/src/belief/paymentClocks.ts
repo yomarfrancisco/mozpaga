@@ -64,7 +64,22 @@ const MONTHS: Record<string, number> = {
   jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
 }
 
-/** Turn a bank email time into ISO. Yearless FNB times use the year we received the mail. */
+/** Bank email times are stated in SAST. The stored ISO time is UTC. */
+function sastBankTimeUtcMs(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): number {
+  return Date.UTC(year, month, day, hour - 2, minute, second)
+}
+
+/**
+ * Turn a bank email time into ISO.
+ * Yearless FNB times use the most recent occurrence that is not after the receipt time.
+ */
 export function parseBankStatedAt(value: string | null | undefined, receivedAt?: string | null): string | null {
   if (!value) return null
   const raw = value.trim()
@@ -82,14 +97,21 @@ export function parseBankStatedAt(value: string | null | undefined, receivedAt?:
     const hour = Number(dmy[4] || 0)
     const minute = Number(dmy[5] || 0)
     const second = Number(dmy[6] || 0)
-    return new Date(Date.UTC(fullYear, month, day, hour - 2, minute, second)).toISOString()
+    return new Date(sastBankTimeUtcMs(fullYear, month, day, hour, minute, second)).toISOString()
   }
 
   const fnb = raw.match(/^(\d{1,2})\s*([A-Za-z]{3})\s+(\d{1,2}):(\d{2})$/)
   if (fnb) {
     const month = MONTHS[fnb[2]!.toLowerCase()]
     if (month == null) return null
-    return new Date(Date.UTC(year, month, Number(fnb[1]), Number(fnb[3]) - 2, Number(fnb[4]), 0)).toISOString()
+    const day = Number(fnb[1])
+    const hour = Number(fnb[3])
+    const minute = Number(fnb[4])
+    let statedMs = sastBankTimeUtcMs(year, month, day, hour, minute, 0)
+    if (statedMs > received.getTime()) {
+      statedMs = sastBankTimeUtcMs(year - 1, month, day, hour, minute, 0)
+    }
+    return new Date(statedMs).toISOString()
   }
 
   return Number.isFinite(iso) ? new Date(iso).toISOString() : null
