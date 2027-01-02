@@ -55,5 +55,6 @@ export async function executeAutoLeg(params: {
 
 export function buyAmountFromZar(zarAvailable: number, askRate: number): number {
   if (!(zarAvailable > 10) || !(askRate > 0)) return 0
-  return roundUsdc(Math.floor((zarAvailable / askRate) * 10_000) / 10_000)
+  // Leave room for the taker fee and the limit-price reservation.
+  return roundUsdc(Math.floor((zarAvailable / (askRate * 1.006)) * 10_000) / 10_000)
 }

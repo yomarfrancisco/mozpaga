@@ -173,7 +173,7 @@ export async function approveValrTrade(params: {
   const existing = await params.store.getOrder(customerOrderId)
   if (existing) return existing
   const already = await params.exchange.findOrder(customerOrderId)
-  if (already) {
+  if (already && Number(already.totalExecutedQuantity || 0) > 0) {
     const fill = fillFromSummary(customerOrderId, already, nowMs)
     await params.store.saveOrder({
       ...fill,
@@ -182,6 +182,11 @@ export async function approveValrTrade(params: {
       notionalZar: quote.notionalZar,
     })
     return fill
+  }
+  if (already && String(already.orderStatusType || '').toLowerCase() === 'failed') {
+    // A failed zero-fill can be retried. VALR uniqueness applies to open orders.
+  } else if (already) {
+    throw new Error('VALR order is not filled')
   }
   if (nowMs > quote.expiresAtMs) throw new Error('quote expired')
   const config = await params.store.getConfig()
@@ -224,10 +229,11 @@ export function saleEvidenceFromFill(fill: ValrFillEvidence) {
 
 export function returnEvidenceFromFill(fill: ValrFillEvidence, bankConfirmation: string) {
   const feeZar = fill.feeCurrency === 'ZAR' ? fill.fee : 0
+  const feeUsdc = fill.feeCurrency === 'USDC' ? fill.fee : 0
   return {
     atMs: fill.filledAtMs,
     bankConfirmation,
-    usdcReturned: fill.filledUsdc,
+    usdcReturned: roundUsdc(fill.filledUsdc - feeUsdc),
     usdcSignature: fill.orderId,
     orderId: fill.orderId,
     rate: fill.rate,
