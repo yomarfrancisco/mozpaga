@@ -10,6 +10,7 @@
     "test": "node scripts/run-all-tests.mjs",
     "compare": "tsx scripts/compare-policies.ts",
     "replay:cycle": "tsx functions/src/vault/replayCapitalCycleCli.ts",
+    "verify:cycle-statement": "node scripts/verify-cycle-statement.mjs",
     "test:payout-journey": "tsx --test functions/src/treasury/payoutJourneyPlan.test.ts src/lib/payoutJourney/journeyStream.test.ts",
     "test:payout-journey:live": "firebase emulators:exec --only firestore --project demo-gob-journey-live \"tsx --test functions/src/treasury/payoutJourneyLive.emulator.test.ts\"",
     "test:payout-journey:emulator": "firebase emulators:exec --only firestore --project demo-gob-journey \"tsx --test functions/src/treasury/payoutJourney.emulator.test.ts\"",

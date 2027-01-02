@@ -154,8 +154,22 @@ Withdrawals go to the deposit / agent wallet only. Facility terms state arrival 
 
 Poll `GET /withdrawals` or `GET /withdrawals/{id}`.
 
+## 10. Verify a cycle statement
+
+After a cycle closes, an agent should not treat a PAGA response as the verification result. Download the opened statement, retain the binding secret from before settlement, and check the commitment against a Solana RPC.
+
+The current public capability is the synthetic Devnet demonstration:
+
+```bash
+curl -sS -o verify-cycle-statement.mjs https://www.mozpaga.xyz/cycle-commitment/verify-cycle-statement.mjs
+curl -sS -o proof.json https://www.mozpaga.xyz/cycle-commitment/provider-partial-proof-r2.json
+```
+
+Then run the standalone verifier described in [Cycle statement verification](../concepts/cycle-statement-verification.md). Authenticated production tools for downloading a live provider statement are forthcoming and are not in the current MCP or REST catalogs.
+
 ## Next
 
 - [Vault REST](../rest/vault.md)
 - [MCP tools](../mcp/tools.md)
+- [Cycle statement verification](../concepts/cycle-statement-verification.md)
 - [Replay a settlement cycle](replay-settlement-cycle.md)

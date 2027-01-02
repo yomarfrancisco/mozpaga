@@ -401,6 +401,49 @@
   flex-shrink: 0;
 }
 
+.proofsEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 4px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #f4f2fb;
+  color: #18181b;
+  text-decoration: none;
+}
+
+.proofsEntry b {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+}
+
+.proofsEntry small {
+  display: block;
+  margin-top: 4px;
+  color: #5e5e66;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.proofsEntry i {
+  flex: none;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 650;
+  color: #5b4bc4;
+}
+
+@media (max-width: 520px) {
+  .proofsEntry {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .videoPoster,
   .videoEl {

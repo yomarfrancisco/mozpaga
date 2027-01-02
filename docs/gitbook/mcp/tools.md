@@ -2483,6 +2483,10 @@ HTTP 200, MCP `isError: false`, handler body `needsSiws: true`. This is not an a
 }
 ```
 
+## Cycle statement verification
+
+The current MCP catalog does not include a tool that returns a cycle-statement verification result. Independent verification is a Solana check, not a PAGA API field. Use the public demonstration at `https://www.mozpaga.xyz/proofs/cycle?demo=true` and the standalone verifier. Authenticated tools for downloading a provider’s own statement are forthcoming. See [Cycle statement verification](../concepts/cycle-statement-verification.md).
+
 ## Not in the unified MCP catalog
 
 Vault REST also serves `get_data_catalog`, `get_float_series` and `get_market_risk`. Those tools are not listed by `POST /api/paga/mcp`. Use [Vault REST](../rest/vault.md) for them.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02
+
+- Public proofs at `/proofs` distinguish payment settlement evidence, capital statement verification, and treasury aggregates.
+- The synthetic Devnet demonstration at `/proofs/cycle?demo=true` lets anyone verify a cycle statement against Solana without signing in.
+- Cycle statement verification and trust-boundary documentation is published. Authenticated statement download APIs remain forthcoming.
+
 ## 2026-12-29
 
 - Sandbox `GET /api/sandbox/scenario` publishes the allocator odds for every split of the synthetic R22 000 payment, including the reallocation before and after the declines.

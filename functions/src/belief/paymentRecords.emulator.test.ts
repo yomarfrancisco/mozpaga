@@ -279,7 +279,7 @@ describe('payment records emulator', () => {
       amountZar: saMail!.amountZar,
       bankReference: saMail!.reference,
       description: saMail!.reference,
-      bankStatedAt: saMail!.paidOn,
+      bankStatedAt: '2026-12-30T12:40:00.000Z',
     })
 
     const evidence = (await db().collection('routeEvidence').get()).docs.map((doc) => doc.data() as RouteEvidence)
