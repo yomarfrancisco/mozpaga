@@ -3,6 +3,7 @@
 ```mermaid
 flowchart TD
   close[Cycle settle on existing capital ledger]
+  cutoff[Sealed cycle-close record]
   snap[Immutable statement snapshot]
   tree[Blinded Merkle tree]
   job[Durable publish job]
@@ -11,7 +12,8 @@ flowchart TD
   rpc[Independently chosen Solana RPC]
   verifier[Standalone verifier]
 
-  close --> snap
+  close --> cutoff
+  cutoff --> snap
   snap --> tree
   tree --> job
   job --> memo
@@ -21,11 +23,11 @@ flowchart TD
   rpc --> verifier
 ```
 
-Settlement, capital recovery, and withdrawals finish before publication. A Solana or RPC failure leaves the snapshot in place and retries the job. The publishing key is a fee-payer only.
+Settlement records the cycle-close cutoff before publication. A Solana or RPC failure leaves that sealed record and the snapshot in place. The five-minute worker reconciles settled cycles that still lack a commitment and retries publication. Settlement does not wait for Solana.
 
 ## Why Merkle plus Memo
 
-The existing Solana integration already uses JSON-RPC and the Memo program. One versioned Merkle root per cycle revision keeps on-chain size and fee constant as the provider count grows. A per-provider transaction would publish one fee per statement and would make provider participation easier to correlate from transaction volume.
+The existing Solana integration already uses JSON-RPC and the Memo program. One versioned Merkle root per cycle revision keeps on-chain size and fee constant as the provider count grows.
 
 The public memo is:
 
@@ -33,39 +35,31 @@ The public memo is:
 paga.cycle.v1|<network>|<cycleDay>|<revision>|<merkleRoot>|<previousRoot or ->
 ```
 
-Each leaf is SHA-256 over a domain tag, the canonical statement encoding, and an independent 32-byte blinding value. The tree is padded to the next power of two. The public root does not include the exact provider count. A downloaded proof still reveals path length, which bounds the count to that power of two.
+Each leaf is SHA-256 over a domain tag, the canonical statement encoding, a cycle-scoped provider binding commitment, and an independent 32-byte blinding value. The binding secret stays with the provider.
 
 ## Snapshot source
 
-Statements are built from the existing vault ledger after the cycle is fully settled:
+Statements are built only from the sealed cycle-close record:
 
 - opening buckets recorded when the cycle is filled
-- offered capital at open, including capital that was offered and not deployed
+- offered capital at open
 - deployed capital from this cycle’s committed or settled offer slices
 - principal returned at settle
-- vault-attributable margin and the existing 40% provider share, pro-rata to deployed capital
-- withdrawals paid in this cycle window, plus principal released by a queued redemption at settle
-- closing `suppliedUsdc`
+- vault-attributable margin and the existing 40% provider share
+- withdrawals paid through the settlement cutoff
+- closing `suppliedUsdc` at that cutoff
+- the provider binding commitment registered before settlement
 
-Fees and deductions are zero because the vault ledger has no such provider charge. Providers who never offered into the cycle are outside the existing offer book and are not added as a new accounting class.
+Missing opening, margin, returned capital, or binding inputs leave the cycle in reconciliation. The snapshot does not invent zeros or later live balances.
 
-A later withdrawal after the sealed snapshot belongs to the next cycle’s opening and closing balances. The sealed statement is not rewritten.
+If settlement finishes and the process exits before the close record is written, reconciliation retries that capture only while every provider position still carries the settlement timestamp and no later withdrawal exists. A later deposit or withdrawal leaves the cycle unpublished. It does not reconstruct a statement from later balances.
+
+A later withdrawal after the sealed cutoff belongs to later balances. The sealed statement is not rewritten.
 
 ## Corrections
 
-A finalised revision is never overwritten. An admin correction writes revision `n+1`, recomputes margin and share from the sealed statements, records the share delta as an adjustment, and publishes a new memo that names the previous root.
-
-Without a trusted indexer, an observer of the publishing authority can see later revisions and conflicting roots for the same cycle and revision. The chain alone cannot show omitted providers or whether bank evidence matched the ledger.
-
-## Residual privacy
-
-The memo contains no provider identity, customer identity, wallet, bank account, invoice, or amount. Residual leakage remains:
-
-- publication follows the existing cycle clock
-- the fee payer is the publishing authority
-- proof path length bounds provider count
-- existing public USDC deposits and withdrawals already show treasury transfers
+A finalised revision is never overwritten. An admin correction writes revision `n+1` from the sealed statements, records the share delta as an adjustment, and publishes a new memo that names the previous root. A provider holding only the original bundle discovers that correction from Solana.
 
 ## Publication safety
 
-`capitalSettleCycle` and pending-reward payment call `snapshotSettledCycleSafe` without awaiting Solana. Failures are logged. The five-minute publisher retries queued and failed jobs and reclaims a job left `running` after a worker restart. Settlement does not wait for that worker.
+`capitalSettleCycle` and pending-reward payment await the cycle-close record, then start snapshotting without awaiting Solana. Failures are logged and do not fail settlement. The publisher retries queued and failed jobs, reclaims a job left `running` after a worker restart, and reconciles settled cycles whose commitment was never written.

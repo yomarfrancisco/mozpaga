@@ -2,12 +2,14 @@
 /**
  * Standalone verifier for a PAGA cycle-statement bundle.
  * Calls only the Solana RPC you pass. Does not call PAGA.
+ * Discovers later revisions from the publishing authority history.
  *
  *   node scripts/verify-cycle-statement.mjs \
  *     --bundle demo/cycle-commitment/provider-partial-proof-r1.json \
  *     --rpc https://api.devnet.solana.com \
  *     --publisher <base58> \
- *     --network devnet
+ *     --network devnet \
+ *     --binding-secret <64 hex chars retained by the provider>
  */
 import * as crypto from 'node:crypto'
 import * as fs from 'node:fs'
@@ -16,6 +18,7 @@ const DOMAIN_STATEMENT = 'paga.cycle.statement.v1'
 const DOMAIN_LEAF = 'paga.cycle.leaf.v1'
 const DOMAIN_NODE = 'paga.cycle.node.v1'
 const DOMAIN_ROOT = 'paga.cycle.root.v1'
+const DOMAIN_BINDING = 'paga.cycle.binding.v1'
 const MEMO_PREFIX = 'paga.cycle.v1'
 const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'
 const GENESIS = {
@@ -36,6 +39,8 @@ const FIELDS = [
   'outstandingUnits',
   'adjustmentsUnits',
 ]
+const SIGNATURE_PAGE = 1000
+const MAX_SIGNATURE_PAGES = 20
 
 function arg(name, fallback = '') {
   const idx = process.argv.indexOf(`--${name}`)
@@ -66,7 +71,23 @@ function lenPrefixed(text) {
   len.writeUInt16BE(body.length)
   return Buffer.concat([len, body])
 }
+function bindingCommitment(cycleDay, secret) {
+  return hex(
+    sha256(
+      Buffer.concat([
+        Buffer.from(DOMAIN_BINDING, 'utf8'),
+        Buffer.from([0]),
+        lenPrefixed(cycleDay),
+        secret,
+      ])
+    )
+  )
+}
 function encodeStatement(statement) {
+  const commitment = String(statement.providerBindingCommitment || '')
+  if (!/^[0-9a-f]{64}$/.test(commitment)) {
+    throw new Error('providerBindingCommitment must be 32-byte lowercase hex')
+  }
   const parts = [
     lenPrefixed(DOMAIN_STATEMENT),
     u32be(statement.version),
@@ -79,11 +100,20 @@ function encodeStatement(statement) {
     parts.push(lenPrefixed(field))
     parts.push(i64be(String(statement[field])))
   }
+  parts.push(lenPrefixed('providerBindingCommitment'))
+  parts.push(Buffer.from(commitment, 'hex'))
   return Buffer.concat(parts)
 }
 function commitStatement(statement, blinding) {
   return hex(
-    sha256(Buffer.concat([Buffer.from(DOMAIN_LEAF, 'utf8'), Buffer.from([0]), encodeStatement(statement), blinding]))
+    sha256(
+      Buffer.concat([
+        Buffer.from(DOMAIN_LEAF, 'utf8'),
+        Buffer.from([0]),
+        encodeStatement(statement),
+        blinding,
+      ])
+    )
   )
 }
 function hashNode(left, right) {
@@ -124,6 +154,22 @@ function encodeMemo(bundle, network) {
     bundle.previousRoot || '-',
   ].join('|')
 }
+function parseMemo(text) {
+  const parts = String(text || '').trim().split('|')
+  if (parts.length !== 6 || parts[0] !== MEMO_PREFIX) return null
+  const revision = Number(parts[3])
+  if (!Number.isInteger(revision) || revision < 1) return null
+  if (!/^[0-9a-f]{64}$/.test(parts[4] || '')) return null
+  const previousRoot = parts[5] === '-' ? null : parts[5]
+  if (previousRoot && !/^[0-9a-f]{64}$/.test(previousRoot)) return null
+  return {
+    network: parts[1],
+    cycleDay: parts[2],
+    revision,
+    merkleRoot: parts[4],
+    previousRoot: previousRoot || null,
+  }
+}
 
 async function rpcCall(url, method, params) {
   const res = await fetch(url, {
@@ -137,10 +183,136 @@ async function rpcCall(url, method, params) {
   return json.result
 }
 
-function fail(status, reasons) {
-  const out = { status, reasons }
-  process.stdout.write(JSON.stringify(out, null, 2) + '\n')
-  process.exit(status === 'valid' || status === 'superseded' ? 0 : 2)
+function memosFromTx(tx) {
+  const memos = []
+  for (const ix of tx.transaction?.message?.instructions || []) {
+    if (ix.programId !== MEMO_PROGRAM_ID && ix.program !== 'spl-memo') continue
+    if (typeof ix.parsed === 'string') memos.push(ix.parsed)
+  }
+  return memos
+}
+function feePayer(tx) {
+  const key = tx.transaction?.message?.accountKeys?.[0]
+  return typeof key === 'string' ? key : key?.pubkey || ''
+}
+
+async function discover(rpcUrl, publisher, network, cycleDay) {
+  const publications = []
+  let before
+  try {
+    for (let page = 0; page < MAX_SIGNATURE_PAGES; page += 1) {
+      const opts = { limit: SIGNATURE_PAGE, commitment: 'finalized' }
+      if (before) opts.before = before
+      const rows = await rpcCall(rpcUrl, 'getSignaturesForAddress', [publisher, opts])
+      if (!Array.isArray(rows)) {
+        return { complete: false, publications, reasons: ['publishing-authority history was not a signature list'] }
+      }
+      if (rows.length === 0) return { complete: true, publications, reasons: [] }
+      for (const row of rows) {
+        if (row.err) continue
+        const tx = await rpcCall(rpcUrl, 'getTransaction', [
+          row.signature,
+          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+        ])
+        if (!tx) {
+          return {
+            complete: false,
+            publications,
+            reasons: ['a finalized publishing-authority signature was not readable'],
+          }
+        }
+        if (tx.meta?.err) continue
+        const statuses = await rpcCall(rpcUrl, 'getSignatureStatuses', [
+          [row.signature],
+          { searchTransactionHistory: true },
+        ])
+        const confirmation = statuses?.value?.[0]?.confirmationStatus
+        if (!confirmation) {
+          return { complete: false, publications, reasons: ['transaction finality could not be confirmed'] }
+        }
+        if (confirmation !== 'finalized') {
+          return { complete: false, publications, reasons: ['a publishing-authority transaction was not finalized'] }
+        }
+        if (feePayer(tx) !== publisher) continue
+        for (const memoText of memosFromTx(tx)) {
+          const memo = parseMemo(memoText)
+          if (!memo || memo.network !== network || memo.cycleDay !== cycleDay) continue
+          publications.push({
+            signature: row.signature,
+            revision: memo.revision,
+            merkleRoot: memo.merkleRoot,
+            previousRoot: memo.previousRoot,
+            memo: memoText,
+          })
+        }
+      }
+      before = rows[rows.length - 1].signature
+      if (rows.length < SIGNATURE_PAGE) return { complete: true, publications, reasons: [] }
+    }
+  } catch (err) {
+    return {
+      complete: false,
+      publications,
+      reasons: [err instanceof Error ? err.message : 'RPC unavailable'],
+    }
+  }
+  return {
+    complete: false,
+    publications,
+    reasons: ['publishing-authority history exceeded the scan limit'],
+  }
+}
+
+function analyze(publications, cycleDay) {
+  const reasons = []
+  const byRevision = new Map()
+  let conflict = false
+  const seen = new Map()
+  for (const row of publications) {
+    const list = seen.get(row.revision) || []
+    list.push(row)
+    seen.set(row.revision, list)
+  }
+  for (const [revision, rows] of seen) {
+    const roots = new Set(rows.map((row) => row.merkleRoot))
+    const previous = new Set(rows.map((row) => row.previousRoot || '-'))
+    if (roots.size > 1 || previous.size > 1) {
+      conflict = true
+      reasons.push(`conflicting publications for cycle ${cycleDay} revision ${revision}`)
+    }
+    byRevision.set(revision, rows[0])
+  }
+  const revisions = [...byRevision.keys()].sort((a, b) => a - b)
+  if (revisions.length > 0 && revisions[0] !== 1) {
+    conflict = true
+    reasons.push('revision sequence does not start at 1')
+  }
+  for (let i = 0; i < revisions.length; i += 1) {
+    const revision = revisions[i]
+    if (revision !== i + 1) {
+      conflict = true
+      reasons.push('revision sequence has a gap')
+      break
+    }
+    const row = byRevision.get(revision)
+    if (revision === 1 && row.previousRoot) {
+      conflict = true
+      reasons.push('revision 1 names a previous root')
+    }
+    if (revision > 1) {
+      const prior = byRevision.get(revision - 1)
+      if (!prior || row.previousRoot !== prior.merkleRoot) {
+        conflict = true
+        reasons.push(`revision ${revision} does not name the previous commitment`)
+      }
+    }
+  }
+  return { conflict, reasons, byRevision }
+}
+
+function finish(status, payload) {
+  process.stdout.write(JSON.stringify({ status, ...payload }, null, 2) + '\n')
+  process.exit(status === 'current' || status === 'superseded' ? 0 : 2)
 }
 
 async function main() {
@@ -148,34 +320,73 @@ async function main() {
   const rpcUrl = arg('rpc')
   const publisher = arg('publisher')
   const network = arg('network', 'devnet')
-  const laterPath = arg('later')
+  const bindingSecretHex = arg('binding-secret')
   if (!bundlePath || !rpcUrl || !publisher) {
-    process.stderr.write('usage: --bundle FILE --rpc URL --publisher PUBKEY --network devnet [--later FILE]\n')
+    process.stderr.write(
+      'usage: --bundle FILE --rpc URL --publisher PUBKEY --network devnet --binding-secret HEX\n'
+    )
     process.exit(1)
   }
   const bundle = JSON.parse(fs.readFileSync(bundlePath, 'utf8'))
   const reasons = []
   if (bundle.schema !== 'paga.cycle.statement.bundle.v1') reasons.push('unsupported bundle schema')
   if (bundle.network !== network) reasons.push('bundle network does not match the expected network')
-  if (bundle.publisher !== publisher) reasons.push('bundle publisher does not match the expected publishing authority')
-  if (bundle.genesisHash !== GENESIS[network]) reasons.push('bundle genesis hash does not match the expected network')
+  if (bundle.publisher !== publisher) {
+    reasons.push('bundle publisher does not match the expected publishing authority')
+  }
+  if (bundle.genesisHash !== GENESIS[network]) {
+    reasons.push('bundle genesis hash does not match the expected network')
+  }
+
+  let binding = 'unchecked'
+  if (bindingSecretHex) {
+    const secret = Buffer.from(String(bindingSecretHex).trim(), 'hex')
+    if (secret.length !== 32) {
+      reasons.push('provider binding secret must be 32-byte hex')
+      binding = 'mismatch'
+    } else if (bindingCommitment(bundle.cycleDay, secret) !== bundle.statement?.providerBindingCommitment) {
+      reasons.push('statement does not match the provider-retained binding secret')
+      binding = 'mismatch'
+    } else {
+      binding = 'matched'
+    }
+  }
 
   const blinding = Buffer.from(String(bundle.blindingHex || ''), 'hex')
-  if (blinding.length !== 32) fail('invalid', ['blinding must be 32-byte hex'])
-  const leaf = commitStatement(bundle.statement, blinding)
-  const computedRoot = rootFromPath(leaf, bundle.merklePath || [])
-  if (computedRoot !== bundle.merkleRoot) reasons.push('reconstructed Merkle root does not match the bundle root')
+  if (blinding.length !== 32) finish('invalid', { reasons: ['blinding must be 32-byte hex'], binding })
+  let computedRoot
+  try {
+    const leaf = commitStatement(bundle.statement, blinding)
+    computedRoot = rootFromPath(leaf, bundle.merklePath || [])
+  } catch (err) {
+    finish('invalid', {
+      reasons: [err instanceof Error ? err.message : 'commitment reconstruction failed'],
+      binding,
+    })
+  }
+  if (computedRoot !== bundle.merkleRoot) {
+    reasons.push('reconstructed Merkle root does not match the bundle root')
+  }
+  if (
+    bundle.statement?.cycleDay !== bundle.cycleDay ||
+    Number(bundle.statement?.revision) !== Number(bundle.revision)
+  ) {
+    reasons.push('statement cycle or revision does not match the bundle')
+  }
+  if (reasons.length) finish('invalid', { reasons, binding })
 
   if (!bundle.signature || bundle.publication !== 'finalized') {
-    if (reasons.length) fail('invalid', reasons)
-    fail('pending', ['publication is not finalised'])
+    finish('inconclusive', { reasons: ['publication is not finalised'], binding })
   }
 
   let genesis
   try {
     genesis = await rpcCall(rpcUrl, 'getGenesisHash', [])
   } catch (err) {
-    fail('pending', [err instanceof Error ? err.message : 'RPC unavailable'])
+    finish('inconclusive', {
+      reasons: [err instanceof Error ? err.message : 'RPC unavailable'],
+      binding,
+    })
   }
   if (genesis !== GENESIS[network]) reasons.push('RPC genesis hash is not the expected network')
 
@@ -186,57 +397,134 @@ async function main() {
       { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
     ])
   } catch (err) {
-    fail('pending', [err instanceof Error ? err.message : 'RPC unavailable'])
+    finish('inconclusive', {
+      reasons: [err instanceof Error ? err.message : 'RPC unavailable'],
+      binding,
+    })
   }
-  if (!tx) fail('pending', ['transaction not yet visible at finalized commitment'])
+  if (!tx) finish('inconclusive', { reasons: ['transaction not yet visible at finalized commitment'], binding })
   if (tx.meta?.err) reasons.push('transaction failed')
 
-  const statuses = await rpcCall(rpcUrl, 'getSignatureStatuses', [
-    [bundle.signature],
-    { searchTransactionHistory: true },
-  ])
-  const confirmation = statuses?.value?.[0]?.confirmationStatus
-  if (confirmation && confirmation !== 'finalized') fail('pending', ['transaction is not finalised'])
+  let confirmation
+  try {
+    const statuses = await rpcCall(rpcUrl, 'getSignatureStatuses', [
+      [bundle.signature],
+      { searchTransactionHistory: true },
+    ])
+    confirmation = statuses?.value?.[0]?.confirmationStatus
+  } catch (err) {
+    finish('inconclusive', {
+      reasons: [err instanceof Error ? err.message : 'RPC unavailable'],
+      binding,
+    })
+  }
+  if (!confirmation) finish('inconclusive', { reasons: ['transaction finality could not be confirmed'], binding })
+  if (confirmation !== 'finalized') finish('inconclusive', { reasons: ['transaction is not finalised'], binding })
 
-  const keys = (tx.transaction?.message?.accountKeys || []).map((k) => (typeof k === 'string' ? k : k.pubkey))
-  if (keys[0] !== publisher) reasons.push('transaction fee payer is not the expected publishing authority')
-
-  const memos = []
-  for (const ix of tx.transaction?.message?.instructions || []) {
-    if (ix.programId !== MEMO_PROGRAM_ID && ix.program !== 'spl-memo') continue
-    if (typeof ix.parsed === 'string') memos.push(ix.parsed)
+  if (feePayer(tx) !== publisher) {
+    reasons.push('transaction fee payer is not the expected publishing authority')
   }
   const expectedMemo = encodeMemo(bundle, network)
+  const memos = memosFromTx(tx)
   if (!memos.includes(expectedMemo)) reasons.push('on-chain memo does not match the bundle commitment')
   const onChainRoot = (memos.find((m) => m.startsWith(MEMO_PREFIX + '|')) || '').split('|')[4]
   if (onChainRoot && onChainRoot !== computedRoot) {
     reasons.push('on-chain Merkle root does not match the reconstructed root')
   }
+  if (reasons.length) finish('invalid', { reasons, binding, signature: bundle.signature })
 
-  let superseded = false
-  if (laterPath) {
-    const later = JSON.parse(fs.readFileSync(laterPath, 'utf8'))
-    superseded =
-      later.previousRoot === bundle.merkleRoot && Number(later.revision) === Number(bundle.revision) + 1
+  const history = await discover(rpcUrl, publisher, network, bundle.cycleDay)
+  const analysis = analyze(history.publications, bundle.cycleDay)
+  const discovered = history.publications.map(({ memo, ...row }) => row)
+  if (analysis.conflict) {
+    finish('conflict', { reasons: analysis.reasons, binding, historyComplete: history.complete, discovered })
   }
-
-  if (reasons.length) fail('invalid', reasons)
-  if (superseded) {
-    fail('superseded', ['a later revision references this commitment; this historical statement still verifies'])
+  const onChain = analysis.byRevision.get(Number(bundle.revision))
+  if (history.complete && !onChain) {
+    finish('invalid', {
+      reasons: ['checked chain history does not contain this cycle revision'],
+      binding,
+      historyComplete: true,
+      discovered,
+    })
   }
-  process.stdout.write(
-    JSON.stringify(
-      {
-        status: 'valid',
-        reasons: [],
-        memo: expectedMemo,
-        signature: bundle.signature,
-        explorerUrl: bundle.explorerUrl,
-      },
-      null,
-      2
-    ) + '\n'
+  if (onChain && onChain.merkleRoot !== bundle.merkleRoot) {
+    finish('conflict', {
+      reasons: ['checked chain history contains a different root for this revision'],
+      binding,
+      historyComplete: history.complete,
+      discovered,
+    })
+  }
+  const later = [...analysis.byRevision.values()]
+    .filter((row) => row.revision > Number(bundle.revision))
+    .sort((a, b) => a.revision - b.revision)
+  const successor = later.find(
+    (row) =>
+      row.revision === Number(bundle.revision) + 1 && row.previousRoot === bundle.merkleRoot
   )
+  if (successor) {
+    if (binding !== 'matched') {
+      finish('inconclusive', {
+        reasons: [
+          'a later finalized revision names this commitment',
+          'the provider-retained binding secret was not supplied, so identity is not established',
+        ],
+        binding,
+        historyComplete: history.complete,
+        discovered,
+      })
+    }
+    finish('superseded', {
+      reasons: [
+        'a later finalized revision names this commitment; this historical statement still verifies',
+      ],
+      binding,
+      historyComplete: history.complete,
+      discovered,
+      memo: expectedMemo,
+      signature: bundle.signature,
+      explorerUrl: bundle.explorerUrl,
+    })
+  }
+  if (later.length > 0) {
+    finish('conflict', {
+      reasons: ['a later publication does not continue this commitment'],
+      binding,
+      historyComplete: history.complete,
+      discovered,
+    })
+  }
+  if (!history.complete) {
+    finish('inconclusive', {
+      reasons: [
+        ...history.reasons,
+        'available chain history is incomplete, so this statement is not reported as current',
+      ],
+      binding,
+      historyComplete: false,
+      discovered,
+    })
+  }
+  if (binding !== 'matched') {
+    finish('inconclusive', {
+      reasons: [
+        'the published statement verifies, but the provider-retained binding secret was not supplied',
+      ],
+      binding,
+      historyComplete: true,
+      discovered,
+    })
+  }
+  finish('current', {
+    reasons: [],
+    binding,
+    historyComplete: true,
+    discovered,
+    memo: expectedMemo,
+    signature: bundle.signature,
+    explorerUrl: bundle.explorerUrl,
+  })
 }
 
 main().catch((err) => {

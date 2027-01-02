@@ -26,7 +26,11 @@ import {
   providerPoolFromVaultMargin,
   vaultAttributableMarginUsdc,
 } from './vaultFloatPolicy'
-import { recordCycleOpenings, snapshotSettledCycleSafe } from './cycleCommitmentOps'
+import {
+  recordCycleCloseSafe,
+  recordCycleOpenings,
+  snapshotSettledCycleSafe,
+} from './cycleCommitmentOps'
 
 function db() {
   return admin.firestore()
@@ -698,6 +702,11 @@ export async function capitalSettleCycle(params: {
   )
 
   if (!rewardsPending) {
+    try {
+      await recordCycleCloseSafe(cycleDay)
+    } catch (err) {
+      functions.logger.warn('[cycleCommitment] cycle-close record after settle failed', err)
+    }
     void snapshotSettledCycleSafe(cycleDay)
   }
 
@@ -827,6 +836,11 @@ export async function capitalPayPendingRewards(params: {
     { merge: true }
   )
 
+  try {
+    await recordCycleCloseSafe(cycleDay)
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] cycle-close record after rewards failed', err)
+  }
   void snapshotSettledCycleSafe(cycleDay)
 
   return { cycleDay, providerPoolUsdc, paidUids }

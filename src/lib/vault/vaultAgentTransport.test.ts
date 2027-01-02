@@ -57,6 +57,7 @@ describe('vault agent transport parity map', () => {
       'get_cycle_statement',
       'get_cycle_statement_proof',
       'get_cycle_commitments',
+      'register_cycle_binding',
     ]) {
       assert.ok(names.has(n), `missing tool ${n}`)
     }
@@ -78,7 +79,7 @@ describe('vault agent transport parity map', () => {
   })
 
   it('OpenAPI describes every vault REST operation the facade serves', () => {
-    assert.equal(VAULT_REST_OPERATIONS.length, 22)
+    assert.equal(VAULT_REST_OPERATIONS.length, 23)
     const served = VAULT_REST_OPERATIONS.map((op) => {
       const segments =
         op.path === '/withdrawals/{id}'

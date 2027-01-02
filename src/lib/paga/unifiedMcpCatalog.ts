@@ -181,7 +181,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
   {
     name: 'get_cycle_statement_proof',
     description:
-      'Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC.',
+      'Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement.',
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: {
       type: 'object',
@@ -203,6 +203,23 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
         cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
       },
       required: ['cycleDay'],
+    },
+  },
+  {
+    name: 'register_cycle_binding',
+    description:
+      'Register a cycle-scoped binding commitment before settlement. Submit only the hash. Retain the secret independently.',
+    scope: SCOPE_VAULT_ALLOCATE,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        commitmentHex: {
+          type: 'string',
+          description: '32-byte lowercase hex commitment to the provider-retained secret.',
+        },
+      },
+      required: ['cycleDay', 'commitmentHex'],
     },
   },
   {

@@ -99,7 +99,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
   {
     name: 'get_cycle_statement_proof',
     description:
-      'Downloadable verification bundle for this provider’s cycle statement. Verify it with an independent Solana RPC. Do not treat a PAGA response as the verification result.',
+      'Downloadable verification bundle for this provider’s cycle statement. Verify it with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement. Do not treat a PAGA response as the verification result.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -203,6 +203,22 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     },
   },
   {
+    name: 'register_cycle_binding',
+    description:
+      'Register a cycle-scoped binding commitment before settlement. Submit only the hash. Retain the secret independently. The commitment is not written to Solana.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        commitmentHex: {
+          type: 'string',
+          description: '32-byte lowercase hex commitment to the provider-retained secret.',
+        },
+      },
+      required: ['cycleDay', 'commitmentHex'],
+    },
+  },
+  {
     name: 'cancel_offer',
     description: 'Cancel an open offer / commitment.',
     inputSchema: {
@@ -278,6 +294,8 @@ export function mapRestToTool(
     return { kind: 'tool', method: 'POST', tool: 'register_agent_wallet' }
   if (m === 'POST' && a === 'deposit-instructions' && !b)
     return { kind: 'tool', method: 'POST', tool: 'deposit_instructions' }
+  if (m === 'POST' && a === 'cycle-binding' && !b)
+    return { kind: 'tool', method: 'POST', tool: 'register_cycle_binding' }
   if (m === 'POST' && a === 'commit' && !b)
     return { kind: 'tool', method: 'POST', tool: 'commit_to_cycle' }
   if (m === 'POST' && a === 'cancel-offer' && !b)
@@ -325,6 +343,12 @@ export const VAULT_REST_OPERATIONS: VaultRestOperation[] = [
     path: '/cycles/{cycleDay}/commitments',
     tool: 'get_cycle_commitments',
     summary: 'Cycle commitment revision history',
+  },
+  {
+    method: 'POST',
+    path: '/cycle-binding',
+    tool: 'register_cycle_binding',
+    summary: 'Register a provider cycle binding commitment',
   },
   {
     method: 'GET',
@@ -431,7 +455,13 @@ function openApiOperation(op: VaultRestOperation) {
               op.tool === 'request_withdrawal' ||
               op.tool === 'cancel_offer'
             ? { amountUsdc: 100, idempotencyKey: 'example-1' }
-            : {}
+            : op.tool === 'register_cycle_binding'
+              ? {
+                  cycleDay: '2026-12-21',
+                  commitmentHex:
+                    'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+                }
+              : {}
   const requestBody =
     op.method === 'POST'
       ? {

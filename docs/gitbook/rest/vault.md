@@ -21,6 +21,7 @@ Planned breaking changes to supported production APIs have a minimum 90-calendar
 | GET | `/cycles/{cycleDay}/statement` | vault.allocate | Provider cycle statement |
 | GET | `/cycles/{cycleDay}/proof` | vault.allocate | Provider cycle statement proof |
 | GET | `/cycles/{cycleDay}/commitments` | vault.allocate | Cycle commitment revision history |
+| POST | `/cycle-binding` | vault.allocate | Register a provider cycle binding commitment |
 | GET | `/cycle-risk` | vault.allocate | Cycle risk |
 | GET | `/opportunity` | vault.allocate | Opportunity feed |
 | GET | `/catalog` | vault.allocate | Data catalog |

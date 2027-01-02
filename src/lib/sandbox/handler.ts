@@ -163,6 +163,18 @@ export function handleSandboxVault(params: {
       },
     }
   }
+  if (params.method === 'POST' && head === 'cycle-binding') {
+    return {
+      status: 200,
+      json: {
+        ok: true,
+        sandbox: true,
+        cycleDay: String(params.body.cycleDay || '2026-12-21'),
+        commitmentHex: String(params.body.commitmentHex || ''),
+        note: 'Sandbox binding registration. No live cycle.',
+      },
+    }
+  }
   if (params.method === 'POST' && ['deposit-instructions', 'commit', 'cancel-offer', 'withdrawals'].includes(head || '')) {
     return {
       status: 200,
@@ -307,6 +319,8 @@ export function handleSandboxMcp(params: {
                           ? ['cycles', String(args.cycleDay || '2026-12-21'), 'proof']
                           : name === 'get_cycle_commitments'
                             ? ['cycles', String(args.cycleDay || '2026-12-21'), 'commitments']
+                          : name === 'register_cycle_binding'
+                            ? ['cycle-binding']
                       : name === 'get_opportunity'
                         ? ['opportunity']
                         : name === 'register_agent_wallet'

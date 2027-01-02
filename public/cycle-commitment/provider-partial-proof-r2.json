@@ -3,20 +3,21 @@
   "version": 1,
   "network": "devnet",
   "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
-  "publisher": "Av7u82a5nSVtxriP5SfMfPqzrt9MDaCwq1BzDbVmsBq7",
-  "cycleDay": "2026-12-21",
+  "publisher": "3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY",
+  "cycleDay": "2026-12-29",
   "revision": 2,
-  "previousRoot": "5d0396204fb535a918258970c12eb9fabd10deda552501dd31ac7d8ff9d0fa89",
-  "merkleRoot": "b360b3da7bf51a4d820adecf4b761ada99a31b1f51e8ae42bec9581648a4cd51",
-  "signature": "3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk",
-  "explorerUrl": "https://explorer.solana.com/tx/3nDG45T2CEufjxsfJ8wf8t1baiEEoFHPRtwzMfc3WKkmqijKAcJRPxdFaqvoS1DUwxP4xR4tYDX3gMs5i96XWymk?cluster=devnet",
+  "previousRoot": "b03f2df7d8378adf6f5d24cad431336e99cb152d8b08e3227d05440641704f93",
+  "merkleRoot": "d0579f0180ff6ee65d11119ed6d419e1b3e7caba0c41f58e54cac804ee996b98",
+  "signature": "2eTRJcKiPG7SFNgAkWRQKUcmPQETf7f13NXAPqWKUTUcTsnPh1Q3VNSXvg2zifqx612EBHHBfwcf5Wsvzgn1wo8r",
+  "explorerUrl": "https://explorer.solana.com/tx/2eTRJcKiPG7SFNgAkWRQKUcmPQETf7f13NXAPqWKUTUcTsnPh1Q3VNSXvg2zifqx612EBHHBfwcf5Wsvzgn1wo8r?cluster=devnet",
   "statement": {
     "schema": "paga.cycle.statement.v1",
     "version": 1,
-    "cycleDay": "2026-12-21",
+    "cycleDay": "2026-12-29",
     "revision": 2,
     "currency": "USDC",
     "decimals": 6,
+    "providerBindingCommitment": "4b934fec7d37e2e70a1adfbfbd9b4d94ca082ed41cfda19123e76971f3b564c7",
     "openingCapitalUnits": "8000000000",
     "committedUnits": "8000000000",
     "deployedUnits": "3000000000",
@@ -27,9 +28,9 @@
     "withdrawalsUnits": "0",
     "closingCapitalUnits": "8020571429",
     "outstandingUnits": "0",
-    "adjustmentsUnits": "0"
+    "adjustmentsUnits": "3428572"
   },
-  "blindingHex": "69fa7811750bb2eaaee34d837ff86606882c49bef98c40e3e42781cd213a2f85",
+  "blindingHex": "b3904932725483f2a833811753f512fcff0ad86c025f2c25f5199c18ee3f37ba",
   "merklePath": [
     {
       "side": "right",
@@ -37,7 +38,7 @@
     },
     {
       "side": "left",
-      "hash": "61bdfe3087b607c37383456cf46d4e79119559e103d8f00ab04d4452d66c0649"
+      "hash": "19fda25d7161eacbe5822b94840499533d152ea66e0cbd0c0c949d6823c8125c"
     }
   ],
   "publication": "finalized"

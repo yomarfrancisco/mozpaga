@@ -925,6 +925,7 @@ export const vault_mcpEarnAgent = functions
         'get_cycle_statement',
         'get_cycle_statement_proof',
         'get_cycle_commitments',
+        'register_cycle_binding',
         'get_cycle_risk',
         'get_opportunity',
         'get_data_catalog',
@@ -1041,6 +1042,15 @@ export const vault_mcpEarnAgent = functions
         const limit =
           body.limit != null && Number(body.limit) > 0 ? Number(body.limit) : 14
         res.status(200).json(await cycleHistoryPayload(limit))
+        return
+      }
+
+      if (tool === 'register_cycle_binding') {
+        const cycleDay = String(body.cycleDay || '').trim()
+        const commitmentHex = String(body.commitmentHex || '').trim().toLowerCase()
+        const { registerCycleBinding } = await import('./cycleCommitmentOps')
+        const payload = await registerCycleBinding({ uid, cycleDay, commitmentHex })
+        res.status(payload.ok === true ? 200 : 400).json(payload)
         return
       }
 
@@ -1414,6 +1424,7 @@ export const vault_mcpEarnAgent = functions
           'get_cycle_statement',
           'get_cycle_statement_proof',
           'get_cycle_commitments',
+          'register_cycle_binding',
           'get_cycle_risk',
           'get_risk_disclosure',
           'get_opportunity',

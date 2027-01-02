@@ -126,6 +126,7 @@ function restTwin(name: string): string {
     get_cycle_statement: '`GET /api/vault/rest/v1/cycles/{cycleDay}/statement`',
     get_cycle_statement_proof: '`GET /api/vault/rest/v1/cycles/{cycleDay}/proof`',
     get_cycle_commitments: '`GET /api/vault/rest/v1/cycles/{cycleDay}/commitments`',
+    register_cycle_binding: '`POST /api/vault/rest/v1/cycle-binding`',
     get_cycle_risk: '`GET /api/vault/rest/v1/cycle-risk`',
     get_opportunity: '`GET /api/vault/rest/v1/opportunity`',
     deposit_instructions: '`POST /api/vault/rest/v1/deposit-instructions`',

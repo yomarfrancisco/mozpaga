@@ -20,6 +20,7 @@ export const DOMAIN_LEAF = 'paga.cycle.leaf.v1'
 export const DOMAIN_NODE = 'paga.cycle.node.v1'
 export const DOMAIN_EMPTY = 'paga.cycle.empty.v1'
 export const DOMAIN_ROOT = 'paga.cycle.root.v1'
+export const DOMAIN_BINDING = 'paga.cycle.binding.v1'
 
 export const STATEMENT_AMOUNT_FIELDS = [
   'openingCapitalUnits',
@@ -46,6 +47,8 @@ export type CycleStatement = CycleStatementAmounts & {
   revision: number
   currency: typeof USDC_CURRENCY
   decimals: typeof USDC_DECIMALS
+  /** SHA-256 commitment to a provider-retained secret. Never the secret itself. */
+  providerBindingCommitment: string
 }
 
 export type MerkleSibling = {
@@ -104,6 +107,37 @@ export function unitsString(amountUsdc: number): string {
 
 export function randomBlinding(): Buffer {
   return crypto.randomBytes(32)
+}
+
+/** Cryptographically random secret the provider retains before settlement. */
+export function randomBindingSecret(): Buffer {
+  return crypto.randomBytes(32)
+}
+
+/**
+ * Cycle-scoped commitment to a provider-retained secret.
+ * Including the cycle day keeps the same retained secret unlinkable across cycles
+ * if a provider later opens two statements.
+ */
+export function bindingCommitmentHex(cycleDay: string, secret: Buffer): string {
+  assertCycleDay(cycleDay)
+  if (secret.length !== 32) {
+    throw new Error('binding secret must be 32 bytes')
+  }
+  return sha256Hex(
+    Buffer.concat([
+      Buffer.from(DOMAIN_BINDING, 'utf8'),
+      Buffer.from([0]),
+      lenPrefixed(cycleDay),
+      secret,
+    ])
+  )
+}
+
+export function bindingSecretFromHex(hex: string): Buffer {
+  const clean = String(hex || '').trim().toLowerCase()
+  assertHex32(clean, 'binding secret')
+  return Buffer.from(clean, 'hex')
 }
 
 export function assertCycleDay(cycleDay: string): void {
@@ -170,11 +204,13 @@ export function buildCycleStatement(params: {
   cycleDay: string
   revision: number
   amounts: Partial<Record<StatementAmountField, string | number | bigint>>
+  providerBindingCommitment: string
 }): CycleStatement {
   assertCycleDay(params.cycleDay)
   if (!Number.isInteger(params.revision) || params.revision < 1) {
     throw new Error('revision must be a positive integer')
   }
+  assertHex32(params.providerBindingCommitment, 'providerBindingCommitment')
   const amounts = emptyStatementAmounts()
   for (const field of STATEMENT_AMOUNT_FIELDS) {
     const raw = params.amounts[field]
@@ -189,6 +225,7 @@ export function buildCycleStatement(params: {
     revision: params.revision,
     currency: USDC_CURRENCY,
     decimals: USDC_DECIMALS,
+    providerBindingCommitment: params.providerBindingCommitment,
     ...amounts,
   }
 }
@@ -220,6 +257,9 @@ export function encodeStatementCanonical(statement: CycleStatement): Buffer {
     parts.push(lenPrefixed(field))
     parts.push(i64be(statement[field]))
   }
+  assertHex32(statement.providerBindingCommitment, 'providerBindingCommitment')
+  parts.push(lenPrefixed('providerBindingCommitment'))
+  parts.push(Buffer.from(statement.providerBindingCommitment, 'hex'))
   return Buffer.concat(parts)
 }
 

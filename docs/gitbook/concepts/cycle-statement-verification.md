@@ -4,9 +4,9 @@ description: "How a capital provider verifies a closed-cycle statement against S
 
 # Cycle statement verification
 
-When a vault settlement cycle is fully settled, PAGA writes an immutable snapshot of each provider’s capital statement and publishes a Merkle root to Solana. The provider, or their agent, can later reconstruct that commitment and check inclusion against the finalised transaction.
+When a vault settlement cycle is fully settled, PAGA writes a sealed snapshot of each provider’s capital statement and publishes one Merkle root to Solana. The provider, or an autonomous agent, can reconstruct that commitment, check it against a Solana RPC of their choice, and discover later corrections from the publishing authority’s chain history.
 
-Solana is the public integrity layer. Bank evidence and off-chain capital accounting remain PAGA records. The commitment proves that a statement was fixed at publication time. It does not independently prove that a bank paid.
+This is not proof of reserves, proof of bank settlement, or proof of accounting correctness. Solana shows what PAGA committed to, and whether a later correction superseded that commitment. See [Cycle statement trust boundaries](cycle-statement-trust.md).
 
 {% hint style="info" %}
 This review implementation publishes to Solana **devnet** with synthetic capital only. It does not change custody, allocation, withdrawals, or the 40% provider share of vault-attributable margin.
@@ -18,18 +18,20 @@ Each provider statement records, in integer micro-USDC:
 
 | Field | Meaning |
 |---|---|
-| Opening capital | `suppliedUsdc` recorded when the cycle is filled |
-| USDC committed | Amount offered into the cycle, including capital that was not deployed |
-| USDC actually deployed | Amount filled / used |
-| Capital returned | Principal released back to idle at settle |
+| Capital committed | Amount offered into the cycle, including capital that was not deployed |
+| Capital deployed | Amount filled / used |
+| Capital unused | Committed minus deployed |
+| Capital returned | Principal released back at settle |
 | Realised margin | Vault-attributable margin, pro-rata to deployed capital |
-| Provider contractual share | Existing 40% share of that vault margin |
-| Fees and deductions | Zero. The vault ledger has no such provider charge |
-| Withdrawals | Withdrawals paid in this cycle window, plus principal released by a queued redemption at settle |
-| Closing capital | `suppliedUsdc` at the sealed snapshot |
-| Outstanding obligations or adjustments | Pending withdrawals, or the share delta from a later correction |
+| Provider earnings | Existing 40% share of that vault margin |
+| Withdrawals | Withdrawals paid in the sealed cycle window, plus principal released by a queued redemption at settle |
+| Adjustments | Share delta from a later correction |
+| Closing capital | `suppliedUsdc` at the cycle-close cutoff |
+| Outstanding capital | Pending withdrawals or redemption still open at the cutoff |
 
-Idle or undeployed capital earns nothing. That is the existing vault rule.
+Idle or undeployed capital earns nothing. That is the existing vault rule. Fees and deductions are zero because the vault ledger has no such provider charge.
+
+The statement also contains a cycle-scoped binding commitment. The provider retains the matching secret. The secret is not published.
 
 ## What Solana stores
 
@@ -39,9 +41,19 @@ One Memo transaction per cycle revision:
 paga.cycle.v1|<network>|<cycleDay>|<revision>|<merkleRoot>|<previousRoot or ->
 ```
 
-The memo does not contain provider identity, customer identity, wallet association, bank account, invoice, payment amount, or statement amounts. Each statement is hashed with an independent 32-byte blinding value before it enters the tree.
+The memo does not contain provider identity, wallet association, bank account, invoice, payment amount, statement amounts, or the binding secret. Each statement is hashed with an independent 32-byte blinding value before it enters the tree.
 
-The publishing authority is a dedicated fee-payer. It has no authority over provider funds or treasury withdrawals. The same interface can later be held by a Squads vault. This review does not introduce Squads.
+## Provider binding
+
+Before settlement, the provider generates a cryptographically random 32-byte secret and retains it. The provider submits only the cycle-scoped hash:
+
+```text
+SHA-256(paga.cycle.binding.v1 || 0x00 || cycleDay || secret)
+```
+
+`POST /api/vault/rest/v1/cycle-binding` or `register_cycle_binding` stores that hash. A later statement whose binding commitment does not match the retained secret is rejected, even if the other statement is otherwise valid.
+
+The binding establishes that the opened statement belongs to the secret holder for that cycle. It does not prove the amounts are economically correct. Because the commitment includes the cycle day, opening one statement does not link another cycle.
 
 ## How to verify
 
@@ -49,12 +61,12 @@ The publishing authority is a dedicated fee-payer. It has no authority over prov
 {% step %}
 ### Download your bundle
 
-After pairing, call `get_cycle_statement_proof` or `GET /api/vault/rest/v1/cycles/{cycleDay}/proof`. The response is scoped to the paired provider.
+After pairing, call `get_cycle_statement_proof` or `GET /api/vault/rest/v1/cycles/{cycleDay}/proof`. The response is a PAGA record, not a verification result.
 {% endstep %}
 {% step %}
 ### Choose your own RPC
 
-Use a Solana RPC you trust, for example `https://api.devnet.solana.com` for this demonstration. Do not treat a PAGA API field as the verification result.
+Use a Solana RPC you trust. Do not treat a PAGA API field as the verification result.
 {% endstep %}
 {% step %}
 ### Run the standalone verifier
@@ -64,20 +76,24 @@ node scripts/verify-cycle-statement.mjs \
   --bundle demo/cycle-commitment/provider-partial-proof-r1.json \
   --rpc https://api.devnet.solana.com \
   --publisher PUBLISHER_AUTHORITY \
-  --network devnet
+  --network devnet \
+  --binding-secret RETAINED_SECRET_HEX
 ```
 
-The verifier authenticates the expected publisher and network, checks transaction success and finality, reconstructs the blinded commitment, and checks Merkle inclusion.
+The verifier checks the publishing authority, network, successful finalization, Merkle inclusion, provider binding, and the publishing authority’s cycle history. It does not need a later bundle from PAGA.
 {% endstep %}
 {% step %}
 ### Read the status
 
 | Status | Meaning |
 |---|---|
-| `valid` | The statement matches the finalised commitment |
-| `invalid` | Amounts, proof, publisher, network, or transaction failed |
-| `pending` | Snapshot exists, or the transaction is not yet finalised |
-| `superseded` | A later revision references this commitment. The historical statement still verifies |
+| `current` | Valid and current as of the checked chain history |
+| `superseded` | Valid, but a later finalized revision names this commitment |
+| `invalid` | Amounts, proof, publisher, network, binding, or transaction failed |
+| `conflict` | Conflicting publications for the same cycle |
+| `inconclusive` | RPC failure, incomplete history, unpublished transaction, or missing binding secret |
+
+A statement is never reported as current when the available evidence is insufficient.
 {% endstep %}
 {% endstepper %}
 
@@ -85,28 +101,7 @@ The same check is on the [proofs page](https://www.mozpaga.xyz/proofs/cycle). Th
 
 ## Corrections
 
-A finalised commitment is never overwritten. A correction is a new revision whose memo names the previous Merkle root. Revision history is listed by `get_cycle_commitments`.
-
-Without a trusted indexer, an observer can still:
-
-- watch the publishing authority for `paga.cycle.v1` memos
-- see a later revision that names the previous root
-- see two finalised memos for the same cycle and revision with different roots
-
-An observer cannot, from the chain alone:
-
-- learn any provider’s amounts
-- know that a provider was omitted from the tree
-- know that PAGA’s off-chain ledger matched bank evidence
-
-## Privacy residue
-
-The public memo hides statement amounts. Residual leakage remains:
-
-- publication time follows the existing cycle clock
-- the fee payer is the publishing authority
-- a downloaded proof reveals Merkle-path length, which bounds the provider count to the next power of two
-- existing public USDC deposits and withdrawals already show treasury transfers
+A finalised commitment is never overwritten. A correction is a new revision whose memo names the previous Merkle root. A provider holding only the original bundle can discover that later publication from Solana.
 
 ## Reproduce the demonstration
 
@@ -114,4 +109,4 @@ The public memo hides statement amounts. Residual leakage remains:
 pnpm demo:cycle-commitment
 ```
 
-The command uses made-up providers, publishes to Solana devnet, writes sample files under `demo/cycle-commitment/`, and prints the transaction signatures.
+The command uses made-up providers, publishes to Solana devnet, and writes sample files under `demo/cycle-commitment/`.

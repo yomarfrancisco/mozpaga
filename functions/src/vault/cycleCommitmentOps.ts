@@ -319,6 +319,11 @@ export async function providerStatementPayload(params: {
       signature: r.signature,
       correctionReason: r.correctionReason,
     })),
+    verification: {
+      independent: true,
+      note:
+        'This payload is a PAGA record, not a verification result. Check the bundle against a Solana RPC you choose, and discover later revisions from the publishing authority history.',
+    },
   }
 }
 
@@ -338,7 +343,10 @@ export async function providerProofPayload(params: {
     ok: true,
     bundle,
     note:
-      'Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result.',
+      'Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the publishing authority. Supply the binding secret retained before settlement. Do not trust a PAGA verification result.',
+    verification: {
+      independent: true,
+    },
   }
 }
 
@@ -516,27 +524,104 @@ export async function recordCycleOpenings(cycleDay: string, uids: string[]): Pro
   }
 }
 
+export type CycleCloseRecord = {
+  cycleDay: string
+  settledAtMs: number
+  marginVaultUsdc: number
+  totalDeployedUsdc: number
+  providers: ProviderCycleInputs[]
+}
+
 /**
- * After a cycle is fully settled, snapshot statements from existing ledger
- * fields. Never throws to the settlement caller.
+ * True while a live position has not moved after the cycle-close cutoff.
+ * Idle providers may lack a settlement timestamp. Pending rewards settle the
+ * cycle after principal return, so the position settlement time can be earlier.
  */
-export async function snapshotSettledCycleSafe(cycleDay: string): Promise<void> {
-  try {
-    const cfg = loadPublisherConfig()
-    if (!cfg.publisher) {
-      functions.logger.warn('[cycleCommitment] publisher not configured; snapshot skipped', {
-        cycleDay,
-      })
-      return
+export function livePositionStillAtClose(params: {
+  cycleSettledAtMs: number
+  positionSettledAtMs?: unknown
+  positionUpdatedAtMs?: unknown
+}): boolean {
+  const settled = Number(params.positionSettledAtMs)
+  const updated = Number(params.positionUpdatedAtMs)
+  if (!Number.isFinite(params.cycleSettledAtMs) || params.cycleSettledAtMs <= 0) return false
+  if (Number.isFinite(settled) && settled > params.cycleSettledAtMs) return false
+  if (Number.isFinite(updated) && updated > params.cycleSettledAtMs) return false
+  return true
+}
+
+export function missingCloseInputs(record: Partial<CycleCloseRecord> | null): string[] {
+  const missing: string[] = []
+  if (!record) return ['cycle-close record']
+  if (!record.cycleDay) missing.push('cycleDay')
+  if (!Number.isFinite(Number(record.settledAtMs)) || Number(record.settledAtMs) <= 0) {
+    missing.push('settledAtMs')
+  }
+  if (record.marginVaultUsdc == null || !Number.isFinite(Number(record.marginVaultUsdc))) {
+    missing.push('marginVaultUsdc')
+  }
+  if (!Array.isArray(record.providers) || record.providers.length === 0) {
+    missing.push('providers')
+    return missing
+  }
+  for (const provider of record.providers) {
+    if (!provider.uid) missing.push('provider uid')
+    if (!provider.opening) missing.push(`${provider.uid || 'provider'} opening`)
+    if (!provider.closing) missing.push(`${provider.uid || 'provider'} closing`)
+    if (!Number.isFinite(Number(provider.deployedUsdc))) {
+      missing.push(`${provider.uid || 'provider'} deployed`)
     }
+    if (!Number.isFinite(Number(provider.capitalReturnedUsdc))) {
+      missing.push(`${provider.uid || 'provider'} capital returned`)
+    }
+    if (!/^[0-9a-f]{64}$/.test(String(provider.providerBindingCommitment || ''))) {
+      missing.push(`${provider.uid || 'provider'} binding commitment`)
+    }
+  }
+  return missing
+}
+
+async function markSettleIntent(
+  cycleDay: string,
+  patch: Record<string, unknown>
+): Promise<void> {
+  await db()
+    .collection('vaultCycleSettleIntents')
+    .doc(cycleDay)
+    .set({ cycleDay, updatedAtMs: Date.now(), ...patch }, { merge: true })
+}
+
+/**
+ * Freeze the financial position at cycle close. Call this during settlement.
+ * Later deposits, withdrawals, or balance changes must not rewrite this record.
+ */
+export async function recordCycleCloseSafe(cycleDay: string): Promise<void> {
+  try {
     const cycleSnap = await db().collection('vaultCycles').doc(cycleDay).get()
     const cycle = cycleSnap.data() || {}
     if (String(cycle.status) !== 'settled' || cycle.rewardsPending === true) {
       return
     }
-    const store = new FirestoreCycleStore()
-    const existing = await store.latestRevision(cycleDay)
-    if (existing) return
+    const existing = await db().collection('vaultCycleCloses').doc(cycleDay).get()
+    if (existing.exists) {
+      await markSettleIntent(cycleDay, { status: 'closed' })
+      return
+    }
+    const settledAtMs = Number(cycle.settledAtMs)
+    if (!Number.isFinite(settledAtMs) || settledAtMs <= 0) {
+      await markSettleIntent(cycleDay, {
+        status: 'needs_reconciliation',
+        reason: 'settledAtMs missing',
+      })
+      return
+    }
+    if (cycle.marginVaultUsdc == null || !Number.isFinite(Number(cycle.marginVaultUsdc))) {
+      await markSettleIntent(cycleDay, {
+        status: 'needs_reconciliation',
+        reason: 'marginVaultUsdc missing',
+      })
+      return
+    }
 
     const offers = await db()
       .collection('vaultCapitalOffers')
@@ -563,67 +648,252 @@ export async function snapshotSettledCycleSafe(cycleDay: string): Promise<void> 
         bucketsFromPosition((docSnap.data()?.buckets || {}) as Record<string, unknown>)
       )
     }
-    const uids = new Set<string>([...openingByUid.keys(), ...deployedByUid.keys()])
-    const snapshotAtMs = Date.now()
-    const cycleStartMs = cycleStartMsSast(cycleDay)
+    const bindings = await db()
+      .collection('vaultCycleBindings')
+      .doc(cycleDay)
+      .collection('providers')
+      .get()
+    const bindingByUid = new Map<string, string>()
+    for (const docSnap of bindings.docs) {
+      const commitment = String(docSnap.data()?.commitmentHex || '')
+      if (/^[0-9a-f]{64}$/.test(commitment)) bindingByUid.set(docSnap.id, commitment)
+    }
 
+    const uids = new Set<string>([...openingByUid.keys(), ...deployedByUid.keys()])
+    const cycleStartMs = cycleStartMsSast(cycleDay)
     const providers: ProviderCycleInputs[] = []
     let totalDeployed = 0
+    const missing: string[] = []
     for (const uid of uids) {
+      const opening = openingByUid.get(uid)
+      if (!opening) {
+        missing.push(`${uid} opening`)
+        continue
+      }
+      const binding = bindingByUid.get(uid)
+      if (!binding) {
+        missing.push(`${uid} binding commitment`)
+        continue
+      }
       const pos = await db().collection('users').doc(uid).collection('vault').doc('position').get()
       const posData = (pos.data() || {}) as Record<string, unknown>
+      if (
+        !livePositionStillAtClose({
+          cycleSettledAtMs: settledAtMs,
+          positionSettledAtMs: posData.settledAtMs,
+          positionUpdatedAtMs: posData.updatedAtMs,
+        })
+      ) {
+        missing.push(`${uid} close cutoff no longer reconstructable`)
+        continue
+      }
+      if (posData.returnedUsdc == null || !Number.isFinite(Number(posData.returnedUsdc))) {
+        missing.push(`${uid} capital returned`)
+        continue
+      }
       const closing = bucketsFromPosition(posData)
-      const opening = openingByUid.get(uid) || closing
       const deployed = deployedByUid.get(uid) || 0
-      const committed = openingByUid.has(uid) ? opening.offeredUsdc : deployed
-      const returned =
-        posData.returnedUsdc != null && Number.isFinite(Number(posData.returnedUsdc))
-          ? Number(posData.returnedUsdc)
-          : deployed
+      const returned = Number(posData.returnedUsdc)
       const releasedAtSettle = Math.max(0, deployed - returned)
       const withdrawals = await db()
         .collection('users')
         .doc(uid)
         .collection('vaultWithdrawals')
         .get()
-      const totals = withdrawalTotalsForCycle(
-        withdrawals.docs.map((w) => ({
-          status: String(w.data()?.status || ''),
-          amountUsdc: Number(w.data()?.amountUsdc) || 0,
-          createdAtMs: Number(w.data()?.createdAtMs) || 0,
-          paidAtMs: w.data()?.paidAtMs == null ? null : Number(w.data()?.paidAtMs),
-        })),
-        cycleStartMs,
-        snapshotAtMs
-      )
+      const withdrawalRows = withdrawals.docs.map((w) => ({
+        status: String(w.data()?.status || ''),
+        amountUsdc: Number(w.data()?.amountUsdc) || 0,
+        createdAtMs: Number(w.data()?.createdAtMs) || 0,
+        paidAtMs: w.data()?.paidAtMs == null ? null : Number(w.data()?.paidAtMs),
+      }))
+      if (
+        withdrawalRows.some(
+          (row) =>
+            row.createdAtMs > settledAtMs || (row.paidAtMs != null && row.paidAtMs > settledAtMs)
+        )
+      ) {
+        missing.push(`${uid} close cutoff no longer reconstructable`)
+        continue
+      }
+      const totals = withdrawalTotalsForCycle(withdrawalRows, cycleStartMs, settledAtMs)
       totalDeployed += deployed
       providers.push({
         uid,
         opening,
-        committedUsdc: committed,
+        committedUsdc: opening.offeredUsdc,
         deployedUsdc: deployed,
         capitalReturnedUsdc: returned,
         closing,
         withdrawalsUsdc: totals.withdrawalsUsdc + releasedAtSettle,
         outstandingUsdc: totals.outstandingUsdc + closing.redemptionRequestedUsdc,
+        providerBindingCommitment: binding,
       })
     }
-    if (providers.length === 0) return
+    if (missing.length || providers.length === 0) {
+      await markSettleIntent(cycleDay, {
+        status: 'needs_reconciliation',
+        reason: missing.join(', ') || 'no provider close inputs',
+      })
+      return
+    }
+    const record: CycleCloseRecord = {
+      cycleDay,
+      settledAtMs,
+      marginVaultUsdc: Number(cycle.marginVaultUsdc),
+      totalDeployedUsdc: totalDeployed,
+      providers,
+    }
+    try {
+      await db().collection('vaultCycleCloses').doc(cycleDay).create(record)
+    } catch (err) {
+      const code = (err as { code?: number | string }).code
+      if (code !== 6 && code !== 'already-exists') throw err
+    }
+    await markSettleIntent(cycleDay, { status: 'closed', settledAtMs })
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] cycle-close record failed', err)
+    try {
+      await markSettleIntent(cycleDay, {
+        status: 'needs_reconciliation',
+        reason: err instanceof Error ? err.message : 'cycle-close record failed',
+      })
+    } catch {
+      // Settlement must still return.
+    }
+  }
+}
+
+export async function registerCycleBinding(params: {
+  uid: string
+  cycleDay: string
+  commitmentHex: string
+}): Promise<Record<string, unknown>> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.cycleDay)) {
+    return { ok: false, error: 'cycleDay must be YYYY-MM-DD' }
+  }
+  if (!/^[0-9a-f]{64}$/.test(params.commitmentHex)) {
+    return { ok: false, error: 'commitmentHex must be 32-byte lowercase hex' }
+  }
+  const cycleSnap = await db().collection('vaultCycles').doc(params.cycleDay).get()
+  const status = String(cycleSnap.data()?.status || '')
+  if (status === 'settled') {
+    return { ok: false, error: 'binding must be registered before settlement' }
+  }
+  const ref = db()
+    .collection('vaultCycleBindings')
+    .doc(params.cycleDay)
+    .collection('providers')
+    .doc(params.uid)
+  try {
+    await ref.create({
+      uid: params.uid,
+      cycleDay: params.cycleDay,
+      commitmentHex: params.commitmentHex,
+      recordedAtMs: Date.now(),
+    })
+  } catch (err) {
+    const code = (err as { code?: number | string }).code
+    if (code === 6 || code === 'already-exists') {
+      const existing = await ref.get()
+      if (String(existing.data()?.commitmentHex || '') === params.commitmentHex) {
+        return { ok: true, cycleDay: params.cycleDay, commitmentHex: params.commitmentHex }
+      }
+      return { ok: false, error: 'binding already registered for this cycle' }
+    }
+    throw err
+  }
+  return { ok: true, cycleDay: params.cycleDay, commitmentHex: params.commitmentHex }
+}
+
+async function ensurePublishJob(store: CycleCommitmentStore, cycleDay: string): Promise<void> {
+  const revisions = await store.listRevisions(cycleDay)
+  for (const revision of revisions) {
+    if (revision.publication === 'finalized' && revision.signature) continue
+    await store.enqueueJob({
+      id: `${cycleDay}:${revision.revision}`,
+      cycleDay,
+      revision: revision.revision,
+      merkleRoot: revision.merkleRoot,
+      previousRoot: revision.previousRoot,
+      attempts: 0,
+      status: 'queued',
+      lastError: null,
+    })
+  }
+}
+
+/**
+ * After a cycle is fully settled, snapshot statements from the sealed close
+ * record. Never throws to the settlement caller. Never reads live balances.
+ */
+export async function snapshotSettledCycleSafe(cycleDay: string): Promise<void> {
+  try {
+    const cfg = loadPublisherConfig()
+    if (!cfg.publisher) {
+      functions.logger.warn('[cycleCommitment] publisher not configured; snapshot skipped', {
+        cycleDay,
+      })
+      return
+    }
+    const store = new FirestoreCycleStore()
+    const existing = await store.latestRevision(cycleDay)
+    if (existing) {
+      await ensurePublishJob(store, cycleDay)
+      return
+    }
+    const closeSnap = await db().collection('vaultCycleCloses').doc(cycleDay).get()
+    const record = closeSnap.exists ? (closeSnap.data() as CycleCloseRecord) : null
+    const missing = missingCloseInputs(record)
+    if (missing.length) {
+      await markSettleIntent(cycleDay, {
+        status: 'needs_reconciliation',
+        reason: missing.join(', '),
+      })
+      functions.logger.warn('[cycleCommitment] snapshot waiting for close inputs', {
+        cycleDay,
+        missing,
+      })
+      return
+    }
     await closeCycleSnapshot({
       store,
       accounting: {
         cycleDay,
         revision: 1,
-        marginVaultUsdc: Number(cycle.marginVaultUsdc) || 0,
-        totalDeployedUsdc: totalDeployed,
-        providers,
+        marginVaultUsdc: record!.marginVaultUsdc,
+        totalDeployedUsdc: record!.totalDeployedUsdc,
+        providers: record!.providers,
       },
       network: cfg.network,
       publisher: cfg.publisher,
     })
+    await markSettleIntent(cycleDay, { status: 'snapshotted' })
   } catch (err) {
     functions.logger.warn('[cycleCommitment] snapshot after settle failed', err)
   }
+}
+
+export async function reconcileSettledCyclesSafe(): Promise<Record<string, unknown>> {
+  const intents = await db()
+    .collection('vaultCycleSettleIntents')
+    .where('status', 'in', ['needs_reconciliation', 'closed', 'snapshotted'])
+    .limit(40)
+    .get()
+  const days = new Set(intents.docs.map((docSnap) => docSnap.id))
+  const settled = await db().collection('vaultCycles').where('status', '==', 'settled').limit(40).get()
+  for (const docSnap of settled.docs) days.add(docSnap.id)
+  let snapshotted = 0
+  for (const cycleDay of days) {
+    const closeSnap = await db().collection('vaultCycleCloses').doc(cycleDay).get()
+    if (!closeSnap.exists) {
+      await recordCycleCloseSafe(cycleDay)
+    }
+    const before = await new FirestoreCycleStore().latestRevision(cycleDay)
+    await snapshotSettledCycleSafe(cycleDay)
+    const after = await new FirestoreCycleStore().latestRevision(cycleDay)
+    if (!before && after) snapshotted += 1
+  }
+  return { ok: true, considered: days.size, snapshotted }
 }
 
 /**
@@ -672,6 +942,7 @@ export async function correctCycleSnapshot(params: {
       withdrawalsUsdc: unitsToUsdc(proof.statement.withdrawalsUnits),
       outstandingUsdc: unitsToUsdc(proof.statement.outstandingUnits),
       adjustmentsUsdc: 0,
+      providerBindingCommitment: proof.statement.providerBindingCommitment,
     }
   })
   const nextRevision = latest.revision + 1
@@ -740,6 +1011,7 @@ export async function publishQueuedCommitmentsSafe(): Promise<Record<string, unk
       return { ok: true, skipped: 'publisher_secret_missing' }
     }
     const rpc: SolanaRpc = (method, params) => solanaRpcCall(cfg.rpcUrl, method, params)
+    const reconciled = await reconcileSettledCyclesSafe()
     const store = new FirestoreCycleStore()
     const result = await runPublishJobs({
       store,
@@ -747,7 +1019,7 @@ export async function publishQueuedCommitmentsSafe(): Promise<Record<string, unk
       rpc,
       network: cfg.network,
     })
-    return { ok: true, ...result }
+    return { ok: true, reconciled, ...result }
   } catch (err) {
     functions.logger.warn('[cycleCommitment] publish worker failed', err)
     return { ok: false, error: err instanceof Error ? err.message : 'publish failed' }

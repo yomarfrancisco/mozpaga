@@ -80,6 +80,7 @@ describe('cycle statement emulator isolation', () => {
           },
           withdrawalsUsdc: Number(row.statement.withdrawalsUnits) / 1e6,
           outstandingUsdc: Number(row.statement.outstandingUnits) / 1e6,
+          providerBindingCommitment: row.statement.providerBindingCommitment,
         })),
       },
       network: 'devnet',

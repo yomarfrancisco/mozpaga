@@ -12,7 +12,7 @@ Planned breaking changes to supported production APIs have a minimum 90-calendar
 |---|---|
 | No `api_key` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
 | After pair, `corridor.read` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_statement`, `get_cycle_statement_proof`, `get_cycle_commitments`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_statement`, `get_cycle_statement_proof`, `get_cycle_commitments`, `register_cycle_binding`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
 Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 

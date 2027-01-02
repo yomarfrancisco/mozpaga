@@ -17,8 +17,18 @@ import {
 } from './capitalLedger'
 import { statementsFromClosedCycle, type ProviderCycleInputs } from './cycleStatement'
 import type { ClosedCycleAccounting } from './cycleStatement'
+import { bindingCommitmentHex, sha256 } from './cycleCommitment'
 
 export const DEMO_CYCLE_DAY = '2026-12-21'
+
+/** Deterministic synthetic secrets for tests. The live demo generates fresh secrets. */
+export function demoBindingSecret(uid: string, cycleDay = DEMO_CYCLE_DAY): Buffer {
+  return sha256(`paga.cycle.demo.binding.v1|${cycleDay}|${uid}`)
+}
+
+export function demoBindingCommitment(uid: string, cycleDay = DEMO_CYCLE_DAY): string {
+  return bindingCommitmentHex(cycleDay, demoBindingSecret(uid, cycleDay))
+}
 export const DEMO_MARGIN_VAULT_USDC = 100
 export const DEMO_CORRECTED_MARGIN_VAULT_USDC = 120
 export const DEMO_DEMAND_USDC = 7000
@@ -50,12 +60,15 @@ function offerAll(buckets: CapitalBuckets, amount: number): CapitalBuckets {
 export function runSyntheticClosedCycle(params?: {
   marginVaultUsdc?: number
   revision?: number
+  cycleDay?: string
+  bindingCommitments?: Record<string, string>
 }): {
   accounting: ClosedCycleAccounting
   providers: LiveProvider[]
 } {
   const marginVaultUsdc = params?.marginVaultUsdc ?? DEMO_MARGIN_VAULT_USDC
   const revision = params?.revision ?? 1
+  const cycleDay = params?.cycleDay ?? DEMO_CYCLE_DAY
 
   const partial: LiveProvider = {
     uid: 'provider-partial',
@@ -161,14 +174,17 @@ export function runSyntheticClosedCycle(params?: {
     opening: row.opening,
     committedUsdc: row.committedUsdc,
     deployedUsdc: row.deployedUsdc,
+    capitalReturnedUsdc: row.deployedUsdc,
     closing: row.buckets,
     withdrawalsUsdc: row.withdrawalsUsdc,
     outstandingUsdc: 0,
+    providerBindingCommitment:
+      params?.bindingCommitments?.[row.uid] || demoBindingCommitment(row.uid, cycleDay),
   }))
 
   return {
     accounting: {
-      cycleDay: DEMO_CYCLE_DAY,
+      cycleDay,
       revision,
       marginVaultUsdc,
       totalDeployedUsdc,

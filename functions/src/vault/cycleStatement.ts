@@ -25,8 +25,10 @@ export type ProviderCycleInputs = {
   withdrawalsUsdc: number
   outstandingUsdc: number
   adjustmentsUsdc?: number
-  /** Principal released back to the provider at settle. Defaults to deployed. */
-  capitalReturnedUsdc?: number
+  /** Principal released back to the provider at settle. Required for a sealed snapshot. */
+  capitalReturnedUsdc: number
+  /** Cycle-scoped commitment to the provider-retained binding secret. */
+  providerBindingCommitment: string
 }
 
 export type CycleWithdrawalRow = {
@@ -140,9 +142,7 @@ export function statementFromLedger(params: {
       openingCapitalUnits: unitsString(supplied(params.provider.opening)),
       committedUnits: unitsString(params.provider.committedUsdc),
       deployedUnits: unitsString(params.provider.deployedUsdc),
-      capitalReturnedUnits: unitsString(
-        params.provider.capitalReturnedUsdc ?? params.provider.deployedUsdc
-      ),
+      capitalReturnedUnits: unitsString(params.provider.capitalReturnedUsdc),
       realisedMarginUnits: unitsString(realised),
       contractualShareUnits: unitsString(share),
       feesAndDeductionsUnits: unitsString(0),
@@ -151,6 +151,7 @@ export function statementFromLedger(params: {
       outstandingUnits: unitsString(params.provider.outstandingUsdc),
       adjustmentsUnits: unitsString(params.provider.adjustmentsUsdc || 0),
     },
+    providerBindingCommitment: params.provider.providerBindingCommitment,
   })
 }
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  bindingCommitmentHex,
   buildMerkleTree,
   commitStatement,
   encodeCycleMemo,
@@ -10,27 +11,42 @@ import {
   randomBlinding,
   rootFromPath,
 } from './cycleCommitment'
-import { demoStatements, runSyntheticClosedCycle, DEMO_CYCLE_DAY } from './cycleCommitmentDemo'
+import {
+  demoBindingSecret,
+  demoStatements,
+  runSyntheticClosedCycle,
+  DEMO_CYCLE_DAY,
+} from './cycleCommitmentDemo'
 import {
   MemoryCycleStore,
   closeCycleSnapshot,
   generatePublisherKeypair,
+  livePositionStillAtClose,
+  missingCloseInputs,
   providerProofPayload,
   providerStatementPayload,
   correctCycleSnapshot,
   publishRevision,
   runPublishJobs,
 } from './cycleCommitmentOps'
-import {
-  cycleStartMsSast,
-  withdrawalTotalsForCycle,
-} from './cycleStatement'
+import { cycleStartMsSast, withdrawalTotalsForCycle } from './cycleStatement'
 import { bundleFromStored } from './cycleCommitmentStore'
 import { verifyStatementBundle } from './cycleVerify'
 import { MEMO_PROGRAM_ID, type SolanaRpc } from './solanaMemo'
 
 const NETWORK = 'devnet' as const
 const GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG'
+const PARTIAL_SECRET = demoBindingSecret('provider-partial').toString('hex')
+const IDLE_SECRET = demoBindingSecret('provider-idle').toString('hex')
+
+type ChainTx = {
+  signature: string
+  memo: string
+  publisher: string
+  feePayer?: string
+  err?: unknown
+  confirmation?: string
+}
 
 function mockRpc(params: {
   publisher: string
@@ -41,8 +57,23 @@ function mockRpc(params: {
   missingTx?: boolean
   feePayer?: string
   confirmation?: string
+  history?: ChainTx[]
+  historyIncomplete?: boolean
+  historyDown?: boolean
 }): SolanaRpc {
-  return async (method) => {
+  const history =
+    params.history ||
+    [
+      {
+        signature: params.signature,
+        memo: params.memo,
+        publisher: params.publisher,
+        feePayer: params.feePayer,
+        confirmation: params.confirmation,
+      },
+    ]
+  const bySig = new Map(history.map((row) => [row.signature, row]))
+  return async (method, rpcParams) => {
     if (method === 'getGenesisHash') return (params.genesis || GENESIS) as never
     if (method === 'getLatestBlockhash') {
       return { value: { blockhash: '11111111111111111111111111111111' } } as never
@@ -51,24 +82,48 @@ function mockRpc(params: {
       if (params.failSend) throw new Error('RPC send failed')
       return params.signature as never
     }
+    if (method === 'getSignaturesForAddress') {
+      if (params.historyDown) throw new Error('RPC unavailable')
+      if (params.historyIncomplete) {
+        return Array.from({ length: 1000 }, (_, i) => ({
+          signature: `incomplete-${i}`,
+          err: null,
+        })) as never
+      }
+      return history.map((row) => ({ signature: row.signature, err: row.err || null })) as never
+    }
     if (method === 'getSignatureStatuses') {
+      const signature = String((rpcParams[0] as string[])[0] || '')
+      const row = bySig.get(signature)
       return {
-        value: [{ confirmationStatus: params.confirmation || 'finalized', err: null }],
+        value: [
+          {
+            confirmationStatus: row?.confirmation || params.confirmation || 'finalized',
+            err: row?.err || null,
+          },
+        ],
       } as never
     }
     if (method === 'getTransaction') {
       if (params.missingTx) return null as never
+      const signature = String(rpcParams[0] || '')
+      const row = bySig.get(signature) || {
+        signature,
+        memo: params.memo,
+        publisher: params.publisher,
+        feePayer: params.feePayer,
+      }
       return {
         slot: 1,
-        meta: { err: null, logMessages: [] },
+        meta: { err: row.err || null, logMessages: [] },
         transaction: {
           message: {
-            accountKeys: [params.feePayer || params.publisher, MEMO_PROGRAM_ID],
+            accountKeys: [row.feePayer || row.publisher, MEMO_PROGRAM_ID],
             instructions: [
               {
                 programId: MEMO_PROGRAM_ID,
                 program: 'spl-memo',
-                parsed: params.memo,
+                parsed: row.memo,
               },
             ],
           },
@@ -87,6 +142,7 @@ describe('cycle commitment crypto', () => {
     assert.notEqual(a, b)
     const encoded = encodeStatementCanonical(row!.statement)
     assert.ok(encoded.length > 32)
+    assert.equal(encoded.includes(Buffer.from('provider-partial')), false)
   })
 
   it('reconstructs the Merkle root from an inclusion path', () => {
@@ -111,6 +167,15 @@ describe('cycle commitment crypto', () => {
     assert.equal(memo.includes('provider-'), false)
     assert.deepEqual(parseCycleMemo(memo)?.merkleRoot, 'ab'.repeat(32))
   })
+
+  it('scopes the binding commitment to the cycle day', () => {
+    const secret = demoBindingSecret('provider-partial')
+    const a = bindingCommitmentHex(DEMO_CYCLE_DAY, secret)
+    const b = bindingCommitmentHex('2026-12-22', secret)
+    assert.notEqual(a, b)
+    const partial = demoStatements().find((row) => row.uid === 'provider-partial')!
+    assert.equal(partial.statement.providerBindingCommitment, a)
+  })
 })
 
 describe('synthetic three-provider cycle statements', () => {
@@ -129,11 +194,13 @@ describe('synthetic three-provider cycle statements', () => {
     assert.ok(BigInt(partial.realisedMarginUnits) > 0n)
     assert.ok(BigInt(partial.contractualShareUnits) > 0n)
     assert.equal(partial.feesAndDeductionsUnits, '0')
+    assert.equal(partial.committedUnits, '8000000000')
+    assert.equal(partial.deployedUnits, '3000000000')
   })
 })
 
 describe('publication, verification, isolation, and corrections', () => {
-  it('publishes, verifies independently, rejects tampering, and keeps history', async () => {
+  it('publishes, verifies independently, discovers corrections, and rejects substitution', async () => {
     const publisher = generatePublisherKeypair()
     const store = new MemoryCycleStore()
     const first = runSyntheticClosedCycle({ revision: 1 })
@@ -174,20 +241,31 @@ describe('publication, verification, isolation, and corrections', () => {
     const bundle = bundleFromStored({ revision, proof })
     const rpc = mockRpc({ publisher: publisher.publicKey, memo, signature })
 
-    const valid = await verifyStatementBundle({
+    const current = await verifyStatementBundle({
+      bundle,
+      rpcUrl: 'http://unused',
+      rpc,
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
+    })
+    assert.equal(current.status, 'current')
+    assert.equal(current.binding, 'matched')
+
+    const unchecked = await verifyStatementBundle({
       bundle,
       rpcUrl: 'http://unused',
       rpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
     })
-    assert.equal(valid.status, 'valid')
+    assert.equal(unchecked.status, 'inconclusive')
 
     const tampered = {
       ...bundle,
       statement: {
         ...bundle.statement,
-        deployedUnits: String(BigInt(bundle.statement.deployedUnits) + 1n),
+        closingCapitalUnits: String(BigInt(bundle.statement.closingCapitalUnits) + 1n),
       },
     }
     const badAmount = await verifyStatementBundle({
@@ -196,23 +274,32 @@ describe('publication, verification, isolation, and corrections', () => {
       rpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
     assert.equal(badAmount.status, 'invalid')
 
-    const wrongProof = {
-      ...bundle,
-      merklePath: bundle.merklePath.map((step, i) =>
-        i === 0 ? { ...step, hash: '11'.repeat(32) } : step
-      ),
-    }
-    const badProof = await verifyStatementBundle({
-      bundle: wrongProof,
+    const idleProof = (await store.getProof('provider-idle', DEMO_CYCLE_DAY, 1))!
+    const substituted = bundleFromStored({ revision, proof: idleProof })
+    const substitution = await verifyStatementBundle({
+      bundle: substituted,
       rpcUrl: 'http://unused',
       rpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
-    assert.equal(badProof.status, 'invalid')
+    assert.equal(substitution.status, 'invalid')
+    assert.equal(substitution.binding, 'mismatch')
+
+    const idleOk = await verifyStatementBundle({
+      bundle: substituted,
+      rpcUrl: 'http://unused',
+      rpc,
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: IDLE_SECRET,
+    })
+    assert.equal(idleOk.status, 'current')
 
     const wrongAuthority = await verifyStatementBundle({
       bundle,
@@ -220,6 +307,7 @@ describe('publication, verification, isolation, and corrections', () => {
       rpc,
       expectedPublisher: generatePublisherKeypair().publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
     assert.equal(wrongAuthority.status, 'invalid')
 
@@ -234,6 +322,7 @@ describe('publication, verification, isolation, and corrections', () => {
       }),
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
     assert.equal(wrongNetwork.status, 'invalid')
 
@@ -254,8 +343,9 @@ describe('publication, verification, isolation, and corrections', () => {
       rpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
-    assert.equal(pending.status, 'pending')
+    assert.equal(pending.status, 'inconclusive')
 
     const own = await providerProofPayload({
       store,
@@ -273,10 +363,6 @@ describe('publication, verification, isolation, and corrections', () => {
     const otherBundle = other.bundle as { blindingHex: string; statement: { committedUnits: string } }
     assert.notEqual(ownBundle.blindingHex, otherBundle.blindingHex)
     assert.notEqual(ownBundle.statement.committedUnits, otherBundle.statement.committedUnits)
-    const missing = await store.getProof('provider-partial', DEMO_CYCLE_DAY, 1)
-    assert.equal(missing?.uid, 'provider-partial')
-    const stolen = await store.getProof('provider-full', DEMO_CYCLE_DAY, 1)
-    assert.notEqual(stolen?.blindingHex, missing?.blindingHex)
 
     const corrected = runSyntheticClosedCycle({ revision: 2, marginVaultUsdc: 120 })
     await closeCycleSnapshot({
@@ -304,6 +390,15 @@ describe('publication, verification, isolation, and corrections', () => {
       rpc: mockRpc({ publisher: publisher.publicKey, memo: memo2, signature: signature2 }),
       network: NETWORK,
     })
+    const historyRpc = mockRpc({
+      publisher: publisher.publicKey,
+      memo,
+      signature,
+      history: [
+        { signature, memo, publisher: publisher.publicKey },
+        { signature: signature2, memo: memo2, publisher: publisher.publicKey },
+      ],
+    })
     const bundle2 = bundleFromStored({
       revision: (await store.getRevision(DEMO_CYCLE_DAY, 2))!,
       proof: (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 2))!,
@@ -311,20 +406,21 @@ describe('publication, verification, isolation, and corrections', () => {
     const historical = await verifyStatementBundle({
       bundle,
       rpcUrl: 'http://unused',
-      rpc,
+      rpc: historyRpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
-      laterBundles: [bundle2],
+      bindingSecretHex: PARTIAL_SECRET,
     })
     assert.equal(historical.status, 'superseded')
-    const current = await verifyStatementBundle({
+    const latest = await verifyStatementBundle({
       bundle: bundle2,
       rpcUrl: 'http://unused',
-      rpc: mockRpc({ publisher: publisher.publicKey, memo: memo2, signature: signature2 }),
+      rpc: historyRpc,
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
-    assert.equal(current.status, 'valid')
+    assert.equal(latest.status, 'current')
     const history = await providerStatementPayload({
       store,
       uid: 'provider-partial',
@@ -333,6 +429,50 @@ describe('publication, verification, isolation, and corrections', () => {
     })
     assert.equal((history.history as unknown[]).length, 2)
     assert.equal((await store.getRevision(DEMO_CYCLE_DAY, 1))!.merkleRoot, revision.merkleRoot)
+
+    const conflict = await verifyStatementBundle({
+      bundle,
+      rpcUrl: 'http://unused',
+      rpc: mockRpc({
+        publisher: publisher.publicKey,
+        memo,
+        signature,
+        history: [
+          { signature, memo, publisher: publisher.publicKey },
+          {
+            signature: '7'.repeat(64),
+            memo: encodeCycleMemo({
+              version: 1,
+              network: NETWORK,
+              cycleDay: DEMO_CYCLE_DAY,
+              revision: 1,
+              merkleRoot: 'bb'.repeat(32),
+              previousRoot: null,
+            }),
+            publisher: publisher.publicKey,
+          },
+        ],
+      }),
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
+    })
+    assert.equal(conflict.status, 'conflict')
+
+    const incomplete = await verifyStatementBundle({
+      bundle,
+      rpcUrl: 'http://unused',
+      rpc: mockRpc({
+        publisher: publisher.publicKey,
+        memo,
+        signature,
+        historyIncomplete: true,
+      }),
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
+    })
+    assert.equal(incomplete.status, 'inconclusive')
   })
 
   it('keeps a snapshot when publication fails and retries idempotently', async () => {
@@ -388,6 +528,36 @@ describe('publication, verification, isolation, and corrections', () => {
       network: NETWORK,
     })
     assert.equal(again.publication, 'finalized')
+  })
+
+  it('reclaims a publish job left running after process interruption', async () => {
+    const publisher = generatePublisherKeypair()
+    const store = new MemoryCycleStore()
+    await closeCycleSnapshot({
+      store,
+      accounting: runSyntheticClosedCycle().accounting,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+    })
+    const jobId = `${DEMO_CYCLE_DAY}:1`
+    const claimed = await store.claimJob(jobId)
+    assert.ok(claimed)
+    store.jobs.set(jobId, { ...claimed!, claimedAtMs: Date.now() - 11 * 60_000 })
+    const memo = encodeCycleMemo({
+      version: 1,
+      network: NETWORK,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 1,
+      merkleRoot: (await store.getRevision(DEMO_CYCLE_DAY, 1))!.merkleRoot,
+      previousRoot: null,
+    })
+    const retry = await runPublishJobs({
+      store,
+      keypair: publisher,
+      rpc: mockRpc({ publisher: publisher.publicKey, memo, signature: '4'.repeat(64) }),
+      network: NETWORK,
+    })
+    assert.equal(retry.published, 1)
   })
 
   it('records concurrent close as a single immutable revision', async () => {
@@ -448,6 +618,70 @@ describe('publication, verification, isolation, and corrections', () => {
     assert.equal(totals.outstandingUsdc, 25)
   })
 
+  it('refuses to invent missing close inputs and ignores later live balances', async () => {
+    const cycle = runSyntheticClosedCycle()
+    const missing = missingCloseInputs({
+      cycleDay: DEMO_CYCLE_DAY,
+      settledAtMs: Date.now(),
+      marginVaultUsdc: 100,
+      totalDeployedUsdc: 7000,
+      providers: cycle.accounting.providers.map((provider) => ({
+        ...provider,
+        providerBindingCommitment: '',
+      })),
+    })
+    assert.ok(missing.some((item) => item.includes('binding')))
+    assert.deepEqual(missingCloseInputs(null), ['cycle-close record'])
+    assert.equal(
+      livePositionStillAtClose({
+        cycleSettledAtMs: 1_700_000_000_000,
+        positionSettledAtMs: 1_700_000_000_000,
+        positionUpdatedAtMs: 1_700_000_000_000,
+      }),
+      true
+    )
+    assert.equal(
+      livePositionStillAtClose({
+        cycleSettledAtMs: 1_700_000_000_000,
+        positionSettledAtMs: 1_699_999_000_000,
+        positionUpdatedAtMs: 1_700_000_000_000,
+      }),
+      true
+    )
+    assert.equal(
+      livePositionStillAtClose({
+        cycleSettledAtMs: 1_700_000_000_000,
+        positionUpdatedAtMs: 1_699_999_000_000,
+      }),
+      true
+    )
+    assert.equal(
+      livePositionStillAtClose({
+        cycleSettledAtMs: 1_700_000_000_000,
+        positionSettledAtMs: 1_700_000_000_000,
+        positionUpdatedAtMs: 1_700_000_000_500,
+      }),
+      false
+    )
+
+    const publisher = generatePublisherKeypair()
+    const store = new MemoryCycleStore()
+    const sealed = cycle.accounting.providers.find((p) => p.uid === 'provider-partial')!
+    await closeCycleSnapshot({
+      store,
+      accounting: cycle.accounting,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+    })
+    const laterLiveClosing = sealed.closing.suppliedUsdc + 250
+    const proof = (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 1))!
+    assert.equal(
+      proof.statement.closingCapitalUnits,
+      String(Math.round(sealed.closing.suppliedUsdc * 1e6))
+    )
+    assert.notEqual(laterLiveClosing, sealed.closing.suppliedUsdc)
+  })
+
   it('corrects a sealed cycle as a new revision without rewriting history', async () => {
     const publisher = generatePublisherKeypair()
     const store = new MemoryCycleStore()
@@ -488,9 +722,14 @@ describe('publication, verification, isolation, and corrections', () => {
     const proof = (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 2))!
     assert.equal(proof.statement.closingCapitalUnits, '8020571429')
     assert.ok(BigInt(proof.statement.adjustmentsUnits) > 0n)
+    assert.equal(
+      proof.statement.providerBindingCommitment,
+      (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 1))!.statement
+        .providerBindingCommitment
+    )
   })
 
-  it('returns pending when the chosen RPC is unavailable', async () => {
+  it('returns inconclusive when the chosen RPC is unavailable', async () => {
     const publisher = generatePublisherKeypair()
     const store = new MemoryCycleStore()
     await closeCycleSnapshot({
@@ -512,7 +751,8 @@ describe('publication, verification, isolation, and corrections', () => {
       },
       expectedPublisher: publisher.publicKey,
       expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
     })
-    assert.equal(pending.status, 'pending')
+    assert.equal(pending.status, 'inconclusive')
   })
 })
