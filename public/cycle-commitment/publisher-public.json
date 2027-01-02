@@ -1,0 +1,7 @@
+{
+  "network": "devnet",
+  "publisher": "3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY",
+  "rpcUrl": "https://api.devnet.solana.com",
+  "cycleDay": "2026-12-29",
+  "note": "Public publishing authority only. Provider binding secrets are retained separately."
+}

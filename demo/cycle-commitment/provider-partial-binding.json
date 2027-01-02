@@ -1,0 +1,5 @@
+{
+  "cycleDay": "2026-12-29",
+  "bindingSecretHex": "f45c98943f7c1ef973afe119fb5e1d00cd80e0afb2a287fb58f1f7988fbd9518",
+  "note": "Synthetic demo retention material. A real provider keeps this secret privately and never publishes it."
+}

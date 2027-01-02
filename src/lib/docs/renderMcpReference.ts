@@ -45,6 +45,13 @@ function exampleArgs(tool: McpToolDef): Record<string, unknown> {
   if ('amountUsdc' in properties) return { amountUsdc: 100 }
   if ('address' in properties) return { address: 'AGENT_SOLANA_ADDRESS' }
   if ('limit' in properties) return { limit: 14 }
+  if ('cycleDay' in properties && 'commitmentHex' in properties) {
+    return {
+      cycleDay: '2026-12-21',
+      commitmentHex: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+    }
+  }
+  if ('cycleDay' in properties) return { cycleDay: '2026-12-21' }
   return {}
 }
 
@@ -122,6 +129,10 @@ function restTwin(name: string): string {
     get_withdrawal_status: '`GET /api/vault/rest/v1/withdrawals`',
     get_withdrawal: '`GET /api/vault/rest/v1/withdrawals/{id}`',
     get_cycle_history: '`GET /api/vault/rest/v1/cycles`',
+    get_cycle_statement: '`GET /api/vault/rest/v1/cycles/{cycleDay}/statement`',
+    get_cycle_statement_proof: '`GET /api/vault/rest/v1/cycles/{cycleDay}/proof`',
+    get_cycle_commitments: '`GET /api/vault/rest/v1/cycles/{cycleDay}/commitments`',
+    register_cycle_binding: '`POST /api/vault/rest/v1/cycle-binding`',
     get_cycle_risk: '`GET /api/vault/rest/v1/cycle-risk`',
     get_opportunity: '`GET /api/vault/rest/v1/opportunity`',
     deposit_instructions: '`POST /api/vault/rest/v1/deposit-instructions`',

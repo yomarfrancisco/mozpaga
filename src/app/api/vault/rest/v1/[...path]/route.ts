@@ -112,6 +112,29 @@ async function handle(req: NextRequest, ctx: Ctx) {
     })
   }
 
+  if (route.kind === 'cycle_statement') {
+    const cycleDay = segments[1]
+    const revision = req.nextUrl.searchParams.get('revision')
+    const body: Record<string, unknown> = { cycleDay }
+    if (revision) body.revision = Number(revision)
+    const upstream = await callVaultBackend({
+      tool: route.tool,
+      body,
+      authorization,
+    })
+    recordApiUsageSoon({
+      surface: 'vault',
+      endpoint: route.tool,
+      status: upstream.status,
+      latencyMs: Date.now() - started,
+      authorization,
+    })
+    return new NextResponse(upstream.text, {
+      status: upstream.status,
+      headers: { 'content-type': 'application/json', ...CORS_HEADERS, ...lifecycle },
+    })
+  }
+
   if (route.kind === 'withdrawal_by_id') {
     const id = segments[1]
     const upstream = await callVaultBackend({

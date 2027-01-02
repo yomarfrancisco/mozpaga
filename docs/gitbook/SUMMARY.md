@@ -27,6 +27,8 @@
 * [Vault and capital](vault-and-capital.md)
 * [Build a settlement capital agent](guides/build-capital-agent.md)
 * [Vault and cycle](concepts/vault-and-cycle.md)
+* [Cycle statement verification](concepts/cycle-statement-verification.md)
+* [Cycle statement trust boundaries](concepts/cycle-statement-trust.md)
 * [PAG rewards](concepts/pag-rewards.md)
 
 ## API reference

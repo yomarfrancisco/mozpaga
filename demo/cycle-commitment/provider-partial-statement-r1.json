@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "cycleDay": "2026-12-29",
+  "revision": 1,
+  "latestRevision": 1,
+  "statement": {
+    "schema": "paga.cycle.statement.v1",
+    "version": 1,
+    "cycleDay": "2026-12-29",
+    "revision": 1,
+    "currency": "USDC",
+    "decimals": 6,
+    "providerBindingCommitment": "4b934fec7d37e2e70a1adfbfbd9b4d94ca082ed41cfda19123e76971f3b564c7",
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "feesAndDeductionsUnits": "0",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "adjustmentsUnits": "0"
+  },
+  "publication": "finalized",
+  "signature": "4fcc5j6p4T2PAkbyLnvxC49eSJgck7uUoCbaWzP6mhiaskvVRxK58DXs8b5pQiCEMgF5gnpa1kcz5VCc1jkiaxmx",
+  "explorerUrl": "https://explorer.solana.com/tx/4fcc5j6p4T2PAkbyLnvxC49eSJgck7uUoCbaWzP6mhiaskvVRxK58DXs8b5pQiCEMgF5gnpa1kcz5VCc1jkiaxmx?cluster=devnet",
+  "merkleRoot": "b03f2df7d8378adf6f5d24cad431336e99cb152d8b08e3227d05440641704f93",
+  "previousRoot": null,
+  "publisher": "3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY",
+  "network": "devnet",
+  "history": [
+    {
+      "revision": 1,
+      "merkleRoot": "b03f2df7d8378adf6f5d24cad431336e99cb152d8b08e3227d05440641704f93",
+      "previousRoot": null,
+      "publication": "finalized",
+      "signature": "4fcc5j6p4T2PAkbyLnvxC49eSJgck7uUoCbaWzP6mhiaskvVRxK58DXs8b5pQiCEMgF5gnpa1kcz5VCc1jkiaxmx",
+      "correctionReason": null
+    }
+  ],
+  "verification": {
+    "independent": true,
+    "note": "This payload is a PAGA record, not a verification result. Check the bundle against a Solana RPC you choose, and discover later revisions from the publishing authority history."
+  }
+}

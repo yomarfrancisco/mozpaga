@@ -72,6 +72,14 @@ export default function ProofsPage() {
         Public aggregates only — treasury USDC on Solana vs vault liabilities, desk reserves, and
         Goal metrics. No account numbers or user IDs.
       </p>
+      <p style={{ color: '#555', fontSize: 14, lineHeight: 1.5 }}>
+        Capital providers can verify a closed-cycle statement without trusting this page.{' '}
+        <a href="/proofs/cycle" style={{ color: '#06c' }}>
+          Open cycle statement verification
+        </a>
+        . Download your bundle from the paired vault API, then check it against a Solana RPC you
+        choose.
+      </p>
       <div style={{ display: 'flex', gap: 8, marginTop: 16, alignItems: 'center' }}>
         <button
           type="button"

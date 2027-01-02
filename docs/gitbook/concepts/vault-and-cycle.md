@@ -19,3 +19,5 @@ Idle → offered/committed → in use → settle → withdrawable (idle). Mid-cy
 `get_capacity`, `get_position`, `get_terms`, `get_cycle_history`, `get_opportunity`, `get_cycle_risk`.
 
 `get_cycle_risk.risk` is `null` and `get_cycle_risk.level` is `unassessed` until a calibrated model is published. Read `indicators` for observed operational data. Do not treat accounting cycle intervals as capital-return performance.
+
+After a cycle is fully settled, `get_cycle_statement` and `get_cycle_statement_proof` return this provider’s statement and verification bundle. See [Cycle statement verification](cycle-statement-verification.md) and [Cycle statement trust boundaries](cycle-statement-trust.md).

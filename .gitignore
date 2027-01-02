@@ -19,6 +19,8 @@
 # misc
 .DS_Store
 *.pem
+.cycle-publisher-devnet.json
+demo/cycle-commitment/publisher-secret.json
 
 # debug
 npm-debug.log*

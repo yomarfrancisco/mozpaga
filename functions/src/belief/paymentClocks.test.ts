@@ -64,6 +64,13 @@ describe('payment clocks', () => {
     assert.equal(parseBankStatedAt('2026-12-30T09:15:00.000Z'), '2026-12-30T09:15:00.000Z')
   })
 
+  it('reads a yearless bank time as the latest occurrence not after receipt', () => {
+    const received = '2027-01-02T10:00:00.000Z'
+    assert.equal(parseBankStatedAt('30Dec 14:40', received), '2026-12-30T12:40:00.000Z')
+    assert.equal(parseBankStatedAt('2Jan 10:00', received), '2027-01-02T08:00:00.000Z')
+    assert.equal(parseBankStatedAt('2 Jan 11:00', received), '2027-01-02T09:00:00.000Z')
+  })
+
   it('marks a bank date finish as bank-stated and does not treat waiting as failed', () => {
     const clocks = defaultClocks({
       kind: 'zar_available',

@@ -84,6 +84,44 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     },
   },
   {
+    name: 'get_cycle_statement',
+    description:
+      'This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. A presentation object separates current statement amounts from any change from the previous statement. Other providers’ statements are not returned.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        revision: { type: 'number', description: 'Statement revision. Default: latest.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
+    name: 'get_cycle_statement_proof',
+    description:
+      'Downloadable verification bundle for this provider’s cycle statement. Verify it with an independent Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Supply the binding secret retained before settlement. Do not treat a PAGA response as the verification result.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        revision: { type: 'number', description: 'Statement revision. Default: latest.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
+    name: 'get_cycle_commitments',
+    description:
+      'Public revision history for a cycle commitment: roots, previous roots, publication signatures. No provider amounts.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+      },
+      required: ['cycleDay'],
+    },
+  },
+  {
     name: 'get_cycle_risk',
     description:
       'Cycle clock, accounting cycle records, unassessed risk fields and observed indicators. risk is null and level is unassessed until a calibrated model lands.',
@@ -165,6 +203,22 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
     },
   },
   {
+    name: 'register_cycle_binding',
+    description:
+      'Register a cycle-scoped binding commitment before settlement. Submit only the hash. Retain the secret independently. The commitment is not written to Solana.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cycleDay: { type: 'string', description: 'Cycle day YYYY-MM-DD.' },
+        commitmentHex: {
+          type: 'string',
+          description: '32-byte lowercase hex commitment to the provider-retained secret.',
+        },
+      },
+      required: ['cycleDay', 'commitmentHex'],
+    },
+  },
+  {
     name: 'cancel_offer',
     description: 'Cancel an open offer / commitment.',
     inputSchema: {
@@ -184,6 +238,11 @@ export type RestRoute =
   | { kind: 'pair'; method: 'POST' }
   | { kind: 'tool'; method: 'GET' | 'POST'; tool: string; bodyFrom?: 'query' | 'json' }
   | { kind: 'withdrawal_by_id'; method: 'GET' }
+  | {
+      kind: 'cycle_statement'
+      method: 'GET'
+      tool: 'get_cycle_statement' | 'get_cycle_statement_proof' | 'get_cycle_commitments'
+    }
   | { kind: 'openapi'; method: 'GET' }
   | { kind: 'not_found' }
 
@@ -196,7 +255,8 @@ export function mapRestToTool(
   segments: string[]
 ): RestRoute {
   const m = method.toUpperCase()
-  const [a, b] = segments.map((s) => s.toLowerCase())
+  const lowered = segments.map((s) => s.toLowerCase())
+  const [a, b] = lowered
 
   if (a === 'openapi.json' || (a === 'openapi' && !b)) {
     return { kind: 'openapi', method: 'GET' }
@@ -214,6 +274,12 @@ export function mapRestToTool(
     return { kind: 'tool', method: 'GET', tool: 'get_risk_disclosure' }
   if (m === 'GET' && a === 'cycles' && !b)
     return { kind: 'tool', method: 'GET', tool: 'get_cycle_history', bodyFrom: 'query' }
+  if (m === 'GET' && a === 'cycles' && b && lowered[2] === 'statement' && !lowered[3])
+    return { kind: 'cycle_statement', method: 'GET', tool: 'get_cycle_statement' }
+  if (m === 'GET' && a === 'cycles' && b && lowered[2] === 'proof' && !lowered[3])
+    return { kind: 'cycle_statement', method: 'GET', tool: 'get_cycle_statement_proof' }
+  if (m === 'GET' && a === 'cycles' && b && lowered[2] === 'commitments' && !lowered[3])
+    return { kind: 'cycle_statement', method: 'GET', tool: 'get_cycle_commitments' }
   if (m === 'GET' && a === 'cycle-risk' && !b)
     return { kind: 'tool', method: 'GET', tool: 'get_cycle_risk' }
   if (m === 'GET' && a === 'opportunity' && !b)
@@ -228,6 +294,8 @@ export function mapRestToTool(
     return { kind: 'tool', method: 'POST', tool: 'register_agent_wallet' }
   if (m === 'POST' && a === 'deposit-instructions' && !b)
     return { kind: 'tool', method: 'POST', tool: 'deposit_instructions' }
+  if (m === 'POST' && a === 'cycle-binding' && !b)
+    return { kind: 'tool', method: 'POST', tool: 'register_cycle_binding' }
   if (m === 'POST' && a === 'commit' && !b)
     return { kind: 'tool', method: 'POST', tool: 'commit_to_cycle' }
   if (m === 'POST' && a === 'cancel-offer' && !b)
@@ -258,6 +326,30 @@ export const VAULT_REST_OPERATIONS: VaultRestOperation[] = [
   { method: 'GET', path: '/terms', tool: 'get_terms', summary: 'Terms' },
   { method: 'GET', path: '/risk', tool: 'get_risk_disclosure', summary: 'Risk disclosure' },
   { method: 'GET', path: '/cycles', tool: 'get_cycle_history', summary: 'Cycle history' },
+  {
+    method: 'GET',
+    path: '/cycles/{cycleDay}/statement',
+    tool: 'get_cycle_statement',
+    summary: 'Provider cycle statement',
+  },
+  {
+    method: 'GET',
+    path: '/cycles/{cycleDay}/proof',
+    tool: 'get_cycle_statement_proof',
+    summary: 'Provider cycle statement proof',
+  },
+  {
+    method: 'GET',
+    path: '/cycles/{cycleDay}/commitments',
+    tool: 'get_cycle_commitments',
+    summary: 'Cycle commitment revision history',
+  },
+  {
+    method: 'POST',
+    path: '/cycle-binding',
+    tool: 'register_cycle_binding',
+    summary: 'Register a provider cycle binding commitment',
+  },
   {
     method: 'GET',
     path: '/cycle-risk',
@@ -330,6 +422,24 @@ function openApiOperation(op: VaultRestOperation) {
       description: 'Withdrawal id.',
     })
   }
+  if (op.path.startsWith('/cycles/{cycleDay}')) {
+    parameters.push({
+      name: 'cycleDay',
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+      description: 'Cycle day YYYY-MM-DD.',
+    })
+  }
+  if (op.path === '/cycles/{cycleDay}/statement' || op.path === '/cycles/{cycleDay}/proof') {
+    parameters.push({
+      name: 'revision',
+      in: 'query',
+      required: false,
+      schema: { type: 'number' },
+      description: 'Statement revision. Default: latest.',
+    })
+  }
   if (op.method === 'POST' && op.tool !== 'pair') {
     parameters.push({ $ref: '#/components/parameters/IdempotencyKey' })
   }
@@ -345,7 +455,13 @@ function openApiOperation(op: VaultRestOperation) {
               op.tool === 'request_withdrawal' ||
               op.tool === 'cancel_offer'
             ? { amountUsdc: 100, idempotencyKey: 'example-1' }
-            : {}
+            : op.tool === 'register_cycle_binding'
+              ? {
+                  cycleDay: '2026-12-21',
+                  commitmentHex:
+                    'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+                }
+              : {}
   const requestBody =
     op.method === 'POST'
       ? {
