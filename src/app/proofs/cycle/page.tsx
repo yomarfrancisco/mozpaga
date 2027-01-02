@@ -32,7 +32,7 @@ function unitsToFixed(units: unknown, digits: number): string {
     const value = BigInt(String(units || '0'))
     const negative = value < BigInt(0)
     const abs = negative ? -value : value
-    const scale = BigInt(10) ** BigInt(6)
+    const scale = BigInt(1000000)
     const whole = abs / scale
     const frac = (abs % scale).toString().padStart(6, '0').slice(0, digits).padEnd(digits, '0')
     const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
