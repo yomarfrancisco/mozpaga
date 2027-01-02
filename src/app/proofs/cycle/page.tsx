@@ -183,8 +183,16 @@ export default function CycleProofPage() {
     setResult(null)
   }
 
+  const previousEarnings =
+    statement && Number(statement.revision) > 1
+      ? (
+          BigInt(String(statement.contractualShareUnits || '0')) -
+          BigInt(String(statement.adjustmentsUnits || '0'))
+        ).toString()
+      : null
   const rows = statement
     ? [
+        ['Opening capital', statement.openingCapitalUnits],
         ['Capital committed', statement.committedUnits],
         ['Capital deployed', statement.deployedUnits],
         ['Capital unused', unusedUnits(statement)],
@@ -192,7 +200,6 @@ export default function CycleProofPage() {
         ['Realised margin', statement.realisedMarginUnits],
         ['Provider earnings', statement.contractualShareUnits],
         ['Withdrawals', statement.withdrawalsUnits],
-        ['Adjustments', statement.adjustmentsUnits],
         ['Closing capital', statement.closingCapitalUnits],
         ['Outstanding capital', statement.outstandingUnits],
       ]
@@ -279,10 +286,32 @@ export default function CycleProofPage() {
             ))}
             <p style={{ color: MUTED, fontSize: 12, lineHeight: 1.5, padding: '12px 16px 16px' }}>
               Unused capital is committed minus deployed. Provider earnings are the existing 40% share of
-              vault-attributable realised margin, pro-rata to deployed capital. Closing capital is the
-              sealed supplied balance at cycle close. These figures are the published statement, not a
-              proof of reserves or bank settlement.
+              vault-attributable realised margin, pro-rata to deployed capital. Closing capital is opening
+              capital plus provider earnings, minus withdrawals. These figures are the published statement,
+              not a proof of reserves or bank settlement.
             </p>
+          </section>
+        ) : null}
+
+        {statement && previousEarnings != null ? (
+          <section style={{ background: '#fff', borderRadius: 20, padding: 20, marginBottom: 16 }}>
+            <div style={{ fontSize: 13, color: MUTED, marginBottom: 8 }}>Change from previous statement</div>
+            <p style={{ margin: '0 0 12px', fontSize: 14, lineHeight: 1.5 }}>
+              This correction updates provider earnings. The change is already included in the earnings and
+              closing capital above. It is not an extra payment on top of those amounts.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+              <span style={{ color: MUTED }}>Previous earnings</span>
+              <strong>{unitsToUsdc(previousEarnings)} USDC</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+              <span style={{ color: MUTED }}>Revised earnings</span>
+              <strong>{unitsToUsdc(statement.contractualShareUnits)} USDC</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+              <span style={{ color: MUTED }}>Change from previous statement</span>
+              <strong>{unitsToUsdc(statement.adjustmentsUnits)} USDC</strong>
+            </div>
           </section>
         ) : null}
 
@@ -330,7 +359,7 @@ export default function CycleProofPage() {
                 ))
             ) : (
               <p style={{ color: MUTED, fontSize: 14, margin: 0 }}>
-                Verify independently to discover revisions from the publishing authority. This page does
+                Verify independently to discover revisions from Solana. This page does
                 not treat PAGA’s revision list as chain history.
               </p>
             )}

@@ -2,7 +2,10 @@
 /**
  * Standalone verifier for a PAGA cycle-statement bundle.
  * Calls only the Solana RPC you pass. Does not call PAGA.
- * Discovers later revisions from the publishing authority history.
+ * Discovers later revisions from the cycle lookup address when the publication
+ * includes it, and from publishing-authority signatures after the original
+ * transaction. Legacy publications without the lookup account scan the
+ * publishing authority history.
  *
  *   node scripts/verify-cycle-statement.mjs \
  *     --bundle demo/cycle-commitment/provider-partial-proof-r1.json \
@@ -41,6 +44,37 @@ const FIELDS = [
 ]
 const SIGNATURE_PAGE = 1000
 const MAX_SIGNATURE_PAGES = 20
+const LOOKUP_DOMAIN = 'paga.cycle.lookup.v1'
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+
+function base58Encode(bytes) {
+  let zeros = 0
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros += 1
+  const digits = [0]
+  for (let i = zeros; i < bytes.length; i += 1) {
+    let carry = bytes[i]
+    for (let j = 0; j < digits.length; j += 1) {
+      carry += digits[j] << 8
+      digits[j] = carry % 58
+      carry = (carry / 58) | 0
+    }
+    while (carry > 0) {
+      digits.push(carry % 58)
+      carry = (carry / 58) | 0
+    }
+  }
+  return '1'.repeat(zeros) + digits.reverse().map((d) => BASE58[d]).join('')
+}
+
+function cycleLookupAddress(network, cycleDay) {
+  return base58Encode(sha256(Buffer.from(`${LOOKUP_DOMAIN}|${network}|${cycleDay}`, 'utf8')))
+}
+
+function accountKeys(tx) {
+  return (tx?.transaction?.message?.accountKeys || []).map((key) =>
+    typeof key === 'string' ? key : key.pubkey
+  )
+}
 
 function arg(name, fallback = '') {
   const idx = process.argv.indexOf(`--${name}`)
@@ -196,16 +230,17 @@ function feePayer(tx) {
   return typeof key === 'string' ? key : key?.pubkey || ''
 }
 
-async function discover(rpcUrl, publisher, network, cycleDay) {
+async function scanHistory(rpcUrl, address, publisher, network, cycleDay, historyLabel, untilSignature) {
   const publications = []
   let before
   try {
     for (let page = 0; page < MAX_SIGNATURE_PAGES; page += 1) {
       const opts = { limit: SIGNATURE_PAGE, commitment: 'finalized' }
       if (before) opts.before = before
-      const rows = await rpcCall(rpcUrl, 'getSignaturesForAddress', [publisher, opts])
+      if (untilSignature) opts.until = untilSignature
+      const rows = await rpcCall(rpcUrl, 'getSignaturesForAddress', [address, opts])
       if (!Array.isArray(rows)) {
-        return { complete: false, publications, reasons: ['publishing-authority history was not a signature list'] }
+        return { complete: false, publications, reasons: [`${historyLabel} history was not a signature list`] }
       }
       if (rows.length === 0) return { complete: true, publications, reasons: [] }
       for (const row of rows) {
@@ -218,7 +253,7 @@ async function discover(rpcUrl, publisher, network, cycleDay) {
           return {
             complete: false,
             publications,
-            reasons: ['a finalized publishing-authority signature was not readable'],
+            reasons: [`a finalized ${historyLabel} signature was not readable`],
           }
         }
         if (tx.meta?.err) continue
@@ -231,7 +266,7 @@ async function discover(rpcUrl, publisher, network, cycleDay) {
           return { complete: false, publications, reasons: ['transaction finality could not be confirmed'] }
         }
         if (confirmation !== 'finalized') {
-          return { complete: false, publications, reasons: ['a publishing-authority transaction was not finalized'] }
+          return { complete: false, publications, reasons: [`a ${historyLabel} transaction was not finalized`] }
         }
         if (feePayer(tx) !== publisher) continue
         for (const memoText of memosFromTx(tx)) {
@@ -259,8 +294,53 @@ async function discover(rpcUrl, publisher, network, cycleDay) {
   return {
     complete: false,
     publications,
-    reasons: ['publishing-authority history exceeded the scan limit'],
+    reasons: [`${historyLabel} history exceeded the scan limit`],
   }
+}
+
+function mergeHistory(left, right) {
+  const bySignature = new Map()
+  for (const row of [...left.publications, ...right.publications]) {
+    bySignature.set(row.signature, row)
+  }
+  return {
+    complete: left.complete && right.complete,
+    publications: [...bySignature.values()],
+    reasons: [...left.reasons, ...right.reasons],
+  }
+}
+
+async function discover(rpcUrl, publisher, network, cycleDay, lookupAddress, afterSignature) {
+  if (lookupAddress) {
+    const lookup = await scanHistory(
+      rpcUrl,
+      lookupAddress,
+      publisher,
+      network,
+      cycleDay,
+      'cycle lookup',
+      null
+    )
+    const later = await scanHistory(
+      rpcUrl,
+      publisher,
+      publisher,
+      network,
+      cycleDay,
+      'publishing-authority',
+      afterSignature || null
+    )
+    return mergeHistory(lookup, later)
+  }
+  return scanHistory(
+    rpcUrl,
+    publisher,
+    publisher,
+    network,
+    cycleDay,
+    'publishing-authority',
+    null
+  )
 }
 
 function analyze(publications, cycleDay) {
@@ -433,7 +513,15 @@ async function main() {
   }
   if (reasons.length) finish('invalid', { reasons, binding, signature: bundle.signature })
 
-  const history = await discover(rpcUrl, publisher, network, bundle.cycleDay)
+  const lookupAddress = cycleLookupAddress(network, bundle.cycleDay)
+  const history = await discover(
+    rpcUrl,
+    publisher,
+    network,
+    bundle.cycleDay,
+    accountKeys(tx).includes(lookupAddress) ? lookupAddress : null,
+    accountKeys(tx).includes(lookupAddress) ? bundle.signature : null
+  )
   const analysis = analyze(history.publications, bundle.cycleDay)
   const discovered = history.publications.map(({ memo, ...row }) => row)
   if (analysis.conflict) {

@@ -86,7 +86,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
   {
     name: 'get_cycle_statement',
     description:
-      'This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. Other providers’ statements are not returned.',
+      'This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. A presentation object separates current statement amounts from any change from the previous statement. Other providers’ statements are not returned.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -99,7 +99,7 @@ export const VAULT_AGENT_TOOLS: VaultToolDef[] = [
   {
     name: 'get_cycle_statement_proof',
     description:
-      'Downloadable verification bundle for this provider’s cycle statement. Verify it with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement. Do not treat a PAGA response as the verification result.',
+      'Downloadable verification bundle for this provider’s cycle statement. Verify it with an independent Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Supply the binding secret retained before settlement. Do not treat a PAGA response as the verification result.',
     inputSchema: {
       type: 'object',
       properties: {

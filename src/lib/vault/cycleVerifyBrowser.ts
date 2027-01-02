@@ -27,6 +27,40 @@ const FIELDS = [
 ] as const
 const SIGNATURE_PAGE = 1000
 const MAX_SIGNATURE_PAGES = 20
+const LOOKUP_DOMAIN = 'paga.cycle.lookup.v1'
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+
+function base58Encode(bytes: Uint8Array): string {
+  let zeros = 0
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros += 1
+  const digits = [0]
+  for (let i = zeros; i < bytes.length; i += 1) {
+    let carry = bytes[i]!
+    for (let j = 0; j < digits.length; j += 1) {
+      carry += digits[j]! << 8
+      digits[j] = carry % 58
+      carry = (carry / 58) | 0
+    }
+    while (carry > 0) {
+      digits.push(carry % 58)
+      carry = (carry / 58) | 0
+    }
+  }
+  return '1'.repeat(zeros) + digits.reverse().map((d) => BASE58[d]).join('')
+}
+
+async function cycleLookupAddress(network: string, cycleDay: string): Promise<string> {
+  const digest = await sha256(utf8(`${LOOKUP_DOMAIN}|${network}|${cycleDay}`))
+  return base58Encode(digest)
+}
+
+function accountKeys(tx: {
+  transaction?: { message?: { accountKeys?: Array<string | { pubkey: string }> } }
+}): string[] {
+  return (tx.transaction?.message?.accountKeys || []).map((key) =>
+    typeof key === 'string' ? key : key.pubkey
+  )
+}
 
 export type BrowserStatementStatus =
   | 'current'
@@ -208,11 +242,14 @@ function feePayer(tx: {
   return typeof key === 'string' ? key : key?.pubkey || ''
 }
 
-async function discover(params: {
+async function scanHistory(params: {
   rpcUrl: string
+  address: string
   publisher: string
   network: string
   cycleDay: string
+  historyLabel: string
+  untilSignature?: string | null
 }): Promise<{ complete: boolean; publications: Discovered[]; reasons: string[] }> {
   const publications: Discovered[] = []
   let before: string | undefined
@@ -220,12 +257,17 @@ async function discover(params: {
     for (let page = 0; page < MAX_SIGNATURE_PAGES; page += 1) {
       const opts: Record<string, unknown> = { limit: SIGNATURE_PAGE, commitment: 'finalized' }
       if (before) opts.before = before
+      if (params.untilSignature) opts.until = params.untilSignature
       const rows = (await rpcCall(params.rpcUrl, 'getSignaturesForAddress', [
-        params.publisher,
+        params.address,
         opts,
       ])) as Array<{ signature: string; err: unknown }>
       if (!Array.isArray(rows)) {
-        return { complete: false, publications, reasons: ['publishing-authority history was not a signature list'] }
+        return {
+          complete: false,
+          publications,
+          reasons: [`${params.historyLabel} history was not a signature list`],
+        }
       }
       if (rows.length === 0) return { complete: true, publications, reasons: [] }
       for (const row of rows) {
@@ -246,7 +288,7 @@ async function discover(params: {
           return {
             complete: false,
             publications,
-            reasons: ['a finalized publishing-authority signature was not readable'],
+            reasons: [`a finalized ${params.historyLabel} signature was not readable`],
           }
         }
         if (tx.meta?.err) continue
@@ -259,7 +301,7 @@ async function discover(params: {
           return {
             complete: false,
             publications,
-            reasons: ['a publishing-authority transaction was not finalized'],
+            reasons: [`a ${params.historyLabel} transaction was not finalized`],
           }
         }
         if (!confirmation) {
@@ -295,8 +337,61 @@ async function discover(params: {
   return {
     complete: false,
     publications,
-    reasons: ['publishing-authority history exceeded the scan limit'],
+    reasons: [`${params.historyLabel} history exceeded the scan limit`],
   }
+}
+
+function mergeHistory(
+  left: { complete: boolean; publications: Discovered[]; reasons: string[] },
+  right: { complete: boolean; publications: Discovered[]; reasons: string[] }
+) {
+  const bySignature = new Map<string, Discovered>()
+  for (const row of [...left.publications, ...right.publications]) {
+    bySignature.set(row.signature, row)
+  }
+  return {
+    complete: left.complete && right.complete,
+    publications: Array.from(bySignature.values()),
+    reasons: [...left.reasons, ...right.reasons],
+  }
+}
+
+async function discover(params: {
+  rpcUrl: string
+  publisher: string
+  network: string
+  cycleDay: string
+  lookupAddress?: string | null
+  afterSignature?: string | null
+}): Promise<{ complete: boolean; publications: Discovered[]; reasons: string[] }> {
+  if (params.lookupAddress) {
+    const lookup = await scanHistory({
+      rpcUrl: params.rpcUrl,
+      address: params.lookupAddress,
+      publisher: params.publisher,
+      network: params.network,
+      cycleDay: params.cycleDay,
+      historyLabel: 'cycle lookup',
+    })
+    const later = await scanHistory({
+      rpcUrl: params.rpcUrl,
+      address: params.publisher,
+      publisher: params.publisher,
+      network: params.network,
+      cycleDay: params.cycleDay,
+      historyLabel: 'publishing-authority',
+      untilSignature: params.afterSignature || null,
+    })
+    return mergeHistory(lookup, later)
+  }
+  return scanHistory({
+    rpcUrl: params.rpcUrl,
+    address: params.publisher,
+    publisher: params.publisher,
+    network: params.network,
+    cycleDay: params.cycleDay,
+    historyLabel: 'publishing-authority',
+  })
 }
 
 function analyze(publications: Discovered[], cycleDay: string) {
@@ -502,11 +597,17 @@ export async function verifyCycleBundleInBrowser(params: {
   }
   if (reasons.length) return finish('invalid', reasons, binding)
 
+  const lookupAddress = await cycleLookupAddress(
+    params.expectedNetwork,
+    String(bundle.cycleDay || '')
+  )
   const history = await discover({
     rpcUrl: params.rpcUrl,
     publisher: params.expectedPublisher,
     network: params.expectedNetwork,
     cycleDay: String(bundle.cycleDay || ''),
+    lookupAddress: accountKeys(tx).includes(lookupAddress) ? lookupAddress : null,
+    afterSignature: accountKeys(tx).includes(lookupAddress) ? String(bundle.signature || '') : null,
   })
   const analysis = analyze(history.publications, String(bundle.cycleDay || ''))
   const discovered = history.publications.map(({ memo: _memo, ...row }) => row)

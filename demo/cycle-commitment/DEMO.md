@@ -14,7 +14,7 @@ Synthetic devnet capital only. This is not a live money cycle.
 
 ## Screenshots
 
-Desktop and mobile captures of the principal states are in `demo/cycle-commitment/screenshots/`.
+Desktop and mobile captures of the principal states are in `demo/cycle-commitment/screenshots/`. The corrected statement captures are `07-corrected-desktop.png` and `07-corrected-mobile.png`.
 
 ## Independent commands
 

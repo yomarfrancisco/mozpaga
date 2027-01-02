@@ -770,6 +770,25 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "adjustmentsUnits": "0",
     "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   },
+  "presentation": {
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "unusedUnits": "5000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "changeFromPreviousStatement": null,
+    "reconciles": true,
+    "reconciliation": {
+      "unusedEqualsCommittedMinusDeployed": true,
+      "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+      "earningsIncludeChangeFromPrevious": true
+    }
+  },
   "publication": "finalized",
   "signature": "DEVNET_SIGNATURE",
   "explorerUrl": "https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet",
@@ -799,6 +818,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `revision` | number | optional | Statement revision. Default: latest. |
 | `latestRevision` | number | optional | Highest published or snapshotted revision for this cycle. |
 | `statement` | object | optional | Provider capital statement. Amounts are integer micro-USDC. |
+| `presentation` | object | optional | Display amounts for the current statement. On a correction, changeFromPreviousStatement shows previous earnings, revised earnings, and the change already included in those revised earnings. |
 | `publication` | string | optional | Publication state: pending, publishing, finalized, or failed. |
 | `signature` | string \| null | optional | Wallet signature of message. |
 | `explorerUrl` | string \| null | optional | Solana explorer link for the publication transaction. |
@@ -922,7 +942,26 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
     "merklePath": [],
     "publication": "finalized"
   },
-  "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result."
+  "presentation": {
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "unusedUnits": "5000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "changeFromPreviousStatement": null,
+    "reconciles": true,
+    "reconciliation": {
+      "unusedEqualsCommittedMinusDeployed": true,
+      "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+      "earningsIncludeChangeFromPrevious": true
+    }
+  },
+  "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result."
 }
 ```
 
@@ -932,6 +971,7 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 |---|---|---|---|
 | `ok` | boolean | optional | True when the call succeeded. |
 | `bundle` | object | optional | Self-contained verification bundle for this provider. |
+| `presentation` | object | optional | Display amounts for the current statement. On a correction, changeFromPreviousStatement shows previous earnings, revised earnings, and the change already included in those revised earnings. |
 | `note` | string | optional | Handler note for this response. Read it with the payload. |
 
 #### Errors

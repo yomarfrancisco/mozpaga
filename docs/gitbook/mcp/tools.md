@@ -1681,7 +1681,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_cycle_statement
 
-This provider’s closed-cycle capital statement. Other providers’ statements are not returned.
+This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. Presentation separates current amounts from any change from the previous statement. Other providers’ statements are not returned.
 
 - **Scope:** `vault.allocate`
 - **REST equivalent:** `GET /api/vault/rest/v1/cycles/{cycleDay}/statement`
@@ -1730,7 +1730,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revision\": 1,\n  \"latestRevision\": 1,\n  \"statement\": {\n    \"schema\": \"paga.cycle.statement.v1\",\n    \"version\": 1,\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"currency\": \"USDC\",\n    \"decimals\": 6,\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"feesAndDeductionsUnits\": \"0\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"adjustmentsUnits\": \"0\",\n    \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n  },\n  \"publication\": \"finalized\",\n  \"signature\": \"DEVNET_SIGNATURE\",\n  \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n  \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousRoot\": null,\n  \"publisher\": \"PUBLISHER_AUTHORITY\",\n  \"network\": \"devnet\",\n  \"history\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"correctionReason\": null\n    }\n  ]\n}"
+        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revision\": 1,\n  \"latestRevision\": 1,\n  \"statement\": {\n    \"schema\": \"paga.cycle.statement.v1\",\n    \"version\": 1,\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"currency\": \"USDC\",\n    \"decimals\": 6,\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"feesAndDeductionsUnits\": \"0\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"adjustmentsUnits\": \"0\",\n    \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n  },\n  \"presentation\": {\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"unusedUnits\": \"5000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"changeFromPreviousStatement\": null,\n    \"reconciles\": true,\n    \"reconciliation\": {\n      \"unusedEqualsCommittedMinusDeployed\": true,\n      \"closingEqualsOpeningPlusEarningsMinusWithdrawals\": true,\n      \"earningsIncludeChangeFromPrevious\": true\n    }\n  },\n  \"publication\": \"finalized\",\n  \"signature\": \"DEVNET_SIGNATURE\",\n  \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n  \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousRoot\": null,\n  \"publisher\": \"PUBLISHER_AUTHORITY\",\n  \"network\": \"devnet\",\n  \"history\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"correctionReason\": null\n    }\n  ]\n}"
       }
     ],
     "isError": false,
@@ -1758,6 +1758,25 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "outstandingUnits": "0",
         "adjustmentsUnits": "0",
         "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "presentation": {
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "unusedUnits": "5000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "changeFromPreviousStatement": null,
+        "reconciles": true,
+        "reconciliation": {
+          "unusedEqualsCommittedMinusDeployed": true,
+          "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+          "earningsIncludeChangeFromPrevious": true
+        }
       },
       "publication": "finalized",
       "signature": "DEVNET_SIGNATURE",
@@ -1789,7 +1808,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
 ```
 ## get_cycle_statement_proof
 
-Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement.
+Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC. Discover later revisions from the cycle lookup address when present, otherwise from the publishing authority. Supply the binding secret retained before settlement.
 
 - **Scope:** `vault.allocate`
 - **REST equivalent:** `GET /api/vault/rest/v1/cycles/{cycleDay}/proof`
@@ -1838,7 +1857,7 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"ok\": true,\n  \"bundle\": {\n    \"schema\": \"paga.cycle.statement.bundle.v1\",\n    \"version\": 1,\n    \"network\": \"devnet\",\n    \"genesisHash\": \"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG\",\n    \"publisher\": \"PUBLISHER_AUTHORITY\",\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"previousRoot\": null,\n    \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"signature\": \"DEVNET_SIGNATURE\",\n    \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n    \"statement\": {\n      \"schema\": \"paga.cycle.statement.v1\",\n      \"version\": 1,\n      \"cycleDay\": \"2026-12-21\",\n      \"revision\": 1,\n      \"currency\": \"USDC\",\n      \"decimals\": 6,\n      \"openingCapitalUnits\": \"8000000000\",\n      \"committedUnits\": \"8000000000\",\n      \"deployedUnits\": \"3000000000\",\n      \"capitalReturnedUnits\": \"3000000000\",\n      \"realisedMarginUnits\": \"42857143\",\n      \"contractualShareUnits\": \"17142857\",\n      \"feesAndDeductionsUnits\": \"0\",\n      \"withdrawalsUnits\": \"0\",\n      \"closingCapitalUnits\": \"8017142857\",\n      \"outstandingUnits\": \"0\",\n      \"adjustmentsUnits\": \"0\",\n      \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n    },\n    \"blindingHex\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"merklePath\": [],\n    \"publication\": \"finalized\"\n  },\n  \"note\": \"Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result.\"\n}"
+        "text": "{\n  \"ok\": true,\n  \"bundle\": {\n    \"schema\": \"paga.cycle.statement.bundle.v1\",\n    \"version\": 1,\n    \"network\": \"devnet\",\n    \"genesisHash\": \"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG\",\n    \"publisher\": \"PUBLISHER_AUTHORITY\",\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"previousRoot\": null,\n    \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"signature\": \"DEVNET_SIGNATURE\",\n    \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n    \"statement\": {\n      \"schema\": \"paga.cycle.statement.v1\",\n      \"version\": 1,\n      \"cycleDay\": \"2026-12-21\",\n      \"revision\": 1,\n      \"currency\": \"USDC\",\n      \"decimals\": 6,\n      \"openingCapitalUnits\": \"8000000000\",\n      \"committedUnits\": \"8000000000\",\n      \"deployedUnits\": \"3000000000\",\n      \"capitalReturnedUnits\": \"3000000000\",\n      \"realisedMarginUnits\": \"42857143\",\n      \"contractualShareUnits\": \"17142857\",\n      \"feesAndDeductionsUnits\": \"0\",\n      \"withdrawalsUnits\": \"0\",\n      \"closingCapitalUnits\": \"8017142857\",\n      \"outstandingUnits\": \"0\",\n      \"adjustmentsUnits\": \"0\",\n      \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n    },\n    \"blindingHex\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"merklePath\": [],\n    \"publication\": \"finalized\"\n  },\n  \"presentation\": {\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"unusedUnits\": \"5000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"changeFromPreviousStatement\": null,\n    \"reconciles\": true,\n    \"reconciliation\": {\n      \"unusedEqualsCommittedMinusDeployed\": true,\n      \"closingEqualsOpeningPlusEarningsMinusWithdrawals\": true,\n      \"earningsIncludeChangeFromPrevious\": true\n    }\n  },\n  \"note\": \"Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result.\"\n}"
       }
     ],
     "isError": false,
@@ -1880,7 +1899,26 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
         "merklePath": [],
         "publication": "finalized"
       },
-      "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Do not trust a PAGA verification result."
+      "presentation": {
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "unusedUnits": "5000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "changeFromPreviousStatement": null,
+        "reconciles": true,
+        "reconciliation": {
+          "unusedEqualsCommittedMinusDeployed": true,
+          "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+          "earningsIncludeChangeFromPrevious": true
+        }
+      },
+      "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result."
     },
     "_meta": {
       "httpStatus": 200,

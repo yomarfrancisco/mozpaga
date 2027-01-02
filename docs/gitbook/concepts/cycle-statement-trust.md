@@ -15,7 +15,7 @@ If verification returns `current` or `superseded`, the chosen RPC showed that:
 - the memo names the cycle, revision, Merkle root, and previous root
 - the provider’s opened statement is included in that root
 - the opened statement matches the secret the provider retained for that cycle
-- later revisions, if any, were discovered from the publishing authority’s history
+- later revisions, if any, were discovered from the cycle lookup address when the publication includes that account, otherwise from the publishing authority’s history
 
 `superseded` means a later finalised revision names the earlier root. `conflict` means the checked history contains incompatible publications. `inconclusive` means the evidence is incomplete.
 
@@ -26,7 +26,9 @@ If verification returns `current` or `superseded`, the chosen RPC showed that:
 - the expected publishing authority and network
 - an independently chosen Solana RPC
 
-Without the binding secret, another provider’s otherwise valid statement cannot be distinguished as a substitution. Without a complete view of the publishing authority’s history, a statement must not be treated as current.
+Without the binding secret, another provider’s otherwise valid statement cannot be distinguished as a substitution. Without a complete view of the relevant publication history, a statement must not be treated as current.
+
+The cycle lookup address is derived from the public network and cycle day. It does not contain provider identity, wallet addresses, or amounts. A publication that includes that account can be found from that address. The verifier also reads publishing-authority signatures after the original transaction, so a later memo that omitted the lookup account is still found.
 
 ## What PAGA can still misreport or omit
 
@@ -53,7 +55,9 @@ This review does not introduce Squads.
 
 ## What would require a Solana program
 
-A Solana program would be required to enforce publication rules on chain, such as rejecting a revision that does not name the previous root, or requiring a multisig before a memo is accepted as a cycle commitment. Memo publication alone records what the publishing authority signed. It does not execute those rules.
+A Solana program would be required to enforce publication rules on chain, such as rejecting a revision that does not name the previous root, requiring the cycle lookup account, or requiring a multisig before a memo is accepted as a cycle commitment. Memo publication alone records what the publishing authority signed. It does not execute those rules.
+
+Cycle lookup addresses make revision discovery efficient for publications that include the lookup account. They do not make an untagged memo impossible. The verifier therefore also reads publishing-authority signatures after the original transaction. A program would be required to make the lookup account mandatory, to keep canonical revision state, and to avoid reading later publishing-authority history as volume grows. This review does not introduce that program. Incomplete history still never produces a `current` result.
 
 ## Publication costs
 

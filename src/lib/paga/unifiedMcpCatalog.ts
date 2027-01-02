@@ -167,7 +167,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
   {
     name: 'get_cycle_statement',
     description:
-      'This provider’s closed-cycle capital statement. Other providers’ statements are not returned.',
+      'This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. Presentation separates current amounts from any change from the previous statement. Other providers’ statements are not returned.',
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: {
       type: 'object',
@@ -181,7 +181,7 @@ export const VAULT_ALLOCATE_TOOLS: McpToolDef[] = [
   {
     name: 'get_cycle_statement_proof',
     description:
-      'Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC and discover later revisions from the publishing authority. Supply the binding secret retained before settlement.',
+      'Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC. Discover later revisions from the cycle lookup address when present, otherwise from the publishing authority. Supply the binding secret retained before settlement.',
     scope: SCOPE_VAULT_ALLOCATE,
     inputSchema: {
       type: 'object',

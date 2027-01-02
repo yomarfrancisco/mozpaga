@@ -302,7 +302,20 @@ const BY_NAME: Record<string, string> = {
   withdrawalsUnits: 'Withdrawals. Unit: micro-USDC.',
   closingCapitalUnits: 'Closing capital. Unit: micro-USDC.',
   outstandingUnits: 'Outstanding obligations. Unit: micro-USDC.',
-  adjustmentsUnits: 'Adjustments. Unit: micro-USDC.',
+  adjustmentsUnits:
+    'Committed compatibility field for the earnings change from the previous statement. Already included in provider earnings and closing capital. Unit: micro-USDC.',
+  presentation:
+    'Display amounts for the current statement. On a correction, changeFromPreviousStatement shows previous earnings, revised earnings, and the change already included in those revised earnings.',
+  changeFromPreviousStatement:
+    'Previous earnings, revised earnings, and the change from the previous statement. The change is already included in current provider earnings.',
+  unusedUnits: 'Committed capital minus deployed capital. Unit: micro-USDC.',
+  reconciles: 'True when the displayed integer micro-USDC amounts reconcile without double counting.',
+  reconciliation: 'Integer micro-USDC checks for the displayed statement amounts.',
+  unusedEqualsCommittedMinusDeployed: 'True when unused capital equals committed capital minus deployed capital.',
+  closingEqualsOpeningPlusEarningsMinusWithdrawals:
+    'True when closing capital equals opening capital plus provider earnings, minus withdrawals.',
+  earningsIncludeChangeFromPrevious:
+    'True when revised provider earnings already include the change from the previous statement.',
   providerBindingCommitment:
     '32-byte lowercase hex commitment to the secret this provider retained before settlement.',
   commitmentHex: '32-byte lowercase hex commitment to the provider-retained secret.',

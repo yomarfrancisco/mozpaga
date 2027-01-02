@@ -124,12 +124,17 @@ export function buildMemoTransaction(params: {
   publisher: PublisherKeypair
   recentBlockhash: string
   memo: string
+  lookupAddress?: string | null
 }): { raw: Buffer; signature: string } {
   const publisher = Buffer.from(bs58.decode(params.publisher.publicKey))
   const memoProgram = Buffer.from(bs58.decode(MEMO_PROGRAM_ID))
   const blockhash = Buffer.from(bs58.decode(params.recentBlockhash))
+  const lookup = params.lookupAddress ? Buffer.from(bs58.decode(params.lookupAddress)) : null
   if (publisher.length !== 32 || memoProgram.length !== 32 || blockhash.length !== 32) {
     throw new Error('invalid Solana public key or blockhash')
+  }
+  if (lookup && lookup.length !== 32) {
+    throw new Error('invalid cycle lookup address')
   }
   const memoBytes = Buffer.from(params.memo, 'utf8')
   if (memoBytes.length === 0 || memoBytes.length > 566) {
@@ -139,12 +144,14 @@ export function buildMemoTransaction(params: {
   const header = Buffer.from([
     1, // numRequiredSignatures
     0, // numReadonlySignedAccounts
-    1, // numReadonlyUnsignedAccounts (memo program)
+    lookup ? 2 : 1, // memo program, plus optional cycle lookup account
   ])
-  const accountKeys = Buffer.concat([publisher, memoProgram])
+  const accountKeys = lookup
+    ? Buffer.concat([publisher, lookup, memoProgram])
+    : Buffer.concat([publisher, memoProgram])
   const ixAccounts = Buffer.from([0]) // publisher signer
   const instruction = Buffer.concat([
-    Buffer.from([1]), // programIdIndex
+    Buffer.from([lookup ? 2 : 1]), // programIdIndex
     encodeCompactU16(1),
     ixAccounts,
     encodeCompactU16(memoBytes.length),
@@ -152,7 +159,7 @@ export function buildMemoTransaction(params: {
   ])
   const message = Buffer.concat([
     header,
-    encodeCompactU16(2),
+    encodeCompactU16(lookup ? 3 : 2),
     accountKeys,
     blockhash,
     encodeCompactU16(1),
@@ -167,6 +174,7 @@ export async function sendMemoTransaction(params: {
   rpc: SolanaRpc
   publisher: PublisherKeypair
   memo: string
+  lookupAddress?: string | null
 }): Promise<{ signature: string }> {
   const latest = await params.rpc<{ value: { blockhash: string } }>('getLatestBlockhash', [
     { commitment: 'confirmed' },
@@ -175,6 +183,7 @@ export async function sendMemoTransaction(params: {
     publisher: params.publisher,
     recentBlockhash: latest.value.blockhash,
     memo: params.memo,
+    lookupAddress: params.lookupAddress,
   })
   const signature = await params.rpc<string>('sendTransaction', [
     built.raw.toString('base64'),
@@ -208,6 +217,7 @@ export type FetchedMemoTx = {
   err: unknown
   confirmationStatus: string | null
   feePayer: string
+  accountKeys: string[]
   memos: string[]
   parsedMemo: CycleMemo | null
 }
@@ -270,6 +280,7 @@ export async function fetchMemoTransaction(params: {
     err: tx.meta?.err ?? null,
     confirmationStatus: statuses.value[0]?.confirmationStatus || null,
     feePayer: keys[0] || '',
+    accountKeys: keys,
     memos,
     parsedMemo,
   }

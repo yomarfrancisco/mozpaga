@@ -237,6 +237,7 @@ const success: Record<string, Schema> = {
       revision: { type: 'number' },
       latestRevision: { type: 'number' },
       statement: { type: 'object', additionalProperties: true },
+      presentation: { type: 'object', additionalProperties: true },
       publication: { type: 'string' },
       signature: { type: ['string', 'null'] },
       explorerUrl: { type: ['string', 'null'] },
@@ -253,6 +254,7 @@ const success: Record<string, Schema> = {
     properties: {
       ok: { type: 'boolean' },
       bundle: { type: 'object', additionalProperties: true },
+      presentation: { type: 'object', additionalProperties: true },
       note: { type: 'string' },
     },
   },

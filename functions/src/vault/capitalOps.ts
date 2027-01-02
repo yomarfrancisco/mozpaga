@@ -29,6 +29,7 @@ import {
 import {
   recordCycleCloseSafe,
   recordCycleOpenings,
+  recordSettleIntentSafe,
   snapshotSettledCycleSafe,
 } from './cycleCommitmentOps'
 
@@ -703,6 +704,7 @@ export async function capitalSettleCycle(params: {
 
   if (!rewardsPending) {
     try {
+      await recordSettleIntentSafe(cycleDay)
       await recordCycleCloseSafe(cycleDay)
     } catch (err) {
       functions.logger.warn('[cycleCommitment] cycle-close record after settle failed', err)
@@ -837,6 +839,7 @@ export async function capitalPayPendingRewards(params: {
   )
 
   try {
+    await recordSettleIntentSafe(cycleDay)
     await recordCycleCloseSafe(cycleDay)
   } catch (err) {
     functions.logger.warn('[cycleCommitment] cycle-close record after rewards failed', err)

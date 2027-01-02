@@ -2,8 +2,11 @@
  * Independent verification of a provider cycle-statement bundle.
  * Talks only to a caller-chosen Solana RPC. Does not call PAGA.
  *
- * Correction discovery scans the publishing authority's finalized history.
- * A statement is never reported as current when that history is incomplete.
+ * Correction discovery uses the cycle lookup address when the publication
+ * includes it, then checks publishing-authority signatures after the original
+ * transaction so a later memo that omitted the lookup account cannot hide.
+ * Legacy publications without the lookup account still scan publishing-authority
+ * history. A statement is never reported as current when that history is incomplete.
  */
 import {
   CYCLE_BUNDLE_SCHEMA,
@@ -27,6 +30,7 @@ import {
   type SolanaNetwork,
   type SolanaRpc,
 } from './solanaMemo'
+import { cycleLookupAddress } from './cycleLookup'
 
 export type StatementStatus =
   | 'current'
@@ -116,11 +120,14 @@ function checkBinding(params: {
   }
 }
 
-export async function discoverCyclePublications(params: {
+async function scanPublicationHistory(params: {
   rpc: SolanaRpc
+  address: string
   publisher: string
   network: SolanaNetwork
   cycleDay: string
+  historyLabel: string
+  untilSignature?: string | null
 }): Promise<ChainHistory> {
   const reasons: string[] = []
   const publications: DiscoveredPublication[] = []
@@ -129,19 +136,25 @@ export async function discoverCyclePublications(params: {
 
   try {
     for (let page = 0; page < MAX_SIGNATURE_PAGES; page += 1) {
-      const opts: { limit: number; commitment: 'finalized'; before?: string } = {
+      const opts: {
+        limit: number
+        commitment: 'finalized'
+        before?: string
+        until?: string
+      } = {
         limit: SIGNATURE_PAGE,
         commitment: 'finalized',
       }
       if (before) opts.before = before
+      if (params.untilSignature) opts.until = params.untilSignature
       const rows = await params.rpc<
         Array<{ signature: string; err: unknown; confirmationStatus?: string | null }>
-      >('getSignaturesForAddress', [params.publisher, opts])
+      >('getSignaturesForAddress', [params.address, opts])
       if (!Array.isArray(rows)) {
         return {
           complete: false,
           publications,
-          reasons: ['publishing-authority history was not a signature list'],
+          reasons: [`${params.historyLabel} history was not a signature list`],
         }
       }
       if (rows.length === 0) {
@@ -168,7 +181,7 @@ export async function discoverCyclePublications(params: {
           return {
             complete: false,
             publications,
-            reasons: ['a finalized publishing-authority signature was not readable'],
+            reasons: [`a finalized ${params.historyLabel} signature was not readable`],
           }
         }
         if (fetched.err) continue
@@ -176,7 +189,7 @@ export async function discoverCyclePublications(params: {
           return {
             complete: false,
             publications,
-            reasons: ['a publishing-authority transaction was not finalized'],
+            reasons: [`a ${params.historyLabel} transaction was not finalized`],
           }
         }
         if (fetched.feePayer !== params.publisher) continue
@@ -209,9 +222,59 @@ export async function discoverCyclePublications(params: {
   }
 
   if (!complete) {
-    reasons.push('publishing-authority history exceeded the scan limit')
+    reasons.push(`${params.historyLabel} history exceeded the scan limit`)
   }
   return { complete, publications, reasons }
+}
+
+function mergeHistories(left: ChainHistory, right: ChainHistory): ChainHistory {
+  const bySignature = new Map<string, DiscoveredPublication>()
+  for (const row of [...left.publications, ...right.publications]) {
+    bySignature.set(row.signature, row)
+  }
+  return {
+    complete: left.complete && right.complete,
+    publications: [...bySignature.values()],
+    reasons: [...left.reasons, ...right.reasons],
+  }
+}
+
+export async function discoverCyclePublications(params: {
+  rpc: SolanaRpc
+  publisher: string
+  network: SolanaNetwork
+  cycleDay: string
+  lookupAddress?: string | null
+  afterSignature?: string | null
+}): Promise<ChainHistory> {
+  if (params.lookupAddress) {
+    const lookup = await scanPublicationHistory({
+      rpc: params.rpc,
+      address: params.lookupAddress,
+      publisher: params.publisher,
+      network: params.network,
+      cycleDay: params.cycleDay,
+      historyLabel: 'cycle lookup',
+    })
+    const later = await scanPublicationHistory({
+      rpc: params.rpc,
+      address: params.publisher,
+      publisher: params.publisher,
+      network: params.network,
+      cycleDay: params.cycleDay,
+      historyLabel: 'publishing-authority',
+      untilSignature: params.afterSignature || null,
+    })
+    return mergeHistories(lookup, later)
+  }
+  return scanPublicationHistory({
+    rpc: params.rpc,
+    address: params.publisher,
+    publisher: params.publisher,
+    network: params.network,
+    cycleDay: params.cycleDay,
+    historyLabel: 'publishing-authority',
+  })
 }
 
 function analyzeHistory(history: ChainHistory, cycleDay: string): {
@@ -449,11 +512,15 @@ export async function verifyStatementBundle(params: {
     }
   }
 
+  const lookupAddress = cycleLookupAddress(params.expectedNetwork, bundle.cycleDay)
+  const usedLookup = Boolean(fetched.accountKeys?.includes(lookupAddress))
   const history = await discoverCyclePublications({
     rpc,
     publisher: params.expectedPublisher,
     network: params.expectedNetwork,
     cycleDay: bundle.cycleDay,
+    lookupAddress: usedLookup ? lookupAddress : null,
+    afterSignature: usedLookup ? bundle.signature : null,
   })
   const analysis = analyzeHistory(history, bundle.cycleDay)
   const discovered = history.publications

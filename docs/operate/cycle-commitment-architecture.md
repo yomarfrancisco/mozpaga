@@ -58,8 +58,41 @@ A later withdrawal after the sealed cutoff belongs to later balances. The sealed
 
 ## Corrections
 
-A finalised revision is never overwritten. An admin correction writes revision `n+1` from the sealed statements, records the share delta as an adjustment, and publishes a new memo that names the previous root. A provider holding only the original bundle discovers that correction from Solana.
+A finalised revision is never overwritten. An admin correction writes revision `n+1` from the sealed statements, records the share delta in the committed `adjustmentsUnits` field, and publishes a new memo that names the previous root. Revised provider earnings and closing capital already include that change. The proof page and API presentation label it **Change from previous statement**. A provider holding only the original bundle discovers that correction from Solana.
+
+## Independent revision discovery
+
+A verifier that only scans the publishing authority’s history must read every later publication by that authority. That is acceptable for the current devnet demonstration and becomes slower as publication volume grows.
+
+The chosen Memo-compatible approach is a cycle lookup address:
+
+```text
+base58(SHA-256("paga.cycle.lookup.v1|<network>|<cycleDay>"))
+```
+
+New publications include that address as a readonly unsigned account. The address contains only the public network and cycle day. It does not contain provider identity, wallets, or amounts. A verifier holding the original bundle can then:
+
+1. Confirm the original transaction.
+2. Read signatures for the cycle lookup address.
+3. Read publishing-authority signatures after the original transaction, so a later memo that omitted the lookup account is still found.
+4. Report `inconclusive` if either history is incomplete.
+
+Legacy publications that do not include the lookup account, including the 2026-12-29 demonstration proofs, still scan the publishing authority’s history.
+
+| Approach | Verification cost | Trust | Privacy | Conflict detection | Scale |
+|---|---|---|---|---|---|
+| Publishing-authority history scan | Grows with every publication by that authority | Only the chosen RPC | Cycle day is already public in the memo | Finds tagged and untagged memos in the scanned window | Weak once history exceeds the scan limit |
+| Cycle lookup address plus later publisher scan | Lookup cost grows with revisions of that cycle. Later publisher signatures are still read so an untagged correction cannot hide | Only the chosen RPC | Lookup address reveals only network and cycle day | Finds lookup-tagged revisions and later untagged memos | Strong for a recent statement. An old statement still reads later publisher signatures |
+| PAGA-operated indexer | Low | Requires trusting PAGA or that indexer | Depends on the indexer | Only as complete as the indexer | Easy, but not independent |
+| Independent third-party indexer | Low if the indexer is available | Requires trusting that indexer unless the client rechecks every cited transaction | Depends on the indexer | Same as the indexer | Useful as a hint, not as the source of truth |
+| Minimal Solana program holding canonical revision state | One or a few account reads | Program rules, plus the chosen RPC | Can store only cycle, revision, and root | Can reject a second root for the same revision | Strongest long-term authority |
+
+A PAGA database or PAGA indexer is not used for verification.
+
+A Solana program is not required for the current Memo demonstration. It would become necessary if publication volume makes the later publishing-authority scan too expensive, or if lookup inclusion must be mandatory so an untagged memo cannot exist. The minimal program for later review would store, per network and cycle day, the latest revision, Merkle root, and previous root; accept an update only from the publishing authority; reject a revision that does not name the previous root; and require the cycle lookup account. This review does not introduce that program.
+
+Incomplete lookup history, incomplete later publisher history, an unavailable RPC, or a scan that hits the page limit never produces `current`.
 
 ## Publication safety
 
-`capitalSettleCycle` and pending-reward payment await the cycle-close record, then start snapshotting without awaiting Solana. Failures are logged and do not fail settlement. The publisher retries queued and failed jobs, reclaims a job left `running` after a worker restart, and reconciles settled cycles whose commitment was never written.
+`capitalSettleCycle` and pending-reward payment write a durable settle intent, await the cycle-close record, then start snapshotting without awaiting Solana. Failures are logged and do not fail settlement. The publisher retries queued and failed jobs, reclaims a job left `running` after a worker restart, and walks settled cycles in pages of 40 with a durable cursor. Successfully published cycles are skipped. Missing snapshots, unresolved accounting inputs, failed publications, stale pending commitments, and unrecoverable closes are written to `vaultCycleCommitmentOps/status`.

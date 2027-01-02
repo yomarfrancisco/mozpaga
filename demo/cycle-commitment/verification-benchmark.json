@@ -1,0 +1,179 @@
+{
+  "kind": "cycle-verification-scalability",
+  "actual": [
+    {
+      "size": 100,
+      "mode": "publisher-scan",
+      "target": "latest-publication",
+      "rpcCalls": 201,
+      "getSignaturesForAddress": 1,
+      "getTransaction": 100,
+      "getSignatureStatuses": 100,
+      "ms": 1.265,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 100,
+      "mode": "lookup-plus-later-publisher",
+      "target": "latest-publication",
+      "rpcCalls": 4,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1,
+      "getSignatureStatuses": 1,
+      "ms": 0.092,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 100,
+      "mode": "lookup-plus-later-publisher",
+      "target": "oldest-publication",
+      "rpcCalls": 202,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 100,
+      "getSignatureStatuses": 100,
+      "ms": 0.596,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 1000,
+      "mode": "publisher-scan",
+      "target": "latest-publication",
+      "rpcCalls": 2002,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1000,
+      "getSignatureStatuses": 1000,
+      "ms": 2.923,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 1000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "latest-publication",
+      "rpcCalls": 4,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1,
+      "getSignatureStatuses": 1,
+      "ms": 0.144,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 1000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "oldest-publication",
+      "rpcCalls": 2002,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1000,
+      "getSignatureStatuses": 1000,
+      "ms": 2.206,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 10000,
+      "mode": "publisher-scan",
+      "target": "latest-publication",
+      "rpcCalls": 20011,
+      "getSignaturesForAddress": 11,
+      "getTransaction": 10000,
+      "getSignatureStatuses": 10000,
+      "ms": 22.736,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 10000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "latest-publication",
+      "rpcCalls": 4,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1,
+      "getSignatureStatuses": 1,
+      "ms": 1.507,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 10000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "oldest-publication",
+      "rpcCalls": 20011,
+      "getSignaturesForAddress": 11,
+      "getTransaction": 10000,
+      "getSignatureStatuses": 10000,
+      "ms": 31.019,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 100000,
+      "mode": "publisher-scan",
+      "target": "latest-publication",
+      "rpcCalls": 40020,
+      "getSignaturesForAddress": 20,
+      "getTransaction": 20000,
+      "getSignatureStatuses": 20000,
+      "ms": 79.534,
+      "complete": false,
+      "found": 1
+    },
+    {
+      "size": 100000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "latest-publication",
+      "rpcCalls": 4,
+      "getSignaturesForAddress": 2,
+      "getTransaction": 1,
+      "getSignatureStatuses": 1,
+      "ms": 13.295,
+      "complete": true,
+      "found": 1
+    },
+    {
+      "size": 100000,
+      "mode": "lookup-plus-later-publisher",
+      "target": "oldest-publication",
+      "rpcCalls": 40023,
+      "getSignaturesForAddress": 21,
+      "getTransaction": 20001,
+      "getSignatureStatuses": 20001,
+      "ms": 80.573,
+      "complete": false,
+      "found": 1
+    }
+  ],
+  "modelled": [
+    {
+      "size": 100,
+      "publisherScanRpcCalls": 202,
+      "lookupLatestRpcCalls": 4,
+      "lookupOldestLaterPublisherRpcCalls": 199,
+      "note": "Modelled getSignaturesForAddress pages plus getTransaction and getSignatureStatuses per fetched signature, capped by the 20-page scan limit. Authenticity checks outside discovery are excluded."
+    },
+    {
+      "size": 1000,
+      "publisherScanRpcCalls": 2002,
+      "lookupLatestRpcCalls": 4,
+      "lookupOldestLaterPublisherRpcCalls": 1999,
+      "note": "Modelled getSignaturesForAddress pages plus getTransaction and getSignatureStatuses per fetched signature, capped by the 20-page scan limit. Authenticity checks outside discovery are excluded."
+    },
+    {
+      "size": 10000,
+      "publisherScanRpcCalls": 20002,
+      "lookupLatestRpcCalls": 4,
+      "lookupOldestLaterPublisherRpcCalls": 20008,
+      "note": "Modelled getSignaturesForAddress pages plus getTransaction and getSignatureStatuses per fetched signature, capped by the 20-page scan limit. Authenticity checks outside discovery are excluded."
+    },
+    {
+      "size": 100000,
+      "publisherScanRpcCalls": 40001,
+      "lookupLatestRpcCalls": 4,
+      "lookupOldestLaterPublisherRpcCalls": 40020,
+      "note": "Modelled getSignaturesForAddress pages plus getTransaction and getSignatureStatuses per fetched signature, capped by the 20-page scan limit. Authenticity checks outside discovery are excluded."
+    }
+  ]
+}

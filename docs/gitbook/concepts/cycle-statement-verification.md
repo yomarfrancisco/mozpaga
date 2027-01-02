@@ -4,7 +4,7 @@ description: "How a capital provider verifies a closed-cycle statement against S
 
 # Cycle statement verification
 
-When a vault settlement cycle is fully settled, PAGA writes a sealed snapshot of each provider’s capital statement and publishes one Merkle root to Solana. The provider, or an autonomous agent, can reconstruct that commitment, check it against a Solana RPC of their choice, and discover later corrections from the publishing authority’s chain history.
+When a vault settlement cycle is fully settled, PAGA writes a sealed snapshot of each provider’s capital statement and publishes one Merkle root to Solana. The provider, or an autonomous agent, can reconstruct that commitment, check it against a Solana RPC of their choice, and discover later corrections from Solana.
 
 This is not proof of reserves, proof of bank settlement, or proof of accounting correctness. Solana shows what PAGA committed to, and whether a later correction superseded that commitment. See [Cycle statement trust boundaries](cycle-statement-trust.md).
 
@@ -25,8 +25,7 @@ Each provider statement records, in integer micro-USDC:
 | Realised margin | Vault-attributable margin, pro-rata to deployed capital |
 | Provider earnings | Existing 40% share of that vault margin |
 | Withdrawals | Withdrawals paid in the sealed cycle window, plus principal released by a queued redemption at settle |
-| Adjustments | Share delta from a later correction |
-| Closing capital | `suppliedUsdc` at the cycle-close cutoff |
+| Closing capital | Opening capital plus provider earnings, minus withdrawals, at the cycle-close cutoff. On a correction this already includes the revised earnings |
 | Outstanding capital | Pending withdrawals or redemption still open at the cutoff |
 
 Idle or undeployed capital earns nothing. That is the existing vault rule. Fees and deductions are zero because the vault ledger has no such provider charge.
@@ -80,7 +79,7 @@ node scripts/verify-cycle-statement.mjs \
   --binding-secret RETAINED_SECRET_HEX
 ```
 
-The verifier checks the publishing authority, network, successful finalization, Merkle inclusion, provider binding, and the publishing authority’s cycle history. It does not need a later bundle from PAGA.
+The verifier checks the publishing authority, network, successful finalization, Merkle inclusion, provider binding, and later revisions. If the publication includes the cycle lookup account, the verifier reads that cycle-specific address and also reads publishing-authority signatures after the original transaction. Earlier publications without that account are discovered from the publishing authority’s history. It does not need a later bundle from PAGA.
 {% endstep %}
 {% step %}
 ### Read the status
@@ -102,6 +101,8 @@ The same check is on the [proofs page](https://www.mozpaga.xyz/proofs/cycle). Th
 ## Corrections
 
 A finalised commitment is never overwritten. A correction is a new revision whose memo names the previous Merkle root. A provider holding only the original bundle can discover that later publication from Solana.
+
+The corrected statement shows the revised provider earnings and closing capital. The difference from the previous statement is labelled **Change from previous statement**. That change is already included in the revised earnings. It is not added again. The committed field `adjustmentsUnits` remains in the verification bundle so existing proofs stay valid.
 
 ## Reproduce the demonstration
 

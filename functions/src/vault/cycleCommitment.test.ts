@@ -33,6 +33,14 @@ import { cycleStartMsSast, withdrawalTotalsForCycle } from './cycleStatement'
 import { bundleFromStored } from './cycleCommitmentStore'
 import { verifyStatementBundle } from './cycleVerify'
 import { MEMO_PROGRAM_ID, type SolanaRpc } from './solanaMemo'
+import { cycleLookupAddress } from './cycleLookup'
+import { statementPresentation, statementReconciles } from './cycleStatementView'
+import {
+  claimCursor,
+  runReconcilePass,
+  selectReconcilePage,
+  type ReconcileCycle,
+} from './cycleReconcile'
 
 const NETWORK = 'devnet' as const
 const GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG'
@@ -754,5 +762,387 @@ describe('publication, verification, isolation, and corrections', () => {
       bindingSecretHex: PARTIAL_SECRET,
     })
     assert.equal(pending.status, 'inconclusive')
+  })
+})
+
+describe('corrected statement presentation', () => {
+  it('reconciles revision 1 and revision 2 without double counting the earnings change', async () => {
+    const first = demoStatements(100, 1).find((row) => row.uid === 'provider-partial')!.statement
+    const full = demoStatements(100, 1).find((row) => row.uid === 'provider-full')!.statement
+    assert.equal(statementReconciles(first).closingEqualsOpeningPlusEarningsMinusWithdrawals, true)
+    assert.equal(statementReconciles(full).closingEqualsOpeningPlusEarningsMinusWithdrawals, true)
+    assert.equal(first.adjustmentsUnits, '0')
+    const publisher = generatePublisherKeypair()
+    const store = new MemoryCycleStore()
+    await closeCycleSnapshot({
+      store,
+      accounting: runSyntheticClosedCycle({ revision: 1 }).accounting,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+    })
+    const revision = (await store.getRevision(DEMO_CYCLE_DAY, 1))!
+    await publishRevision({
+      store,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 1,
+      keypair: publisher,
+      rpc: mockRpc({
+        publisher: publisher.publicKey,
+        memo: encodeCycleMemo({
+          version: 1,
+          network: NETWORK,
+          cycleDay: DEMO_CYCLE_DAY,
+          revision: 1,
+          merkleRoot: revision.merkleRoot,
+          previousRoot: null,
+        }),
+        signature: '3'.repeat(64),
+      }),
+      network: NETWORK,
+    })
+    await correctCycleSnapshot({
+      store,
+      cycleDay: DEMO_CYCLE_DAY,
+      marginVaultUsdc: 120,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+      correctionReason: 'late evidence',
+    })
+    const second = (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 2))!.statement
+    const view = statementPresentation(second)
+    assert.equal(view.contractualShareUnits, '20571429')
+    assert.equal(view.closingCapitalUnits, '8020571429')
+    assert.equal(view.changeFromPreviousStatement?.previousEarningsUnits, '17142857')
+    assert.equal(view.changeFromPreviousStatement?.changeUnits, '3428572')
+    assert.equal(
+      BigInt(view.closingCapitalUnits),
+      BigInt(view.openingCapitalUnits) + BigInt(view.contractualShareUnits) - BigInt(view.withdrawalsUnits)
+    )
+    assert.notEqual(
+      BigInt(view.closingCapitalUnits),
+      BigInt(view.openingCapitalUnits) +
+        BigInt(view.contractualShareUnits) +
+        BigInt(view.changeFromPreviousStatement!.changeUnits)
+    )
+    assert.equal(view.reconciles, true)
+  })
+
+  it('reconciles a negative correction and a successive revision', () => {
+    const first = demoStatements(120, 1).find((row) => row.uid === 'provider-partial')!.statement
+    const lower = demoStatements(80, 2).find((row) => row.uid === 'provider-partial')!.statement
+    const later = demoStatements(100, 3).find((row) => row.uid === 'provider-partial')!.statement
+    const down = statementPresentation({
+      ...lower,
+      adjustmentsUnits: (
+        BigInt(lower.contractualShareUnits) - BigInt(first.contractualShareUnits)
+      ).toString(),
+    })
+    assert.ok(BigInt(down.changeFromPreviousStatement!.changeUnits) < 0n)
+    assert.equal(down.reconciles, true)
+    const up = statementPresentation({
+      ...later,
+      adjustmentsUnits: (
+        BigInt(later.contractualShareUnits) - BigInt(lower.contractualShareUnits)
+      ).toString(),
+    })
+    assert.equal(up.changeFromPreviousStatement?.previousEarningsUnits, lower.contractualShareUnits)
+    assert.equal(up.reconciles, true)
+    const unchanged = statementPresentation({ ...first, revision: 2, adjustmentsUnits: '0' })
+    assert.equal(unchanged.changeFromPreviousStatement?.changeUnits, '0')
+    assert.equal(unchanged.reconciles, true)
+    const withdrawn = {
+      ...first,
+      withdrawalsUnits: '1500000',
+      closingCapitalUnits: (
+        BigInt(first.openingCapitalUnits) +
+        BigInt(first.contractualShareUnits) -
+        1500000n
+      ).toString(),
+    }
+    assert.equal(statementReconciles(withdrawn).closingEqualsOpeningPlusEarningsMinusWithdrawals, true)
+    assert.equal(statementPresentation(withdrawn).reconciles, true)
+  })
+})
+
+describe('cycle lookup discovery', () => {
+  it('derives a public cycle lookup address that does not contain provider identity', () => {
+    const address = cycleLookupAddress('devnet', '2026-12-29')
+    assert.equal(address, cycleLookupAddress('devnet', '2026-12-29'))
+    assert.notEqual(address, cycleLookupAddress('devnet', '2026-12-28'))
+    assert.equal(address.includes('provider'), false)
+  })
+
+  it('discovers a lookup-tagged publication from the cycle lookup address', async () => {
+    const publisher = generatePublisherKeypair()
+    const store = new MemoryCycleStore()
+    await closeCycleSnapshot({
+      store,
+      accounting: runSyntheticClosedCycle().accounting,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+    })
+    const revision = (await store.getRevision(DEMO_CYCLE_DAY, 1))!
+    const memo = encodeCycleMemo({
+      version: 1,
+      network: NETWORK,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 1,
+      merkleRoot: revision.merkleRoot,
+      previousRoot: null,
+    })
+    const signature = 'b'.repeat(64)
+    const lookup = cycleLookupAddress(NETWORK, DEMO_CYCLE_DAY)
+    let publisherScans = 0
+    let lookupScans = 0
+    const rpc: SolanaRpc = async (method, rpcParams) => {
+      if (method === 'getGenesisHash') return GENESIS as never
+      if (method === 'getSignaturesForAddress') {
+        const address = String(rpcParams[0] || '')
+        if (address === publisher.publicKey) publisherScans += 1
+        if (address === lookup) lookupScans += 1
+        if (address !== lookup) return [] as never
+        return [{ signature, err: null }] as never
+      }
+      if (method === 'getSignatureStatuses') {
+        return { value: [{ confirmationStatus: 'finalized', err: null }] } as never
+      }
+      if (method === 'getTransaction') {
+        return {
+          slot: 1,
+          meta: { err: null, logMessages: [] },
+          transaction: {
+            message: {
+              accountKeys: [publisher.publicKey, lookup, MEMO_PROGRAM_ID],
+              instructions: [{ programId: MEMO_PROGRAM_ID, program: 'spl-memo', parsed: memo }],
+            },
+          },
+        } as never
+      }
+      throw new Error(`unexpected RPC ${method}`)
+    }
+    const bundle = bundleFromStored({
+      revision: { ...revision, publication: 'finalized', signature },
+      proof: (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 1))!,
+    })
+    const result = await verifyStatementBundle({
+      bundle,
+      rpcUrl: 'http://unused',
+      rpc,
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
+    })
+    assert.equal(result.status, 'current')
+    assert.ok(lookupScans > 0)
+    assert.ok(publisherScans > 0)
+  })
+
+  it('does not report current when a later untagged correction exists', async () => {
+    const publisher = generatePublisherKeypair()
+    const store = new MemoryCycleStore()
+    await closeCycleSnapshot({
+      store,
+      accounting: runSyntheticClosedCycle({ revision: 1 }).accounting,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+    })
+    const first = (await store.getRevision(DEMO_CYCLE_DAY, 1))!
+    await publishRevision({
+      store,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 1,
+      keypair: publisher,
+      rpc: mockRpc({
+        publisher: publisher.publicKey,
+        memo: encodeCycleMemo({
+          version: 1,
+          network: NETWORK,
+          cycleDay: DEMO_CYCLE_DAY,
+          revision: 1,
+          merkleRoot: first.merkleRoot,
+          previousRoot: null,
+        }),
+        signature: '1'.repeat(64),
+      }),
+      network: NETWORK,
+    })
+    const corrected = await correctCycleSnapshot({
+      store,
+      cycleDay: DEMO_CYCLE_DAY,
+      marginVaultUsdc: 120,
+      network: NETWORK,
+      publisher: publisher.publicKey,
+      correctionReason: 'late evidence',
+    })
+    const lookup = cycleLookupAddress(NETWORK, DEMO_CYCLE_DAY)
+    const r1Memo = encodeCycleMemo({
+      version: 1,
+      network: NETWORK,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 1,
+      merkleRoot: first.merkleRoot,
+      previousRoot: null,
+    })
+    const r2Memo = encodeCycleMemo({
+      version: 1,
+      network: NETWORK,
+      cycleDay: DEMO_CYCLE_DAY,
+      revision: 2,
+      merkleRoot: corrected.merkleRoot,
+      previousRoot: first.merkleRoot,
+    })
+    const r1Sig = '1'.repeat(64)
+    const r2Sig = '2'.repeat(64)
+    const rpc: SolanaRpc = async (method, rpcParams) => {
+      if (method === 'getGenesisHash') return GENESIS as never
+      if (method === 'getSignaturesForAddress') {
+        const address = String(rpcParams[0] || '')
+        const until = String((rpcParams[1] as { until?: string } | undefined)?.until || '')
+        if (address === lookup) return [{ signature: r1Sig, err: null }] as never
+        if (address === publisher.publicKey && until === r1Sig) {
+          return [{ signature: r2Sig, err: null }] as never
+        }
+        return [] as never
+      }
+      if (method === 'getSignatureStatuses') {
+        return { value: [{ confirmationStatus: 'finalized', err: null }] } as never
+      }
+      if (method === 'getTransaction') {
+        const signature = String(rpcParams[0] || '')
+        const later = signature === r2Sig
+        return {
+          slot: 1,
+          meta: { err: null, logMessages: [] },
+          transaction: {
+            message: {
+              accountKeys: later
+                ? [publisher.publicKey, MEMO_PROGRAM_ID]
+                : [publisher.publicKey, lookup, MEMO_PROGRAM_ID],
+              instructions: [
+                {
+                  programId: MEMO_PROGRAM_ID,
+                  program: 'spl-memo',
+                  parsed: later ? r2Memo : r1Memo,
+                },
+              ],
+            },
+          },
+        } as never
+      }
+      throw new Error(`unexpected RPC ${method}`)
+    }
+    const bundle = bundleFromStored({
+      revision: { ...first, publication: 'finalized', signature: r1Sig },
+      proof: (await store.getProof('provider-partial', DEMO_CYCLE_DAY, 1))!,
+    })
+    const result = await verifyStatementBundle({
+      bundle,
+      rpcUrl: 'http://unused',
+      rpc,
+      expectedPublisher: publisher.publicKey,
+      expectedNetwork: NETWORK,
+      bindingSecretHex: PARTIAL_SECRET,
+    })
+    assert.equal(result.status, 'superseded')
+  })
+})
+
+describe('durable reconciliation at scale', () => {
+  function cycleDay(index: number): string {
+    const date = new Date(Date.UTC(2024, 0, 1 + index))
+    return date.toISOString().slice(0, 10)
+  }
+
+  function syntheticHistory(count: number): ReconcileCycle[] {
+    return Array.from({ length: count }, (_, index) => {
+      const missing = index % 50 === 0
+      const unrecoverable = index % 125 === 0
+      const failed = index % 80 === 0
+      return {
+        cycleDay: cycleDay(index),
+        settled: true,
+        intentStatus: unrecoverable
+          ? 'unrecoverable'
+          : missing
+            ? 'needs_reconciliation'
+            : failed
+              ? 'publication_failed'
+              : 'published',
+        hasClose: !unrecoverable,
+        hasSnapshot: !missing && !unrecoverable,
+        publication: unrecoverable ? 'none' : failed ? 'failed' : missing ? 'none' : 'finalized',
+        recoverable: !unrecoverable,
+        unrecoverableReason: unrecoverable ? 'close cutoff no longer reconstructable' : null,
+        pendingSinceMs: Date.now() - 2 * 60 * 60 * 1000,
+      }
+    })
+  }
+
+  it('eventually considers every recoverable cycle across interrupted pages', async () => {
+    const cycles = syntheticHistory(1000)
+    const byDay = new Map(cycles.map((cycle) => [cycle.cycleDay, cycle]))
+    let cursor = { afterCycleDay: null as string | null, claimedAtMs: null as number | null, workerId: null as string | null }
+    const seen = new Set<string>()
+    const published = new Set<string>()
+    const unrecoverable = new Set<string>()
+    for (let run = 0; run < 40; run += 1) {
+      if (run === 7) {
+        const blocked = claimCursor(
+          { ...cursor, workerId: 'other', claimedAtMs: Date.now() },
+          'worker-a',
+          Date.now()
+        )
+        assert.equal(blocked, null)
+      }
+      const pass = await runReconcilePass({
+        cycles: [...byDay.values()],
+        cursor,
+        workerId: 'worker-a',
+        nowMs: Date.now(),
+        process: async (cycle) => {
+          seen.add(cycle.cycleDay)
+          if (!cycle.recoverable) {
+            unrecoverable.add(cycle.cycleDay)
+            return cycle
+          }
+          const next = {
+            ...cycle,
+            hasClose: true,
+            hasSnapshot: true,
+            publication: 'finalized' as const,
+            intentStatus: 'published' as const,
+          }
+          byDay.set(cycle.cycleDay, next)
+          published.add(cycle.cycleDay)
+          return next
+        },
+      })
+      cursor = pass.cursor
+      for (const row of pass.monitor.unrecoverable) unrecoverable.add(row.cycleDay)
+    }
+    const recoverable = cycles.filter((cycle) => cycle.recoverable && cycle.publication !== 'finalized')
+    for (const cycle of recoverable) {
+      assert.equal(published.has(cycle.cycleDay), true, cycle.cycleDay)
+    }
+    for (const cycle of cycles.filter((row) => !row.recoverable)) {
+      assert.equal(unrecoverable.has(cycle.cycleDay), true, cycle.cycleDay)
+      assert.equal(published.has(cycle.cycleDay), false)
+    }
+    const page = selectReconcilePage(cycles, cycles[998]!.cycleDay, 40)
+    assert.ok(page.page.length > 0)
+    const publishedBefore = published.size
+    for (let run = 0; run < 5; run += 1) {
+      const pass = await runReconcilePass({
+        cycles: [...byDay.values()],
+        cursor,
+        workerId: 'worker-b',
+        nowMs: Date.now(),
+        process: async (cycle) => {
+          throw new Error(`duplicate job reprocessed ${cycle.cycleDay}`)
+        },
+      })
+      cursor = pass.cursor
+    }
+    assert.equal(published.size, publishedBefore)
   })
 })

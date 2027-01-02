@@ -44,6 +44,19 @@ import {
   type SolanaRpc,
 } from './solanaMemo'
 import type { VerificationBundle } from './cycleVerify'
+import { cycleLookupAddress } from './cycleLookup'
+import { statementPresentation } from './cycleStatementView'
+import {
+  RECONCILE_PAGE_SIZE,
+  claimCursor,
+  classifyCycle,
+  cycleNeedsReconcile,
+  emptyMonitor,
+  mergeMonitor,
+  type ReconcileCursor,
+  type ReconcileCycle,
+  type ReconcileIntentStatus,
+} from './cycleReconcile'
 
 export type PublisherConfig = {
   network: SolanaNetwork
@@ -217,6 +230,7 @@ export async function publishRevision(params: {
       rpc: params.rpc,
       publisher: params.keypair,
       memo,
+      lookupAddress: cycleLookupAddress(params.network, row.cycleDay),
     })
     await params.store.updatePublication(row.cycleDay, row.revision, {
       signature: sent.signature,
@@ -247,13 +261,19 @@ export async function publishRevision(params: {
   return (await params.store.getRevision(row.cycleDay, row.revision))!
 }
 
+const PUBLISH_PAGE_SIZE = 20
+
 export async function runPublishJobs(params: {
   store: CycleCommitmentStore
   keypair: PublisherKeypair
   rpc: SolanaRpc
   network: SolanaNetwork
-}): Promise<{ published: number; failed: number }> {
-  const jobs = await params.store.listOpenJobs()
+  afterJobId?: string | null
+}): Promise<{ published: number; failed: number; nextAfterJobId: string | null }> {
+  const open = (await params.store.listOpenJobs()).slice().sort((a, b) => a.id.localeCompare(b.id))
+  const start = params.afterJobId ? open.findIndex((job) => job.id > params.afterJobId!) : 0
+  const from = start < 0 ? 0 : start
+  const jobs = open.slice(from, from + PUBLISH_PAGE_SIZE)
   let published = 0
   let failed = 0
   for (const job of jobs) {
@@ -276,7 +296,10 @@ export async function runPublishJobs(params: {
       failed += 1
     }
   }
-  return { published, failed }
+  const last = jobs[jobs.length - 1]
+  const nextAfterJobId =
+    last && open[open.length - 1] && last.id !== open[open.length - 1]!.id ? last.id : null
+  return { published, failed, nextAfterJobId }
 }
 
 export async function providerStatementPayload(params: {
@@ -304,6 +327,7 @@ export async function providerStatementPayload(params: {
     revision: wanted,
     latestRevision: revisions[revisions.length - 1]!.revision,
     statement: proof.statement,
+    presentation: statementPresentation(proof.statement),
     publication: revision.publication,
     signature: revision.signature,
     explorerUrl: bundleFromStored({ revision, proof }).explorerUrl,
@@ -322,7 +346,7 @@ export async function providerStatementPayload(params: {
     verification: {
       independent: true,
       note:
-        'This payload is a PAGA record, not a verification result. Check the bundle against a Solana RPC you choose, and discover later revisions from the publishing authority history.',
+        'This payload is a PAGA record, not a verification result. Check the bundle against a Solana RPC you choose. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority history.',
     },
   }
 }
@@ -342,8 +366,9 @@ export async function providerProofPayload(params: {
   return {
     ok: true,
     bundle,
+    presentation: statementPresentation(proof.statement),
     note:
-      'Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the publishing authority. Supply the binding secret retained before settlement. Do not trust a PAGA verification result.',
+      'Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Supply the binding secret retained before settlement. Do not trust a PAGA verification result.',
     verification: {
       independent: true,
     },
@@ -495,7 +520,6 @@ export class FirestoreCycleStore implements CycleCommitmentStore {
     const snap = await db()
       .collection('vaultCyclePublishJobs')
       .where('status', 'in', ['queued', 'failed', 'running'])
-      .limit(20)
       .get()
     const staleBefore = Date.now() - 10 * 60_000
     return snap.docs
@@ -506,6 +530,7 @@ export class FirestoreCycleStore implements CycleCommitmentStore {
           job.status === 'failed' ||
           (job.status === 'running' && Number(job.claimedAtMs || 0) < staleBefore)
       )
+      .sort((a, b) => a.id.localeCompare(b.id))
   }
 }
 
@@ -589,6 +614,21 @@ async function markSettleIntent(
     .collection('vaultCycleSettleIntents')
     .doc(cycleDay)
     .set({ cycleDay, updatedAtMs: Date.now(), ...patch }, { merge: true })
+}
+
+/** Durable settle intent. Settlement writes this even if close capture later fails. */
+export async function recordSettleIntentSafe(cycleDay: string): Promise<void> {
+  try {
+    const existing = await db().collection('vaultCycleSettleIntents').doc(cycleDay).get()
+    const status = String(existing.data()?.status || '')
+    if (status === 'published' || status === 'unrecoverable') return
+    await markSettleIntent(cycleDay, {
+      status: status || 'awaiting_close',
+      pendingSinceMs: existing.data()?.pendingSinceMs || Date.now(),
+    })
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] settle intent write failed', err)
+  }
 }
 
 /**
@@ -873,27 +913,173 @@ export async function snapshotSettledCycleSafe(cycleDay: string): Promise<void> 
   }
 }
 
-export async function reconcileSettledCyclesSafe(): Promise<Record<string, unknown>> {
-  const intents = await db()
-    .collection('vaultCycleSettleIntents')
-    .where('status', 'in', ['needs_reconciliation', 'closed', 'snapshotted'])
-    .limit(40)
-    .get()
-  const days = new Set(intents.docs.map((docSnap) => docSnap.id))
-  const settled = await db().collection('vaultCycles').where('status', '==', 'settled').limit(40).get()
-  for (const docSnap of settled.docs) days.add(docSnap.id)
-  let snapshotted = 0
-  for (const cycleDay of days) {
-    const closeSnap = await db().collection('vaultCycleCloses').doc(cycleDay).get()
-    if (!closeSnap.exists) {
-      await recordCycleCloseSafe(cycleDay)
-    }
-    const before = await new FirestoreCycleStore().latestRevision(cycleDay)
-    await snapshotSettledCycleSafe(cycleDay)
-    const after = await new FirestoreCycleStore().latestRevision(cycleDay)
-    if (!before && after) snapshotted += 1
+async function loadReconcileCycle(cycleDay: string): Promise<ReconcileCycle> {
+  const [cycleSnap, intentSnap, closeSnap, revision] = await Promise.all([
+    db().collection('vaultCycles').doc(cycleDay).get(),
+    db().collection('vaultCycleSettleIntents').doc(cycleDay).get(),
+    db().collection('vaultCycleCloses').doc(cycleDay).get(),
+    new FirestoreCycleStore().latestRevision(cycleDay),
+  ])
+  const intentStatus = (intentSnap.data()?.status || null) as ReconcileIntentStatus | null
+  const publication = revision?.publication === 'finalized'
+    ? 'finalized'
+    : revision?.publication === 'failed'
+      ? 'failed'
+      : revision
+        ? 'pending'
+        : 'none'
+  const unrecoverableReason =
+    intentStatus === 'unrecoverable'
+      ? String(intentSnap.data()?.reason || 'unrecoverable')
+      : null
+  return {
+    cycleDay,
+    settled: String(cycleSnap.data()?.status || '') === 'settled',
+    intentStatus,
+    hasClose: closeSnap.exists,
+    hasSnapshot: Boolean(revision),
+    publication,
+    recoverable: intentStatus !== 'unrecoverable',
+    unrecoverableReason,
+    pendingSinceMs:
+      Number(intentSnap.data()?.pendingSinceMs) ||
+      Number(cycleSnap.data()?.settledAtMs) ||
+      revision?.createdAtMs ||
+      null,
   }
-  return { ok: true, considered: days.size, snapshotted }
+}
+
+async function processReconcileCycle(cycle: ReconcileCycle): Promise<ReconcileCycle> {
+  if (!cycle.hasClose) {
+    await recordCycleCloseSafe(cycle.cycleDay)
+    const closeSnap = await db().collection('vaultCycleCloses').doc(cycle.cycleDay).get()
+    if (!closeSnap.exists) {
+      const intent = await db().collection('vaultCycleSettleIntents').doc(cycle.cycleDay).get()
+      const reason = String(intent.data()?.reason || '')
+      if (reason.includes('close cutoff no longer reconstructable')) {
+        await markSettleIntent(cycle.cycleDay, { status: 'unrecoverable', reason })
+      }
+    }
+  }
+  await snapshotSettledCycleSafe(cycle.cycleDay)
+  const latest = await new FirestoreCycleStore().latestRevision(cycle.cycleDay)
+  if (latest?.publication === 'finalized') {
+    await markSettleIntent(cycle.cycleDay, { status: 'published' })
+  } else if (latest?.publication === 'failed') {
+    await markSettleIntent(cycle.cycleDay, { status: 'publication_failed' })
+  }
+  return loadReconcileCycle(cycle.cycleDay)
+}
+
+async function settledCyclePage(
+  afterCycleDay: string | null
+): Promise<{ settledDays: string[]; lastExamined: string | null; examined: number }> {
+  let query = db()
+    .collection('vaultCycles')
+    .orderBy(admin.firestore.FieldPath.documentId())
+    .limit(RECONCILE_PAGE_SIZE)
+  if (afterCycleDay) query = query.startAfter(afterCycleDay)
+  const snap = await query.get()
+  return {
+    settledDays: snap.docs
+      .filter((docSnap) => String(docSnap.data()?.status || '') === 'settled')
+      .map((docSnap) => docSnap.id),
+    lastExamined: snap.docs.length ? snap.docs[snap.docs.length - 1]!.id : null,
+    examined: snap.docs.length,
+  }
+}
+
+export async function reconcileSettledCyclesSafe(workerId = `worker-${process.pid}`): Promise<Record<string, unknown>> {
+  const cursorRef = db().collection('vaultCycleReconcileState').doc('cursor')
+  const nowMs = Date.now()
+  const claimed = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(cursorRef)
+    const current: ReconcileCursor = {
+      afterCycleDay: (snap.data()?.afterCycleDay as string | null) || null,
+      claimedAtMs: snap.data()?.claimedAtMs == null ? null : Number(snap.data()?.claimedAtMs),
+      workerId: (snap.data()?.workerId as string | null) || null,
+    }
+    const next = claimCursor(current, workerId, nowMs)
+    if (!next) return null
+    tx.set(cursorRef, next, { merge: true })
+    return next
+  })
+  if (!claimed) {
+    return { ok: true, skipped: 'cursor_claimed' }
+  }
+
+  let nextAfter = claimed.afterCycleDay
+  let wrapped = false
+  const monitor = emptyMonitor()
+  let snapshotted = 0
+  try {
+    let page = await settledCyclePage(claimed.afterCycleDay)
+    if (page.examined === 0 && claimed.afterCycleDay) {
+      page = await settledCyclePage(null)
+      wrapped = true
+    }
+
+    for (const cycleDay of page.settledDays) {
+      const cycle = await loadReconcileCycle(cycleDay)
+      monitor.considered += 1
+      mergeMonitor(monitor, classifyCycle(cycle, nowMs))
+      if (cycle.publication === 'finalized' && cycle.hasSnapshot) {
+        await markSettleIntent(cycleDay, { status: 'published' })
+        continue
+      }
+      if (!cycleNeedsReconcile(cycle)) continue
+      const before = cycle.hasSnapshot
+      const after = await processReconcileCycle(cycle)
+      if (!before && after.hasSnapshot) snapshotted += 1
+      mergeMonitor(monitor, classifyCycle(after, nowMs))
+    }
+
+    nextAfter = page.examined < RECONCILE_PAGE_SIZE ? null : page.lastExamined
+  } finally {
+    await cursorRef.set(
+      {
+        afterCycleDay: nextAfter,
+        claimedAtMs: null,
+        workerId: null,
+        updatedAtMs: Date.now(),
+        wrapped,
+      },
+      { merge: true }
+    )
+  }
+  await db()
+    .collection('vaultCycleCommitmentOps')
+    .doc('status')
+    .set(
+      {
+        updatedAtMs: Date.now(),
+        considered: monitor.considered,
+        snapshotted,
+        missingSnapshots: monitor.missingSnapshots,
+        unresolvedAccounting: monitor.unresolvedAccounting,
+        failedPublications: monitor.failedPublications,
+        stalePending: monitor.stalePending,
+        unrecoverable: monitor.unrecoverable,
+        cursorAfterCycleDay: nextAfter,
+      },
+      { merge: true }
+    )
+  if (
+    monitor.missingSnapshots.length ||
+    monitor.unresolvedAccounting.length ||
+    monitor.failedPublications.length ||
+    monitor.stalePending.length ||
+    monitor.unrecoverable.length
+  ) {
+    functions.logger.warn('[cycleCommitment] reconciliation monitor', monitor)
+  }
+  return {
+    ok: true,
+    considered: monitor.considered,
+    snapshotted,
+    wrapped,
+    monitor,
+  }
 }
 
 /**
@@ -1013,12 +1199,25 @@ export async function publishQueuedCommitmentsSafe(): Promise<Record<string, unk
     const rpc: SolanaRpc = (method, params) => solanaRpcCall(cfg.rpcUrl, method, params)
     const reconciled = await reconcileSettledCyclesSafe()
     const store = new FirestoreCycleStore()
+    const jobCursorRef = db().collection('vaultCycleReconcileState').doc('jobs')
+    const jobCursor = await jobCursorRef.get()
     const result = await runPublishJobs({
       store,
       keypair: cfg.keypair,
       rpc,
       network: cfg.network,
+      afterJobId: (jobCursor.data()?.afterJobId as string | null) || null,
     })
+    await jobCursorRef.set(
+      { afterJobId: result.nextAfterJobId, updatedAtMs: Date.now() },
+      { merge: true }
+    )
+    const open = await store.listOpenJobs()
+    for (const job of open) {
+      if (job.status === 'failed' || job.lastError) {
+        await markSettleIntent(job.cycleDay, { status: 'publication_failed' })
+      }
+    }
     return { ok: true, reconciled, ...result }
   } catch (err) {
     functions.logger.warn('[cycleCommitment] publish worker failed', err)
