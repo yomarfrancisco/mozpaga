@@ -127,9 +127,6 @@ export function handleSandboxVault(params: {
   if ((params.method === 'GET' || params.method === 'POST') && head === 'cycle-risk') {
     return { status: 200, json: sandboxVault['cycle-risk'] as Record<string, unknown> }
   }
-  if ((params.method === 'GET' || params.method === 'POST') && head && sandboxVault[head]) {
-    return { status: 200, json: sandboxVault[head] as Record<string, unknown> }
-  }
   if (
     (params.method === 'GET' || params.method === 'POST') &&
     head === 'cycles' &&
@@ -150,6 +147,9 @@ export function handleSandboxVault(params: {
     params.segments[2] === 'commitments'
   ) {
     return { status: 200, json: sandboxVault.commitments as Record<string, unknown> }
+  }
+  if ((params.method === 'GET' || params.method === 'POST') && head && sandboxVault[head]) {
+    return { status: 200, json: sandboxVault[head] as Record<string, unknown> }
   }
   if (params.method === 'POST' && head === 'wallet' && next === 'register') {
     return {
