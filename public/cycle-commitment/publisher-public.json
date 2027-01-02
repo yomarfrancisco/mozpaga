@@ -1,7 +1,7 @@
 {
-  "network": "devnet",
-  "publisher": "3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY",
-  "rpcUrl": "https://api.devnet.solana.com",
+  "network": "mainnet-beta",
+  "publisher": "4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN",
+  "rpcUrl": "/api/public/cycle-rpc",
   "cycleDay": "2026-12-29",
-  "note": "Public publishing authority only. Provider binding secrets are retained separately."
+  "note": "Public publishing authority only. This key is used only for the demonstration. Provider binding secrets are retained separately."
 }

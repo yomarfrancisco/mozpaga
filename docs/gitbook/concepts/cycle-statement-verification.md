@@ -6,7 +6,7 @@ description: "After each cycle, PAGA puts a fingerprint of your statement on Sol
 
 After each cycle, PAGA puts a fingerprint of your statement on Solana. If the statement ever changes, the fingerprint won’t match.
 
-Running on Solana devnet with demo figures.
+Running on Solana mainnet with demo figures.
 
 ## Only the fingerprint is public
 
@@ -27,9 +27,9 @@ Or run it yourself:
 ```bash
 node scripts/verify-cycle-statement.mjs \
   --bundle proof.json \
-  --rpc https://api.devnet.solana.com \
+  --rpc https://www.mozpaga.xyz/api/public/cycle-rpc \
   --publisher PUBLISHER_AUTHORITY \
-  --network devnet \
+  --network mainnet-beta \
   --binding-secret YOUR_SECRET
 ```
 

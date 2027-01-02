@@ -18,9 +18,11 @@ describe('public cycle-statement demonstration assets', () => {
     const publisher = JSON.parse(fs.readFileSync(`${PUBLIC}/publisher-public.json`, 'utf8')) as {
       publisher?: string
       network?: string
+      rpcUrl?: string
     }
-    assert.equal(publisher.network, 'devnet')
-    assert.equal(publisher.publisher, '3Rv4hEhdsn92vjstUw7cBkBAKY87bb7qUAC5VtXzjzcY')
+    assert.equal(publisher.network, 'mainnet-beta')
+    assert.equal(publisher.publisher, '4H9Jd6Qe3SnELV1pu5r1piqS552tZLA5g98e4JkonwWN')
+    assert.equal(publisher.rpcUrl, '/api/public/cycle-rpc')
     const script = fs.readFileSync(`${PUBLIC}/verify-cycle-statement.mjs`, 'utf8')
     assert.match(script, /Calls only the Solana RPC you pass/)
     assert.doesNotMatch(script, /functions\/src\/vault/)

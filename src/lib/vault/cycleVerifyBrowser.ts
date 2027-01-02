@@ -276,7 +276,7 @@ async function scanHistory(params: {
         if (row.err) continue
         const tx = (await rpcCall(params.rpcUrl, 'getTransaction', [
           row.signature,
-          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+          { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
         ])) as {
           meta?: { err?: unknown }
           transaction?: {
@@ -552,7 +552,7 @@ export async function verifyCycleBundleInBrowser(params: {
   try {
     tx = (await rpcCall(params.rpcUrl, 'getTransaction', [
       bundle.signature,
-      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
+      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
     ])) as typeof tx
   } catch (err) {
     return finish('inconclusive', [err instanceof Error ? err.message : 'RPC unavailable'], binding)

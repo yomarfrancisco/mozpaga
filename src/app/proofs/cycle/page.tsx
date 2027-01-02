@@ -171,10 +171,10 @@ export default function CycleProofPage() {
   const cardRef = useRef<HTMLElement | null>(null)
   const [bundleText, setBundleText] = useState('')
   const [bindingSecret, setBindingSecret] = useState('')
-  const [rpcUrl, setRpcUrl] = useState('https://api.devnet.solana.com')
+  const [rpcUrl, setRpcUrl] = useState('/api/public/cycle-rpc')
   const [publisher, setPublisher] = useState('')
   const [publishedAuthority, setPublishedAuthority] = useState(PAGA_PUBLISHED_PUBLISHER)
-  const [network, setNetwork] = useState('devnet')
+  const [network, setNetwork] = useState('mainnet-beta')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<BrowserVerifyResult | null>(null)
   const [tampered, setTampered] = useState(false)
@@ -410,7 +410,7 @@ export default function CycleProofPage() {
           <section className={styles.card} ref={cardRef}>
             <div className={styles.cardTop}>
               <span style={{ fontWeight: 600 }}>{cycleLabel(statement.cycleDay)}</span>
-              {isDemo ? <span className={styles.demoPill}>Devnet demo</span> : null}
+              {isDemo ? <span className={styles.demoPill}>Mainnet demo</span> : null}
             </div>
             <div className={styles.closeLabel}>Closing balance, USDC</div>
             <div className={styles.closeValue}>

@@ -37,13 +37,13 @@ describe('cycle statement publishing key and explorer link', () => {
 
   it('builds the explorer link from the checked signature and network', () => {
     const forged = forgedProof()
-    const url = explorerUrlForCheckedTx(forged.signature, 'devnet')
+    const url = explorerUrlForCheckedTx(forged.signature, 'mainnet-beta')
     assert.equal(
       url,
-      `https://explorer.solana.com/tx/${String(R2.signature)}?cluster=devnet`,
+      `https://explorer.solana.com/tx/${String(R2.signature)}`,
     )
     assert.notEqual(url, forged.explorerUrl)
-    assert.equal(explorerUrlForCheckedTx('javascript:alert(1)', 'devnet'), null)
+    assert.equal(explorerUrlForCheckedTx('javascript:alert(1)', 'mainnet-beta'), null)
     assert.equal(explorerUrlForCheckedTx(R2.signature, 'evil'), null)
   })
 
@@ -53,14 +53,14 @@ describe('cycle statement publishing key and explorer link', () => {
     assert.ok(expectedPublisher)
     const result = await verifyCycleBundleInBrowser({
       bundle: forged,
-      rpcUrl: 'https://api.devnet.solana.com',
+      rpcUrl: 'https://solana-rpc.publicnode.com',
       expectedPublisher,
-      expectedNetwork: 'devnet',
+      expectedNetwork: 'mainnet-beta',
       bindingSecretHex: BINDING.bindingSecretHex,
     })
     assert.equal(result.status, 'invalid')
     assert.match(result.reasons.join(' '), /publishing authority/)
-    assert.equal(result.explorerUrl, explorerUrlForCheckedTx(forged.signature, 'devnet'))
+    assert.equal(result.explorerUrl, explorerUrlForCheckedTx(forged.signature, 'mainnet-beta'))
     assert.notEqual(result.explorerUrl, FORGED_EXPLORER)
   })
 
@@ -68,9 +68,9 @@ describe('cycle statement publishing key and explorer link', () => {
     const forged = forgedProof()
     const result = await verifyCycleBundleInBrowser({
       bundle: forged,
-      rpcUrl: 'https://api.devnet.solana.com',
+      rpcUrl: 'https://solana-rpc.publicnode.com',
       expectedPublisher: ATTACKER,
-      expectedNetwork: 'devnet',
+      expectedNetwork: 'mainnet-beta',
       bindingSecretHex: BINDING.bindingSecretHex,
     })
     assert.notEqual(result.status, 'current')

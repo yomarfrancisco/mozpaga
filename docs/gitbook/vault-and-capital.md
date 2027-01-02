@@ -43,4 +43,4 @@ Agents **cannot** withdraw to an arbitrary address.
 
 ## Cycle statements
 
-A capital provider can verify a closed-cycle statement against Solana without trusting PAGA’s own page. The public demonstration is at [https://www.mozpaga.xyz/proofs/cycle?demo=true](https://www.mozpaga.xyz/proofs/cycle?demo=true) and uses synthetic Devnet capital. See [Cycle statement verification](concepts/cycle-statement-verification.md). Production APIs for downloading a provider’s own statement are forthcoming.
+A capital provider can verify a closed-cycle statement against Solana without trusting PAGA’s own page. The public demonstration is at [https://www.mozpaga.xyz/proofs/cycle?demo=true](https://www.mozpaga.xyz/proofs/cycle?demo=true) and uses synthetic mainnet capital. See [Cycle statement verification](concepts/cycle-statement-verification.md). Production APIs for downloading a provider’s own statement are forthcoming.
