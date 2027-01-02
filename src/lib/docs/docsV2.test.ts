@@ -19,7 +19,7 @@ describe('docs v2 preservation', () => {
       assert.ok(menu.has(href), `missing menu entry for ${href || '/'}`)
     }
     assert.ok(loadDocsPackNav().some((group) => group.title === 'Build'))
-    assert.equal(listDocsPackPages().length, 59)
+    assert.equal(listDocsPackPages().length, 58)
     assert.equal(docsPackPage('')?.title, 'Build with PAGA')
     assert.match(docsPackPage('')?.html || '', /US\$1\.5m settled on US\$10k of working float/)
     assert.match(docsPackPage('quickstart/cursor')?.html || '', /Show full prompt/)

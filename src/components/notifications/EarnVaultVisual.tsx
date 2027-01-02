@@ -551,13 +551,6 @@ export function EarnVaultVisual(_props?: {
         skelPulse={showTilePlaceholders && skelPulse}
       />
 
-      <a className={styles.proofsEntry} href="/proofs/cycle?demo=true">
-        <span>
-          <b>Independently verifiable statements</b>
-          <small>See how capital providers can verify their cycle statements directly against Solana.</small>
-        </span>
-        <i>Try verification</i>
-      </a>
     </section>
   )
 }

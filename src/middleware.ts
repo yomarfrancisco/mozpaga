@@ -30,6 +30,22 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') || ''
 
+  if (
+    pathname === '/concepts/cycle-statement-trust' ||
+    pathname === '/docs/concepts/cycle-statement-trust'
+  ) {
+    if (isDocsHost(host) || hostName(host) === 'localhost' || hostName(host) === '127.0.0.1') {
+      const dest = isDocsHost(host)
+        ? '/concepts/cycle-statement-verification'
+        : '/docs/concepts/cycle-statement-verification'
+      return NextResponse.redirect(new URL(`${dest}#what-a-match-proves`, request.url), 308)
+    }
+    return NextResponse.redirect(
+      new URL(`${DOCS_ORIGIN}/concepts/cycle-statement-verification#what-a-match-proves`),
+      308,
+    )
+  }
+
   if (isStatusHost(host)) {
     if (
       pathname.startsWith('/_next') ||

@@ -4,7 +4,7 @@
 
 - Public proofs at `/proofs` distinguish payment settlement evidence, capital statement verification, and treasury aggregates.
 - The synthetic Devnet demonstration at `/proofs/cycle?demo=true` lets anyone verify a cycle statement against Solana without signing in.
-- Cycle statement verification and trust-boundary documentation is published. Authenticated statement download APIs remain forthcoming.
+- Cycle statement verification is published on one page. The old trust page redirects to “What a match proves”. Authenticated statement download APIs remain forthcoming.
 
 ## 2026-12-29
 

@@ -1,0 +1,2 @@
+body:has(.proofsShell) .notifications-container { display: none; }
+body:has(.proofsShell) [data-splash-overlay] { display: none !important; }

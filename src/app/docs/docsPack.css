@@ -45,7 +45,15 @@ body:has(.docsPack) [data-splash-overlay] { display: none !important; }
 .docsPack .hero+.lead { margin-top:34px }
 .docsPack .fine { margin:10px 0 0;font-size:14.5px;color:var(--mut) }
 .docsPack .pills { margin-top:28px;display:flex;gap:8px;flex-wrap:wrap }
-.docsPack .sec { display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 60px;border-top:1px solid var(--line);margin-top:44px;padding-top:44px;scroll-margin-top:0 }
+.docsPack .sec { display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 60px;border-top:1px solid var(--line);margin-top:44px;padding-top:44px;scroll-margin-top:24px }
+.docsPack .fp { display:flex;flex-direction:row;gap:8px }
+.docsPack .fp .box { flex:1 1 0;min-width:0;border-radius:20px;background:var(--surf);padding:18px 18px 20px }
+.docsPack .fp .box b { display:block;font-size:16px;font-weight:600;letter-spacing:-.2px;line-height:1.3 }
+.docsPack .fp .box span { display:block;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--mut) }
+.docsPack .fp .arr { flex:0 0 auto;align-self:center }
+.docsPack .fp .stack { flex:1.3 1 0;min-width:0;display:flex;flex-direction:column;gap:8px }
+.docsPack .fp .pub { background:var(--lilac) }
+.docsPack .fp .pub span { color:rgba(24,24,27,.72) }
 .docsPack .num { font-size:80px;line-height:.9;font-weight:600;letter-spacing:-2px;color:var(--deep) }
 .docsPack .lab { margin-top:12px;font-size:14px;font-weight:600 }
 .docsPack .aux { margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut) }
@@ -56,6 +64,7 @@ body:has(.docsPack) [data-splash-overlay] { display: none !important; }
 .docsPack .sec p a, .docsPack td a { color:var(--deep);font-weight:600 }
 .docsPack .sec p.after { margin:16px 0 0;font-size:14.5px }
 .docsPack code { font-family:'DM Mono',ui-monospace,Menlo,monospace;font-size:.88em;color:var(--ink);overflow-wrap:anywhere }
+.docsPack .tbl.k td code { color:var(--deep); font-weight:500 }
 .docsPack .card { border-radius:24px;background:var(--surf);padding:26px }
 /* App wallet cards use a global .card rule (absolute, overflow hidden, hover lift). Keep pack cards in normal flow. */
 .docsPack .card,
@@ -178,6 +187,8 @@ body:has(.docsPack) [data-splash-overlay] { display: none !important; }
   .docsPack .top h1 { font-size:38px;letter-spacing:-1.2px }
   .docsPack .pills { flex-wrap:nowrap;overflow:auto;margin-right:-20px;scrollbar-width:none }
   .docsPack .sec { grid-template-columns:minmax(0,1fr);gap:22px;margin-top:36px;padding-top:32px }
+  .docsPack .fp { flex-direction:column }
+  .docsPack .fp .arr { transform:rotate(90deg);align-self:center }
   .docsPack .num { font-size:60px }
   .docsPack .aux { display:none }
   .docsPack h2 { font-size:26px }

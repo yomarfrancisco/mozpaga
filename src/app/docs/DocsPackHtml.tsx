@@ -97,6 +97,8 @@ export function DocsPackHtml({ html }: { html: string }) {
     }
 
     node.addEventListener('click', onClick)
+    const hash = window.location.hash.slice(1)
+    if (hash) document.getElementById(hash)?.scrollIntoView()
     return () => node.removeEventListener('click', onClick)
   }, [html])
 

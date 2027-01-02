@@ -1,53 +1,42 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { formatSnapshotTime, formatUsdc, treasuryView } from '@/lib/vault/proofsTreasury'
+import { ProofsChrome } from './proofsChrome'
 import styles from './proofs.module.css'
 
 type ProofPayload = {
   ok?: boolean
-  reconciled?: boolean
-  source?: string
   treasury?: {
-    solanaAddress?: string
     usdcOnChain?: number | null
     solscanAccountUrl?: string
   }
   vaultBook?: {
-    idleUsdc?: number
-    offeredUsdc?: number
     usedUsdc?: number
     liabilitiesUsdc?: number
-    gapUsdc?: number | null
   }
-  reserves?: { zar?: number; mzn?: number }
-  goal?: Record<string, unknown>
-  lastCycle?: Record<string, unknown> | null
   atMs?: number
   error?: string
 }
 
 export default function ProofsPage() {
   const [data, setData] = useState<ProofPayload | null>(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const load = useCallback(async () => {
-    setBusy(true)
-    setError('')
+    setFailed(false)
     try {
       const res = await fetch('/api/public/proofs', { cache: 'no-store' })
       const json = (await res.json()) as ProofPayload
       if (!res.ok || json.ok === false) {
-        setError(json.error || 'Failed to load')
         setData(null)
+        setFailed(true)
       } else {
         setData(json)
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load')
+    } catch {
       setData(null)
-    } finally {
-      setBusy(false)
+      setFailed(true)
     }
   }, [])
 
@@ -55,138 +44,94 @@ export default function ProofsPage() {
     void load()
   }, [load])
 
+  const view = failed
+    ? { kind: 'error' as const }
+    : data
+      ? treasuryView({
+          heldOnSolana: data.treasury?.usdcOnChain ?? null,
+          outFundingPayments: data.vaultBook?.usedUsdc ?? null,
+          owedToProviders: data.vaultBook?.liabilitiesUsdc ?? null,
+        })
+      : null
+  const updated = formatSnapshotTime(data?.atMs)
+
   return (
-    <main className={styles.page}>
-      <div className={styles.wrap}>
-        <div className={styles.kicker}>
-          <a className={styles.brand} href="/">
-            PAGA
+    <main>
+      <ProofsChrome>
+        <h1 className={styles.title}>Proofs</h1>
+        <p className={styles.lead}>Check PAGA for yourself.</p>
+
+        <section className={styles.hero}>
+          <h2>
+            Change a balance by $0.000001.
+            <br />
+            See it caught.
+          </h2>
+          <p>A demo statement, published on Solana devnet.</p>
+          <a className={styles.try} href="/proofs/cycle?demo=true">
+            Try it
           </a>
-          <div className={styles.navLinks}>
-            <a href="https://docs.mozpaga.xyz/concepts/proof-of-payment">Settlement proofs</a>
-            <a href="/proofs/cycle?demo=true">Capital statements</a>
-            <a href="https://docs.mozpaga.xyz">Docs</a>
+        </section>
+
+        <a className={styles.payments} href="https://docs.mozpaga.xyz/concepts/proof-of-payment">
+          <span>
+            <b>Payments</b>
+            <span>See that a payment arrived.</span>
+          </span>
+          <span className={styles.arrow} aria-hidden="true">
+            →
+          </span>
+        </a>
+
+        <section className={styles.treasury}>
+          <div className={styles.treasuryHead}>
+            <h2>Treasury</h2>
+            {view?.kind === 'covered' ? <span className={`${styles.pill} ${styles.covered}`}>Covered</span> : null}
+            {view?.kind === 'short' ? <span className={`${styles.pill} ${styles.short}`}>Short</span> : null}
           </div>
-        </div>
 
-        <h1 className={styles.heroTitle}>Proofs</h1>
-        <p className={styles.lead}>
-          Three public records, each answering a different question. None of them publishes account
-          numbers, user identities, or a private provider statement.
-        </p>
+          {!view ? <p className={styles.note}>Loading…</p> : null}
+          {view?.kind === 'error' ? <p className={styles.note}>Couldn’t load. Try again.</p> : null}
+          {view?.kind === 'empty' ? <p className={styles.note}>No provider capital yet.</p> : null}
+          {view?.kind === 'covered' || view?.kind === 'short' ? (
+            <>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Provider capital</th>
+                    <th>USDC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>Held on Solana</th>
+                    <td>{formatUsdc(view.heldOnSolana)}</td>
+                  </tr>
+                  <tr>
+                    <th>Out funding payments</th>
+                    <td>{formatUsdc(view.outFundingPayments)}</td>
+                  </tr>
+                  <tr>
+                    <th>Owed to providers</th>
+                    <td>{formatUsdc(view.owedToProviders)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          ) : null}
 
-        <div className={styles.grid}>
-          <article className={styles.card}>
-            <h2>Payment settlement</h2>
-            <p>
-              A public proof shows whether a paid settlement part landed, and when. It establishes
-              payment evidence for that part. It does not describe vault capital.
-            </p>
-            <a className={styles.cardCta} href="https://docs.mozpaga.xyz/concepts/proof-of-payment">
-              How settlement proofs work
-            </a>
-          </article>
-          <article className={styles.card}>
-            <h2>Capital statements</h2>
-            <p>
-              A provider can check a closed-cycle statement against Solana without trusting this
-              page. The public demonstration uses synthetic capital on Solana Devnet.
-            </p>
-            <a className={styles.cardCta} href="/proofs/cycle?demo=true">
-              Try verification
-            </a>
-          </article>
-          <article className={styles.card}>
-            <h2>Treasury and aggregates</h2>
-            <p>
-              Live public totals compare treasury USDC on Solana with vault liabilities, desk
-              reserves, and Goal metrics. These figures are aggregates, not individual accounts.
-            </p>
-            <a className={styles.cardCta} href="#treasury">
-              View live aggregates
-            </a>
-          </article>
-        </div>
-
-        <section className={styles.section} id="treasury">
-          <h2>Treasury transparency</h2>
-          <p className={styles.muted}>
-            Public aggregates only. Refresh to read the current treasury, vault book, and desk
-            reserves.
-          </p>
-          <div className={styles.toolbar}>
-            <button type="button" className={styles.button} onClick={() => void load()} disabled={busy}>
-              {busy ? 'Loading…' : 'Refresh'}
-            </button>
-            <a className={styles.buttonSecondary} href="/api/public/proofs">
-              Raw JSON
-            </a>
-          </div>
-          {error ? <p className={styles.error}>{error}</p> : null}
-          {data ? (
-            <div className={styles.stack}>
-              <section className={styles.panel}>
-                <h3>Reconcile</h3>
-                <Row
-                  label="Status"
-                  value={data.reconciled ? 'Matched (±0.01 USDC)' : 'Gap or on-chain unread'}
-                />
-                <Row label="Source" value={String(data.source || '—')} />
-                <Row label="As of" value={data.atMs ? new Date(data.atMs).toISOString() : '—'} />
-              </section>
-              <section className={styles.panel}>
-                <h3>Treasury (Solana USDC)</h3>
-                <Row label="On-chain" value={fmt(data.treasury?.usdcOnChain)} />
-                <Row label="Address" value={data.treasury?.solanaAddress || '—'} mono />
-                {data.treasury?.solscanAccountUrl ? (
-                  <p className={styles.muted} style={{ marginTop: 8 }}>
-                    <a className={styles.inlineLink} href={data.treasury.solscanAccountUrl} target="_blank" rel="noreferrer">
-                      View on Solscan
-                    </a>
-                  </p>
-                ) : null}
-              </section>
-              <section className={styles.panel}>
-                <h3>Vault book</h3>
-                <Row label="Idle" value={fmt(data.vaultBook?.idleUsdc)} />
-                <Row label="Offered" value={fmt(data.vaultBook?.offeredUsdc)} />
-                <Row label="Used" value={fmt(data.vaultBook?.usedUsdc)} />
-                <Row label="Liabilities" value={fmt(data.vaultBook?.liabilitiesUsdc)} />
-                <Row label="Gap (chain − book)" value={fmt(data.vaultBook?.gapUsdc)} />
-              </section>
-              <section className={styles.panel}>
-                <h3>Desk reserves</h3>
-                <Row label="ZAR" value={fmt(data.reserves?.zar)} />
-                <Row label="MZN" value={fmt(data.reserves?.mzn)} />
-              </section>
-              <section className={styles.panel}>
-                <h3>Goal</h3>
-                <pre className={styles.pre}>{JSON.stringify(data.goal || {}, null, 2)}</pre>
-              </section>
-              {data.lastCycle ? (
-                <section className={styles.panel}>
-                  <h3>Last cycle</h3>
-                  <pre className={styles.pre}>{JSON.stringify(data.lastCycle, null, 2)}</pre>
-                </section>
+          {view && view.kind !== 'error' && updated ? (
+            <p className={styles.note}>
+              Updated {updated}.{' '}
+              {data?.treasury?.solscanAccountUrl ? (
+                <a href={data.treasury.solscanAccountUrl} target="_blank" rel="noreferrer">
+                  View the wallet ↗
+                </a>
               ) : null}
-            </div>
+            </p>
           ) : null}
         </section>
-      </div>
+      </ProofsChrome>
     </main>
   )
-}
-
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className={styles.row}>
-      <span>{label}</span>
-      <span className={mono ? styles.mono : undefined}>{value}</span>
-    </div>
-  )
-}
-
-function fmt(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(Number(n))) return '—'
-  return String(n)
 }
