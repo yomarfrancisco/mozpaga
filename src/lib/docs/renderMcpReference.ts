@@ -45,6 +45,12 @@ function exampleArgs(tool: McpToolDef): Record<string, unknown> {
   if ('amountUsdc' in properties) return { amountUsdc: 100 }
   if ('address' in properties) return { address: 'AGENT_SOLANA_ADDRESS' }
   if ('limit' in properties) return { limit: 14 }
+  if ('publicKeyHex' in properties) {
+    return {
+      publicKeyHex: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+    }
+  }
+  if ('cycleDay' in properties) return { cycleDay: '2026-12-21' }
   return {}
 }
 

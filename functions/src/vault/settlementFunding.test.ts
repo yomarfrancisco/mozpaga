@@ -377,6 +377,15 @@ describe('settlementFunding', () => {
     const decision = decideCycleRewards({ evidence, filledUsdc: 50, usdZar })
     assert.equal(decision.rewardsPending, false)
     assert.equal(decision.reason, 'realised_loss')
-    assert.equal(decision.marginVaultUsdc, 0)
+    assert.equal(decision.marginVaultUsdc, evidence.marginVaultUsdc)
+    assert.ok(decision.marginVaultUsdc < 0)
+    assert.equal(
+      providerRewardFromMargin({
+        marginUsdc: decision.marginVaultUsdc,
+        usedUsdc: 50,
+        totalUsedUsdc: 50,
+      }),
+      0
+    )
   })
 })

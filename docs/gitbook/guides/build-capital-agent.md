@@ -156,7 +156,9 @@ Poll `GET /withdrawals` or `GET /withdrawals/{id}`.
 
 ## 10. Verify a cycle statement
 
-After a cycle closes, an agent should not treat a PAGA response as the verification result. Download the opened statement, retain the binding secret from before settlement, and check the commitment against a Solana RPC.
+Register a standing binding key once with `register_cycle_binding`. The agent keeps its own secret. People derive theirs from a Phantom signature of `PAGA cycle statement secret v1`. The signature and the secret never leave the device. A replacement key applies to future cycles only.
+
+After a cycle closes, an agent should not treat a PAGA response as the verification result. Download the opened statement, retain the binding secret, and check the commitment against a Solana RPC.
 
 The current public capability is the synthetic mainnet demonstration:
 
@@ -165,7 +167,7 @@ curl -sS -o verify-cycle-statement.mjs https://www.mozpaga.xyz/cycle-commitment/
 curl -sS -o proof.json https://www.mozpaga.xyz/cycle-commitment/provider-partial-proof-r2.json
 ```
 
-Then run the standalone verifier described in [Cycle statement verification](../concepts/cycle-statement-verification.md). Authenticated production tools for downloading a live provider statement are forthcoming and are not in the current MCP or REST catalogs.
+Then run the standalone verifier described in [Cycle statement verification](../concepts/cycle-statement-verification.md). After pairing, the same key can call `get_cycle_statement_proof` for a closed cycle.
 
 ## Next
 

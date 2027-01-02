@@ -152,6 +152,37 @@ describe('sandbox handler', () => {
     assert.equal(indicators.remainingDemandUsdc.value, current.remainingDemandUsdc)
   })
 
+  it('returns a provider cycle statement instead of cycle history', () => {
+    const statement = handleSandboxVault({
+      method: 'GET',
+      segments: ['cycles', '2026-12-21', 'statement'],
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const proof = handleSandboxVault({
+      method: 'GET',
+      segments: ['cycles', '2026-12-21', 'proof'],
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    const commitments = handleSandboxVault({
+      method: 'GET',
+      segments: ['cycles', '2026-12-21', 'commitments'],
+      body: {},
+      authorization: `Bearer ${SANDBOX_API_KEY}`,
+      ip: 'test-ip',
+    })
+    assert.equal(statement.status, 200)
+    assert.equal(statement.json.cycleDay, '2026-12-21')
+    assert.equal((statement.json.statement as { closingCapitalUnits: string }).closingCapitalUnits, '8017142857')
+    assert.equal(proof.status, 200)
+    assert.equal((proof.json.bundle as { schema: string }).schema, 'paga.cycle.statement.bundle.v1')
+    assert.equal(commitments.status, 200)
+    assert.equal(Array.isArray(commitments.json.revisions), true)
+  })
+
   it('returns the recorded routing replay without live execution fields', () => {
     const scenario = handleSandboxScenario('test-ip')
     assert.equal(scenario.status, 200)

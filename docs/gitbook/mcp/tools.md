@@ -12,7 +12,7 @@ Planned breaking changes to supported production APIs have a minimum 90-calendar
 |---|---|
 | No `api_key` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
 | After pair, `corridor.read` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `register_agent_wallet` |
-| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
+| After wallet + active mandate, `vault.allocate` | `pair`, `get_rates`, `get_calendar`, `get_payments`, `get_events`, `get_proof`, `get_linked_banks`, `get_mandate`, `get_capacity`, `get_position`, `get_terms`, `get_risk_disclosure`, `get_withdrawal_status`, `get_withdrawal`, `get_cycle_history`, `get_cycle_statement`, `get_cycle_statement_proof`, `get_cycle_commitments`, `register_cycle_binding`, `get_cycle_risk`, `get_opportunity`, `register_agent_wallet`, `deposit_instructions`, `commit_to_cycle`, `request_withdrawal`, `cancel_offer` |
 
 Re-fetch `tools/list` after pair, after wallet registration, and after the owner activates the capital mandate. The same `api_key` upgrades in place.
 
@@ -1668,6 +1668,409 @@ The JSON-RPC `result.structuredContent` is the same object REST returns. `conten
           "atMs": 1797336000000
         }
       ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_cycle_statement
+
+This provider’s closed-cycle capital statement. Amounts are integer micro-USDC. Presentation separates current amounts from any change from the previous statement. Other providers’ statements are not returned.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** See REST reference
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cycleDay": {
+      "type": "string",
+      "description": "Cycle day YYYY-MM-DD."
+    },
+    "revision": {
+      "type": "number",
+      "description": "Statement revision. Default: latest."
+    }
+  },
+  "required": [
+    "cycleDay"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_cycle_statement","arguments":{"cycleDay":"2026-12-21"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revision\": 1,\n  \"latestRevision\": 1,\n  \"statement\": {\n    \"schema\": \"paga.cycle.statement.v1\",\n    \"version\": 1,\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"currency\": \"USDC\",\n    \"decimals\": 6,\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"feesAndDeductionsUnits\": \"0\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"adjustmentsUnits\": \"0\",\n    \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n  },\n  \"presentation\": {\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"unusedUnits\": \"5000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"changeFromPreviousStatement\": null,\n    \"reconciles\": true,\n    \"reconciliation\": {\n      \"unusedEqualsCommittedMinusDeployed\": true,\n      \"closingEqualsOpeningPlusEarningsMinusWithdrawals\": true,\n      \"earningsIncludeChangeFromPrevious\": true\n    }\n  },\n  \"publication\": \"finalized\",\n  \"signature\": \"DEVNET_SIGNATURE\",\n  \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n  \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousRoot\": null,\n  \"publisher\": \"PUBLISHER_AUTHORITY\",\n  \"network\": \"devnet\",\n  \"history\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"correctionReason\": null\n    }\n  ]\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "cycleDay": "2026-12-21",
+      "revision": 1,
+      "latestRevision": 1,
+      "statement": {
+        "schema": "paga.cycle.statement.v1",
+        "version": 1,
+        "cycleDay": "2026-12-21",
+        "revision": 1,
+        "currency": "USDC",
+        "decimals": 6,
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "feesAndDeductionsUnits": "0",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "adjustmentsUnits": "0",
+        "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "presentation": {
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "unusedUnits": "5000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "changeFromPreviousStatement": null,
+        "reconciles": true,
+        "reconciliation": {
+          "unusedEqualsCommittedMinusDeployed": true,
+          "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+          "earningsIncludeChangeFromPrevious": true
+        }
+      },
+      "publication": "finalized",
+      "signature": "DEVNET_SIGNATURE",
+      "explorerUrl": "https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet",
+      "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previousRoot": null,
+      "publisher": "PUBLISHER_AUTHORITY",
+      "network": "devnet",
+      "history": [
+        {
+          "revision": 1,
+          "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "previousRoot": null,
+          "publication": "finalized",
+          "signature": "DEVNET_SIGNATURE",
+          "correctionReason": null
+        }
+      ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_cycle_statement_proof
+
+Downloadable verification bundle for this provider’s cycle statement. Verify with an independent Solana RPC. Discover later revisions from the cycle lookup address when present, otherwise from the publishing authority. Supply the binding secret retained before settlement.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** See REST reference
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cycleDay": {
+      "type": "string",
+      "description": "Cycle day YYYY-MM-DD."
+    },
+    "revision": {
+      "type": "number",
+      "description": "Statement revision. Default: latest."
+    }
+  },
+  "required": [
+    "cycleDay"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_cycle_statement_proof","arguments":{"cycleDay":"2026-12-21"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"bundle\": {\n    \"schema\": \"paga.cycle.statement.bundle.v1\",\n    \"version\": 1,\n    \"network\": \"devnet\",\n    \"genesisHash\": \"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG\",\n    \"publisher\": \"PUBLISHER_AUTHORITY\",\n    \"cycleDay\": \"2026-12-21\",\n    \"revision\": 1,\n    \"previousRoot\": null,\n    \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"signature\": \"DEVNET_SIGNATURE\",\n    \"explorerUrl\": \"https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet\",\n    \"statement\": {\n      \"schema\": \"paga.cycle.statement.v1\",\n      \"version\": 1,\n      \"cycleDay\": \"2026-12-21\",\n      \"revision\": 1,\n      \"currency\": \"USDC\",\n      \"decimals\": 6,\n      \"openingCapitalUnits\": \"8000000000\",\n      \"committedUnits\": \"8000000000\",\n      \"deployedUnits\": \"3000000000\",\n      \"capitalReturnedUnits\": \"3000000000\",\n      \"realisedMarginUnits\": \"42857143\",\n      \"contractualShareUnits\": \"17142857\",\n      \"feesAndDeductionsUnits\": \"0\",\n      \"withdrawalsUnits\": \"0\",\n      \"closingCapitalUnits\": \"8017142857\",\n      \"outstandingUnits\": \"0\",\n      \"adjustmentsUnits\": \"0\",\n      \"providerBindingCommitment\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n    },\n    \"blindingHex\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"merklePath\": [],\n    \"bindingScheme\": \"standing-key-v1\",\n    \"publication\": \"finalized\"\n  },\n  \"presentation\": {\n    \"openingCapitalUnits\": \"8000000000\",\n    \"committedUnits\": \"8000000000\",\n    \"deployedUnits\": \"3000000000\",\n    \"unusedUnits\": \"5000000000\",\n    \"capitalReturnedUnits\": \"3000000000\",\n    \"realisedMarginUnits\": \"42857143\",\n    \"contractualShareUnits\": \"17142857\",\n    \"withdrawalsUnits\": \"0\",\n    \"closingCapitalUnits\": \"8017142857\",\n    \"outstandingUnits\": \"0\",\n    \"changeFromPreviousStatement\": null,\n    \"reconciles\": true,\n    \"reconciliation\": {\n      \"unusedEqualsCommittedMinusDeployed\": true,\n      \"closingEqualsOpeningPlusEarningsMinusWithdrawals\": true,\n      \"earningsIncludeChangeFromPrevious\": true\n    }\n  },\n  \"note\": \"Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result.\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "bundle": {
+        "schema": "paga.cycle.statement.bundle.v1",
+        "version": 1,
+        "network": "devnet",
+        "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+        "publisher": "PUBLISHER_AUTHORITY",
+        "cycleDay": "2026-12-21",
+        "revision": 1,
+        "previousRoot": null,
+        "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "signature": "DEVNET_SIGNATURE",
+        "explorerUrl": "https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet",
+        "statement": {
+          "schema": "paga.cycle.statement.v1",
+          "version": 1,
+          "cycleDay": "2026-12-21",
+          "revision": 1,
+          "currency": "USDC",
+          "decimals": 6,
+          "openingCapitalUnits": "8000000000",
+          "committedUnits": "8000000000",
+          "deployedUnits": "3000000000",
+          "capitalReturnedUnits": "3000000000",
+          "realisedMarginUnits": "42857143",
+          "contractualShareUnits": "17142857",
+          "feesAndDeductionsUnits": "0",
+          "withdrawalsUnits": "0",
+          "closingCapitalUnits": "8017142857",
+          "outstandingUnits": "0",
+          "adjustmentsUnits": "0",
+          "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "blindingHex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merklePath": [],
+        "bindingScheme": "standing-key-v1",
+        "publication": "finalized"
+      },
+      "presentation": {
+        "openingCapitalUnits": "8000000000",
+        "committedUnits": "8000000000",
+        "deployedUnits": "3000000000",
+        "unusedUnits": "5000000000",
+        "capitalReturnedUnits": "3000000000",
+        "realisedMarginUnits": "42857143",
+        "contractualShareUnits": "17142857",
+        "withdrawalsUnits": "0",
+        "closingCapitalUnits": "8017142857",
+        "outstandingUnits": "0",
+        "changeFromPreviousStatement": null,
+        "reconciles": true,
+        "reconciliation": {
+          "unusedEqualsCommittedMinusDeployed": true,
+          "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+          "earningsIncludeChangeFromPrevious": true
+        }
+      },
+      "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result."
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## get_cycle_commitments
+
+Revision history for a cycle commitment. Roots and publication signatures only. No provider amounts.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** See REST reference
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cycleDay": {
+      "type": "string",
+      "description": "Cycle day YYYY-MM-DD."
+    }
+  },
+  "required": [
+    "cycleDay"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_cycle_commitments","arguments":{"cycleDay":"2026-12-21"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"cycleDay\": \"2026-12-21\",\n  \"revisions\": [\n    {\n      \"revision\": 1,\n      \"merkleRoot\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"previousRoot\": null,\n      \"publication\": \"finalized\",\n      \"signature\": \"DEVNET_SIGNATURE\",\n      \"publisher\": \"PUBLISHER_AUTHORITY\",\n      \"network\": \"devnet\",\n      \"correctionReason\": null\n    }\n  ]\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "cycleDay": "2026-12-21",
+      "revisions": [
+        {
+          "revision": 1,
+          "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "previousRoot": null,
+          "publication": "finalized",
+          "signature": "DEVNET_SIGNATURE",
+          "publisher": "PUBLISHER_AUTHORITY",
+          "network": "devnet",
+          "correctionReason": null
+        }
+      ]
+    },
+    "_meta": {
+      "httpStatus": 200,
+      "scopes": [
+        "corridor.read",
+        "vault.allocate"
+      ]
+    }
+  }
+}
+```
+## register_cycle_binding
+
+Register a standing public binding key once. It covers every later cycle. Submit only the public key. The secret and any wallet signature stay on the provider side. A replacement applies to future cycles only.
+
+- **Scope:** `vault.allocate`
+- **REST equivalent:** See REST reference
+
+#### Input
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "publicKeyHex": {
+      "type": "string",
+      "description": "32-byte lowercase hex public key derived from the provider-retained secret."
+    },
+    "replace": {
+      "type": "boolean",
+      "description": "Replace the registered key. The new key applies to future cycles only."
+    },
+    "effectiveFromCycleDay": {
+      "type": "string",
+      "description": "First cycle day the key applies to. A replacement must be a future cycle day."
+    }
+  },
+  "required": [
+    "publicKeyHex"
+  ]
+}
+```
+
+#### Example MCP call
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/paga/mcp \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"register_cycle_binding","arguments":{"publicKeyHex":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}'
+```
+
+#### Example MCP result
+
+The JSON-RPC `result.structuredContent` is the same object REST returns. `content[0].text` is that object stringified. Synthetic values.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"ok\": true,\n  \"publicKeyHex\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"effectiveFromCycleDay\": \"2026-12-21\"\n}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "publicKeyHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "effectiveFromCycleDay": "2026-12-21"
     },
     "_meta": {
       "httpStatus": 200,

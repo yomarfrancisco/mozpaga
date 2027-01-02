@@ -183,9 +183,36 @@ export async function runCapitalSettleFromCycle(params?: {
 
   const filledUsdc = Number(cycle.filledUsdc) || 0
   const cycleReturnPct = Number(cycle.cycleReturnPct) || 1
-  const usdZar = Number(cycle.usdZarUsed) > 0 ? Number(cycle.usdZarUsed) : FALLBACK_USD_ZAR
   const manual = params?.marginUsdc != null
   const settledByUid = params?.settledByUid || null
+
+  let evidenceUsdZar = 0
+  if (filledUsdc > 0 && !manual) {
+    const { missingEvidenceRows, realisedRatesFromEvidence } = await import('./cycleEvidence')
+    const evidenceSnap = await db().collection('vaultCycleEvidence').doc(cycleDay).get()
+    const evidence = evidenceSnap.exists
+      ? (evidenceSnap.data() as import('./cycleEvidence').CycleEvidence)
+      : null
+    const missing = missingEvidenceRows(evidence, filledUsdc)
+    if (missing.length) {
+      await cycleRef.set(
+        {
+          evidenceMissing: missing,
+          statementPublish: false,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      )
+      return { ok: true, skipped: 'evidence_incomplete', cycleDay, missing }
+    }
+    evidenceUsdZar = realisedRatesFromEvidence(evidence)?.usdcZarRate || 0
+  }
+  const usdZar =
+    evidenceUsdZar > 0
+      ? evidenceUsdZar
+      : Number(cycle.usdZarUsed) > 0
+        ? Number(cycle.usdZarUsed)
+        : FALLBACK_USD_ZAR
 
   let booked: Awaited<ReturnType<typeof bookCorridorMarginForCycle>> | null = null
   let bookFailed = false
@@ -204,6 +231,24 @@ export async function runCapitalSettleFromCycle(params?: {
     vaultZarAttributedZar: Number(cycle.vaultZarAttributedZar) || 0,
   })
 
+  if (filledUsdc > 0 && !manual && (bookFailed || !booked?.evidenceComplete || decision.rewardsPending)) {
+    await cycleRef.set(
+      {
+        evidenceMissing: booked?.missingReason ? [booked.missingReason] : cycle.evidenceMissing || ['evidence'],
+        statementPublish: false,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    )
+    return {
+      ok: true,
+      skipped: 'evidence_incomplete',
+      cycleDay,
+      missing: booked?.missingReason || 'evidence',
+      booked,
+    }
+  }
+
   // Manual admin settlement records the supplied realised vault margin and who did it.
   const rewardsPending = manual ? false : decision.rewardsPending
   const marginVaultUsdc = manual
@@ -213,7 +258,13 @@ export async function runCapitalSettleFromCycle(params?: {
   const marginTotalUsdc = manual
     ? Math.round((marginVaultUsdc + marginDeskUsdc) * 1e6) / 1e6
     : decision.marginTotalUsdc
-  const marginSource = manual ? 'manual' : rewardsPending ? 'pending' : 'corridor_spread'
+  const marginSource = manual ? 'manual' : rewardsPending ? 'pending' : 'realised_evidence'
+  if (manual) {
+    await cycleRef.set(
+      { statementPublish: false, marginSource: 'manual' },
+      { merge: true }
+    )
+  }
 
   if (!(filledUsdc > 0) && status !== 'principal_returned') {
     await cycleRef.set(
@@ -221,7 +272,7 @@ export async function runCapitalSettleFromCycle(params?: {
         status: 'settled',
         marginUsdc: marginTotalUsdc,
         settledAtMs: nowMs,
-        marginSource: booked?.evidenceComplete ? 'corridor_spread' : 'empty',
+        marginSource: booked?.evidenceComplete ? 'realised_evidence' : 'empty',
         rewardsPending: false,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       },

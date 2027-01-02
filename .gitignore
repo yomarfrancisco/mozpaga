@@ -19,6 +19,12 @@
 # misc
 .DS_Store
 *.pem
+.cycle-publisher-devnet.json
+.cycle-statement-devnet-publisher.json
+.valr-api.json
+valr-api.json
+demo/cycle-commitment/publisher-secret.json
+demo/cycle-statement/
 
 # debug
 npm-debug.log*

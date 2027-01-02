@@ -54,6 +54,10 @@ describe('vault agent transport parity map', () => {
       'request_withdrawal',
       'get_withdrawal',
       'get_withdrawal_status',
+      'get_cycle_statement',
+      'get_cycle_statement_proof',
+      'get_cycle_commitments',
+      'register_cycle_binding',
     ]) {
       assert.ok(names.has(n), `missing tool ${n}`)
     }
@@ -75,17 +79,30 @@ describe('vault agent transport parity map', () => {
   })
 
   it('OpenAPI describes every vault REST operation the facade serves', () => {
-    assert.equal(VAULT_REST_OPERATIONS.length, 19)
+    assert.equal(VAULT_REST_OPERATIONS.length, 23)
     const served = VAULT_REST_OPERATIONS.map((op) => {
       const segments =
         op.path === '/withdrawals/{id}'
           ? ['withdrawals', 'example-id']
-          : op.path.replace(/^\//, '').split('/')
+          : op.path === '/cycles/{cycleDay}/statement'
+            ? ['cycles', '2026-12-21', 'statement']
+            : op.path === '/cycles/{cycleDay}/proof'
+              ? ['cycles', '2026-12-21', 'proof']
+              : op.path === '/cycles/{cycleDay}/commitments'
+                ? ['cycles', '2026-12-21', 'commitments']
+                : op.path.replace(/^\//, '').split('/')
       const route = mapRestToTool(op.method, segments)
       if (op.tool === 'pair') {
         assert.equal(route.kind, 'pair')
       } else if (op.tool === 'get_withdrawal') {
         assert.equal(route.kind, 'withdrawal_by_id')
+      } else if (
+        op.tool === 'get_cycle_statement' ||
+        op.tool === 'get_cycle_statement_proof' ||
+        op.tool === 'get_cycle_commitments'
+      ) {
+        assert.equal(route.kind, 'cycle_statement')
+        if (route.kind === 'cycle_statement') assert.equal(route.tool, op.tool)
       } else {
         assert.equal(route.kind, 'tool')
         if (route.kind === 'tool') assert.equal(route.tool, op.tool)
@@ -118,10 +135,13 @@ describe('vault agent transport parity map', () => {
       { method: 'GET', segments: ['withdrawals'] },
       { method: 'POST', segments: ['withdrawals'] },
       { method: 'GET', segments: ['withdrawals', 'abc123'] },
+      { method: 'GET', segments: ['cycles', '2026-12-21', 'statement'] },
+      { method: 'GET', segments: ['cycles', '2026-12-21', 'proof'] },
+      { method: 'GET', segments: ['cycles', '2026-12-21', 'commitments'] },
     ]
     for (const probe of probes) {
       assert.notEqual(mapRestToTool(probe.method, probe.segments).kind, 'not_found')
     }
-    assert.equal(probes.length, 19)
+    assert.equal(probes.length, 22)
   })
 })

@@ -9,7 +9,7 @@ REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC re
 
 Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. See [Errors, limits and versioning](../errors-and-ops.md#deprecation-and-sunset).
 
-Cycle statement verification is not a Vault REST result. The current production catalog has no statement-download route. Use the public demonstration at `https://www.mozpaga.xyz/proofs/cycle?demo=true` and [Cycle statement verification](../concepts/cycle-statement-verification.md). Authenticated statement download APIs are forthcoming.
+Cycle statement verification is not a Vault REST result. Download the proof, then check it against a Solana RPC you choose. See [Cycle statement verification](../concepts/cycle-statement-verification.md).
 
 | Method | Path | Scope | Notes |
 |---|---|---|---|
@@ -20,6 +20,10 @@ Cycle statement verification is not a Vault REST result. The current production 
 | GET | `/terms` | vault.allocate | Terms |
 | GET | `/risk` | vault.allocate | Risk disclosure |
 | GET | `/cycles` | vault.allocate | Cycle history |
+| GET | `/cycles/{cycleDay}/statement` | vault.allocate | Provider cycle statement |
+| GET | `/cycles/{cycleDay}/proof` | vault.allocate | Provider cycle statement proof |
+| GET | `/cycles/{cycleDay}/commitments` | vault.allocate | Cycle commitment revision history |
+| POST | `/cycle-binding` | vault.allocate | Register a standing provider binding key |
 | GET | `/cycle-risk` | vault.allocate | Cycle risk |
 | GET | `/opportunity` | vault.allocate | Opportunity feed |
 | GET | `/catalog` | vault.allocate | Data catalog |
@@ -686,6 +690,495 @@ Synthetic values. Live amounts, rates, account numbers and wallets come from the
 | `realizedMarginUsdc` | number \| null | Realised margin. Unit: USDC. Null when not yet known. |
 | `lockHours` | number | Hours capital stays locked in this cycle. |
 | `atMs` | number | Planned or event time, as Unix milliseconds. |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Scope missing or mandate inactive |
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
+## GET /cycles/{cycleDay}/statement
+
+Provider cycle statement
+
+- **Method and URL:** `GET https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/statement`
+- **Scope:** `vault.allocate`
+- **Authentication:** Bearer `api_key`
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `cycleDay` | path | string | required | Cycle day YYYY-MM-DD. |
+| `revision` | query | number | optional | Statement revision. Default: latest. |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/statement \
+  -H "authorization: Bearer $PAGA_API_KEY"
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "cycleDay": "2026-12-21",
+  "revision": 1,
+  "latestRevision": 1,
+  "statement": {
+    "schema": "paga.cycle.statement.v1",
+    "version": 1,
+    "cycleDay": "2026-12-21",
+    "revision": 1,
+    "currency": "USDC",
+    "decimals": 6,
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "feesAndDeductionsUnits": "0",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "adjustmentsUnits": "0",
+    "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "presentation": {
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "unusedUnits": "5000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "changeFromPreviousStatement": null,
+    "reconciles": true,
+    "reconciliation": {
+      "unusedEqualsCommittedMinusDeployed": true,
+      "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+      "earningsIncludeChangeFromPrevious": true
+    }
+  },
+  "publication": "finalized",
+  "signature": "DEVNET_SIGNATURE",
+  "explorerUrl": "https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet",
+  "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "previousRoot": null,
+  "publisher": "PUBLISHER_AUTHORITY",
+  "network": "devnet",
+  "history": [
+    {
+      "revision": 1,
+      "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previousRoot": null,
+      "publication": "finalized",
+      "signature": "DEVNET_SIGNATURE",
+      "correctionReason": null
+    }
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `cycleDay` | string | optional | Cycle date, YYYY-MM-DD. |
+| `revision` | number | optional | Statement revision. Default: latest. |
+| `latestRevision` | number | optional | Highest published or snapshotted revision for this cycle. |
+| `statement` | object | optional | Provider capital statement. Amounts are integer micro-USDC. |
+| `presentation` | object | optional | Display amounts for the current statement. On a correction, changeFromPreviousStatement shows previous earnings, revised earnings, and the change already included in those revised earnings. |
+| `publication` | string | optional | Publication state: pending, publishing, finalized, or failed. |
+| `signature` | string \| null | optional | Wallet signature of message. |
+| `explorerUrl` | string \| null | optional | Solana explorer link for the publication transaction. |
+| `merkleRoot` | string | optional | SHA-256 Merkle root committed on Solana. |
+| `previousRoot` | string \| null | optional | Merkle root of the previous revision, or null for the first commitment. |
+| `publisher` | string | optional | Solana publishing authority. This key cannot move provider funds. |
+| `network` | string | optional | Solana network for the commitment. |
+| `history` | array | optional | Past opportunity rows. |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Scope missing or mandate inactive |
+| 404 | Not found |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
+##### 404
+
+```json
+{
+  "ok": false,
+  "error": "Withdrawal not found",
+  "id": "WITHDRAWAL_ID"
+}
+```
+
+## GET /cycles/{cycleDay}/proof
+
+Provider cycle statement proof
+
+- **Method and URL:** `GET https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/proof`
+- **Scope:** `vault.allocate`
+- **Authentication:** Bearer `api_key`
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `cycleDay` | path | string | required | Cycle day YYYY-MM-DD. |
+| `revision` | query | number | optional | Statement revision. Default: latest. |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/proof \
+  -H "authorization: Bearer $PAGA_API_KEY"
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "bundle": {
+    "schema": "paga.cycle.statement.bundle.v1",
+    "version": 1,
+    "network": "devnet",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "publisher": "PUBLISHER_AUTHORITY",
+    "cycleDay": "2026-12-21",
+    "revision": 1,
+    "previousRoot": null,
+    "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "DEVNET_SIGNATURE",
+    "explorerUrl": "https://explorer.solana.com/tx/DEVNET_SIGNATURE?cluster=devnet",
+    "statement": {
+      "schema": "paga.cycle.statement.v1",
+      "version": 1,
+      "cycleDay": "2026-12-21",
+      "revision": 1,
+      "currency": "USDC",
+      "decimals": 6,
+      "openingCapitalUnits": "8000000000",
+      "committedUnits": "8000000000",
+      "deployedUnits": "3000000000",
+      "capitalReturnedUnits": "3000000000",
+      "realisedMarginUnits": "42857143",
+      "contractualShareUnits": "17142857",
+      "feesAndDeductionsUnits": "0",
+      "withdrawalsUnits": "0",
+      "closingCapitalUnits": "8017142857",
+      "outstandingUnits": "0",
+      "adjustmentsUnits": "0",
+      "providerBindingCommitment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "blindingHex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "merklePath": [],
+    "bindingScheme": "standing-key-v1",
+    "publication": "finalized"
+  },
+  "presentation": {
+    "openingCapitalUnits": "8000000000",
+    "committedUnits": "8000000000",
+    "deployedUnits": "3000000000",
+    "unusedUnits": "5000000000",
+    "capitalReturnedUnits": "3000000000",
+    "realisedMarginUnits": "42857143",
+    "contractualShareUnits": "17142857",
+    "withdrawalsUnits": "0",
+    "closingCapitalUnits": "8017142857",
+    "outstandingUnits": "0",
+    "changeFromPreviousStatement": null,
+    "reconciles": true,
+    "reconciliation": {
+      "unusedEqualsCommittedMinusDeployed": true,
+      "closingEqualsOpeningPlusEarningsMinusWithdrawals": true,
+      "earningsIncludeChangeFromPrevious": true
+    }
+  },
+  "note": "Verify this bundle with the standalone verifier and an independently chosen Solana RPC. Discover later revisions from the cycle lookup address when the publication includes it, otherwise from the publishing authority. Do not trust a PAGA verification result."
+}
+```
+
+#### Response fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `bundle` | object | optional | Self-contained verification bundle for this provider. |
+| `presentation` | object | optional | Display amounts for the current statement. On a correction, changeFromPreviousStatement shows previous earnings, revised earnings, and the change already included in those revised earnings. |
+| `note` | string | optional | Handler note for this response. Read it with the payload. |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Scope missing or mandate inactive |
+| 404 | Not found |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
+##### 404
+
+```json
+{
+  "ok": false,
+  "error": "Withdrawal not found",
+  "id": "WITHDRAWAL_ID"
+}
+```
+
+## GET /cycles/{cycleDay}/commitments
+
+Cycle commitment revision history
+
+- **Method and URL:** `GET https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/commitments`
+- **Scope:** `vault.allocate`
+- **Authentication:** Bearer `api_key`
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `cycleDay` | path | string | required | Cycle day YYYY-MM-DD. |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS https://www.mozpaga.xyz/api/vault/rest/v1/cycles/{cycleDay}/commitments \
+  -H "authorization: Bearer $PAGA_API_KEY"
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "cycleDay": "2026-12-21",
+  "revisions": [
+    {
+      "revision": 1,
+      "merkleRoot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previousRoot": null,
+      "publication": "finalized",
+      "signature": "DEVNET_SIGNATURE",
+      "publisher": "PUBLISHER_AUTHORITY",
+      "network": "devnet",
+      "correctionReason": null
+    }
+  ]
+}
+```
+
+#### Response fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
+| `cycleDay` | string | optional | Cycle date, YYYY-MM-DD. |
+| `revisions` | array | optional | Commitment revisions for this cycle. No provider amounts. |
+
+#### Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed |
+| 401 | Missing, invalid or revoked api_key |
+| 403 | Scope missing or mandate inactive |
+| 404 | Not found |
+
+##### 400
+
+```json
+{
+  "error": "wallet / address required"
+}
+```
+
+##### 401
+
+```json
+{
+  "error": "Missing Bearer token"
+}
+```
+
+##### 403
+
+```json
+{
+  "ok": false,
+  "error": "vault.allocate scope required. Approve a wallet and activate a capital mandate on this pairing (no new install).",
+  "scopes": [
+    "corridor.read"
+  ]
+}
+```
+
+##### 404
+
+```json
+{
+  "ok": false,
+  "error": "Withdrawal not found",
+  "id": "WITHDRAWAL_ID"
+}
+```
+
+## POST /cycle-binding
+
+Register a standing provider binding key
+
+- **Method and URL:** `POST https://www.mozpaga.xyz/api/vault/rest/v1/cycle-binding`
+- **Scope:** `vault.allocate`
+- **Authentication:** Bearer `api_key`
+- **Idempotency:** send `Idempotency-Key` on retries
+
+#### Request
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `publicKeyHex` | string | required | 32-byte lowercase hex public key derived from the provider-retained secret. |
+| `replace` | boolean | optional | Replace the registered key. The new key applies to future cycles only. |
+| `effectiveFromCycleDay` | string | optional | First cycle day the key applies to. A replacement must be a future cycle day. |
+
+#### Example request
+
+```bash
+export PAGA_API_KEY='paga_…'
+
+curl -sS -X POST https://www.mozpaga.xyz/api/vault/rest/v1/cycle-binding \
+  -H "authorization: Bearer $PAGA_API_KEY" \
+  -H 'content-type: application/json' \
+  -H 'idempotency-key: example-1' \
+  -d '{"publicKeyHex":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}'
+```
+
+#### Example request body
+
+```json
+{
+  "publicKeyHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}
+```
+
+#### Example response
+
+Synthetic values. Live amounts, rates, account numbers and wallets come from the authenticated call.
+
+```json
+{
+  "ok": true,
+  "publicKeyHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "effectiveFromCycleDay": "2026-12-21"
+}
+```
+
+#### Response fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ok` | boolean | optional | True when the call succeeded. |
 
 #### Errors
 

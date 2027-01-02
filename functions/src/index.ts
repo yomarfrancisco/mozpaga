@@ -173,4 +173,22 @@ export {
 } from './vault/goalProofsOps'
 export { vault_writeFloatSnapshot } from './vault/vaultFloatSnapshot'
 export { vault_collectMarketData } from './vault/marketDataCollectors'
+export {
+  vault_publishCycleCommitments,
+  vault_runCycleCommitmentPublish,
+  vault_recordCycleEvidence,
+  vault_correctCycleCommitment,
+} from './vault/cycleCommitmentJobs'
+export {
+  vault_valrStatus,
+  vault_valrSetTrading,
+  vault_valrQuoteTrade,
+  vault_valrApproveTrade,
+  vault_valrMatchUsdcDeposit,
+  vault_valrMatchZarTransfer,
+} from './vault/valrJobs'
+export {
+  vault_valrAutoCycle,
+  vault_valrRunAutoCycle,
+} from './vault/valrAutoJobs'
 

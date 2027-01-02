@@ -136,6 +136,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Provider cycle statements and private proof material. Owner read only.
+    match /users/{userId}/vaultCycleStatements/{statementId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
     // Desk routing AI agent (Phase E). Admin SDK writes.
     match /users/{userId}/desk/{docId} {
       allow read: if request.auth != null && request.auth.uid == userId;

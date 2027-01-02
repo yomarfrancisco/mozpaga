@@ -1,31 +1,20 @@
 /**
- * Phase D — load reserve_instant spreads for a vault cycle window and book realised margin.
+ * Phase D — book vault-cycle margin from recorded bank and USDC evidence.
+ * Quoted ticket rates and the hourly mid are not used.
  */
 import * as admin from 'firebase-admin'
 import * as functions from 'firebase-functions'
-import { FX_HOURLY_COLLECTION } from '../fx/mznZarRepricingRisk'
 import { FALLBACK_USD_ZAR } from './capitalDeskBridge'
+import {
+  marginFromEvidence,
+  missingEvidenceRows,
+  realisedRatesFromEvidence,
+  type CycleEvidence,
+} from './cycleEvidence'
 import { attributeCycleMarginFromLegs, type TaggedSettlementLeg } from './settlementFunding'
 
 function db() {
   return admin.firestore()
-}
-
-const FALLBACK_USD_MZN = 64
-
-async function readUsdMzn(): Promise<number> {
-  try {
-    const hourly = await db()
-      .collection(FX_HOURLY_COLLECTION)
-      .orderBy('providerUpdatedAt', 'desc')
-      .limit(1)
-      .get()
-    const v = Number(hourly.docs[0]?.data()?.usdMzn)
-    if (Number.isFinite(v) && v > 0) return v
-  } catch (err) {
-    functions.logger.warn('[capitalMargin] usdMzn read failed', err)
-  }
-  return FALLBACK_USD_MZN
 }
 
 /** Cycle D commits ~15:00 SAST D → settle ~09:xx SAST D+1. */
@@ -106,42 +95,72 @@ export async function bookCorridorMarginForCycle(params: {
   usdMzn: number
   fromMs: number
   toMs: number
-  source: 'corridor_spread' | 'pending'
+  source: 'realised_evidence' | 'pending'
   realisedLoss: boolean
 }> {
   const nowMs = params.nowMs ?? Date.now()
   const window = cycleMarginWindowMs(params.cycleDay)
   const toMs = Math.min(window.toMs, nowMs)
   const loaded = await loadReserveInstantTxs(window.fromMs, toMs)
-  const usdMzn = await readUsdMzn()
+  const evidenceSnap = await db().collection('vaultCycleEvidence').doc(params.cycleDay).get()
+  const evidence = evidenceSnap.exists ? (evidenceSnap.data() as CycleEvidence) : null
+  const realised = realisedRatesFromEvidence(evidence)
+  const fromEvidence = marginFromEvidence(evidence)
+  const missingRows = missingEvidenceRows(evidence, 1)
+
+  const usdMzn = realised?.usdMzn || 0
+  const legs = realised
+    ? loaded.legs.map((leg) => ({
+        ...leg,
+        sellRateMZNperZAR: realised.sellMznPerZar,
+        costRateMZNperZAR: realised.costMznPerZar,
+      }))
+    : []
   const attributed = attributeCycleMarginFromLegs({
-    legs: loaded.legs,
-    usdMzn,
+    legs,
+    usdMzn: usdMzn || 1,
     cycleDay: params.cycleDay,
     queryTruncated: loaded.truncated,
   })
+
+  const evidenceComplete = Boolean(fromEvidence) && missingRows.length === 0 && !loaded.truncated
+  const marginVaultUsdc = evidenceComplete ? fromEvidence!.marginVaultUsdc : 0
+  const marginDeskUsdc = evidenceComplete ? attributed.marginDeskUsdc : 0
+  const marginTotalUsdc = evidenceComplete
+    ? Math.round((marginVaultUsdc + Math.max(0, marginDeskUsdc)) * 1e6) / 1e6
+    : 0
+  const vaultFundedZar = evidenceComplete
+    ? Number(evidence?.payment?.amountZar) || attributed.vaultFundedZar
+    : 0
+  const missingReason = loaded.truncated
+    ? 'query_truncated'
+    : missingRows.length || !fromEvidence
+      ? 'incomplete_rates'
+      : attributed.missingReason
 
   await db()
     .collection('vaultCycles')
     .doc(params.cycleDay)
     .set(
       {
-        marginUsdc: attributed.marginTotalUsdc,
-        marginTotalUsdc: attributed.marginTotalUsdc,
-        marginVaultUsdc: attributed.marginVaultUsdc,
-        marginDeskUsdc: attributed.marginDeskUsdc,
-        corridorSpreadMzn: attributed.spreadMzn,
+        marginUsdc: marginTotalUsdc,
+        marginTotalUsdc,
+        marginVaultUsdc,
+        marginDeskUsdc,
+        corridorSpreadMzn: evidenceComplete ? attributed.spreadMzn : 0,
         corridorMarginTxCount: attributed.txCount,
         corridorMarginTaggedCount: attributed.taggedCount,
-        corridorVaultLegCount: attributed.vaultLegCount,
-        corridorVaultFundedZar: attributed.vaultFundedZar,
+        corridorVaultLegCount: evidenceComplete ? Math.max(1, attributed.vaultLegCount) : 0,
+        corridorVaultFundedZar: vaultFundedZar,
         corridorMarginUsdMzn: usdMzn,
         corridorMarginFromMs: window.fromMs,
         corridorMarginToMs: toMs,
-        evidenceComplete: attributed.evidenceComplete,
-        evidenceMissingReason: attributed.missingReason,
-        realisedLoss: attributed.realisedLoss,
-        marginSource: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
+        evidenceComplete,
+        evidenceMissingReason: evidenceComplete ? null : missingReason,
+        evidenceMissing: missingRows,
+        realisedLoss: evidenceComplete ? fromEvidence!.realisedLoss : false,
+        marginSource: evidenceComplete ? 'realised_evidence' : 'pending',
+        usdZarUsed: realised?.usdcZarRate || null,
         marginBookedAtMs: nowMs,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       },
@@ -150,21 +169,21 @@ export async function bookCorridorMarginForCycle(params: {
 
   return {
     cycleDay: params.cycleDay,
-    spreadMzn: attributed.spreadMzn,
-    marginUsdc: attributed.marginTotalUsdc,
-    marginVaultUsdc: attributed.marginVaultUsdc,
-    marginDeskUsdc: attributed.marginDeskUsdc,
+    spreadMzn: evidenceComplete ? attributed.spreadMzn : 0,
+    marginUsdc: marginTotalUsdc,
+    marginVaultUsdc,
+    marginDeskUsdc,
     txCount: attributed.txCount,
     taggedCount: attributed.taggedCount,
-    vaultLegCount: attributed.vaultLegCount,
-    vaultFundedZar: attributed.vaultFundedZar,
-    evidenceComplete: attributed.evidenceComplete,
-    missingReason: attributed.missingReason,
+    vaultLegCount: evidenceComplete ? Math.max(1, attributed.vaultLegCount) : 0,
+    vaultFundedZar,
+    evidenceComplete,
+    missingReason: evidenceComplete ? null : missingReason,
     usdMzn,
     fromMs: window.fromMs,
     toMs,
-    source: attributed.evidenceComplete ? 'corridor_spread' : 'pending',
-    realisedLoss: attributed.realisedLoss,
+    source: evidenceComplete ? 'realised_evidence' : 'pending',
+    realisedLoss: evidenceComplete ? fromEvidence!.realisedLoss : false,
   }
 }
 

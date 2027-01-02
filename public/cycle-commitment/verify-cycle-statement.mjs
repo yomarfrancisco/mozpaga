@@ -117,6 +117,24 @@ function bindingCommitment(cycleDay, secret) {
     )
   )
 }
+function expectedBindingCommitment(cycleDay, secret, scheme) {
+  if (scheme === 'standing-key-v1') {
+    const publicKey = sha256(
+      Buffer.concat([Buffer.from('paga.cycle.binding.pub.v1', 'utf8'), Buffer.from([0]), secret])
+    )
+    return hex(
+      sha256(
+        Buffer.concat([
+          Buffer.from(DOMAIN_BINDING, 'utf8'),
+          Buffer.from([0]),
+          lenPrefixed(cycleDay),
+          publicKey,
+        ])
+      )
+    )
+  }
+  return bindingCommitment(cycleDay, secret)
+}
 function encodeStatement(statement) {
   const commitment = String(statement.providerBindingCommitment || '')
   if (!/^[0-9a-f]{64}$/.test(commitment)) {
@@ -432,7 +450,10 @@ async function main() {
     if (secret.length !== 32) {
       reasons.push('provider binding secret must be 32-byte hex')
       binding = 'mismatch'
-    } else if (bindingCommitment(bundle.cycleDay, secret) !== bundle.statement?.providerBindingCommitment) {
+    } else if (
+      expectedBindingCommitment(bundle.cycleDay, secret, bundle.bindingScheme) !==
+      bundle.statement?.providerBindingCommitment
+    ) {
       reasons.push('statement does not match the provider-retained binding secret')
       binding = 'mismatch'
     } else {

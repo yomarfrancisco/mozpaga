@@ -127,6 +127,27 @@ export function handleSandboxVault(params: {
   if ((params.method === 'GET' || params.method === 'POST') && head === 'cycle-risk') {
     return { status: 200, json: sandboxVault['cycle-risk'] as Record<string, unknown> }
   }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'statement'
+  ) {
+    return { status: 200, json: sandboxVault.statement as Record<string, unknown> }
+  }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'proof'
+  ) {
+    return { status: 200, json: sandboxVault.proof as Record<string, unknown> }
+  }
+  if (
+    (params.method === 'GET' || params.method === 'POST') &&
+    head === 'cycles' &&
+    params.segments[2] === 'commitments'
+  ) {
+    return { status: 200, json: sandboxVault.commitments as Record<string, unknown> }
+  }
   if ((params.method === 'GET' || params.method === 'POST') && head && sandboxVault[head]) {
     return { status: 200, json: sandboxVault[head] as Record<string, unknown> }
   }
@@ -139,6 +160,17 @@ export function handleSandboxVault(params: {
         agentWallet: 'AGENT_SOLANA_ADDRESS',
         scopes: ['corridor.read', 'vault.allocate'],
         note: 'Sandbox wallet registration. No SIWS and no live wallet.',
+      },
+    }
+  }
+  if (params.method === 'POST' && head === 'cycle-binding') {
+    return {
+      status: 200,
+      json: {
+        ok: true,
+        sandbox: true,
+        publicKeyHex: String(params.body.publicKeyHex || ''),
+        note: 'Sandbox standing-key registration. No live cycle.',
       },
     }
   }
@@ -280,6 +312,14 @@ export function handleSandboxMcp(params: {
                     ? ['terms']
                     : name === 'get_cycle_history'
                       ? ['cycles']
+                      : name === 'get_cycle_statement'
+                        ? ['cycles', String(args.cycleDay || '2026-12-21'), 'statement']
+                        : name === 'get_cycle_statement_proof'
+                          ? ['cycles', String(args.cycleDay || '2026-12-21'), 'proof']
+                          : name === 'get_cycle_commitments'
+                            ? ['cycles', String(args.cycleDay || '2026-12-21'), 'commitments']
+                          : name === 'register_cycle_binding'
+                            ? ['cycle-binding']
                       : name === 'get_opportunity'
                         ? ['opportunity']
                         : name === 'register_agent_wallet'

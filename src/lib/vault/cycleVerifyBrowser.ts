@@ -150,6 +150,24 @@ async function bindingCommitment(cycleDay: string, secret: Bytes): Promise<strin
   )
 }
 
+async function expectedBindingCommitment(
+  cycleDay: string,
+  secret: Bytes,
+  scheme: unknown
+): Promise<string> {
+  if (scheme === 'standing-key-v1') {
+    const publicKey = await sha256(
+      concat([utf8('paga.cycle.binding.pub.v1'), new Uint8Array([0]), secret])
+    )
+    return hex(
+      await sha256(
+        concat([utf8(DOMAIN_BINDING), new Uint8Array([0]), lenPrefixed(cycleDay), publicKey])
+      )
+    )
+  }
+  return bindingCommitment(cycleDay, secret)
+}
+
 async function commitStatement(statement: Record<string, unknown>, blinding: Bytes): Promise<string> {
   const commitment = String(statement.providerBindingCommitment || '')
   if (!/^[0-9a-f]{64}$/.test(commitment)) {
@@ -521,7 +539,11 @@ export async function verifyCycleBundleInBrowser(params: {
       reasons.push('provider binding secret must be 32-byte hex')
       binding = 'mismatch'
     } else {
-      const expected = await bindingCommitment(String(bundle.cycleDay || ''), secret)
+      const expected = await expectedBindingCommitment(
+        String(bundle.cycleDay || ''),
+        secret,
+        bundle.bindingScheme
+      )
       if (expected !== statement.providerBindingCommitment) {
         reasons.push('statement does not match the provider-retained binding secret')
         binding = 'mismatch'

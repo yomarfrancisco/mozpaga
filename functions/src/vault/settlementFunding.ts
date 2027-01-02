@@ -378,9 +378,9 @@ export function decideCycleRewards(params: {
   if (!(netVaultUsdc > 0)) {
     return {
       rewardsPending: false,
-      marginVaultUsdc: 0,
-      marginDeskUsdc: Math.max(0, params.evidence.marginDeskUsdc),
-      marginTotalUsdc: Math.max(0, params.evidence.marginTotalUsdc),
+      marginVaultUsdc: netVaultUsdc,
+      marginDeskUsdc: Number(params.evidence.marginDeskUsdc) || 0,
+      marginTotalUsdc: Number(params.evidence.marginTotalUsdc) || 0,
       deployedVaultUsdc,
       reason: netVaultUsdc < 0 || params.evidence.realisedLoss ? 'realised_loss' : 'zero_margin',
     }

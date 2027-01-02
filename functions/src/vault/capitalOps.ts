@@ -26,6 +26,12 @@ import {
   providerPoolFromVaultMargin,
   vaultAttributableMarginUsdc,
 } from './vaultFloatPolicy'
+import {
+  recordCycleCloseSafe,
+  recordCycleOpenings,
+  recordSettleIntentSafe,
+  snapshotSettledCycleSafe,
+} from './cycleCommitmentOps'
 
 function db() {
   return admin.firestore()
@@ -425,6 +431,12 @@ export async function capitalCommitCycle(params: {
     demandUsdc,
   }
   const fills = fillOffersFifo(offers, cycle)
+  try {
+    const openingUids = [...new Set(offers.map((o) => o.uid).filter(Boolean))]
+    await recordCycleOpenings(cycleDay, openingUids)
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] opening snapshot failed', err)
+  }
   const byUid = new Map<string, Array<{ offerId: string; fillUsdc: number; offerAmt: number }>>()
   for (const f of fills) {
     const list = byUid.get(f.offer.uid) || []
@@ -582,10 +594,14 @@ export async function capitalSettleCycle(params: {
       ? roundUsdc(Math.max(0, params.deployedVaultUsdc))
       : totalUsedUsdc
   const rewardBaseUsdc = rewardsPending ? 0 : Math.min(totalUsedUsdc, deployedVaultUsdc)
-  const marginVaultUsdc = vaultAttributableMarginUsdc({
-    marginVaultUsdc: rewardsPending ? 0 : params.marginVaultUsdc,
-    totalVaultUsedUsdc: rewardBaseUsdc,
-  })
+  const signedVaultMargin = rewardsPending ? 0 : Number(params.marginVaultUsdc) || 0
+  const marginVaultUsdc =
+    signedVaultMargin < 0
+      ? Math.round(signedVaultMargin * 1e6) / 1e6
+      : vaultAttributableMarginUsdc({
+          marginVaultUsdc: signedVaultMargin,
+          totalVaultUsedUsdc: rewardBaseUsdc,
+        })
   const marginDeskUsdc = roundUsdc(Math.max(0, Number(params.marginDeskUsdc) || 0))
   const marginTotalUsdc = roundUsdc(
     params.marginTotalUsdc != null
@@ -682,13 +698,24 @@ export async function capitalSettleCycle(params: {
       principalReturnedAtMs: now,
       settledAtMs: rewardsPending ? null : now,
       status: rewardsPending ? 'principal_returned' : 'settled',
-      marginSource: params.marginSource || (rewardsPending ? 'pending' : 'corridor_spread'),
+      marginSource: params.marginSource || (rewardsPending ? 'pending' : 'realised_evidence'),
       manual: params.manual === true,
+      statementPublish: params.manual === true ? false : true,
       settledByUid: params.settledByUid || null,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     },
     { merge: true }
   )
+
+  if (!rewardsPending) {
+    try {
+      await recordSettleIntentSafe(cycleDay)
+      await recordCycleCloseSafe(cycleDay)
+    } catch (err) {
+      functions.logger.warn('[cycleCommitment] cycle-close record after settle failed', err)
+    }
+    void snapshotSettledCycleSafe(cycleDay)
+  }
 
   return {
     cycleDay,
@@ -810,11 +837,19 @@ export async function capitalPayPendingRewards(params: {
       rewardsStatus: 'paid',
       settledAtMs: now,
       status: 'settled',
-      marginSource: 'corridor_spread',
+      marginSource: 'realised_evidence',
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     },
     { merge: true }
   )
+
+  try {
+    await recordSettleIntentSafe(cycleDay)
+    await recordCycleCloseSafe(cycleDay)
+  } catch (err) {
+    functions.logger.warn('[cycleCommitment] cycle-close record after rewards failed', err)
+  }
+  void snapshotSettledCycleSafe(cycleDay)
 
   return { cycleDay, providerPoolUsdc, paidUids }
 }
