@@ -126,7 +126,7 @@ function ReplaceIcon({ size, color = '#18181B' }: { size: number; color?: string
   )
 }
 
-function MenuIcon({ kind }: { kind: 'whatsapp' | 'email' | 'terms' | 'privacy' | 'signout' }) {
+function MenuIcon({ kind }: { kind: 'whatsapp' | 'email' | 'terms' | 'privacy' | 'proofs' | 'signout' }) {
   const common = {
     width: 20,
     height: 20,
@@ -167,6 +167,14 @@ function MenuIcon({ kind }: { kind: 'whatsapp' | 'email' | 'terms' | 'privacy' |
       <svg {...common}>
         <path d="M6 11h12v9H6z" />
         <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+      </svg>
+    )
+  }
+  if (kind === 'proofs') {
+    return (
+      <svg {...common}>
+        <path d="M5 4h10l4 4v12H5z" />
+        <path d="M9 13l2 2 4-4" />
       </svg>
     )
   }
@@ -721,6 +729,10 @@ export default function AccountPage({
               <a className={styles.menuItem} role="menuitem" href="/privacy">
                 <MenuIcon kind="privacy" />
                 {copy.privacyShort}
+              </a>
+              <a className={styles.menuItem} role="menuitem" href="/proofs">
+                <MenuIcon kind="proofs" />
+                {copy.proofsShort}
               </a>
               <button
                 type="button"

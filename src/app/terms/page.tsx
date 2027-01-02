@@ -463,6 +463,10 @@ export default function TermsPage() {
         <Link href="/privacy" style={linkStyle}>
           Privacy Notice
         </Link>
+        {' · '}
+        <Link href="/proofs" style={linkStyle}>
+          Proofs
+        </Link>
       </p>
     </main>
   )

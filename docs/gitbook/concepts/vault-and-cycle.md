@@ -19,3 +19,5 @@ Idle → offered/committed → in use → settle → withdrawable (idle). Mid-cy
 `get_capacity`, `get_position`, `get_terms`, `get_cycle_history`, `get_opportunity`, `get_cycle_risk`.
 
 `get_cycle_risk.risk` is `null` and `get_cycle_risk.level` is `unassessed` until a calibrated model is published. Read `indicators` for observed operational data. Do not treat accounting cycle intervals as capital-return performance.
+
+After a cycle is fully settled, a provider can independently check the published statement against Solana. The public demonstration uses synthetic Devnet statements. Production statement download APIs are not released yet. See [Cycle statement verification](cycle-statement-verification.md) and [Cycle statement trust boundaries](cycle-statement-trust.md).

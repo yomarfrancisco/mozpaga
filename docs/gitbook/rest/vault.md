@@ -9,6 +9,8 @@ REST returns the handler JSON directly. MCP wraps the same JSON in a JSON-RPC re
 
 Planned breaking changes to supported production APIs have a minimum 90-calendar-day notice, except where security, regulatory compliance, fraud prevention or financial integrity requires a faster change. No production sunset date is currently published. See [Errors, limits and versioning](../errors-and-ops.md#deprecation-and-sunset).
 
+Cycle statement verification is not a Vault REST result. The current production catalog has no statement-download route. Use the public demonstration at `https://www.mozpaga.xyz/proofs/cycle?demo=true` and [Cycle statement verification](../concepts/cycle-statement-verification.md). Authenticated statement download APIs are forthcoming.
+
 | Method | Path | Scope | Notes |
 |---|---|---|---|
 | POST | `/pair` | none | Pair with code |

@@ -1,0 +1,417 @@
+.page {
+  min-height: 100%;
+  background: #fff;
+  color: #18181b;
+  font-family: var(--font-dm-sans), 'DM Sans', system-ui, sans-serif;
+}
+
+.wrap {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 96px;
+  box-sizing: border-box;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+
+.brand {
+  color: #18181b;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navLinks {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.navLinks a {
+  color: #5e5e66;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 48px);
+  line-height: 1.04;
+  font-weight: 650;
+  letter-spacing: -1.4px;
+}
+
+.lead {
+  margin: 14px 0 0;
+  max-width: 640px;
+  color: #5e5e66;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f4f2fb;
+  color: #5b4bc4;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 24px;
+  background: #f4f2fb;
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+}
+
+.card p {
+  margin: 0;
+  color: #5e5e66;
+  font-size: 14.5px;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.card a,
+.inlineLink {
+  color: #5b4bc4;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.cardCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #18181b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.section {
+  margin-top: 36px;
+}
+
+.section h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+
+.muted {
+  margin: 0;
+  color: #5e5e66;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.button,
+.buttonSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button {
+  border: 0;
+  background: #18181b;
+  color: #fff;
+}
+
+.buttonSecondary {
+  border: 1px solid #eceaf4;
+  background: #fff;
+  color: #18181b;
+}
+
+.button:disabled,
+.buttonSecondary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.panel {
+  padding: 18px;
+  border-radius: 24px;
+  background: #f4f2fb;
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14.5px;
+}
+
+.row span:first-child {
+  color: #5e5e66;
+}
+
+.row span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+}
+
+.pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  overflow: auto;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.error {
+  margin: 16px 0 0;
+  color: #b42318;
+}
+
+.lilacPage {
+  background: #f4f2fb;
+}
+
+.whiteCard {
+  background: #fff;
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 1px 0 rgba(24, 24, 27, 0.04);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #f4f2fb;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.figure {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #f4f2fb;
+}
+
+.figure small {
+  display: block;
+  color: #5e5e66;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.figure strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.figureWide {
+  grid-column: 1 / -1;
+  background: #18181b;
+  color: #fff;
+}
+
+.figureWide small {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #eceaf4;
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.step b {
+  display: block;
+  font-size: 14px;
+}
+
+.step span {
+  display: block;
+  margin-top: 2px;
+  color: #5e5e66;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.stepNum {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #18181b;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.details {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #fff;
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.fields label {
+  display: grid;
+  gap: 6px;
+  color: #5e5e66;
+  font-size: 13px;
+}
+
+.fields input,
+.fields select,
+.fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #eceaf4;
+  border-radius: 12px;
+  color: #18181b;
+  background: #fff;
+  font: inherit;
+}
+
+@media (max-width: 760px) {
+  .wrap {
+    padding: 22px 16px 88px;
+  }
+
+  .grid,
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row span:last-child {
+    text-align: left;
+  }
+
+  .toolbar,
+  .navLinks {
+    width: 100%;
+  }
+
+  .button,
+  .buttonSecondary,
+  .cardCta {
+    width: 100%;
+  }
+}

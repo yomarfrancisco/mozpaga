@@ -41,6 +41,7 @@ export function profileCopy(language: AppLanguage) {
     email: 'Email',
     termsShort: pt ? 'Termos' : 'Terms',
     privacyShort: pt ? 'Privacidade' : 'Privacy',
+    proofsShort: pt ? 'Provas' : 'Proofs',
     freshSms: pt ? 'Introduza o código SMS.' : 'Enter the SMS code.',
     sendCode: pt ? 'Enviar código' : 'Send code',
     confirmCode: pt ? 'Confirmar' : 'Confirm',

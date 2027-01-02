@@ -282,6 +282,10 @@ export default function PrivacyPage() {
         <Link href="/terms" style={linkStyle}>
           Terms of Use
         </Link>
+        {' · '}
+        <Link href="/proofs" style={linkStyle}>
+          Proofs
+        </Link>
       </p>
     </main>
   )
